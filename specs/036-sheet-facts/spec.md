@@ -58,24 +58,29 @@ player confirms or changes each before the PR.
   check of sample lines) get one? → **Ruled by the player, 2026-11-28** (was ASSUMED): `dmc` prints the record as a sheet in the template's shape (its
   sections and labels), and each reader reads that print where the Markdown file is gone. The templates stay as the
   shape of the print and the names DMC gives keys and lists.
-- Q: The play card, which the resume reads alone for a companion? → **ASSUMED**: a view, not a copy. An entry marked
+- Q: The play card, which the resume reads alone for a companion? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): a view, not a copy. An entry marked
   `"card": true` prints on the card, and not again in its own section. Nothing is held twice.
-- Q: Which keys' values does `dmc` check? → **ASSUMED**: the keys `dmc sheet`'s arithmetic computes with
+- Q: Which keys' values does `dmc` check? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): the keys `dmc sheet`'s arithmetic computes with
   (`src/Dmc.Cli/Sheets/SheetCheck.cs:244`): the six ability scores (`STR` to `CHA`, a whole number 1 to 30), their
   saves (`STR save` to `CHA save`, a signed number), `Proficiency bonus` (signed, +2 to +9) and `Passive Perception`
   (a whole number). Any other key is stored, sourced and printed as it is.
-- Q: How does `dmc` know which facts hold a date? → **ASSUMED** (the year part ruled by the player, 2026-11-28): a
+- Q: How does `dmc` know which facts hold a date? → **Ruled by the player, 2026-11-28** (the year always; the Harptos
+  months follow the player's adoption of Harptos, and the name rule is ASSUMED): a
   date is an ordinal day (`14th`) in any value or entry text, and in part A's limits and `when` notes. It must have a
   Harptos month after it (`the 14th of Eleasis`), or end a range that does (`the 8th to the 10th of Flamerule`), and
   a year after the month (`1493 DR`). An ordinal followed straight by another capitalised word (`the 58th Dwarven`) is
-  a name. The campaigns' calendar becomes Harptos in its own spec and migration 012.
-- Q: What counts as "a new key" for the note? → **ASSUMED**: a fact key, or a list name, that the record did not have
+  a name. The campaigns' calendar becomes Harptos in its own spec and migration 012 (#302).
+- Q: A PC's "Player character" marker? → **Ruled by the player, 2026-11-28** (was ASSUMED: a fact `Player character:
+  yes`): no fact. The print writes the marker for a `pc-` sheet; migration 011 accounts it as dropped (T040).
+- Q: What counts as "a new key" for the note? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): a fact key, or a list name, that the record did not have
   before the edit. The note lists the record's keys and lists, and names any key that shares a word with the new
   one ("Hair colour" and "Hair").
-- Q: The `-history.md` files and `minor-npcs.md`? → **ASSUMED**: they stay Markdown in this part. The history files
-  are an archive the resume does not read; `minor-npcs.md` holds many people in one file and goes with canon (#264).
-  A record's `History` list is the sheet's History section; the full save still moves old entries to the archive.
-- Q: A free-text entry checked against a sample line, as part A checks limits? → **ASSUMED**: no new finding class.
+- Q: The `-history.md` files and `minor-npcs.md`? → **Ruled by the player, 2026-11-28** (was ASSUMED: they stay
+  Markdown): both move into records in this part. A `-history.md` archive becomes `records/<name>-history.json`, in
+  the same list shape, which the resume never reads and recall searches; `minor-npcs.md`'s shape is to design (T041,
+  T042). A record's `History` list is the sheet's History section; the full save still moves old entries to the
+  archive.
+- Q: A free-text entry checked against a sample line, as part A checks limits? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): no new finding class.
   #291 says `dmc` checks the source of a free-text entry and does not interpret the text.
 
 ## User Scenarios & Testing *(mandatory)*

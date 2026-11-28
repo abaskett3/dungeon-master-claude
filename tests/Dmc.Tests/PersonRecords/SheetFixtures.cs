@@ -43,7 +43,6 @@ internal static class SheetFixtures
           ],
           "limits": [],
           "facts": [
-            { "key": "Player character", "value": "yes", "source": "setup" },
             { "key": "Class and level", "value": "Fighter 3", "source": "s6.1" },
             { "key": "STR", "value": "16", "section": "Abilities", "source": "setup" },
             { "key": "DEX", "value": "12", "section": "Abilities", "source": "setup" },

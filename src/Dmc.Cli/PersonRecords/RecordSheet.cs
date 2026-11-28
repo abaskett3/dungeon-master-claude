@@ -77,7 +77,8 @@ internal static class RecordSheet
     /// it has any; then each section, the template's in its order, then any other in record order, History last. A fact
     /// prints <c>- **Key**: value</c>; the entries of a list named as its section print a bullet each; another list's
     /// print on one line, <c>- **List**: …</c>. With <paramref name="sources"/>, each entry ends with its source in
-    /// brackets; a table row never does.
+    /// brackets; a table row never does. A PC's sheet (<c>pc-….md</c>) opens with the template's <c>Player character</c>
+    /// marker, which the record does not hold (the player's ruling, 2026-11-28: the sheet's name says it).
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="sources">True to print each entry's source.</param>
@@ -86,11 +87,12 @@ internal static class RecordSheet
         var lines = new List<string> { $"# {record.SheetTitle}" };
         var items = Items(record);
         var opening = items.Where(i => !i.Card && i.Section is null).ToList();
-        if (opening.Count > 0)
-        {
+        bool pc = record.Sheet is { } file && IsPc(file);
+        if (opening.Count > 0 || pc)
             lines.Add("");
-            lines.AddRange(Body(opening, null, sources));
-        }
+        if (pc)
+            lines.Add("- **Player character**");
+        lines.AddRange(Body(opening, null, sources));
         var card = items.Where(i => i.Card).ToList();
         if (card.Count > 0)
         {

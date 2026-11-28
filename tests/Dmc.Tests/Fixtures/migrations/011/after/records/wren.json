@@ -8,7 +8,6 @@
   ],
   "limits": [],
   "facts": [
-    { "key": "Player character", "value": "yes", "source": "setup" },
     { "key": "Species and background", "value": "halfling, urchin", "source": "setup" },
     { "key": "Class and level", "value": "rogue 5", "source": "setup" },
     { "key": "Max HP", "value": "31", "section": "Combat", "source": "setup" },

@@ -3,7 +3,7 @@ standard: 11
 title: The rest of each sheet moves into its person's record, as facts and lists with sources
 shipped: spec 036
 touches: [character-sheets/, records/]
-drops: []
+drops: [sheet-kind-marker]
 checks: [sheets-in-records]
 ---
 
@@ -37,7 +37,8 @@ first checks whether it is needed, so a campaign already in shape is left as it 
    each: a line with one value (a status, an AC, a score) is a fact, its label the key; a line of description, or
    several facts on one line, becomes one list entry for each fact, the label as the list's name. Keep the section it
    was in (`section`), and mark what was on the play card `"card": true`. Copy the words; never add, merge away or
-   improve a fact.
+   improve a fact. A PC's `- **Player character**` marker is not a fact: the print writes it from the sheet's name
+   (`pc-<name>.md`), so account it as dropped (`dropped:sheet-kind-marker`).
 4. **Sources.** Each fact and entry gets the scene its words cite (`s12.1`), the player's words if the line quotes them,
    or `setup` for what the campaign began with. A line that cites several scenes gives each fact the scene that says
    it. When a line gives no source, put it to the player with the line: they name the scene, keep it on their own words
@@ -66,7 +67,10 @@ first checks whether it is needed, so a campaign already in shape is left as it 
 
 ## Declared drops
 
-None: every sheet line moves into a record and is accounted as `reworded`.
+Every other sheet line moves into a record and is accounted as `reworded`.
+
+- `sheet-kind-marker`: a PC sheet's `- **Player character**` line. The print writes it from the sheet's name
+  (`pc-<name>.md`), so the record holds no fact for it.
 
 ## Done when
 

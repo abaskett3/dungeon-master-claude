@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (specify; the player's rulings below; no issue filed yet)
+**Status**: Draft (specify, clarify, plan and tasks; the player's rulings below). Issue #302.
 
 **Input**: The player's rulings of 2026-11-28, made while ruling on spec 036's ASSUMED choices: every date needs a
 year, so memories can tell one year's Midwinter from the next ("Shale is soon to have another midwinter in
@@ -90,10 +90,8 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
   campaigns." A closed campaign stays closed afterwards; only the run of this migration, on the player's word, may
   write in one.
 
-### Open (to put to the player)
-
-- **A weekday reference** in canon so DMC counts weekdays from one known day. Proposed: "The 1st of Hammer, 1494 DR,
-  is a Tuesday" (Rorn's Landing's last day, Wednesday the 12th of Eleint, plus 111 days).
+- Q: A weekday reference in canon, so DMC counts weekdays from one known day? → A: Yes: "The 1st of Hammer, 1494
+  DR, is a Tuesday" (Rorn's Landing's last day, Wednesday the 12th of Eleint, plus 111 days).
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -5,7 +5,7 @@
 ## Phase 1: Setup
 
 - [ ] T001 Rebase `claude/037-harptos-calendar` on `main` once spec 036 has merged
-- [ ] T002 File the issue for this spec (the player approves its text first) and name it in spec.md
+- [X] T002 File the issue for this spec (the player approved its text): #302, named in spec.md
 
 ## Phase 2: The calendar
 

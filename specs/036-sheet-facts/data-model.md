@@ -8,6 +8,7 @@ The file format in full is [contracts/records-file.md](contracts/records-file.md
 | Field | Type | Rule |
 |---|---|---|
 | `sheet` | string, optional | The sheet file the record prints as: `pc-<name>.md` or `npc-<name>.md`. Required when `facts` or `lists` has an entry. Unique in the campaign. |
+| `title` | string, optional | The sheet's whole title when it says more than the person, as its `# ` line has it (`Rorn (Hysvearorn)`): the person's name and a bracket after it. The print's title; needs `sheet` (T038). |
 | `facts` | list of Fact | One value a key. |
 | `lists` | list of List entry | Free text, one fact an entry. |
 
@@ -49,7 +50,7 @@ a name, not a date. (Ruled by the player, 2026-11-28: every date has a year, and
 10. A checked key's value is in its range.
 11. Rule F.
 12. A record with a fact or an entry has a `sheet` of the form `pc-….md` or `npc-….md`; no two records have one
-    `sheet`.
+    `sheet`. A `title` needs a `sheet`, and is the person's name with a bracket after it (T038).
 
 **A note, not a refusal**: an edit that adds a key or a list name the record did not have.
 

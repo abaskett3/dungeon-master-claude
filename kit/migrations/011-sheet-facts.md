@@ -45,7 +45,8 @@ first checks whether it is needed, so a campaign already in shape is left as it 
 5. **Dates.** A date with a day and no month ("ready on the 14th") gets its month, and every date gets its year
    (`the 14th of Eleasis, 1493 DR`), from the line, its scene's session log, the campaign's in-world date or the
    player. Ask the player when nothing says it.
-6. **The record.** Add `"sheet": "<the sheet's file name>"` and the facts and lists to the person's record with Edit
+6. **The record.** Add `"sheet": "<the sheet's file name>"`, `"title": "<the sheet's # title>"` when the title adds a
+   bracket to the person's name (`Rorn (Hysvearorn)`), and the facts and lists to the person's record with Edit
    (Write for a person with no record yet), as `records-format.md` says; `dmc` checks it after each edit: fix what it
    refuses. Then run `dmc records show <campaign> <name> --all`, compare it with the sheet line by line, and put any
    difference to the player. Delete the Markdown sheet only when the two say the same.

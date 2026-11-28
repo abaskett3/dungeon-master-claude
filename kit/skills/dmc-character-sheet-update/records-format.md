@@ -57,7 +57,8 @@ A person who belongs to a campaign this one continues, and has no record there, 
 ## The rest of a sheet: facts and lists
 
 A person whose sheet is in their record names it, `"sheet": "npc-hessa-kettering.md"` (`pc-<name>.md` for a player
-character), and holds it as facts and lists, which `dmc records show <campaign> <name> --all` prints as the sheet:
+character), with `"title": "Rorn (Hysvearorn)"` when the sheet's `# ` title adds a bracket to the person's name, and
+holds it as facts and lists, which `dmc records show <campaign> <name> --all` prints as the sheet:
 
 ```json
   "facts": [

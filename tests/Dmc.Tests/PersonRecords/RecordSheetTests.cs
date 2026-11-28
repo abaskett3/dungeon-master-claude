@@ -194,6 +194,17 @@ public sealed class RecordSheetTests
     }
 
     [TestMethod]
+    public void ATitleWithABracketIsThePrintsTitle()
+    {
+        // T038: the print keeps the sheet's whole title, so dmc sheet and a Party status block still match it.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
+            "\"sheet\": \"npc-hessa-kettering.md\",", "\"sheet\": \"npc-hessa-kettering.md\", \"title\": \"Hessa Kettering (the Mender)\","));
+        Assert.AreEqual("# Hessa Kettering (the Mender)", RecordSheet.Print(Record("Hessa Kettering"), sources: false)[0]);
+        var result = DmcRunner.InProcess(["sheet", "Hessa Kettering (the Mender)", "--campaign", RecordFixtures.Campaign, "--folder", _folder]);
+        Assert.IsFalse(result.Stderr.Contains("no sheet named", StringComparison.Ordinal), result.ToString());
+    }
+
+    [TestMethod]
     public void DmcSheetFindsAndChecksASheetHeldInARecord()
     {
         // Benno's printed sheet is short of the PC template's fields, so the check names what it lacks: it was found and read.

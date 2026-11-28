@@ -83,7 +83,7 @@ internal static class RecordSheet
     /// <param name="sources">True to print each entry's source.</param>
     public static List<string> Print(PersonRecord record, bool sources)
     {
-        var lines = new List<string> { $"# {record.Person}" };
+        var lines = new List<string> { $"# {record.SheetTitle}" };
         var items = Items(record);
         var opening = items.Where(i => !i.Card && i.Section is null).ToList();
         if (opening.Count > 0)

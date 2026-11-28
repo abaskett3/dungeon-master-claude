@@ -116,6 +116,18 @@ public sealed class RecordFactsTests
     }
 
     [TestMethod]
+    public void ATitleIsThePersonsNameWithTheSheetsBracket()
+    {
+        static string Titled(string t, string title) =>
+            t.Replace("\"sheet\": \"npc-hessa-kettering.md\",", "\"sheet\": \"npc-hessa-kettering.md\", \"title\": \"" + title + "\",");
+        Assert.HasCount(0, Errors(t => Titled(t, "Hessa Kettering (the Mender)")));
+        CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: title \"Mender Hessa\" must be the person's name, Hessa Kettering, with what the sheet's title adds after it in brackets" },
+            Errors(t => Titled(t, "Mender Hessa")));
+        SheetFixtures.Put(_folder, "pim-kettering.json", "{ \"person\": \"Pim Kettering\", \"title\": \"Pim Kettering (Pim)\", \"rows\": [], \"limits\": [] }");
+        CollectionAssert.AreEqual(new[] { "records/pim-kettering.json: a title is the title of the sheet the record prints: name the sheet (\"sheet\")" }, Errors(t => t));
+    }
+
+    [TestMethod]
     public void ARecordWithFactsNamesItsSheet()
     {
         CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: a record with facts or lists names its sheet (\"sheet\": \"npc-hessa-kettering.md\")" },

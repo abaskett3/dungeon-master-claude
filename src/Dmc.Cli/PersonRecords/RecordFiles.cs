@@ -14,7 +14,7 @@ internal static partial class RecordFiles
     public const string Folder = "records";
 
     /// <summary>The keys a record may have.</summary>
-    static readonly string[] RecordKeys = ["person", "of", "sheet", "rows", "limits", "facts", "lists"];
+    static readonly string[] RecordKeys = ["person", "of", "sheet", "title", "rows", "limits", "facts", "lists"];
 
     /// <summary>The keys a fact may have (spec 036).</summary>
     static readonly string[] FactKeys = ["key", "value", "section", "card", "source"];
@@ -119,11 +119,13 @@ internal static partial class RecordFiles
                 return $"{label}: must be a JSON object";
             if (String(root, "person") is not { } person || person.Trim().Length == 0)
                 return $"{label}: \"person\" must name the person";
-            var problems = UnknownKeys(root, RecordKeys, "a record has person, of, sheet, rows, limits, facts, lists");
+            var problems = UnknownKeys(root, RecordKeys, "a record has person, of, sheet, title, rows, limits, facts, lists");
             if (root.TryGetProperty("of", out var of) && of.ValueKind != JsonValueKind.String)
                 problems.Add("\"of\" must be a campaign's folder name");
             if (root.TryGetProperty("sheet", out var sheet) && sheet.ValueKind != JsonValueKind.String)
                 problems.Add("\"sheet\" must be the sheet's file name");
+            if (root.TryGetProperty("title", out var title) && title.ValueKind != JsonValueKind.String)
+                problems.Add("\"title\" must be the sheet's title, as its # line has it");
             var facts = ReadList(root, "facts", ReadFact, problems);
             var entries = ReadList(root, "lists", ReadEntry, problems);
             var rows = new List<Row>();
@@ -145,6 +147,7 @@ internal static partial class RecordFiles
             record = new PersonRecord(campaign, fileName, person.Trim(), String(root, "of"), rows, limits, problems)
             {
                 Sheet = String(root, "sheet"),
+                Title = String(root, "title"),
                 Facts = facts,
                 Lists = entries,
             };

@@ -71,6 +71,15 @@ internal sealed record PersonRecord(string Campaign, string FileName, string Per
     /// <summary>The sheet file the record prints as (<c>npc-hessa-kettering.md</c>, spec 036 FR-007); null when it names none.</summary>
     public string? Sheet { get; init; }
 
+    /// <summary>
+    /// The sheet's full title when it says more than the person, as its <c># </c> line has it (<c>Rorn (Hysvearorn)</c>,
+    /// spec 036 T038); null when the title is the person.
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>The title the record prints as a sheet: <see cref="Title"/>, or the person.</summary>
+    public string SheetTitle => Title ?? Person;
+
     /// <summary>The record's facts: one value a key (spec 036 FR-001).</summary>
     public IReadOnlyList<Fact> Facts { get; init; } = [];
 

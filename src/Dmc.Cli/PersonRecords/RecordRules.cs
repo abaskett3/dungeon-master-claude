@@ -76,7 +76,7 @@ internal static partial class RecordRules
     /// <summary>
     /// The breaks of a record's facts and lists (spec 036, data-model.md rules 8 to 12): each fact's key, value and
     /// source, one value a key, the checked keys' values, each entry's list, text and source, full dates in both, and
-    /// the <c>sheet</c> a record with any of them names.
+    /// the <c>sheet</c> a record with any of them names, and a <c>title</c> that is the person's name with what follows it.
     /// </summary>
     /// <param name="scenes">Where a scene source is looked up; it also says whether the calendar has a year.</param>
     /// <param name="record">The record.</param>
@@ -86,6 +86,10 @@ internal static partial class RecordRules
             yield return $"{record.Label}: sheet \"{sheet}\" must be a sheet's file name, pc-<name>.md or npc-<name>.md";
         else if (record.Sheet is null && record.HasSheetContent)
             yield return $"{record.Label}: a record with facts or lists names its sheet (\"sheet\": \"npc-{Path.GetFileNameWithoutExtension(record.FileName)}.md\")";
+        if (record.Title is { } title && record.Sheet is null)
+            yield return $"{record.Label}: a title is the title of the sheet the record prints: name the sheet (\"sheet\")";
+        else if (record.Title is { } t && !string.Equals(RecordFiles.SheetPerson(t), record.Person, StringComparison.OrdinalIgnoreCase))
+            yield return $"{record.Label}: title \"{t}\" must be the person's name, {record.Person}, with what the sheet's title adds after it in brackets";
         var keys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < record.Facts.Count; i++)
         {

@@ -80,7 +80,9 @@ Built on each run, never stored. Lines, in order:
 3. `## Play card`, when an entry has `card`: those entries, facts and lists in record order.
 4. Each other section: the template's sections in its order (`src/Dmc.Cli/Sheets/SheetLayouts.cs`), then any other
    in record order, `History` last. In each: the facts, then each list. A list named as its section prints one bullet
-   an entry; another list prints `- **List**: ` and its entries joined by spaces.
+   an entry; another list prints `- **List**: ` and its entries on one line, as the sheet wrote them: an entry
+   that ends in `;`, `,`, `.`, `:`, `!` or `?` is followed by a space, any other by `; `, and an entry's own `;`, `,` or
+   full stop (not an ellipsis) goes after its source mark ("flank (setup). Mended").
 5. In `Abilities`, the six score facts and their saves print as the ability table (Score, Modifier worked out, Save);
    in `Combat`, the `Attacks` list prints as `### Attacks` and a table, one row an entry.
 

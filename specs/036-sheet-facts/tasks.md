@@ -67,7 +67,7 @@ Nettlebone, Quenby Tolliver).
 - [X] T025 The token cost (constitution Core 3): the resume's `dmc size` and an average play turn's hook output for the fixture before and after, and the bytes each skill and `records-format.md` changed
 - [X] T026 SC-002: the date rule's hits on a read-only copy of the long campaign's sheets, 50 checked by hand (390 hits; 4 of 50 false, 8%: a spell slot's "1st", two ranges with a word before "to", "the 5th of the second month")
 - [ ] T027 Publish, `dotnet test` (passed locally on the branch), CI (no PR yet)
-- [ ] T028 Run migration 011 live once in a scratch DMC folder (`.docs/development.md` § Changing a campaign-file standard, step 5)
+- [X] T028 Run migration 011 live once in a scratch DMC folder (2026-11-28: a copy of Rorn's Landing in `D:\Claude\dm-036`, migrations 009 and 010 whole and one sitting of 011, headless, $10.85; findings in T043) (`.docs/development.md` § Changing a campaign-file standard, step 5)
 - [ ] T029 If the change alters how DMC plays (CLAUDE.md § Git and GitHub, "Slip test", says what counts), run the slip test against the pass line in the issue and put the result in the PR
 - [ ] T030 `/speckit-converge` until a pass adds no tasks
 
@@ -84,6 +84,7 @@ Nettlebone, Quenby Tolliver).
 - [X] T040 A PC's "Player character" marker is no fact (the player's ruling on ASSUMED 11, 2026-11-28): the print writes it for a `pc-` sheet; migration 011 accounts the line as `dropped:sheet-kind-marker`; fixtures
 - [X] T041 The `-history.md` archives move into `records/<name>-history.json` (the player's ruling on ASSUMED 7): the list shape, `dmc` prints it as the archive, recall searches it, the resume never reads it, the full save moves old History entries into it; migration 011 and its fixture
 - [X] T042 `minor-npcs.md` moves into records (the same ruling): one table file, `records/minor-npcs.json` (the player chose it over a record a person, 2026-11-28), one entry a person with the six columns and a source, printed as `minor-npcs.md`; `show --history` and `show --minor`; migration 011 step 7, its drops and fixture
+- [X] T043 The live run of 2026-11-28 (T028, a copy of Rorn's Landing, migrations 009 to 011, one sitting): a credited line moved within its file is no new credit (`RecordEdit.CopiesCredits`); a range with a month at both ends takes the year at its end; quotations are not date-checked; migration 011 never deletes a file (the player removes the finished files with one command at the end of each sitting, step 8), takes an `s0` with no log as `setup`, and keeps a template field of several facts as one fact
 - [X] T035 `dmc size` measures a printed sheet with its source marks, which the resume reads, and compares the budget without them (`Part.MarkCharacters`, `Part.BudgetTokens`; #262)
 
 ## Dependencies

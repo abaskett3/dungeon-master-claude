@@ -54,6 +54,13 @@ public sealed class RecordDatesTests
         Assert.IsNull(RecordDates.Error("the 14th night to the 18th of Eleasis, 1493 DR"));
         Assert.IsNull(RecordDates.Error("met the wagon (the 5th of the second month, 1493 DR)"));
         Assert.IsNotNull(RecordDates.Error("the 14th night"));
+        // T043: a quotation is as it was said or written, never checked.
+        Assert.IsNull(RecordDates.Error("the plaque reads \"Lit the 28th by Hala\""));
+        Assert.IsNull(RecordDates.Error("she said “back by the 14th”"));
+        Assert.IsNotNull(RecordDates.Error("\"Lit\" on the 28th"));
+        // T043: a month at both ends, the year at the end (the live run of 2026-11-28).
+        Assert.IsNull(RecordDates.Error("from the 5th of Flamerule to the 9th of Eleasis, 1493 DR"));
+        Assert.IsNotNull(RecordDates.Error("from the 5th of Flamerule to the 9th of Eleasis"));
     }
 
     [TestMethod]

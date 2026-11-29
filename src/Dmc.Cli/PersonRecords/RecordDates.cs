@@ -41,6 +41,10 @@ internal static partial class RecordDates
     [GeneratedRegex(@"^(?:\s+\p{Ll}+){0,2}?\s*(?:to|and|or|through|-|–|—)\s*(?:the\s+)?(?=\d{1,2}(?:st|nd|rd|th)\b)", RegexOptions.CultureInvariant)]
     private static partial Regex RangeJoint();
 
+    /// <summary>A quotation: straight or curly double quotation marks and what they hold.</summary>
+    [GeneratedRegex("\"[^\"]*\"|“[^”]*”", RegexOptions.CultureInvariant)]
+    private static partial Regex Quoted();
+
     /// <summary>A year within three words after a month: a number of three or four digits.</summary>
     [GeneratedRegex(@"^(?:[,\s]+[\p{L}'’]+){0,3}?[,\s]+\d{3,4}\b", RegexOptions.CultureInvariant)]
     private static partial Regex YearAfter();
@@ -54,6 +58,8 @@ internal static partial class RecordDates
     {
         if (string.IsNullOrEmpty(text))
             return null;
+        // Words in quotation marks are as someone said or wrote them (a plaque, a line of speech, T043): never checked.
+        text = Quoted().Replace(text, q => new string(' ', q.Length));
         // A range shares its month: walk each run of joined days to its last, and check the month after that one.
         var days = Ordinal().Matches(text);
         for (int i = 0; i < days.Count; i++)
@@ -73,7 +79,8 @@ internal static partial class RecordDates
                     continue;
                 return $"\"{Quote(first, last, text)}\" has no month: write the full in-world date (the {last.Groups["day"].Value} of <month>, <year> DR)";
             }
-            if (!YearAfter().IsMatch(after[month.Length..]))
+            // A range with a month at both ends ("the 5th of Flamerule to the 9th of Eleasis, 1493 DR") takes its year at its end.
+            if (!YearAfter().IsMatch(after[month.Length..]) && !RangeJoint().IsMatch(after[month.Length..]))
                 return $"\"{Quote(first, last, text)}{month.Value}\" has no year: write the full in-world date with its year (<year> DR)";
         }
         return null;

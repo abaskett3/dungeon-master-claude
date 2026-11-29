@@ -58,7 +58,8 @@ internal static partial class RecordEdit
         if (path.StartsWith(records, StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             return Record(folder, campaign, campaignFolder, path, tool, toolName, root.TryGetProperty("tool_response", out var response) ? response : null, RecordFiles.String(root, "transcript_path"));
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
-            && CreditsInEdit(oldText, newText))
+            && CreditsInEdit(oldText, newText)
+            && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))
             return new Outcome($"dmc records: {Relative(campaignFolder, path)}: this edit changes the text and credits the player in the same edit; credit only words the player wrote, quoted.", null);
         return Outcome.Pass;
     }
@@ -314,6 +315,22 @@ internal static partial class RecordEdit
             return false;
         static string Bare(string text) => Fold().Replace(Credit().Replace(CreditBracket().Replace(text, ""), ""), " ").Trim();
         return !string.Equals(Bare(oldText), Bare(newText), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether every credited line an Edit adds was in the file already, word for word: a line moved to another section
+    /// (migration 009's wardrobe, T043), not a new credit. False when the hook was not given the file as it was.
+    /// </summary>
+    /// <param name="original">The file before the edit, or null.</param>
+    /// <param name="oldText">The text replaced.</param>
+    /// <param name="newText">The text it became.</param>
+    internal static bool CopiesCredits(string? original, string oldText, string newText)
+    {
+        if (string.IsNullOrEmpty(original))
+            return false;
+        var before = oldText.Split('\n').Select(l => l.Trim()).ToHashSet(StringComparer.Ordinal);
+        var added = newText.Split('\n').Select(l => l.Trim()).Where(l => Credit().IsMatch(l) && !before.Contains(l)).ToList();
+        return added.Count > 0 && added.All(l => original.Contains(l, StringComparison.Ordinal));
     }
 
     /// <summary>The player's typed messages in a session's log: every user record whose text the player wrote.</summary>

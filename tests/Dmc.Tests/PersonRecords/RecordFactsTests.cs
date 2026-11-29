@@ -128,6 +128,18 @@ public sealed class RecordFactsTests
     }
 
     [TestMethod]
+    public void ACreditedLineMovedWithinItsFileIsNotANewCredit()
+    {
+        // T043: migration 009 moves a wardrobe line, credit and all, from Looks to its own section.
+        const string line = "- Her green Midsummer sash (the player, s41.2)";
+        string original = "## Looks\n\n" + line + "\n\n## Wardrobe and keepsakes\n\n- none\n";
+        Assert.IsTrue(RecordEdit.CreditsInEdit("- none", line));
+        Assert.IsTrue(RecordEdit.CopiesCredits(original, "- none", line));
+        Assert.IsFalse(RecordEdit.CopiesCredits(original, "- none", "- A blue cap (the player, s41.3)"), "a new credit");
+        Assert.IsFalse(RecordEdit.CopiesCredits(null, "- none", line), "no file to compare with");
+    }
+
+    [TestMethod]
     public void ARecordWithFactsNamesItsSheet()
     {
         CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: a record with facts or lists names its sheet (\"sheet\": \"npc-hessa-kettering.md\")" },

@@ -83,7 +83,8 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   the ability table in `Abilities`; `Proficiency bonus` and `Passive Perception`. Attacks of a PC are entries of the
   list `Attacks` in `Combat`: `Boathook | +5 | 1d8+3 piercing | reach 10 ft`.
 - **A date** is a full in-world date: the day, its month of the Harptos calendar and its year (`the 14th of Eleasis,
-  1493 DR`), never a day alone. `dmc` refuses "ready on the 14th" and "the 14th of Eleasis".
+  1493 DR`), never a day alone. `dmc` refuses "ready on the 14th" and "the 14th of Eleasis". Words in quotation
+  marks are left as they were said or written; give the full date outside them.
 - **Every fact and entry has a source**, as a row does.
 
 ## A sheet's archive and the minor table

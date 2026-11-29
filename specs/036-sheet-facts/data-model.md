@@ -40,7 +40,9 @@ a month of the Harptos calendar (with an optional `of`), or by `to`, `and`, `or`
 that is, and each date has a year (a number of three or four digits) within the next three words after its month:
 `the 14th of Eleasis, 1493 DR`. `of` and a capitalised word that is not a Harptos month (`the 3rd of Harvestmoon`) is
 refused, naming the months. An ordinal followed straight by another capitalised word (`the 58th Dwarven Company`) is
-a name, not a date. (Ruled by the player, 2026-11-28: every date has a year, and the campaigns use Harptos.)
+a name, not a date. (Ruled by the player, 2026-11-28: every date has a year, and the campaigns use Harptos.) Words
+in quotation marks are as someone said or wrote them and are not checked; a range with a month at both ends takes the
+year at its end (T043).
 
 ## Archives and the minor table (T041, T042)
 

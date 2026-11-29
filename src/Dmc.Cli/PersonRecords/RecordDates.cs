@@ -3,11 +3,11 @@ using System.Text.RegularExpressions;
 namespace Dmc.PersonRecords;
 
 /// <summary>
-/// The full-date rule (spec 036 FR-005, data-model.md § Full dates): a date in a record's text holds a full in-world
-/// date, never a day alone and never without its year. An ordinal day (<c>14th</c>) must have a month of the Harptos
-/// calendar after it (<c>the 14th of Eleasis</c>), or end a range that does (<c>the 8th to the 10th of Flamerule</c>),
-/// and a year after its month (<c>the 14th of Eleasis, 1493 DR</c>). An ordinal followed straight by another capitalised
-/// word is a name (<c>the 58th Dwarven Company</c>), not a date.
+/// The full-date rule (spec 036 FR-005, data-model.md § Full dates): a date in a record's text holds its year. A date is
+/// an ordinal day next to a month of the Harptos calendar: <c>the 14th of Eleasis</c>, <c>14th Eleasis</c>,
+/// <c>Eleasis 14th</c>, or a range that ends in one (<c>the 8th to the 10th of Flamerule</c>); it needs a year after it
+/// (<c>the 14th of Eleasis, 1493 DR</c>). Any other ordinal is not a date (<c>5th level</c>, <c>the 58th informant</c>,
+/// and a day alone, <c>ready on the 14th</c>: the player's ruling on the code review of PR 304, ASSUMED).
 /// </summary>
 internal static partial class RecordDates
 {
@@ -19,20 +19,13 @@ internal static partial class RecordDates
     [GeneratedRegex(@"(?<![\w.])(?<day>\d{1,2}(?:st|nd|rd|th))\b", RegexOptions.CultureInvariant)]
     private static partial Regex Ordinal();
 
-    /// <summary>
-    /// A month right after a day: an optional <c>of</c>, then a Harptos month; or a month counted in words, <c>of the
-    /// second month</c> (T034).
-    /// </summary>
-    [GeneratedRegex(@"^,?\s+(?:of\s+the\s+[\p{L}-]+\s+month\b|(?:of\s+)?(?:Hammer|Alturiak|Ches|Tarsakh|Mirtul|Kythorn|Flamerule|Eleasis|Eleint|Marpenoth|Uktar|Nightal)\b)", RegexOptions.CultureInvariant)]
+    /// <summary>A Harptos month right after a day, with an optional comma and <c>of</c>: <c>the 14th of Eleasis</c>, <c>14th Eleasis</c>.</summary>
+    [GeneratedRegex(@"^,?\s+(?:of\s+)?(?:Hammer|Alturiak|Ches|Tarsakh|Mirtul|Kythorn|Flamerule|Eleasis|Eleint|Marpenoth|Uktar|Nightal)\b", RegexOptions.CultureInvariant)]
     private static partial Regex MonthAfter();
 
-    /// <summary><c>of</c> and a capitalised word that is not a Harptos month (<c>the 3rd of Harvestmoon</c>): a month the calendar does not have.</summary>
-    [GeneratedRegex(@"^,?\s+of\s+(?<word>\p{Lu}[\p{L}'’-]*)", RegexOptions.CultureInvariant)]
-    private static partial Regex OtherMonth();
-
-    /// <summary>A capitalised word straight after a day, with no comma or <c>of</c> (<c>the 58th Dwarven</c>): a name, not a date.</summary>
-    [GeneratedRegex(@"^\s+\p{Lu}", RegexOptions.CultureInvariant)]
-    private static partial Regex NameAfter();
+    /// <summary>A Harptos month right before a day: <c>Eleasis 14th</c>.</summary>
+    [GeneratedRegex(@"\b(?:Hammer|Alturiak|Ches|Tarsakh|Mirtul|Kythorn|Flamerule|Eleasis|Eleint|Marpenoth|Uktar|Nightal)\s+(?:the\s+)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex MonthBefore();
 
     /// <summary>
     /// The joint of a range of days, after the first: up to two lower-case words (<c>the 14th night to the 18th</c>, T034),
@@ -45,14 +38,11 @@ internal static partial class RecordDates
     [GeneratedRegex("\"[^\"]*\"|“[^”]*”", RegexOptions.CultureInvariant)]
     private static partial Regex Quoted();
 
-    /// <summary>A year within three words after a month: a number of three or four digits.</summary>
+    /// <summary>A year within three words after a date: a number of three or four digits.</summary>
     [GeneratedRegex(@"^(?:[,\s]+[\p{L}'’]+){0,3}?[,\s]+\d{3,4}\b", RegexOptions.CultureInvariant)]
     private static partial Regex YearAfter();
 
-    /// <summary>
-    /// What is wrong with the dates in a text, or null when every date is full: the first ordinal day with no month after
-    /// it, with a month the Harptos calendar does not have, or with no year after its month.
-    /// </summary>
+    /// <summary>What is wrong with the dates in a text, or null when every date has its year: the first date with none.</summary>
     /// <param name="text">The text of a value, entry, limit or <c>when</c> note.</param>
     public static string? Error(string? text)
     {
@@ -60,7 +50,7 @@ internal static partial class RecordDates
             return null;
         // Words in quotation marks are as someone said or wrote them (a plaque, a line of speech, T043): never checked.
         text = Quoted().Replace(text, q => new string(' ', q.Length));
-        // A range shares its month: walk each run of joined days to its last, and check the month after that one.
+        // A range shares its month and year: walk each run of joined days to its last, and look at the words around it.
         var days = Ordinal().Matches(text);
         for (int i = 0; i < days.Count; i++)
         {
@@ -70,18 +60,18 @@ internal static partial class RecordDates
                    && last.Index + last.Length + joint.Length == days[i + 1].Index)
                 last = days[++i];
             string after = text[(last.Index + last.Length)..];
-            var month = MonthAfter().Match(after);
-            if (!month.Success)
+            if (MonthAfter().Match(after) is { Success: true } month)
             {
-                if (OtherMonth().Match(after) is { Success: true } other)
-                    return $"\"{Quote(first, last, text)} of {other.Groups["word"].Value}\": {other.Groups["word"].Value} is not a month of the Harptos calendar ({string.Join(", ", Months)})";
-                if (first == last && NameAfter().IsMatch(after))
-                    continue;
-                return $"\"{Quote(first, last, text)}\" has no month: write the full in-world date (the {last.Groups["day"].Value} of <month>, <year> DR)";
+                // A range with a month at both ends ("the 5th of Flamerule to the 9th of Eleasis, 1493 DR") takes its year at its end.
+                string rest = after[month.Length..];
+                if (!YearAfter().IsMatch(rest) && !RangeJoint().IsMatch(rest))
+                    return $"\"{Quote(first, last, text)}{month.Value}\" has no year: write the full in-world date with its year (<year> DR)";
             }
-            // A range with a month at both ends ("the 5th of Flamerule to the 9th of Eleasis, 1493 DR") takes its year at its end.
-            if (!YearAfter().IsMatch(after[month.Length..]) && !RangeJoint().IsMatch(after[month.Length..]))
-                return $"\"{Quote(first, last, text)}{month.Value}\" has no year: write the full in-world date with its year (<year> DR)";
+            else if (MonthBefore().Match(text[..first.Index]) is { Success: true } before)
+            {
+                if (!YearAfter().IsMatch(after) && !RangeJoint().IsMatch(after))
+                    return $"\"{before.Value}{text[first.Index..(last.Index + last.Length)]}\" has no year: write the full in-world date with its year (<year> DR)";
+            }
         }
         return null;
     }

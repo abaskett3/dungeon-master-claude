@@ -3,72 +3,65 @@ using Dmc.PersonRecords;
 namespace Dmc.Tests.PersonRecords;
 
 /// <summary>
-/// The full-date rule (spec 036 FR-005, data-model.md § Full dates, task T006): an ordinal day needs a Harptos month and a
-/// year, a range shares the month and year at its end, and an ordinal followed straight by a name is not a date.
+/// The full-date rule (spec 036 FR-005, data-model.md § Full dates, tasks T006, T039, T043, T051): a date is an ordinal
+/// next to a Harptos month, and it needs a year; a range shares the year at its end; any other ordinal is not a date.
 /// </summary>
 [TestClass]
 public sealed class RecordDatesTests
 {
     [TestMethod]
-    public void ADayWithItsMonthAndYearIsFull()
+    public void ADateWithItsYearIsFull()
     {
         Assert.IsNull(RecordDates.Error("ready on the 14th of Eleasis, 1493 DR"));
         Assert.IsNull(RecordDates.Error("hatched on the 12th Nightal 1492, at dusk"));
         Assert.IsNull(RecordDates.Error("the 14th of Eleasis in the year 1492"));
+        Assert.IsNull(RecordDates.Error("Mirtul 3rd, 1492 DR"));
         Assert.IsNull(RecordDates.Error("no date at all"));
         Assert.IsNull(RecordDates.Error(null));
     }
 
     [TestMethod]
-    public void ADayAloneIsRefusedWithTheDay()
-    {
-        Assert.AreEqual("\"the 14th\" has no month: write the full in-world date (the 14th of <month>, <year> DR)", RecordDates.Error("ready on the 14th"));
-        Assert.AreEqual("\"9th\" has no month: write the full in-world date (the 9th of <month>, <year> DR)", RecordDates.Error("(s62, 9th)"));
-        Assert.IsNotNull(RecordDates.Error("ready on the 14th, about noon"));
-        Assert.IsNotNull(RecordDates.Error("the 26th, Tam said"));
-    }
-
-    [TestMethod]
-    public void ADateNeedsItsYear()
+    public void ADateWithNoYearIsRefusedWithTheDate()
     {
         Assert.AreEqual("\"the 14th of Eleasis\" has no year: write the full in-world date with its year (<year> DR)", RecordDates.Error("the 14th of Eleasis"));
+        Assert.AreEqual("\"3rd Mirtul\" has no year: write the full in-world date with its year (<year> DR)", RecordDates.Error("met on 3rd Mirtul at the ferry"));
+        Assert.AreEqual("\"Mirtul 3rd\" has no year: write the full in-world date with its year (<year> DR)", RecordDates.Error("met on Mirtul 3rd at the ferry"));
         Assert.IsNotNull(RecordDates.Error("hatched on the 12th Nightal, at dusk"));
     }
 
     [TestMethod]
-    public void AMonthOutsideTheHarptosCalendarIsRefused()
+    public void AnOrdinalThatIsNotNextToAMonthIsNotADate()
     {
-        Assert.AreEqual("\"the 3rd of Harvestmoon\": Harvestmoon is not a month of the Harptos calendar (Hammer, Alturiak, Ches, Tarsakh, Mirtul, Kythorn, Flamerule, Eleasis, Eleint, Marpenoth, Uktar, Nightal)",
-            RecordDates.Error("the 3rd of Harvestmoon, 1492 DR"));
+        // The code review of PR 304, item 4 (the player's ruling, ASSUMED): only an ordinal next to a month name is a date.
+        Assert.IsNull(RecordDates.Error("Extra Attack at 5th level"));
+        Assert.IsNull(RecordDates.Error("casts 3rd-level spells"));
+        Assert.IsNull(RecordDates.Error("slots: 1st 4, 2nd 2"));
+        Assert.IsNull(RecordDates.Error("wrote to the former 58th informant"));
+        Assert.IsNull(RecordDates.Error("the 58th Dwarven Company"));
+        Assert.IsNull(RecordDates.Error("ready on the 14th"), "a day alone names no month: not a date (the ruling's cost)");
+        Assert.IsNull(RecordDates.Error("the 3rd of Harvestmoon"), "Harvestmoon is not a month name");
     }
 
     [TestMethod]
-    public void ARangeSharesTheMonthAndYearAtItsEnd()
+    public void ARangeSharesTheYearAtItsEnd()
     {
         Assert.IsNull(RecordDates.Error("the 8th to the 10th of Flamerule, 1493 DR"));
         Assert.IsNull(RecordDates.Error("long rests the nights of the 5th and 6th of Kythorn 1493"));
         Assert.IsNull(RecordDates.Error("the 1st-3rd of Ches, 1493 DR"));
-        Assert.IsNotNull(RecordDates.Error("the 8th to the 10th"));
         Assert.IsNotNull(RecordDates.Error("the 8th to the 10th of Flamerule"));
-        // T034: a word before the joint, and a month counted in words (the false hits of SC-002's sample).
+        // T034: a word before the joint.
         Assert.IsNull(RecordDates.Error("the 14th night to the 18th of Eleasis, 1493 DR"));
-        Assert.IsNull(RecordDates.Error("met the wagon (the 5th of the second month, 1493 DR)"));
-        Assert.IsNotNull(RecordDates.Error("the 14th night"));
-        // T043: a quotation is as it was said or written, never checked.
-        Assert.IsNull(RecordDates.Error("the plaque reads \"Lit the 28th by Hala\""));
-        Assert.IsNull(RecordDates.Error("she said “back by the 14th”"));
-        Assert.IsNotNull(RecordDates.Error("\"Lit\" on the 28th"));
         // T043: a month at both ends, the year at the end (the live run of 2026-11-28).
         Assert.IsNull(RecordDates.Error("from the 5th of Flamerule to the 9th of Eleasis, 1493 DR"));
         Assert.IsNotNull(RecordDates.Error("from the 5th of Flamerule to the 9th of Eleasis"));
     }
 
     [TestMethod]
-    public void AnOrdinalBeforeANameIsNotADate()
+    public void AQuotationIsNotChecked()
     {
-        Assert.IsNull(RecordDates.Error("the 58th Dwarven Company"));
-        Assert.IsNull(RecordDates.Error("a 1st Class ticket"));
-        // A lower-case word after an ordinal still reads as a day alone: dmc cannot tell a floor from a date.
-        Assert.IsNotNull(RecordDates.Error("the 3rd floor"));
+        // T043: a quotation is as it was said or written.
+        Assert.IsNull(RecordDates.Error("the plaque reads \"Lit the 28th of Flamerule by Hala\""));
+        Assert.IsNull(RecordDates.Error("she said “back by the 14th of Eleasis”"));
+        Assert.IsNotNull(RecordDates.Error("\"Lit\" on the 28th of Flamerule"));
     }
 }

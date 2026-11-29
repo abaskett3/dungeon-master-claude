@@ -43,7 +43,7 @@ and their limits. The rest of a sheet is still free Markdown with no source on a
 - Q: The format? → A: JSON (#263 item 11).
 - Q: The order? → A: Part A, then part B, then `game-state.md` (#264), the session logs last.
 - Q: Dates? → A: A fact with a date holds a full in-world date: day, month and year (ruled by the player,
-  2026-11-28: always a year, so memories can tell one year's Midwinter from the next), never a day alone. `dmc` refuses one that lacks one of them (#291, feedback of 2026-11-26).
+  2026-11-28: always a year, so memories can tell one year's Midwinter from the next), never a day alone. `dmc` refuses a month date that lacks its year; a day alone it cannot see (the player's ruling on the code review of PR 304; #291, feedback of 2026-11-26).
 
 ### Session 2026-11-28 (`/speckit-specify` and `/speckit-clarify`, unattended: ASSUMED answers)
 
@@ -64,12 +64,13 @@ player confirms or changes each before the PR.
   (`src/Dmc.Cli/Sheets/SheetCheck.cs:244`): the six ability scores (`STR` to `CHA`, a whole number 1 to 30), their
   saves (`STR save` to `CHA save`, a signed number), `Proficiency bonus` (signed, +2 to +9) and `Passive Perception`
   (a whole number). Any other key is stored, sourced and printed as it is.
-- Q: How does `dmc` know which facts hold a date? → **Ruled by the player, 2026-11-28** (the year always; the Harptos
-  months follow the player's adoption of Harptos, and the name rule is ASSUMED): a
-  date is an ordinal day (`14th`) in any value or entry text, and in part A's limits and `when` notes. It must have a
-  Harptos month after it (`the 14th of Eleasis`), or end a range that does (`the 8th to the 10th of Flamerule`), and
-  a year after the month (`1493 DR`). An ordinal followed straight by another capitalised word (`the 58th Dwarven`) is
-  a name. The campaigns' calendar becomes Harptos in its own spec and migration 012 (#302).
+- Q: How does `dmc` know which facts hold a date? → **ASSUMED** on the player's ruling of 2026-11-28 (the code
+  review of PR 304, item 4; the year always was ruled earlier that day): a date is an ordinal day next to a Harptos
+  month name, in any value or entry text and in part A's limits and `when` notes: `the 14th of Eleasis`, `14th
+  Eleasis`, `Eleasis 14th`, or a range that ends in one (`the 8th to the 10th of Flamerule`). It needs a year
+  (`1493 DR`). Any other ordinal is not a date, so game ordinals pass (`5th level`, `3rd-level spells`, `1st 4, 2nd
+  2`, `the 58th informant`), and so does a day alone (`ready on the 14th`): the player chose this over refusing a day
+  alone. The campaigns' calendar becomes Harptos in its own spec and migration 012 (#302).
 - Q: A PC's "Player character" marker? → **Ruled by the player, 2026-11-28** (was ASSUMED: a fact `Player character:
   yes`): no fact. The print writes the marker for a `pc-` sheet; migration 011 accounts it as dropped (T040).
 - Q: What counts as "a new key" for the note? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): a fact key, or a list name, that the record did not have
@@ -103,13 +104,17 @@ with one line.
 
 ---
 
-### User Story 2 - A date with no month is refused (Priority: P1)
+### User Story 2 - A date with no year is refused (Priority: P1)
 
-DMC writes "ready on the 14th" in an item's entry. The edit is refused: the date needs its month and its year.
+DMC writes "ready on the 14th of Eleasis" in an item's entry. The edit is refused: the date needs its year. (The slip
+of 2026-11-25 was "ready on the 14th", a day alone; by the player's ruling on the code review of PR 304 a day with no
+month next to it is not read as a date, so `dmc` no longer refuses it, and migration 011 still gives such a day its
+month and year by hand.)
 
-**Why this priority**: it is the slip of 2026-11-25.
+**Why this priority**: a year tells one Midwinter from the next; it began with the slip of 2026-11-25.
 
-**Independent Test**: an edit that adds "ready on the 14th" is refused; "ready on the 14th of Eleasis, 1493 DR" stands.
+**Independent Test**: an edit that adds "ready on the 14th of Eleasis" is refused; "ready on the 14th of Eleasis, 1493
+DR" stands; "at 5th level" stands.
 
 **Acceptance Scenarios**:
 
@@ -168,8 +173,8 @@ reads JSON to check a sheet.
 - **Mid-migration**, a person may have both a Markdown sheet and a record with facts. The print is used only when the
   Markdown file is gone; the full save's check lists the pair as a finding (`sheet-and-record`).
 - **A fact's value that is a number** in the JSON (`"value": 13`) is taken as its text.
-- **"The 3rd floor"** is read as a date with no month and refused; DMC writes "the third floor". The pattern is
-  checked against the long campaign before the build (436 hits, almost all real dates or ranges).
+- **"The 3rd floor"**, "5th level" and a day alone are not dates: only an ordinal next to a month name is. On the
+  long campaign's sheets the rule finds 283 dates with no year, and a sample of 50 held no false refusal (T051).
 - **A table** (the PC's ability table, the attacks table) prints from facts and a list: the ability table from the
   six score facts and their save facts, its modifiers worked out; the attacks table from the `Attacks` list of the
   `Combat` section, one row an entry, its cells separated by `|`.
@@ -191,11 +196,12 @@ reads JSON to check a sheet.
 - **FR-004 (sources)**: A fact and a list entry take part A's sources (spec 032 FR-003): a scene in the logs, the
   player's words quoted, `setup` or `inference`. The check after each edit refuses one with none, or with a scene the
   logs do not have, and checks a new quotation of the player against the session's messages, as for rows.
-- **FR-005 (full dates)**: An ordinal day (`14th`, `1st`) in a fact's value, a list entry, and, on a record that holds
-  a sheet, a limit's text or a row's `when` (so a standard 10 record is checked as before) must have a month after it (`of Eleasis` or `Eleasis`), or end a range that does (`the 8th to the 10th of
-  Flamerule`, `the 5th and 6th of Kythorn`); the month is one of the Harptos calendar, and a year follows it
-  (`1493 DR`), at the end of a range for the whole range. Words in quotation marks are not checked (T043). `dmc`
-  refuses the record in one line that names the entry and the day.
+- **FR-005 (full dates)**: A date in a fact's value, a list entry, and, on a record that holds a sheet, a limit's
+  text or a row's `when` (so a standard 10 record is checked as before) has a year (`1493 DR`), at the end of a range
+  for the whole range (`the 8th to the 10th of Flamerule, 1493 DR`). A date is an ordinal day next to a month of the
+  Harptos calendar (`the 14th of Eleasis`, `14th Eleasis`, `Eleasis 14th`); any other ordinal is not a date (T051,
+  ASSUMED). Words in quotation marks are not checked (T043). `dmc` refuses the record in one line that names the
+  entry and the date.
 - **FR-006 (the keys note)**: When an edit adds a fact key or a list name the record did not have, the edit stands
   and `dmc` adds one line to DMC's context: the record's other keys and lists, and any that shares a word with the
   new one.

@@ -14,7 +14,7 @@ checks: [sheets-in-records]
 Each person's sheet moves into their record, `records/<name>.json`: each fact (a hair colour, an armour class, a
 status) becomes one key and value, and everything else (looks, voice, what they know, history) one entry a fact in a
 list, each with where it comes from. `dmc` then refuses a second value for one fact, a fact with no source, and a date
-that gives a day with no month. The sheets read the same as before: `dmc records show` prints them. You rule on every
+with no year. The sheets read the same as before: `dmc records show` prints them. You rule on every
 line that says no source; nothing is assumed. Each sheet's history file becomes the person's archive in `records/`,
 and the minor NPCs file one table there.
 
@@ -47,7 +47,8 @@ first checks whether it is needed, so a campaign already in shape is left as it 
    (`player: "…"`, quoting their answer), or drop it. Never write `inference` for a line that came from a sheet.
 5. **Dates.** A date with a day and no month ("ready on the 14th") gets its month, and every date gets its year
    (`the 14th of Eleasis, 1493 DR`), from the line, its scene's session log, the campaign's in-world date or the
-   player. Ask the player when nothing says it.
+   player. Ask the player when nothing says it. `dmc` refuses only a month date with no year; a day alone is yours
+   to find, line by line.
 6. **The record.** Add `"sheet": "<the sheet's file name>"`, `"title": "<the sheet's # title>"` when the title adds a
    bracket to the person's name (`Rorn (Hysvearorn)`), and the facts and lists to the person's record with Edit
    (Write for a person with no record yet), as `records-format.md` says; `dmc` checks it after each edit: fix what it

@@ -35,14 +35,14 @@ The file format in full is [contracts/records-file.md](contracts/records-file.md
 
 ## Full dates (rule F)
 
-In a fact's value, an entry's text, and on a record with facts or lists a limit's text and a row's `when`: each ordinal day (`1st`, `14th`) is followed by
-a month of the Harptos calendar (with an optional `of`), or by `to`, `and`, `or`, `-` or `–` and another ordinal day
-that is, and each date has a year (a number of three or four digits) within the next three words after its month:
-`the 14th of Eleasis, 1493 DR`. `of` and a capitalised word that is not a Harptos month (`the 3rd of Harvestmoon`) is
-refused, naming the months. An ordinal followed straight by another capitalised word (`the 58th Dwarven Company`) is
-a name, not a date. (Ruled by the player, 2026-11-28: every date has a year, and the campaigns use Harptos.) Words
-in quotation marks are as someone said or wrote them and are not checked; a range with a month at both ends takes the
-year at its end (T043).
+In a fact's value, an entry's text, and on a record with facts or lists a limit's text and a row's `when`: a date is
+an ordinal day (`1st`, `14th`) next to a month of the Harptos calendar, after it (with an optional `of`: `the 14th of
+Eleasis`, `14th Eleasis`) or before it (`Eleasis 14th`), or a range joined by `to`, `and`, `or`, `-` or `–` that ends
+in one. Each date has a year (a number of three or four digits) within the next three words: `the 14th of Eleasis,
+1493 DR`; a range's year at its end serves the whole range, a month at both ends included (T043). Any other ordinal is
+not a date: `5th level`, `3rd-level spells`, `1st 4, 2nd 2`, `the 58th informant`, `ready on the 14th` (the player's
+ruling on the code review of PR 304, T051, ASSUMED). Words in quotation marks are as someone said or wrote them and
+are not checked (T043).
 
 ## Archives and the minor table (T041, T042)
 

@@ -262,12 +262,12 @@ public abstract class RecordsEditedContract
     }
 
     [TestMethod]
-    public void ADayWithNoMonthIsRefused()
+    public void ADateWithNoYearIsRefused()
     {
         SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
-        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Net ready", "value": "on the 14th", "source": "s6.1" }""");
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Net ready", "value": "on the 14th of Mirtul", "source": "s6.1" }""");
         Assert.AreEqual(2, result.ExitCode, result.ToString());
-        StringAssert.Contains(result.Stderr, "\"the 14th\" has no month: write the full in-world date");
+        StringAssert.Contains(result.Stderr, "\"the 14th of Mirtul\" has no year");
     }
 
     [TestMethod]

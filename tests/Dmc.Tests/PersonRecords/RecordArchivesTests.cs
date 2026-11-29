@@ -103,12 +103,12 @@ public sealed class RecordArchivesTests
     public void TheirBreaksAreRefused()
     {
         SheetFixtures.Put(_folder, "benno-kettering-history.json", BennoArchive.Replace("pc-benno-kettering-history.md", "benno.md").Replace("\"source\": \"s3.2\"", "\"source\": \"\""));
-        SheetFixtures.Put(_folder, RecordArchives.MinorFile, Minor.Replace("Wenna Reed", "Old Tob").Replace("\"met\": \"s1.1\"", "\"met\": \"on the 3rd\""));
+        SheetFixtures.Put(_folder, RecordArchives.MinorFile, Minor.Replace("Wenna Reed", "Old Tob").Replace("\"met\": \"s1.1\"", "\"met\": \"on the 3rd of Mirtul\""));
         CollectionAssert.AreEqual(new[]
         {
             "invalid: records/benno-kettering-history.json: archive \"benno.md\" must be the archive's file name, npc-<name>-history.md or pc-<name>-history.md",
             "invalid: records/benno-kettering-history.json list 2 (\"What they know\"): no source (a scene such as s4.2, player: \"…\", setup, or inference)",
-            "invalid: records/minor-npcs.json entry 1 (\"Old Tob\"): \"the 3rd\" has no month: write the full in-world date (the 3rd of <month>, <year> DR)",
+            "invalid: records/minor-npcs.json entry 1 (\"Old Tob\"): \"the 3rd of Mirtul\" has no year: write the full in-world date with its year (<year> DR)",
             "invalid: records/minor-npcs.json entry 2 (\"Old Tob\"): Old Tob has entry 1 already: change that one, or put this one back",
         }, Findings());
     }

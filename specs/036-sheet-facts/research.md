@@ -41,10 +41,11 @@ Each decision cites the code it rests on, or says unverified.
   not catch it. On 2026-11-28 the long campaign's game-state date was "Wednesday the 18th of Eleasis, about 6 AM"
   (no year), and its sheets had 436 ordinal days with no month after them (a pattern count, unverified by hand;
   SC-002 checks a sample).
-- **Month word**: a month of the Harptos calendar after the day, with an optional `of` (the player adopted Harptos
-  for the campaigns, 2026-11-28). With any capitalised word as a month, the year rule would refuse 13 lines of the
-  live sheets that are names ("the 58th Dwarven", "the 9th Kelderak", "1st Class"; a count, 2026-11-28), so an ordinal
-  followed straight by a capitalised word that is not a month is a name. "the 3rd floor" is still refused. **ASSUMED**.
+- **Month word**: a month of the Harptos calendar next to the day (the player adopted Harptos for the campaigns,
+  2026-11-28). With any capitalised word as a month, the year rule would refuse 13 lines of the live sheets that are
+  names ("the 58th Dwarven", "1st Class"). The code review of PR 304 found game ordinals refused too ("5th level",
+  "3rd-level spells", "1st 4, 2nd 2"); the player ruled, over a list of game words, that only an ordinal next to a
+  month name is a date, accepting that a day alone ("ready on the 14th") passes (T051). **ASSUMED**.
 
 ## R5. Checked keys
 

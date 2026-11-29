@@ -95,6 +95,7 @@ Nettlebone, Quenby Tolliver).
 - [X] T047 [F4, SC-002] Measure the date rule's false refusals again on the long campaign's sheets (read only), on a sample of 50 of its hits, now that it needs a year, takes only Harptos months, reads an ordinal before a name as a name and skips quotations (2026-11-28, on the copy in `D:\Claude\dm-036`: 658 hits, 373 with no month and 285 with no year; 1 of 50 false, "former 58th informant": 2%, under SC-002's 10%)
 - [X] T048 [F5] `dmc lookup` searches the prints of a campaign's archives and minor table where their Markdown files are gone (`Lookup.cs`, `RecordArchives.Printed`)
 - [X] T049 [F6] The requirements' text to the player's rulings: FR-005's quotations and ranges, FR-007's archive (now `records/<name>-history.json`) and `title`, FR-008's PC marker, FR-013's archives and minor table and the player removing finished files; `.docs/decisions.md`'s "Not ruled by the player" line
+- [X] T051 The code review of PR 304: items 1 to 3 and 5 to 10 as the player approved them; item 4 as the player ruled (only an ordinal next to a Harptos month name is a date, ASSUMED), with tests for "5th level", "3rd-level spells", "1st 4, 2nd 2" and "former 58th informant" passing and a month date with no year refused; SC-002 again on the copy: 283 hits, 0 of 50 false
 - [ ] T050 [F7, SC-004, SC-005] After the player's audit sittings migrate the copy whole: `dmc campaign verify` passes on it (SC-005), and the resume's tokens and an average turn's hook output are measured against before (SC-004)
 
 ## Dependencies

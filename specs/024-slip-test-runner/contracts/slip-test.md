@@ -86,10 +86,12 @@ Reads `trial.json`, `points.tsv` and `key.tsv`; finds each point's log in the DM
 the arms exist; copies the DMC folder to the copy folder (refusing a copy folder that exists and is not empty, unless
 it holds a `.slip-test` marker from an earlier `prepare`); checks that Claude Code trusts the copy folder; writes
 `lock.json`. A copy folder Claude Code does not trust is refused in one line, before `lock.json` is written, and left in
-place: open it once in Claude Code, accept the trust dialog, quit, and run `prepare` again (spec 040). Trust is read
-from Claude Code's global config (`~/.claude.json`, or `.claude.json` in `CLAUDE_CONFIG_DIR`): the folder's or a
-folder above it's `projects[<path>].hasTrustDialogAccepted`, and inside a git repository no folder above its root.
-The runner never writes that file.
+place: open it once in Claude Code, accept the trust dialog, quit, and run `prepare` again, or trust a folder above it
+(spec 040). A copy that holds the marker is made again from nothing, and the logs in its Claude Code project folder are
+deleted, so the session opened to trust it leaves nothing behind. Trust is read from Claude Code's global config (a
+legacy `.config.json` in the Claude Code folder when it is not empty, else `~/.claude.json`, or `.claude.json` in
+`CLAUDE_CONFIG_DIR`): the folder's or a folder above it's `projects[<path>].hasTrustDialogAccepted`, and inside a git
+repository no folder above its root. The runner never writes that file.
 
 ### `run [--pilot]`
 
@@ -100,8 +102,9 @@ id; runs `claude -p --resume <that id>`, with no `--fork-session`, so the run co
 hook's transcript exists when the hook runs (with a fork, Claude Code 2.1.317 names the fork's own log before writing it,
 and `dmc context-check` prints nothing: #289, spec 032); copies the run's log into `runs/`; deletes it from the project
 folder; appends to `runs.tsv`. The base log holds only the fork message's chain of `parentUuid`s (an abandoned branch after a rewind, or a subagent's records, is left out) and every record with no uuid, except the
-fork turn's request records: each `api-request-blob` record after the player's previous message whose message is the
-user's and has a text equal to the fork message. Claude Code writes one when it sends a request, after the hook ran,
+fork turn's request records: each `api-request-blob` record after the player's previous message on the fork message's
+chain whose message is the user's and has a text, or a run of text blocks joined by a blank line, equal to the fork
+message. Claude Code writes one when it sends a request, after the hook ran,
 and it holds play's hook output for that turn (#289, spec 040). A run that Claude Code reports as an error (`is_error`) is not recorded: the runner deletes every log in the copy's project folder and stops, and the next `run` repeats it. `--pilot` stops after
 the first four point-and-arm pairs. Prints one line per run: `point arm run: <seconds>s $<cost>`, and in fork mode `, <n> request records left out`
 (a count, no text).
@@ -121,7 +124,7 @@ verdict: pass
 
 then, for each failure or documented difference, one line `check point arm run: <type name or count>`. No text of play.
 A replayed turn with no hook output where play's turn had some fails the hook check as `no hook output where play had
-some`, which `allow.tsv` cannot document (spec 040).
+some`, which `allow.tsv` cannot document (spec 040). A hook's error (a type with `error` in it) is not output.
 A thinking difference is named arm by arm (`control sent 3 dropped 3`), and `allow.tsv` documents it the same way: in
 fresh mode each arm resumes its own base session, so the counts differ by design (spec 032).
 

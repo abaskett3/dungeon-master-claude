@@ -114,7 +114,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     /// <summary>
     /// <c>prepare</c>: resolves the points, makes the copy folder from the DMC folder, checks Claude Code trusts it, and
     /// locks the trial. A copy that is not trusted is left in place, unlocked, so the maintainer can open it in Claude
-    /// Code, accept the trust dialog and run <c>prepare</c> again (spec 040 FR-003).
+    /// Code, accept the trust dialog and run <c>prepare</c> again (spec 040 FR-003). A copy an earlier <c>prepare</c> made
+    /// is made again from nothing, and the logs of its project folder are deleted, so what that session left there
+    /// (files, logs, file history) is gone before the trial is locked.
     /// </summary>
     /// <param name="now">The time the lock records.</param>
     /// <exception cref="SlipTestException">A point does not resolve, the copy folder holds files <c>prepare</c> did not put there, or Claude Code does not trust it.</exception>
@@ -124,6 +126,11 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         ContextHook.Check(trial);
         if (Directory.Exists(trial.Copy) && Directory.EnumerateFileSystemEntries(trial.Copy).Any() && !File.Exists(Path.Combine(trial.Copy, Marker)))
             throw new SlipTestException($"the copy folder {trial.Copy} is not empty: name an empty or new folder");
+        if (File.Exists(Path.Combine(trial.Copy, Marker)))
+        {
+            Directory.Delete(trial.Copy, recursive: true);
+            ClearCopyLogs();
+        }
         Folders.CopyTree(trial.Folder, trial.Copy, skip: trial.Work);
         File.WriteAllText(Path.Combine(trial.Copy, Marker), "made by slip-test prepare (spec 024); safe to delete with the folder\n");
         Trust.Guard(TrustConfig, trial.Copy);
@@ -423,8 +430,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     }
 
     /// <summary>
-    /// After a failed run: deletes every log in the copy folder's project folder, and each one's file history, so no
-    /// fork of a failed run is left behind (FR-010). Only the runner starts sessions in the copy folder.
+    /// After a failed run, and when <c>prepare</c> makes a copy again: deletes every log in the copy folder's project
+    /// folder, and each one's file history, so no fork of a failed run, and no session the maintainer opened to trust
+    /// the copy, is left behind (FR-010). Past <c>prepare</c>, only the runner starts sessions in the copy folder.
     /// </summary>
     void ClearCopyLogs()
     {

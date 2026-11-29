@@ -181,4 +181,73 @@ public sealed class ForkDefectsTests
         StringAssert.Contains(output, $"hook p1 control 1: fail: {PilotCheck.NoHookOutput}");
         Assert.DoesNotContain(SlipTestFixtures.HookText, output);
     }
+    /// <summary>A message the player rewound is not the start of the fork turn: the request record before it, of the same text, is the fork turn's too.</summary>
+    [TestMethod]
+    public void AMessageOnARewoundBranchDoesNotStartTheForkTurn()
+    {
+        var root = SlipTestFixtures.Typed("u0", "We wait.", SlipTestFixtures.T1, "/f", "s");
+        var reply = SlipTestFixtures.Assistant("s", SlipTestFixtures.TextBlock("Night falls."));
+        var abandoned = SlipTestFixtures.Typed("ux", "I attack.", SlipTestFixtures.T1, "/f", "s");
+        var fork = SlipTestFixtures.Typed("uf", "I attack.", SlipTestFixtures.T2, "/f", "s");
+        root["parentUuid"] = null;
+        reply["parentUuid"] = "u0";
+        abandoned["parentUuid"] = LogFile.Text(reply, "uuid");
+        fork["parentUuid"] = LogFile.Text(reply, "uuid");
+        var records = new List<JsonObject> { root, reply, SlipTestFixtures.RequestBlob("user", "s", "I attack.", "Scene: the gate."), abandoned, fork };
+        var result = LogRewriter.Rewrite(new LogFile("/x.jsonl", records), 4, "new-id", "/f", "/g", null);
+        Assert.AreEqual(1, result.RequestsLeftOut);
+        Assert.IsEmpty(Requests(result.Lines));
+    }
+
+    /// <summary>A fork message of several text blocks is found in a request record that keeps them as blocks.</summary>
+    [TestMethod]
+    public void AMessageOfSeveralTextBlocksIsFoundInItsRequestRecord()
+    {
+        var blob = SlipTestFixtures.RequestBlob("user", "s", "<system-reminder>x</system-reminder>", "A pasted note.", "And my question?", "Scene: the gate.");
+        Assert.IsTrue(LogRewriter.IsForkRequest(blob, "A pasted note.\n\nAnd my question?"));
+        Assert.IsFalse(LogRewriter.IsForkRequest(blob, "A pasted note.\n\nAnd my"));
+    }
+
+    /// <summary>
+    /// A second <c>prepare</c> makes the copy again from nothing and deletes its project folder's logs, so a session the
+    /// maintainer opened there to trust it leaves nothing behind.
+    /// </summary>
+    [TestMethod]
+    public void PrepareAgainMakesTheCopyFromNothingAndClearsItsLogs()
+    {
+        using var f = new SlipTestFixtures();
+        f.Trust(null);
+        f.Run(null, "prepare");
+        File.WriteAllText(Path.Combine(f.Copy, "left-by-a-session.md"), "x");
+        string project = Folders.Project(f.ClaudeHome, f.Copy);
+        Directory.CreateDirectory(project);
+        File.WriteAllText(Path.Combine(project, "trust-session.jsonl"), "{}");
+        f.Trust(f.Copy);
+        Assert.AreEqual(0, f.Run(null, "prepare").Code);
+        Assert.IsFalse(File.Exists(Path.Combine(f.Copy, "left-by-a-session.md")));
+        Assert.IsEmpty(Directory.EnumerateFiles(project));
+        Assert.IsTrue(File.Exists(Path.Combine(f.Copy, "CLAUDE.md")));
+    }
+
+    /// <summary>A legacy <c>.config.json</c> in the Claude Code folder that is not empty is the config Claude Code reads.</summary>
+    [TestMethod]
+    public void ALegacyConfigInTheClaudeFolderIsReadFirst()
+    {
+        using var f = new SlipTestFixtures();
+        string legacy = Path.Combine(f.ClaudeHome, ".config.json");
+        Directory.CreateDirectory(f.ClaudeHome);
+        File.WriteAllText(legacy, "");
+        Assert.AreEqual(f.TrustConfig, Trust.ConfigFile(f.ClaudeHome, configDirSet: false), "an empty one is not used");
+        File.WriteAllText(legacy, "{}");
+        Assert.AreEqual(Path.GetFullPath(legacy), Trust.ConfigFile(f.ClaudeHome, configDirSet: false));
+    }
+
+    /// <summary>A hook's error in play is not output, so a fork without it is a documentable difference, not the no-output failure.</summary>
+    [TestMethod]
+    public void AHooksErrorIsNotHookOutput()
+    {
+        var error = SlipTestFixtures.Attachment(new JsonObject { ["type"] = "hook_non_blocking_error", ["stdout"] = "", ["content"] = "dmc failed", ["hookEvent"] = "UserPromptSubmit" }, "s");
+        var allow = new List<Allowed> { new("hook", "hook_non_blocking_error", "play's hook failed once") };
+        Assert.AreEqual(Outcome.Documented, PilotCheck.CheckHooks([error], [], allow).Item1);
+    }
 }

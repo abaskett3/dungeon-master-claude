@@ -17,15 +17,21 @@ namespace Dmc.SlipTest;
 internal static class Trust
 {
     /// <summary>
-    /// The global config Claude Code reads trust from: <c>.claude.json</c> beside the Claude Code folder (<c>~/.claude</c>
-    /// gives <c>~/.claude.json</c>), or inside it when <c>CLAUDE_CONFIG_DIR</c> names it.
+    /// The global config Claude Code reads trust from: its legacy <c>.config.json</c> in the Claude Code folder when that
+    /// is a file that is not empty, as Claude Code 2.1.332 prefers it; else <c>.claude.json</c> beside the Claude Code
+    /// folder (<c>~/.claude</c> gives <c>~/.claude.json</c>), or inside it when <c>CLAUDE_CONFIG_DIR</c> names it.
     /// </summary>
     /// <param name="claudeHome">The Claude Code folder (<see cref="Folders.ClaudeHome"/>).</param>
     /// <param name="configDirSet">Whether <c>CLAUDE_CONFIG_DIR</c> is set, so the Claude Code folder is that folder.</param>
-    public static string ConfigFile(string claudeHome, bool configDirSet) =>
-        configDirSet
+    public static string ConfigFile(string claudeHome, bool configDirSet)
+    {
+        var legacy = new FileInfo(Path.Combine(claudeHome, ".config.json"));
+        if (legacy.Exists && legacy.Length > 0)
+            return legacy.FullName;
+        return configDirSet
             ? Path.Combine(claudeHome, ".claude.json")
             : Path.Combine(Path.GetDirectoryName(Folders.Full(claudeHome)) ?? claudeHome, ".claude.json");
+    }
 
     /// <summary>The global config of this process's Claude Code folder.</summary>
     public static string ConfigFile() =>
@@ -72,7 +78,7 @@ internal static class Trust
     public static void Guard(string config, string copy)
     {
         if (!IsTrusted(config, copy))
-            throw new SlipTestException($"Claude Code does not trust the copy folder {copy}, so it would ignore the project's allow rules: open it once in Claude Code, accept the trust dialog, quit, and run this again");
+            throw new SlipTestException($"Claude Code does not trust the copy folder {copy}, so it would ignore the project's allow rules: open it once in Claude Code, accept the trust dialog, quit, and run this again (prepare makes the copy again), or trust a folder above it");
     }
 
     /// <summary>

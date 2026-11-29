@@ -31,7 +31,8 @@ Claude Code. The fixtures write a global config that trusts the copy folder.
   the file beside their own Claude Code folder. Case is ignored on Windows.
 - **Where `prepare` checks.** After making the copy and before `lock.json`, since a folder that does not exist yet
   cannot be trusted. The refused copy stays, with its marker, so the maintainer opens it once and runs `prepare`
-  again.
+  again. That run makes a marked copy again from nothing and deletes its project folder's logs, so the trust session
+  (the kit's start hook, its log) leaves nothing in the trial.
 - **FR-004.** A replayed turn whose hook outputs are all blank, where the original's are not, fails as
   `no hook output where play had some`, which `allow.tsv` cannot document.
 

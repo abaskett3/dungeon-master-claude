@@ -22,4 +22,10 @@ description: "Task list for spec 040, the slip test's forks see what play saw"
 - [X] T006 `dotnet test` passes.
 - [ ] T007 On the maintainer's computer: SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper;
   and a check that a real play log's fork turn has its `api-request-blob` before the fork message.
-- [ ] T008 `/speckit-converge`, and the code review's fixes.
+- [X] T008 Fixes from the code review, tests first: the fork turn starts after the previous message on the fork's chain,
+  not one a rewind abandoned (`AMessageOnARewoundBranchDoesNotStartTheForkTurn`); a message of several text blocks is
+  found (`AMessageOfSeveralTextBlocksIsFoundInItsRequestRecord`); a second `prepare` makes the copy from nothing and
+  deletes its logs, so the session opened to trust it leaves nothing (`PrepareAgainMakesTheCopyFromNothingAndClearsItsLogs`);
+  a legacy `.config.json` is read first (`ALegacyConfigInTheClaudeFolderIsReadFirst`); a hook's error is not output
+  (`AHooksErrorIsNotHookOutput`).
+- [ ] T009 `/speckit-converge` (the maintainer starts it).

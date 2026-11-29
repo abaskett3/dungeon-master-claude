@@ -114,7 +114,8 @@ internal static class PilotCheck
     /// <summary>
     /// Check (b): the hook outputs of the replayed turn equal the original's, in order; a difference is named by its hook
     /// type. When the original had hook output and the replay none, the check fails as <see cref="NoHookOutput"/>,
-    /// whatever <c>allow.tsv</c> says.
+    /// whatever <c>allow.tsv</c> says; a hook's error (an attachment type with <c>error</c> in it) is not output, so an
+    /// error play had and the replay did not repeat stays a difference <c>allow.tsv</c> can document.
     /// </summary>
     /// <param name="original">The original turn.</param>
     /// <param name="replay">The replayed turn.</param>
@@ -130,7 +131,7 @@ internal static class PilotCheck
         var b = Hooks(replay);
         if (!string.IsNullOrWhiteSpace(context))
             b.RemoveAll(h => IsContext(h.Text, context));
-        if (a.Any(h => h.Text.Trim().Length > 0) && b.All(h => h.Text.Trim().Length == 0))
+        if (a.Any(IsOutput) && !b.Any(IsOutput))
             return (Outcome.Fail, [NoHookOutput]);
         var differ = new List<string>();
         for (int i = 0; i < Math.Max(a.Count, b.Count); i++)
@@ -143,6 +144,11 @@ internal static class PilotCheck
         }
         return (Judge(differ, "hook", allow), differ);
     }
+
+    /// <summary>Whether a hook record is output: not blank, and not a hook's error.</summary>
+    /// <param name="hook">A hook record's type and text.</param>
+    static bool IsOutput((string Type, string Text) hook) =>
+        hook.Text.Trim().Length > 0 && !hook.Type.Contains("error", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a hook output's text is an arm's context text, ignoring white space at either end.</summary>
     /// <param name="text">The hook output's text.</param>

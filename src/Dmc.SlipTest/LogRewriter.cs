@@ -45,7 +45,7 @@ internal static class LogRewriter
         var chain = Chain(log, forkIndex);
         bool linked = chain.Count > 0;
         int leftOut = 0;
-        int turnStart = TurnStart(log, forkIndex);
+        int turnStart = TurnStart(log, forkIndex, linked ? chain : null);
         string? forkText = forkIndex < log.Records.Count ? LogFile.MessageText(log.Records[forkIndex]) : null;
         for (int i = 0; i < forkIndex; i++)
         {
@@ -75,24 +75,27 @@ internal static class LogRewriter
 
     /// <summary>
     /// Where the records of the fork turn can start: just after the last message the player typed before the fork
-    /// message, or 0. A request record before it belongs to an earlier turn, even when that turn's message had the
-    /// same text.
+    /// message on its chain, or 0. A request record before it belongs to an earlier turn, even when that turn's message
+    /// had the same text. A message on a branch abandoned by a rewind does not count, so the request records written
+    /// for it, which may hold the same text and play's hook output, are looked at too.
     /// </summary>
     /// <param name="log">The log.</param>
     /// <param name="forkIndex">The fork message's index.</param>
-    static int TurnStart(LogFile log, int forkIndex)
+    /// <param name="chain">The uuids of the fork message's chain, or null when the log records no parents.</param>
+    static int TurnStart(LogFile log, int forkIndex, HashSet<string>? chain)
     {
         for (int i = Math.Min(forkIndex, log.Records.Count) - 1; i >= 0; i--)
-            if (LogFile.IsTyped(log.Records[i]))
+            if (LogFile.IsTyped(log.Records[i]) && (chain is null || LogFile.Text(log.Records[i], "uuid") is { } u && chain.Contains(u)))
                 return i + 1;
         return 0;
     }
 
     /// <summary>
     /// Whether a record is a request record of the fork turn: an <see cref="RequestBlob"/> record whose message is the
-    /// user's and holds a text equal to the fork message's (ignoring white space at either end), as a string content
-    /// or a text block. A text that only contains the message does not count, so an assistant reply that quotes a short
-    /// message is kept.
+    /// user's and holds a text equal to the fork message's (ignoring white space at either end): its string content, or
+    /// a run of its text blocks joined by a blank line, as <see cref="LogFile.MessageText"/> joins a message of several
+    /// blocks. A text that only contains the message does not count, so an assistant reply that quotes a short message
+    /// is kept.
     /// </summary>
     /// <param name="record">A record of the log.</param>
     /// <param name="forkText">The fork message's text.</param>
@@ -104,7 +107,7 @@ internal static class LogRewriter
         return message["content"] switch
         {
             JsonValue v => v.TryGetValue(out string? s) && s.Trim() == wanted,
-            JsonArray blocks => blocks.OfType<JsonObject>().Any(b => LogFile.Text(b, "type") == "text" && LogFile.Text(b, "text")?.Trim() == wanted),
+            JsonArray blocks => HasRun(blocks.OfType<JsonObject>().Select(b => LogFile.Text(b, "type") == "text" ? LogFile.Text(b, "text") : null).ToList(), wanted),
             _ => false,
         };
     }
@@ -203,6 +206,29 @@ internal static class LogRewriter
             n++;
         }
         return n;
+    }
+
+    /// <summary>Whether some run of consecutive text blocks, joined by a blank line and trimmed, equals a text.</summary>
+    /// <param name="texts">Each block's text, or null for a block that is not text.</param>
+    /// <param name="wanted">The text, trimmed.</param>
+    static bool HasRun(List<string?> texts, string wanted)
+    {
+        for (int start = 0; start < texts.Count; start++)
+        {
+            var joined = new System.Text.StringBuilder();
+            for (int end = start; end < texts.Count && texts[end] is { } t; end++)
+            {
+                if (end > start)
+                    joined.Append("\n\n");
+                joined.Append(t);
+                string candidate = joined.ToString().Trim();
+                if (candidate == wanted)
+                    return true;
+                if (candidate.Length > wanted.Length)
+                    break;
+            }
+        }
+        return false;
     }
 
     /// <summary>

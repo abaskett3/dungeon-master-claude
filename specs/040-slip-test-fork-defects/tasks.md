@@ -28,4 +28,11 @@ description: "Task list for spec 040, the slip test's forks see what play saw"
   deletes its logs, so the session opened to trust it leaves nothing (`PrepareAgainMakesTheCopyFromNothingAndClearsItsLogs`);
   a legacy `.config.json` is read first (`ALegacyConfigInTheClaudeFolderIsReadFirst`); a hook's error is not output
   (`AHooksErrorIsNotHookOutput`).
+- [X] T010 Fixes from T007's pilot on the maintainer's computer (PR comment of 2026-11-29), tests first: the arm's
+  rules replace play's in the `instructions` record's `rendered` text, which a resume sends as it is
+  (`TheArmsRulesReplacePlaysInTheRenderedTextAResumeSends`, `ARenderedTextWithoutPlaysRulesWholeIsRemoved`); the
+  pilot's rules check fails a fork whose rendered text still holds play's rules
+  (`TheRulesCheckFailsWhenTheRenderedTextStillHoldsPlaysRules`).
+- [ ] T011 On the maintainer's computer: the treatment's first request writes its own cache; c1's missing canon
+  reminder diagnosed (`/mnt/project-files/slips/289-local-prompt-2.md`).
 - [ ] T009 `/speckit-converge` (the maintainer starts it).

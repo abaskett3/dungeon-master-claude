@@ -155,6 +155,19 @@ internal sealed class SlipTestFixtures : IDisposable
         ["type"] = "attachment", ["uuid"] = Guid.NewGuid().ToString(), ["sessionId"] = session, ["attachment"] = attachment,
     };
 
+    /// <summary>
+    /// An attachment record with the text Claude Code (2.1.33x) sent for it, in <c>rendered</c>: what a resume sends
+    /// again instead of rendering the attachment from its fields.
+    /// </summary>
+    /// <param name="record">The attachment record.</param>
+    /// <param name="text">The text sent.</param>
+    public static JsonObject Rendered(JsonObject record, string text)
+    {
+        record["rendered"] = new JsonArray(new JsonObject { ["content"] = text });
+        record["renderedRole"] = "user";
+        return record;
+    }
+
     /// <summary>An <c>assistant</c> record.</summary>
     /// <param name="session">The session id.</param>
     /// <param name="blocks">Its content blocks.</param>
@@ -180,11 +193,11 @@ internal sealed class SlipTestFixtures : IDisposable
         string a = Path.Combine(Folder, "adventures", "c", "a.md");
         return
         [
-            Attachment(new JsonObject
+            Rendered(Attachment(new JsonObject
             {
                 ["type"] = "instructions",
                 ["files"] = new JsonArray(new JsonObject { ["path"] = Path.Combine(Folder, "CLAUDE.md"), ["type"] = "Project", ["content"] = RecordedRules }),
-            }, Session),
+            }, Session), $"<system-reminder>\nContents of {Path.Combine(Folder, "CLAUDE.md")} (project instructions):\n\n{RecordedRules}\n</system-reminder>"),
             Typed(FirstMessage, "We go down to the cellar.", T1, Folder, Session),
             Hook("Scene: the stairs.", Session),
             Attachment(new JsonObject { ["type"] = "date", ["date"] = "2026-11-01" }, Session),

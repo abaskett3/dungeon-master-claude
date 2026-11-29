@@ -164,10 +164,32 @@ internal static class PilotCheck
     public static bool CheckContext(IEnumerable<JsonObject> replay, string context) =>
         string.IsNullOrWhiteSpace(context) || Hooks(replay).Any(h => IsContext(h.Text, context));
 
-    /// <summary>Check (c): some string in the fork log equals the arm's rules text as Claude Code records it, so the rules reached the request.</summary>
+    /// <summary>
+    /// Check (c): some string in the fork log equals the arm's rules text as Claude Code records it, so the rules reached
+    /// the log; and every <c>instructions</c> attachment that records them also holds them in its <c>rendered</c> text,
+    /// when it has one, since that text is what a resume sends to the model (spec 040: the file's content alone was
+    /// replaced, and the request still carried play's rules).
+    /// </summary>
     /// <param name="fork">The fork log.</param>
     /// <param name="rules">The arm's rules text.</param>
-    public static bool CheckRules(LogFile fork, string rules) => fork.Records.Any(r => Holds(r, LogRewriter.Recorded(rules)));
+    public static bool CheckRules(LogFile fork, string rules)
+    {
+        string recorded = LogRewriter.Recorded(rules);
+        return fork.Records.Any(r => Holds(r, recorded))
+            && fork.Records.Where(r => LogFile.TypeOf(r) == "attachment" && LogFile.Text(r["attachment"] as JsonObject, "type") == "instructions" && Holds(r["attachment"], recorded))
+                .All(r => r["rendered"] is null || Contains(r["rendered"], recorded));
+    }
+
+    /// <summary>Whether a node holds a string that contains a text.</summary>
+    /// <param name="node">The node.</param>
+    /// <param name="text">The text.</param>
+    static bool Contains(JsonNode? node, string text) => node switch
+    {
+        JsonObject o => o.Any(p => Contains(p.Value, text)),
+        JsonArray a => a.Any(x => Contains(x, text)),
+        JsonValue v => v.TryGetValue(out string? s) && s.Contains(text, StringComparison.Ordinal),
+        _ => false,
+    };
 
     /// <summary>Whether a node holds a string equal to a text.</summary>
     /// <param name="node">The node.</param>

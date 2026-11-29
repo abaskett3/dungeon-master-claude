@@ -120,6 +120,8 @@ that names the fix.
 - **Not verified**: how the record silenced the canon reminder. `dmc context-check` reads reminders only from
   `attachment` records with `hookEvent` `UserPromptSubmit`, so a record of type `api-request-blob` should not count as
   one. The maintainer's pilots (SC-001, SC-002) show whether the hook now prints play's output.
+- **The rules reach the request only through `rendered`** (found by T007's pilot): an `instructions` record keeps
+  the text it sent in `rendered`, which a resume sends as it is. The arm's rules must replace play's there too.
 - **Where the record is.** In play's log it is before the fork message (it reached the base log, which ends there), so
   FR-002 looks for it after the player's previous message and before the fork message. A record before the previous
   message is an earlier turn's, even when that message had the same text.

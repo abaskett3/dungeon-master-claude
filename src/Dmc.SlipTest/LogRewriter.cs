@@ -183,8 +183,17 @@ internal static class LogRewriter
     }
 
     /// <summary>
+    /// The properties in which Claude Code (2.1.33x) keeps an attachment's text as it was sent to the model. On resume
+    /// it sends that text as it is, and renders the attachment again only when <c>rendered</c> is missing.
+    /// </summary>
+    static readonly string[] RenderedKeys = ["rendered", "renderedInHumanTurn", "renderedWithdrawn", "renderedBesideToolResult"];
+
+    /// <summary>
     /// Replaces the content of every recorded file whose path is the copy folder's <c>CLAUDE.md</c> in an
-    /// <c>instructions</c> attachment (research R2).
+    /// <c>instructions</c> attachment (research R2), and the same text in the record's <c>rendered</c> text, which is
+    /// what a resume sends to the model (#289, spec 040: replacing only the file's content left play's rules in the
+    /// request). When the old text is not found whole in every rendered text, the rendered texts are removed, so Claude
+    /// Code renders the attachment again from its files.
     /// </summary>
     /// <param name="record">A record, already moved to the copy folder's path.</param>
     /// <param name="rulesPath">The copy folder's <c>CLAUDE.md</c>.</param>
@@ -197,15 +206,60 @@ internal static class LogRewriter
         if (a["files"] is not JsonArray files)
             return 0;
         int n = 0;
+        string recorded = Recorded(rules);
         foreach (var file in files.OfType<JsonObject>())
         {
             string? path = LogFile.Text(file, "path");
             if (path is null || !SamePath(path, rulesPath))
                 continue;
-            file["content"] = Recorded(rules);
+            string? old = LogFile.Text(file, "content");
+            file["content"] = recorded;
             n++;
+            if (!ReplaceRendered(record, old, recorded))
+                foreach (string key in RenderedKeys)
+                    record.Remove(key);
         }
         return n;
+    }
+
+    /// <summary>
+    /// Replaces a file's old text with its new one in every text of a record's <c>rendered</c> list (each item's
+    /// <c>content</c>, a string or text blocks).
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="old">The file's recorded text, or null.</param>
+    /// <param name="recorded">The new text.</param>
+    /// <returns>True when the record has no rendered text, or the old text was found whole in each one and replaced.</returns>
+    static bool ReplaceRendered(JsonObject record, string? old, string recorded)
+    {
+        if (!record.ContainsKey("rendered"))
+            return true;
+        if (record["rendered"] is not JsonArray items || string.IsNullOrEmpty(old))
+            return false;
+        var texts = new List<(JsonObject Owner, string Key, string Text)>();
+        foreach (var item in items)
+        {
+            if (item is not JsonObject o)
+                return false;
+            switch (o["content"])
+            {
+                case JsonValue v when v.TryGetValue(out string? t):
+                    texts.Add((o, "content", t));
+                    break;
+                case JsonArray blocks:
+                    foreach (var b in blocks.OfType<JsonObject>().Where(b => LogFile.Text(b, "type") == "text"))
+                        texts.Add((b, "text", LogFile.Text(b, "text") ?? ""));
+                    break;
+                default:
+                    return false;
+            }
+        }
+        var holding = texts.Where(t => t.Text.Contains(old, StringComparison.Ordinal)).ToList();
+        if (holding.Count == 0)
+            return false;
+        foreach (var (owner, key, text) in holding)
+            owner[key] = text.Replace(old, recorded, StringComparison.Ordinal);
+        return true;
     }
 
     /// <summary>Whether some run of consecutive text blocks, joined by a blank line and trimmed, equals a text.</summary>

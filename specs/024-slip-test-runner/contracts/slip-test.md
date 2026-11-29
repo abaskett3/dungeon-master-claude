@@ -105,7 +105,9 @@ folder; appends to `runs.tsv`. The base log holds only the fork message's chain 
 fork turn's request records: each `api-request-blob` record after the player's previous message on the fork message's
 chain whose message is the user's and has a text, or a run of text blocks joined by a blank line, equal to the fork
 message. Claude Code writes one when it sends a request, after the hook ran,
-and it holds play's hook output for that turn (#289, spec 040). A run that Claude Code reports as an error (`is_error`) is not recorded: the runner deletes every log in the copy's project folder and stops, and the next `run` repeats it. `--pilot` stops after
+and it holds play's hook output for that turn (#289, spec 040). In each `instructions` record, the arm's rules replace
+play's in the recorded file and in the record's `rendered` text, which is what a resume sends to the model; a rendered
+text that does not hold play's rules whole is removed, so Claude Code renders the record again. A run that Claude Code reports as an error (`is_error`) is not recorded: the runner deletes every log in the copy's project folder and stops, and the next `run` repeats it. `--pilot` stops after
 the first four point-and-arm pairs. Prints one line per run: `point arm run: <seconds>s $<cost>`, and in fork mode `, <n> request records left out`
 (a count, no text).
 

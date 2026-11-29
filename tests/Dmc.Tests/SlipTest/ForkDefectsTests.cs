@@ -251,4 +251,52 @@ public sealed class ForkDefectsTests
         var allow = new List<Allowed> { new("hook", "hook_non_blocking_error", "play's hook failed once") };
         Assert.AreEqual(Outcome.Documented, PilotCheck.CheckHooks([error], [], allow).Item1);
     }
+    /// <summary>
+    /// The arm's rules replace play's in the instructions record's rendered text too, which is what a resume sends to
+    /// the model (#252's pilot: the treatment's request was read whole from the control's cache).
+    /// </summary>
+    [TestMethod]
+    public void TheArmsRulesReplacePlaysInTheRenderedTextAResumeSends()
+    {
+        using var f = new SlipTestFixtures();
+        var log = LogFile.Read(f.LogPath);
+        var result = LogRewriter.Rewrite(log, log.IndexOf(SlipTestFixtures.ForkMessage), "new-id", f.Folder, f.Copy, "# Arm rules\n");
+        var record = JsonNode.Parse(result.Lines[0])!.AsObject();
+        string rendered = record["rendered"]![0]!["content"]!.GetValue<string>();
+        Assert.Contains("# Arm rules", rendered);
+        Assert.DoesNotContain("# Old rules", rendered);
+        StringAssert.StartsWith(rendered, "<system-reminder>\nContents of " + Path.Combine(f.Copy, "CLAUDE.md"));
+        Assert.AreEqual("user", LogFile.Text(record, "renderedRole"));
+    }
+
+    /// <summary>A rendered text that does not hold play's rules whole is removed, so Claude Code renders the record again from its files.</summary>
+    [TestMethod]
+    public void ARenderedTextWithoutPlaysRulesWholeIsRemoved()
+    {
+        var record = SlipTestFixtures.Rendered(SlipTestFixtures.Attachment(new JsonObject
+        {
+            ["type"] = "instructions",
+            ["files"] = new JsonArray(new JsonObject { ["path"] = "/f/CLAUDE.md", ["content"] = "# Old rules\nline two" }),
+        }, "s"), "Contents of /f/CLAUDE.md:\n\n# Old rules\r\nline two");
+        var log = new LogFile("/x.jsonl", [record, SlipTestFixtures.Typed("u1", "Go.", SlipTestFixtures.T1, "/f", "s")]);
+        var result = LogRewriter.Rewrite(log, 1, "new-id", "/f", "/g", "# Arm rules\n");
+        Assert.AreEqual(1, result.RulesReplaced);
+        var written = JsonNode.Parse(result.Lines[0])!.AsObject();
+        Assert.IsFalse(written.ContainsKey("rendered"));
+        Assert.AreEqual("# Arm rules", LogFile.Text(written["attachment"]!["files"]![0]!.AsObject(), "content"));
+    }
+
+    /// <summary>The pilot's rules check fails a fork log whose instructions record has the arm's rules in its files but play's in its rendered text.</summary>
+    [TestMethod]
+    public void TheRulesCheckFailsWhenTheRenderedTextStillHoldsPlaysRules()
+    {
+        var record = SlipTestFixtures.Rendered(SlipTestFixtures.Attachment(new JsonObject
+        {
+            ["type"] = "instructions",
+            ["files"] = new JsonArray(new JsonObject { ["path"] = "/g/CLAUDE.md", ["content"] = "# Arm rules" }),
+        }, "s"), "Contents of /g/CLAUDE.md:\n\n# Old rules\n");
+        Assert.IsFalse(PilotCheck.CheckRules(new LogFile("/x.jsonl", [record]), "# Arm rules\n"));
+        record["rendered"]![0]!["content"] = "Contents of /g/CLAUDE.md:\n\n# Arm rules\n";
+        Assert.IsTrue(PilotCheck.CheckRules(new LogFile("/x.jsonl", [record]), "# Arm rules\n"));
+    }
 }

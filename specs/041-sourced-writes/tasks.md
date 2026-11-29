@@ -9,6 +9,7 @@
 - [x] T007 FR-007: a migration step copies words and keeps each fact's kind (`dmc-migrate-campaign` § 4, `.docs/development.md`)
 - [x] T008 SC-001: `tests/Dmc.Tests/Toolkit/SourcedWritesTests.cs`
 - [x] T009 FR-009: `.docs/decisions.md`, `.docs/roadmap.md`, `.docs/development.md`
-- [ ] T010 SC-002: the trace on the maintainer's computer (the local prompt); post its table on #262; add a task for any step it finds that the spec does not cover
+- [x] T010 SC-002: the trace on the maintainer's computer (the local prompt); its table on #262
+- [x] T013 FR-010 to FR-013, the four steps the trace found: the play card on request, names only from play or the player (and no `(also: …)` in the full save or `kit/dm-rules.md`), a migration's new line checked against its sheet, an order in every file that carries it; the size trim moves whole entries; their tests
 - [ ] T011 SC-003: fix the slip test's pass line on #262, run it against a control at the same time, state the result in the PR
 - [ ] T012 Converge after T010 and T011

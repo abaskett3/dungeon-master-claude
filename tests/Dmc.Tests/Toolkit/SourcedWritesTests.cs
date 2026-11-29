@@ -58,6 +58,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(save, "each part keeping its words and source");
         StringAssert.Contains(save, "by moving whole entries, never by rewording or shortening one");
         StringAssert.Contains(save, "if nothing can move, ask the player");
+        StringAssert.Contains(save, "on a sheet, whole entries moved, never one reworded, as step 2 says");
     }
 
     /// <summary>A routine order is carried out when its time has passed, not kept as pending (FR-006).</summary>
@@ -65,8 +66,8 @@ public sealed partial class ToolkitTests
     public void ARoutineOrderIsCarriedOutWhenItsTimeHasPassed()
     {
         StringAssert.Contains(Read("kit/skills/dmc-update-game-state/SKILL.md"),
-            "from what is settled (a price in canon, an agreed deal, a roll made then), or ask the player for an amount nothing settles, and delete it; never keep it as pending, or offer it back to the player as a task");
-        StringAssert.Contains(Read(FullSaveSkill), "A routine order (no roll or choice on the way) whose time has passed is carried out, as `dmc-update-game-state` says");
+            "from what is settled (a price in canon, an agreed deal, a roll made then), or ask the player for an amount nothing settles, and delete it, here and wherever else it is carried (a session log's loose ends, the Arc plan in `story/dm-notes.md`); never keep it as pending, or offer it back to the player as a task");
+        StringAssert.Contains(Read(FullSaveSkill), "A routine order (no roll or choice on the way) whose time has passed is carried out, as `dmc-update-game-state` says, not kept as pending in any file that carries it");
     }
 
     /// <summary>A migration step that fills a line copies words exactly and never turns one kind of fact into another (FR-007).</summary>
@@ -76,5 +77,26 @@ public sealed partial class ToolkitTests
         string migrate = Read("kit/skills/dmc-migrate-campaign/SKILL.md").Replace("\n", " ");
         StringAssert.Contains(migrate, "A step that fills a line from other lines copies their words exactly, with the source each gives");
         StringAssert.Contains(migrate, "never becomes a line of another kind (a name they use), and a line no file holds is not written");
+        StringAssert.Contains(migrate, "Before writing a new line, check it against the same sheet's other lines (its History, a limit, a ruling); on a conflict, ask the player");
+    }
+
+    /// <summary>A play card copies each line's words only once recall shows no later ruling changed it (FR-010).</summary>
+    [TestMethod]
+    public void APlayCardCopiesOnlyLinesNoLaterRulingChanged()
+    {
+        StringAssert.Contains(Read(SheetSkill), "when the character joins the party or the player asks, copying each line's words once `dmc recall` shows no later ruling or History entry changed it");
+    }
+
+    /// <summary>
+    /// The words people use for a person go in their record, only as said in play or by the player, never DMC's own words
+    /// out of character; nothing tells DMC to write canon's <c>(also: …)</c> register, which migration 010 removed (FR-011).
+    /// </summary>
+    [TestMethod]
+    public void NamesGoInTheRecordAndNeverFromDmcsOwnWords()
+    {
+        string save = Read(FullSaveSkill);
+        StringAssert.Contains(save, "only words said in play or by the player, never your own words out of character");
+        Assert.DoesNotContain("(also:", save, "migration 010 removed canon's (also: …) register");
+        Assert.DoesNotContain("(also:", Read("kit/dm-rules.md"), "migration 010 removed canon's (also: …) register");
     }
 }

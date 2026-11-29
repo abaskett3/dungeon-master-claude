@@ -98,7 +98,26 @@ The tests are in `tests/Dmc.Tests/Toolkit/SourcedWritesTests.cs`, a part of `Too
   with their sources, never turn a fact of one kind into another, and write no line no file holds;
   `.docs/development.md` § Changing a campaign-file standard MUST tell a migration's author the same.
 - **FR-008**: `kit/dm-rules.md` MUST NOT grow.
+- **FR-010** (trace): `dmc-character-sheet-update` MUST have a play card, written when a companion joins or when the
+  player asks, copy each line's words only once `dmc recall` shows no later ruling or History entry changed it.
+- **FR-011** (trace): the full save's § 4 MUST put the words people use for a new person in their record, only words
+  said in play or by the player, never DMC's own words out of character. Neither it nor `kit/dm-rules.md` may tell
+  DMC to write canon's `(also: …)` register, which migration 010 removed and its check `records-in-place` refuses.
+- **FR-012** (trace): `dmc-migrate-campaign` § 4 MUST have a new line checked against the same sheet's other lines
+  (its History, a limit, a ruling) before it is written, and a conflict put to the player.
+- **FR-013** (trace): FR-006 MUST reach every file that carries an order: `game-state.md`, a session log's loose ends,
+  and the Arc plan in `story/dm-notes.md`; FR-005 MUST hold in § 7's size trim too.
 - **FR-009**: The documents MUST say the same: `.docs/decisions.md`, `.docs/roadmap.md`, `.docs/development.md`.
+
+## The trace (2026-11-29)
+
+The maintainer's read-only trace on the play logs and file history (posted on #262) found four steps the first draft
+did not cover, now FR-010 to FR-013: a play card written on request copied a sample a ruling 3.5 hours earlier had
+made stale (Hala, s62); a full save put DMC's own out-of-character words into canon's People register as a name
+(Gloam, `canon.md:113`, the s65 save); migration 003 wrote a new line on Hala's sheet without checking her other lines;
+and the garnet errand (ordered s48.3, 2026-11-11) was carried in session logs' loose ends and the Arc plan, not only
+in `game-state.md`. It also found the full saves of Rorn's Landing reworded or shortened 27 sheet lines with no scene
+behind them, 22 of them losing a fact and 20 right after `dmc size` flagged that sheet over budget (FR-005, FR-013).
 
 ## Out of scope
 
@@ -116,4 +135,4 @@ The tests are in `tests/Dmc.Tests/Toolkit/SourcedWritesTests.cs`, a part of `Too
 - **SC-003**: The slip test (pass line fixed on #262 before the run, `.docs/development.md` § The slip test): at fork
   points where the player asked for a full save, the treatment's saves reword or shorten fewer existing sheet or
   record lines, and carry fewer orders whose time has passed, than the control's.
-- **SC-004**: `kit/dm-rules.md` 0 bytes; the skills' growth is stated in the PR.
+- **SC-004**: `kit/dm-rules.md` does not grow (−20 bytes); the skills' growth is stated in the PR.

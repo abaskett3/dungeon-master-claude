@@ -1395,7 +1395,8 @@ public sealed partial class ToolkitTests
     /// for a missing <c>dmc</c> went, less 4 when its review named a missing <c>dmc</c> as one not found or that will
     /// not start. Spec 022 (FR-004) kept it: the Present-line read of a sheet names the play card (+33), " as before"
     /// left the recall fallback (-10) and ": it is closed for good" the closed-campaign rule (-23). Spec 035 (FR-008) kept it: the
-    /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes.
+    /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 041 (FR-011) cut the
+    /// canon register's "then `(also: …)`" clause (-20), which migration 010 had removed from every campaign.
     /// </summary>
     const int DmRulesBytesAllowed = 32_510;
 

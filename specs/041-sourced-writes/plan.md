@@ -4,7 +4,7 @@
 
 ## Summary
 
-Word changes only, in five kit skill files, each replacing or extending the sentence that let a step write a line with
+Word changes only, in five kit skill files and one clause cut from `kit/dm-rules.md`, each replacing or extending the sentence that let a step write a line with
 no source (spec § Background). No `dmc` code: #263 already refuses an unsaid quotation and keeps source marks out of the
 budget. One toolkit test per requirement.
 
@@ -19,8 +19,8 @@ budget. One toolkit test per requirement.
 
 ## Constitution check
 
-- **Core, low context use (Development 1):** `kit/dm-rules.md` 0 bytes. Skills: character-sheet update +644 bytes,
-  `records-format.md` +189, full save +385, update game state +422, migrate campaign +251 (+1,891 in all, about 760
+- **Core, low context use (Development 1):** `kit/dm-rules.md` −20 bytes (the `(also: …)` clause, FR-011). Skills: character-sheet update +758 bytes,
+  `records-format.md` +189, full save +593, update game state +526, migrate campaign +389 (+2,455 in all, about 980
   tokens). A skill loads once in a session when it is used; none is read on an ordinary play turn that does not call it.
 - **No change breaks a campaign (Development 2):** no template or file shape changes; no migration.
 - **Plans grounded in the code (Development 4):** each row of the spec's table cites the line it changes.

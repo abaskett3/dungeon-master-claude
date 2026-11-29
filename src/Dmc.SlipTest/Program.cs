@@ -4,8 +4,9 @@ namespace Dmc.SlipTest;
 /// The entry point of <c>slip-test</c>, the replay runner of spec 024 (issue #249). Usage:
 /// <c>slip-test &lt;prepare|run|pilot|export|score&gt; --work &lt;folder&gt; [--pilot] [--claude &lt;program&gt;]</c>, and
 /// <c>slip-test context &lt;file&gt;</c>, which the context hook runs (spec 029), and <c>slip-test labels</c> and
-/// <c>labels-score</c>, the offline trial of the label check (spec 039, <see cref="LabelBacktest"/>). The contracts are
-/// <c>specs/024-slip-test-runner/contracts/slip-test.md</c> and <c>specs/039-dm-labels/contracts/slip-test-labels.md</c>.
+/// <c>labels-score</c>, the offline trial of the label check (spec 039, <see cref="LabelBacktest"/>; its <c>--records-from</c>,
+/// spec 043). The contracts are <c>specs/024-slip-test-runner/contracts/slip-test.md</c>,
+/// <c>specs/039-dm-labels/contracts/slip-test-labels.md</c> and <c>specs/043-labels-records-from/contracts/slip-test-labels.md</c>.
 /// </summary>
 internal static class Program
 {

@@ -55,7 +55,7 @@ internal static partial class Folders
     {
         string project = Path.Combine(claudeHome, "projects", Slug(folder));
         if (IsInside(path, folder) || IsInside(path, project))
-            throw new SlipTestException($"refused to write {path}: it is inside the DMC folder or its logs");
+            throw new SlipTestException($"refused to write {path}: it is inside {Full(folder)} or its Claude Code logs");
     }
 
     /// <summary>Copies a folder tree, leaving out one folder inside it (the work folder, when it is in the DMC folder).</summary>

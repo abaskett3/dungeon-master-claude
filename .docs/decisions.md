@@ -1216,3 +1216,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Open:** these choices were made unattended (`specs/039-dm-labels/spec.md` § Clarifications, all ASSUMED) for the player to rule. `kit/dm-rules.md:81` says the names in `game-state.md` are DMC's labels; the wiring PR changes that sentence if the trial passes.
 - **Cost:** `kit/dm-rules.md` 0 bytes; no skill or kit file. Wired: no output in a turn with no flag, one line in a turn it refuses.
 - **Source:** Issue #258; #237 (H6 and its 2026-11-17 review); `specs/039-dm-labels/`.
+
+## The label trial reads the campaigns from an audited copy
+
+- **Date:** 2026-11-29
+- **Decision:** `slip-test labels` takes `--records-from <DMC folder>` (spec 043, issue #310). Each campaign's records, PCs' sheets and session logs come from that folder, and the Claude Code logs and the placing of each edit stay on `--folder`. #258's trial reads `rorns-landing` from `D:\Claude\dm-036`, at standard 11. The live campaign is not migrated for the trial.
+- **Reason:**
+  - Both campaigns in the maintainer's DMC folder are closed below standard 10 (`rorns-landing` at 8, `the-silver-egg` at 5), so neither has `records/`, and the check has no labels there. Nearly all the held-out play is in `rorns-landing`.
+  - The maintainer audited the copy's records line by line in the #291 sittings and ruled them good enough for the trial. Its session logs are the same as the live ones.
+  - Pointing `--folder` at the copy reads the copy's Claude Code project folder, not play's, and the logged edits name paths in the live folder. Migrating the live campaign would change campaign files for a measurement.
+  - The records are today's, not each day's (spec 039 research R4); the summary says so, so the result on #258 says so too.
+- **Cost:** none in play: `kit/` and `dmc` do not change.
+- **Source:** Issue #310; #258; `specs/043-labels-records-from/`.

@@ -1,0 +1,18 @@
+---
+description: "Task list for spec 044, fork mode takes a kit per arm"
+---
+
+# Tasks: Fork mode takes a kit per arm
+
+**Input**: `specs/044-slip-test-kit-arms/spec.md`, `plan.md`
+
+- [X] T001 [US1] Tests first, `tests/Dmc.Tests/SlipTest/KitArmTests.cs`:
+  `AKitArmsRunsSeeItsKitInTheCopyAndTheOtherArmsSeeTheDmcFolders`, `AKitFolderNeedsItsRulesAndOnlyTheKitsParts`;
+  then `src/Dmc.SlipTest/ArmKit.cs`, `Trial.cs`, `Runner.cs` (FR-001, FR-002).
+- [X] T002 [US2] Tests first: `TheHistorysSkillLoadsGetTheKitsSkillWithTheirHeaderAndArgumentsKept`,
+  `ASkillsBodyIsTheTextAfterItsFrontMatter`; then `LogRewriter.cs` and the run's line (FR-003).
+- [X] T003 [US3] Tests first: `ThePilotsRulesCheckFailsWhenASkillLoadIsNotTheKits`; then `PilotCheck.cs` (FR-004).
+- [X] T004 Documents (FR-005).
+- [X] T005 `dotnet test` passes.
+- [ ] T006 On the maintainer's computer: SC-001 (`/mnt/project-files/slips/kit-arms-local-prompt.md`).
+- [ ] T007 The code review's fixes; `/speckit-converge` (the maintainer starts it).

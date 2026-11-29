@@ -180,6 +180,37 @@ internal static class PilotCheck
                 .All(r => r["rendered"] is null || Contains(r["rendered"], recorded));
     }
 
+    /// <summary>
+    /// The kit part of check (c) (spec 044): the skills of the arm's kit that some load in the fork log does not give as
+    /// the kit has them, by name, in order; empty for a rules-file arm. A load written in the replayed turn reads the
+    /// copy's file, so it checks the kit reached the copy too.
+    /// </summary>
+    /// <param name="fork">The fork log.</param>
+    /// <param name="skills">The kit's skill bodies by name (<see cref="ArmKit.Skills"/>).</param>
+    /// <param name="copy">The copy folder.</param>
+    public static List<string> CheckSkills(LogFile fork, IReadOnlyDictionary<string, string> skills, string copy)
+    {
+        var wrong = new SortedSet<string>(StringComparer.Ordinal);
+        if (skills.Count == 0)
+            return [];
+        foreach (var record in fork.Records)
+            foreach (string text in Strings(record))
+                if (ArmKit.Load(text, copy) is { } load && load.Body.Length > 0 && skills.TryGetValue(load.Name, out string? body)
+                    && load.Body.Replace("\r\n", "\n", StringComparison.Ordinal).Trim() != body)
+                    wrong.Add(load.Name);
+        return [.. wrong];
+    }
+
+    /// <summary>Every string value in a node.</summary>
+    /// <param name="node">The node.</param>
+    static IEnumerable<string> Strings(JsonNode? node) => node switch
+    {
+        JsonObject o => o.SelectMany(p => Strings(p.Value)),
+        JsonArray a => a.SelectMany(Strings),
+        JsonValue v when v.TryGetValue(out string? s) => [s],
+        _ => [],
+    };
+
     /// <summary>Whether a node holds a string that contains a text.</summary>
     /// <param name="node">The node.</param>
     /// <param name="text">The text.</param>
@@ -291,8 +322,10 @@ internal static class PilotCheck
                     bool arrived = CheckContext(replay, context);
                     results.Add(new CheckResult("context", id, arm.Name, 1, arrived ? Outcome.Pass : Outcome.Fail, arrived ? [] : ["context text not in the fork's hook output"]));
                 }
-                bool rules = CheckRules(fork, File.ReadAllText(arm.Source));
-                results.Add(new CheckResult("rules", id, arm.Name, 1, rules ? Outcome.Pass : Outcome.Fail, rules ? [] : ["rules text not in the fork log"]));
+                bool rules = CheckRules(fork, File.ReadAllText(ArmKit.RulesFile(arm)));
+                var skills = CheckSkills(fork, ArmKit.Skills(arm), trial.Copy);
+                var names = (rules ? new List<string>() : ["rules text not in the fork log"]).Concat(skills.Select(s => $"skill {s} not the arm's")).ToList();
+                results.Add(new CheckResult("rules", id, arm.Name, 1, names.Count == 0 ? Outcome.Pass : Outcome.Fail, names));
             }
             if (!thinking.TryGetValue(id, out var byArm))
                 thinking[id] = byArm = [];

@@ -20,7 +20,8 @@ internal static class LogRewriter
     /// <param name="Lines">The base log's lines, one record each.</param>
     /// <param name="RulesReplaced">How many recorded copies of the DMC folder's <c>CLAUDE.md</c> were replaced.</param>
     /// <param name="RequestsLeftOut">How many request records of the fork turn were left out (<see cref="IsForkRequest"/>).</param>
-    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced, int RequestsLeftOut = 0);
+    /// <param name="SkillsReplaced">How many recorded skill loads were given the arm's skill (<see cref="ReplaceSkills"/>).</param>
+    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced, int RequestsLeftOut = 0, int SkillsReplaced = 0);
 
     /// <summary>
     /// The type of the record in which Claude Code (2.1.33x) keeps one message of a request it sent:
@@ -36,8 +37,10 @@ internal static class LogRewriter
     /// <param name="folder">The DMC folder's full path.</param>
     /// <param name="copy">The copy folder's full path.</param>
     /// <param name="rules">The arm's rules text, or null to leave the recorded rules as they are (fresh mode).</param>
-    public static Result Rewrite(LogFile log, int forkIndex, string sessionId, string folder, string copy, string? rules)
+    /// <param name="skills">A kit arm's skill bodies by name (<see cref="ArmKit.Skills"/>), whose recorded loads get them; null or empty for none.</param>
+    public static Result Rewrite(LogFile log, int forkIndex, string sessionId, string folder, string copy, string? rules, IReadOnlyDictionary<string, string>? skills = null)
     {
+        int skillsReplaced = 0;
         var pairs = PathPairs(folder, copy);
         string rulesPath = Path.Combine(copy, "CLAUDE.md");
         int replaced = 0;
@@ -68,9 +71,64 @@ internal static class LogRewriter
                 record["sessionId"] = sessionId;
             if (rules is not null)
                 replaced += ReplaceRules(record, rulesPath, rules);
+            if (skills is { Count: > 0 })
+                skillsReplaced += ReplaceSkills(record, copy, skills);
             lines.Add(record.ToJsonString(Options));
         }
-        return new Result(lines, replaced, leftOut);
+        return new Result(lines, replaced, leftOut, skillsReplaced);
+    }
+
+    /// <summary>
+    /// Gives every skill load a record holds the arm's version of that skill (spec 044): each string of the record that
+    /// Claude Code wrote on loading a skill of the copy (<see cref="ArmKit.Load"/>) whose skill the kit has, with its body
+    /// replaced by the kit's and its header and any <c>ARGUMENTS:</c> line kept. A skill loaded earlier in play stays in
+    /// the conversation, so a kit arm that changes it must change it there too, as it does the rules.
+    /// </summary>
+    /// <param name="record">A record, already moved to the copy folder's path.</param>
+    /// <param name="copy">The copy folder.</param>
+    /// <param name="skills">The kit's skill bodies by name.</param>
+    /// <returns>How many loads were replaced.</returns>
+    static int ReplaceSkills(JsonObject record, string copy, IReadOnlyDictionary<string, string> skills)
+    {
+        int n = 0;
+        Walk(record);
+        return n;
+
+        void Walk(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject o:
+                    foreach (var (key, value) in o.ToList())
+                    {
+                        if (value is JsonValue v && v.TryGetValue(out string? s) && Replacement(s) is { } r)
+                        {
+                            o[key] = r;
+                            n++;
+                        }
+                        else
+                            Walk(value);
+                    }
+                    break;
+                case JsonArray a:
+                    for (int i = 0; i < a.Count; i++)
+                    {
+                        if (a[i] is JsonValue v && v.TryGetValue(out string? s) && Replacement(s) is { } r)
+                        {
+                            a[i] = r;
+                            n++;
+                        }
+                        else
+                            Walk(a[i]);
+                    }
+                    break;
+            }
+        }
+
+        string? Replacement(string text) =>
+            ArmKit.Load(text, copy) is { } load && skills.TryGetValue(load.Name, out string? body) && load.Body.Length > 0
+                ? load.Head + body + load.Tail
+                : null;
     }
 
     /// <summary>

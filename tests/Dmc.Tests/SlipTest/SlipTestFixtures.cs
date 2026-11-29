@@ -286,6 +286,12 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
     /// <summary>The thinking blocks the fork's first request sent, by the rules text its history holds; null to record none.</summary>
     public Func<string, (long Sent, long Dropped)?> Thinking { get; set; } = _ => (1, 1);
 
+    /// <summary>Called with the folder each call runs in, before the call does anything else: a test reads the copy's files there.</summary>
+    public Action<string>? OnRun { get; set; }
+
+    /// <summary>Text the fork records as a meta user message after the hook output, as Claude Code records a skill it loads; null for none.</summary>
+    public Func<string, string?>? Load { get; set; }
+
     /// <summary>Whether the fork reports an error result, as Claude Code does after an API error.</summary>
     public bool Fails { get; set; }
 
@@ -315,6 +321,7 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
         var files = Directory.Exists(adventures)
             ? Directory.EnumerateFiles(adventures, "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetRelativePath(cwd, f).Replace('\\', '/'), File.ReadAllText)
             : [];
+        OnRun?.Invoke(cwd);
         Calls.Add((call, message, files));
         string settings = ContextHook.SettingsPath(cwd);
         LocalSettings.Add(File.Exists(settings) ? File.ReadAllText(settings) : null);
@@ -329,6 +336,12 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
         if (RunsContextHooks)
             foreach (string file in ContextFiles(settings))
                 lines.Add(SlipTestFixtures.Hook(File.ReadAllText(file).TrimEnd(), id).ToJsonString());
+        if (Load?.Invoke(cwd) is { } load)
+        {
+            var meta = SlipTestFixtures.Typed(Guid.NewGuid().ToString(), load, SlipTestFixtures.T2, cwd, id);
+            meta["isMeta"] = true;
+            lines.Add(meta.ToJsonString());
+        }
         foreach (string notice in Notices)
             lines.Add(SlipTestFixtures.Attachment(new JsonObject { ["type"] = notice }, id).ToJsonString());
         if (Thinking(history) is { } t)

@@ -6,10 +6,11 @@ using System.Text.RegularExpressions;
 
 namespace Dmc.SlipTest;
 
-/// <summary>An arm of a trial: a rules file (fork mode) or an overlay folder (fresh mode).</summary>
+/// <summary>An arm of a trial: a rules file or a kit folder (fork mode, spec 044), or an overlay folder (fresh mode).</summary>
 /// <param name="Name">The arm's name: letters, digits and <c>-</c>.</param>
-/// <param name="Source">The full path of its rules file or overlay folder.</param>
-internal sealed record Arm(string Name, string Source);
+/// <param name="Source">The full path of its rules file, kit folder or overlay folder.</param>
+/// <param name="IsKit">Whether it is a fork-mode kit folder (<see cref="ArmKit"/>).</param>
+internal sealed record Arm(string Name, string Source, bool IsKit = false);
 
 /// <summary>The pass line: the trial passes when the upper end of the 95% interval of <paramref name="Arm"/>'s rate minus <paramref name="Against"/>'s is below <paramref name="Below"/>.</summary>
 /// <param name="Arm">The arm that should slip less.</param>
@@ -130,10 +131,13 @@ internal sealed partial class Trial
             if (string.IsNullOrWhiteSpace(source))
                 throw new SlipTestException($"trial.json: arm {name} must name a file or folder");
             string full = Path.GetFullPath(Path.Combine(work, source));
-            bool exists = mode == "fork" ? File.Exists(full) : Directory.Exists(full);
+            bool kit = mode == "fork" && Directory.Exists(full);
+            bool exists = mode == "fork" ? File.Exists(full) || kit : Directory.Exists(full);
             if (!exists)
-                throw new SlipTestException($"trial.json: arm {name}: no {(mode == "fork" ? "rules file" : "overlay folder")} at {full}");
-            arms.Add(new Arm(name, full));
+                throw new SlipTestException($"trial.json: arm {name}: no {(mode == "fork" ? "rules file or kit folder" : "overlay folder")} at {full}");
+            if (kit)
+                ArmKit.Check(name, full);
+            arms.Add(new Arm(name, full, kit));
         }
 
         PassLine? pass = null;

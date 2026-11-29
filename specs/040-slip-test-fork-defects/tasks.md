@@ -38,5 +38,8 @@ description: "Task list for spec 040, the slip test's forks see what play saw"
   made after #252's play and copied as it is now. With it moved aside, the fork's hook gives play's 1,585 bytes.
 - [X] T012 Tests first, `ACampaignClosedAfterTheForkIsOpenInTheCopy`; then `src/Dmc.SlipTest/ClosedMarks.cs` and
   `Runner.cs`: a closed mark made after the fork is deleted from the copy.
-- [ ] T013 On the maintainer's computer: #252's pilot again, with an `allow.tsv` for the resume's 5 notices.
+- [X] T013 On the maintainer's computer (PR comment of 2026-11-29, head 08f6d0b): #252's rebuilt pilot, with an
+  `allow.tsv` for the resume's 5 notices, passes: hook 4 of 4, rules 4 of 4, notice 4 documented. SC-001 met: the
+  control's hook output equals play's at both points (1,585 and 229 bytes). SC-002 not run: #270's pilot points
+  could not be recovered.
 - [ ] T009 `/speckit-converge` (the maintainer starts it).

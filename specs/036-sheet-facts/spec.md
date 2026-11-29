@@ -194,20 +194,24 @@ reads JSON to check a sheet.
 - **FR-005 (full dates)**: An ordinal day (`14th`, `1st`) in a fact's value, a list entry, and, on a record that holds
   a sheet, a limit's text or a row's `when` (so a standard 10 record is checked as before) must have a month after it (`of Eleasis` or `Eleasis`), or end a range that does (`the 8th to the 10th of
   Flamerule`, `the 5th and 6th of Kythorn`); the month is one of the Harptos calendar, and a year follows it
-  (`1493 DR`). `dmc` refuses the record in one line that names the entry and the day.
+  (`1493 DR`), at the end of a range for the whole range. Words in quotation marks are not checked (T043). `dmc`
+  refuses the record in one line that names the entry and the day.
 - **FR-006 (the keys note)**: When an edit adds a fact key or a list name the record did not have, the edit stands
   and `dmc` adds one line to DMC's context: the record's other keys and lists, and any that shares a word with the
   new one.
 - **FR-007 (sheet)**: A record with facts or lists names `sheet`: the file name it prints as, `pc-<name>.md` or
-  `npc-<name>.md`, which says which template's shape it prints in and names its `-history.md` archive. `dmc` refuses
-  a record with facts or lists and no `sheet`, a `sheet` that is not `pc-…md` or `npc-…md`, and two records with one
-  `sheet`.
+  `npc-<name>.md`, which says which template's shape it prints in, and `title` when the sheet's title adds a bracket
+  to the person's name (T038). `dmc` refuses a record with facts or lists and no `sheet`, a `sheet` that is not
+  `pc-…md` or `npc-…md`, two records with one `sheet`, and a `title` with no `sheet` or that is not the person's name
+  with a bracket after it. A person's archive is `records/<name>-history.json`, and the minor table
+  `records/minor-npcs.json` (T041, T042; data-model.md).
 - **FR-008 (the print)**: `dmc` prints a record as a sheet in its template's shape: the `# ` title, the opening
   fields, `## Play card` with the card entries (when there are any), then each section in the template's order and
   then the others, with History last. A fact prints as `- **Key**: value`; the entries of a list named as its
   section print one bullet each; the entries of another list print on one line, `- **List**: …`. Each entry ends
   with its source in brackets, except in the print for programs (no sources) and in table rows. The ability table and
-  the attacks table print as Edge Cases says.
+  the attacks table print as Edge Cases says. A PC's sheet opens with the template's `Player character` marker, which
+  the record does not hold (T040).
 - **FR-009 (`dmc records show`)**: `show` prints, after part A's lines, the facts and lists with their sources.
   `--card` prints the record's sheet to the end of its play card; `--sheet` prints it to the History heading (what the
   resume reads of a sheet today); `--all` prints all of it. Each with sources.
@@ -224,9 +228,10 @@ reads JSON to check a sheet.
 - **FR-013 (migration 011)**: A new migration, `kit/migrations/011-sheet-facts.md`, standard 11, in the shape of
   migration 010: the draft, the model splitting each line into one fact an entry, the player ruling on each entry
   with no source (kept on their words, given a scene, or dropped, never `inference`), each record written with Write,
-  each sheet removed, each line accounted for by `dmc campaign verify`. It never runs while the campaign is in play.
-  Its shape check, `sheets-in-records`, fails while a person sheet remains in `character-sheets/` (not
-  `minor-npcs.md` or a `-history.md` file) or a record breaks a rule.
+  each sheet's archive and the minor table moved too, each finished file removed by the player with one command at
+  the end of a sitting (DMC never deletes a file), each line accounted for by `dmc campaign verify`. It never runs
+  while the campaign is in play. Its shape check, `sheets-in-records`, fails while a person sheet, a `-history.md`
+  file or `minor-npcs.md` remains in `character-sheets/`, or a record, an archive or the minor table breaks a rule.
 - **FR-014 (kit)**: `records-format.md` shows facts and lists with a worked example of each; the character-sheet
   update, resume, full save and new-campaign skills read and write records for a campaign at standard 11;
   `kit/dm-rules.md` does not grow.

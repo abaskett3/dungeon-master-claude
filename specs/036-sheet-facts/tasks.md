@@ -69,7 +69,7 @@ Nettlebone, Quenby Tolliver).
 - [ ] T027 Publish, `dotnet test` (passed locally on the branch), CI (no PR yet)
 - [X] T028 Run migration 011 live once in a scratch DMC folder (2026-11-28: a copy of Rorn's Landing in `D:\Claude\dm-036`, migrations 009 and 010 whole and one sitting of 011, headless, $10.85; findings in T043) (`.docs/development.md` § Changing a campaign-file standard, step 5)
 - [ ] T029 If the change alters how DMC plays (CLAUDE.md § Git and GitHub, "Slip test", says what counts), run the slip test against the pass line in the issue and put the result in the PR
-- [ ] T030 `/speckit-converge` until a pass adds no tasks
+- [X] T030 `/speckit-converge` until a pass adds no tasks (2026-11-28: the first pass added T044 to T050; the second, after them, added none. T050 waits for the player's audit sittings)
 
 ## Phase 8: Found in the build, open
 
@@ -86,6 +86,16 @@ Nettlebone, Quenby Tolliver).
 - [X] T042 `minor-npcs.md` moves into records (the same ruling): one table file, `records/minor-npcs.json` (the player chose it over a record a person, 2026-11-28), one entry a person with the six columns and a source, printed as `minor-npcs.md`; `show --history` and `show --minor`; migration 011 step 7, its drops and fixture
 - [X] T043 The live run of 2026-11-28 (T028, a copy of Rorn's Landing, migrations 009 to 011, one sitting): a credited line moved within its file is no new credit (`RecordEdit.CopiesCredits`); a range with a month at both ends takes the year at its end; quotations are not date-checked; migration 011 never deletes a file (the player removes the finished files with one command at the end of each sitting, step 8), takes an `s0` with no log as `setup`, and keeps a template field of several facts as one fact
 - [X] T035 `dmc size` measures a printed sheet with its source marks, which the resume reads, and compares the budget without them (`Part.MarkCharacters`, `Part.BudgetTokens`; #262)
+
+## Phase 9: Convergence
+
+- [X] T044 [F1, FR-014] `kit/dm-rules.md` grew 3 bytes with the `character-sheets/` table line (T042): word it so the file does not grow
+- [X] T045 [F2, FR-004] The edit hook checks a new quotation of the player (`player: "…"`) in an archive's entries and the minor table's entries against the session's messages, as for a record (`RecordEdit`, which now returns before the check for them)
+- [X] T046 [F3, SC-001] Contract rows through `dmc records edited` for FR-002 (a checked key's bad value), FR-003 (a list entry with no list or no text) and FR-007 (no `sheet`, a bad `sheet`, two records with one `sheet`, a `title` without `sheet`)
+- [X] T047 [F4, SC-002] Measure the date rule's false refusals again on the long campaign's sheets (read only), on a sample of 50 of its hits, now that it needs a year, takes only Harptos months, reads an ordinal before a name as a name and skips quotations (2026-11-28, on the copy in `D:\Claude\dm-036`: 658 hits, 373 with no month and 285 with no year; 1 of 50 false, "former 58th informant": 2%, under SC-002's 10%)
+- [X] T048 [F5] `dmc lookup` searches the prints of a campaign's archives and minor table where their Markdown files are gone (`Lookup.cs`, `RecordArchives.Printed`)
+- [X] T049 [F6] The requirements' text to the player's rulings: FR-005's quotations and ranges, FR-007's archive (now `records/<name>-history.json`) and `title`, FR-008's PC marker, FR-013's archives and minor table and the player removing finished files; `.docs/decisions.md`'s "Not ruled by the player" line
+- [ ] T050 [F7, SC-004, SC-005] After the player's audit sittings migrate the copy whole: `dmc campaign verify` passes on it (SC-005), and the resume's tokens and an average turn's hook output are measured against before (SC-004)
 
 ## Dependencies
 

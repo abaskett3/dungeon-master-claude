@@ -52,6 +52,14 @@ internal static partial class Lookup
                 for (int i = 0; i < file.Headings.Count; i++)
                     candidates.Add((file, i));
             }
+        // And the archives and the minor table held in records (T048), the same way.
+        if (source.Kind == SourceKind.Campaign && source.File is null)
+            foreach (var other in PersonRecords.RecordArchives.Printed(source.Folder))
+            {
+                var file = MarkdownFile.FromText(Path.Combine(source.Folder, "character-sheets", other.File), string.Concat(other.Sourced.Select(l => l + "\n")));
+                for (int i = 0; i < file.Headings.Count; i++)
+                    candidates.Add((file, i));
+            }
 
         var matches = Exact(candidates, heading);
         // Markdown beside a rules PDF (house rules, say) wins only with an exact heading; otherwise the PDF's index and

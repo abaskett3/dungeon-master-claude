@@ -155,6 +155,15 @@ public sealed class RecordArchivesTests
     }
 
     [TestMethod]
+    public void LookupFindsAnArchivesSectionAndTheMinorTable()
+    {
+        var lines = Dmc.Retrieval.Lookup.Run(_folder, RecordFixtures.Campaign, "What they know");
+        Assert.IsTrue(lines.Any(l => l.Contains("pc-benno-kettering-history.md", StringComparison.Ordinal)), string.Join("\n", lines));
+        var minor = Dmc.Retrieval.Lookup.Run(_folder, RecordFixtures.Campaign, "Minor NPCs");
+        Assert.IsTrue(minor.Any(l => l.Contains("Old Tob", StringComparison.Ordinal)), string.Join("\n", minor));
+    }
+
+    [TestMethod]
     public void TheHookRefusesABrokenArchive()
     {
         SheetFixtures.Put(_folder, "benno-kettering-history.json", BennoArchive.Replace("\"list\": \"History\", ", ""));

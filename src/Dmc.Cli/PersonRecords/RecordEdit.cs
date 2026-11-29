@@ -86,9 +86,17 @@ internal static partial class RecordEdit
             return new Outcome($"dmc records: {errors[0]}. Fix the record now, or put it back as it was.", null);
 
         string fileName = Path.GetFileName(path);
-        // An archive or the minor table has no rows, keys or notes: its check above is all (spec 036 T041, T042).
+        // An archive or the minor table has no rows, keys or notes: only its new quotations of the player are looked
+        // for, against the file as it was (spec 036 T041, T042, T045).
         if (RecordArchives.IsOther(fileName))
-            return Outcome.Pass;
+        {
+            // Without the file as it was, an old quotation cannot be told from a new one: none is looked for.
+            if (OriginalFile(response) is not { } asItWas)
+                return Outcome.Pass;
+            var was = OtherQuotations(fileName, asItWas).Select(q => q.Words).ToHashSet(StringComparer.Ordinal);
+            var quoted = OtherQuotations(fileName, File.Exists(path) ? File.ReadAllText(path) : "").Where(q => !was.Contains(q.Words)).ToList();
+            return UnsaidQuotation(fileName, quoted, transcript) ?? Outcome.Pass;
+        }
         string now = File.Exists(path) ? File.ReadAllText(path) : "";
         var current = loaded.Records.FirstOrDefault(r => r.FileName.Equals(fileName, StringComparison.Ordinal));
         string? original = OriginalFile(response);
@@ -97,17 +105,8 @@ internal static partial class RecordEdit
         PersonRecord? exact = null;
         bool known = original is not null && (original.Length == 0 || RecordFiles.Parse(campaign, fileName, original, out exact) is null);
         var added = known ? NewQuotations(current, exact) : CountedQuotations(current, tool, toolName);
-        if (added.Count > 0 && !string.IsNullOrEmpty(transcript))
-        {
-            string log = Commands.ContextCheckCommand.ExpandUser(transcript, OperatingSystem.IsWindows());
-            if (File.Exists(log))
-            {
-                var said = PlayerMessages(log).Select(FoldText).ToList();
-                foreach (var (row, words) in added)
-                    if (!said.Any(m => m.Contains(FoldText(words), StringComparison.Ordinal)))
-                        return new Outcome($"dmc records: {RecordFiles.Folder}/{fileName} {row}: the player's words \"{words}\" are not in this session's messages; quote them exactly, or use another source.", null);
-            }
-        }
+        if (UnsaidQuotation(fileName, added, transcript) is { } unsaid)
+            return unsaid;
 
         // The notes: only those the edit brings, against the records as they were (the file as it was, or the edit
         // undone; a wrong guess here costs a repeated or a missed note, never a refusal). A note on a person with no
@@ -122,6 +121,49 @@ internal static partial class RecordEdit
         if (KeysNote(current, previous) is { } keys)
             fresh.Add(keys);
         return fresh.Count > 0 ? new Outcome(null, "dmc records: " + string.Join(" ", fresh)) : Outcome.Pass;
+    }
+
+    /// <summary>
+    /// The refusal for the first new quotation of the player that is not in this session's messages, or null when each
+    /// is there, there is none, or the session's log cannot be read.
+    /// </summary>
+    /// <param name="fileName">The file's name in <c>records/</c>.</param>
+    /// <param name="added">Each new quotation: where it is (<c>row 2</c>) and the words.</param>
+    /// <param name="transcript">The session's log, or null.</param>
+    static Outcome? UnsaidQuotation(string fileName, IReadOnlyList<(string Where, string Words)> added, string? transcript)
+    {
+        if (added.Count == 0 || string.IsNullOrEmpty(transcript))
+            return null;
+        string log = Commands.ContextCheckCommand.ExpandUser(transcript, OperatingSystem.IsWindows());
+        if (!File.Exists(log))
+            return null;
+        var said = PlayerMessages(log).Select(FoldText).ToList();
+        foreach (var (where, words) in added)
+            if (!said.Any(m => m.Contains(FoldText(words), StringComparison.Ordinal)))
+                return new Outcome($"dmc records: {RecordFiles.Folder}/{fileName} {where}: the player's words \"{words}\" are not in this session's messages; quote them exactly, or use another source.", null);
+        return null;
+    }
+
+    /// <summary>The quotations of the player in an archive's entries or the minor table's, each with where it is; none when the text does not read.</summary>
+    /// <param name="fileName">The file's name in <c>records/</c>.</param>
+    /// <param name="text">The file's text.</param>
+    internal static List<(string Where, string Words)> OtherQuotations(string fileName, string text)
+    {
+        var found = new List<(string, string)>();
+        if (text.Length == 0)
+            return found;
+        if (fileName == RecordArchives.MinorFile)
+        {
+            if (RecordArchives.ParseMinor(text, out var table) is null)
+                for (int i = 0; i < table!.Rows.Count; i++)
+                    if (table.Rows[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                        found.Add(($"entry {i + 1}", w));
+        }
+        else if (RecordArchives.ParseArchive(fileName, text, out var archive) is null)
+            for (int i = 0; i < archive!.Entries.Count; i++)
+                if (archive.Entries[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                    found.Add(($"list {i + 1}", w));
+        return found;
     }
 
     /// <summary>

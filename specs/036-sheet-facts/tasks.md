@@ -98,6 +98,7 @@ Nettlebone, Quenby Tolliver).
 - [X] T051 The code review of PR 304: items 1 to 3 and 5 to 10 as the player approved them; item 4 as the player ruled (only an ordinal next to a Harptos month name is a date, ASSUMED), with tests for "5th level", "3rd-level spells", "1st 4, 2nd 2" and "former 58th informant" passing and a month date with no year refused; SC-002 again on the copy: 283 hits, 0 of 50 false
 - [X] T052 A warning, not a refusal, for `the` and an ordinal with no month next to it ("on the 14th"): a note after the edit asking for the month and year (`RecordDates.Warning`, `RecordRules.DayNotes`), with tests (the player, before the audit)
 - [X] T053 Sitting 1 (Hala) on the copy showed the review's join doubling the sheet's own punctuation ("child;; Tam"): an entry that ends in its own `;`, `,` or `.` is followed by a space, any other by `; `, and a `;` goes after the source mark
+- [X] T054 Sitting 2 (Kibil) on the copy printed "his flank. (setup); Mended": an entry's full stop goes after its source mark too, as `;` and `,` do ("flank (setup). Mended"); an ellipsis stays before it (`RecordSheet.EndsInSeparator`), with a test
 - [ ] T050 [F7, SC-004, SC-005] After the player's audit sittings migrate the copy whole: `dmc campaign verify` passes on it (SC-005), and the resume's tokens and an average turn's hook output are measured against before (SC-004)
 
 ## Dependencies

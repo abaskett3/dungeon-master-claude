@@ -49,7 +49,7 @@ public sealed class RecordSheetTests
             "## Play card",
             "",
             "- **AC, max HP, speed, saves, senses**: AC 11; HP 9; speed 30 ft (setup)",
-            "- **Looks**: Grey shawl, a net needle behind one ear. (s1.2)",
+            "- **Looks**: Grey shawl, a net needle behind one ear (s1.2).",
             "- **Voice**: Slow, dry; ends a sentence with \"so.\" \"Sit, Pim, so.\" (to Pim Kettering) (s1.2)",
             "",
             "## What they know",
@@ -103,7 +103,7 @@ public sealed class RecordSheetTests
         Assert.AreEqual("+2 (setup)", fields.Single(f => f.Label == "Proficiency bonus").Value);
         Assert.Contains("| Boathook | +5 | 1d8+3 piercing | reach 10 ft |", print);
         Assert.Contains("### Attacks", print);
-        Assert.Contains("- **Personality**: Laughs at his own jokes first. (s1.4)", print);
+        Assert.Contains("- **Personality**: Laughs at his own jokes first (s1.4).", print);
     }
 
     [TestMethod]
@@ -213,7 +213,7 @@ public sealed class RecordSheetTests
             "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },",
             "{ \"list\": \"Looks\", \"text\": \"Grey shawl\", \"card\": true, \"source\": \"s1.2\" },\n    { \"list\": \"Looks\", \"text\": \"a net needle;\", \"card\": true, \"source\": \"s1.3\" },\n    { \"list\": \"Looks\", \"text\": \"walks with a stick.\", \"card\": true, \"source\": \"s2.1\" },"));
         CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: false), "- **Looks**: Grey shawl; a net needle; walks with a stick.");
-        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true), "- **Looks**: Grey shawl (s1.2); a net needle (s1.3); walks with a stick. (s2.1)");
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true), "- **Looks**: Grey shawl (s1.2); a net needle (s1.3); walks with a stick (s2.1).");
     }
 
     /// <summary>Hessa's record with three Looks entries on the card in place of her one, with these texts and sources.</summary>
@@ -239,9 +239,19 @@ public sealed class RecordSheetTests
     [TestMethod]
     public void AJoinedEntrysSeparatorFollowsItsSourceMark()
     {
-        // T053: "x;" with its source prints "x (s1.2);", not "x; (s1.2)"; a "," the same; a "." stays before the mark.
+        // T053: "x;" with its source prints "x (s1.2);", not "x; (s1.2)"; a "," and a "." the same.
         CollectionAssert.Contains(LooksLine(true, ("grey shawl;", "s1.2"), ("net needle,", "s1.3"), ("old boots.", "s1.4")),
-            "- **Looks**: grey shawl (s1.2); net needle (s1.3), old boots. (s1.4)");
+            "- **Looks**: grey shawl (s1.2); net needle (s1.3), old boots (s1.4).");
+    }
+
+    [TestMethod]
+    public void AJoinedEntrysFullStopFollowsItsSourceMarkButAnEllipsisDoesNot()
+    {
+        // T054: Kibil's card printed "his flank. (setup); Mended"; the full stop goes after the mark, as ";" and "," do.
+        CollectionAssert.Contains(LooksLine(true, ("a bite scar on his flank.", "setup"), ("Mended tabard.", "s1.3"), ("waits...", "s2.1")),
+            "- **Looks**: a bite scar on his flank (setup). Mended tabard (s1.3). waits... (s2.1)");
+        CollectionAssert.Contains(LooksLine(false, ("a bite scar on his flank.", "setup"), ("Mended tabard.", "s1.3")),
+            "- **Looks**: a bite scar on his flank. Mended tabard.");
     }
 
     [TestMethod]

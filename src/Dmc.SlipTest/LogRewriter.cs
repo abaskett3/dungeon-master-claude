@@ -8,7 +8,8 @@ namespace Dmc.SlipTest;
 /// Writes the base log a fork-mode replay continues (FR-003): the play log up to the fork message, under a new
 /// session id, with the DMC folder's path replaced by the copy folder's and the recorded text of the DMC folder's
 /// <c>CLAUDE.md</c> replaced by the arm's rules. A continued conversation keeps the instructions its log records, so
-/// the log is where a change to the rules has to go (#249; research R1, R2).
+/// the log is where a change to the rules has to go (#249; research R1, R2). The fork turn's request records are left
+/// out (#289 defect 2, spec 040).
 /// </summary>
 internal static class LogRewriter
 {
@@ -18,7 +19,15 @@ internal static class LogRewriter
     /// <summary>The result of a rewrite.</summary>
     /// <param name="Lines">The base log's lines, one record each.</param>
     /// <param name="RulesReplaced">How many recorded copies of the DMC folder's <c>CLAUDE.md</c> were replaced.</param>
-    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced);
+    /// <param name="RequestsLeftOut">How many request records of the fork turn were left out (<see cref="IsForkRequest"/>).</param>
+    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced, int RequestsLeftOut = 0);
+
+    /// <summary>
+    /// The type of the record in which Claude Code (2.1.33x) keeps one message of a request it sent:
+    /// <c>{"type":"api-request-blob","sessionId":…,"hash":…,"message":{…}}</c>, written when the request is sent, so after
+    /// the UserPromptSubmit hook ran for that turn, and holding what the hook printed with the message.
+    /// </summary>
+    public const string RequestBlob = "api-request-blob";
 
     /// <summary>Rewrites a play log into a base log.</summary>
     /// <param name="log">The play log.</param>
@@ -35,8 +44,18 @@ internal static class LogRewriter
         var lines = new List<string>();
         var chain = Chain(log, forkIndex);
         bool linked = chain.Count > 0;
+        int leftOut = 0;
+        int turnStart = TurnStart(log, forkIndex);
+        string? forkText = forkIndex < log.Records.Count ? LogFile.MessageText(log.Records[forkIndex]) : null;
         for (int i = 0; i < forkIndex; i++)
         {
+            // A request record of the fork turn holds play's hook output for the message being replayed (#289 defect
+            // 2): the replay's own hook must not find it in the history it is given.
+            if (i >= turnStart && forkText is not null && IsForkRequest(log.Records[i], forkText))
+            {
+                leftOut++;
+                continue;
+            }
             // A record off the fork message's chain (an abandoned branch after a rewind, a subagent's) is left out, so the
             // resume continues from the fork message's parent.
             if (linked && LogFile.Text(log.Records[i], "uuid") is { } uuid && !chain.Contains(uuid))
@@ -51,7 +70,43 @@ internal static class LogRewriter
                 replaced += ReplaceRules(record, rulesPath, rules);
             lines.Add(record.ToJsonString(Options));
         }
-        return new Result(lines, replaced);
+        return new Result(lines, replaced, leftOut);
+    }
+
+    /// <summary>
+    /// Where the records of the fork turn can start: just after the last message the player typed before the fork
+    /// message, or 0. A request record before it belongs to an earlier turn, even when that turn's message had the
+    /// same text.
+    /// </summary>
+    /// <param name="log">The log.</param>
+    /// <param name="forkIndex">The fork message's index.</param>
+    static int TurnStart(LogFile log, int forkIndex)
+    {
+        for (int i = Math.Min(forkIndex, log.Records.Count) - 1; i >= 0; i--)
+            if (LogFile.IsTyped(log.Records[i]))
+                return i + 1;
+        return 0;
+    }
+
+    /// <summary>
+    /// Whether a record is a request record of the fork turn: an <see cref="RequestBlob"/> record whose message is the
+    /// user's and holds a text equal to the fork message's (ignoring white space at either end), as a string content
+    /// or a text block. A text that only contains the message does not count, so an assistant reply that quotes a short
+    /// message is kept.
+    /// </summary>
+    /// <param name="record">A record of the log.</param>
+    /// <param name="forkText">The fork message's text.</param>
+    internal static bool IsForkRequest(JsonObject record, string forkText)
+    {
+        if (LogFile.TypeOf(record) != RequestBlob || record["message"] is not JsonObject message || LogFile.Text(message, "role") != "user")
+            return false;
+        string wanted = forkText.Trim();
+        return message["content"] switch
+        {
+            JsonValue v => v.TryGetValue(out string? s) && s.Trim() == wanted,
+            JsonArray blocks => blocks.OfType<JsonObject>().Any(b => LogFile.Text(b, "type") == "text" && LogFile.Text(b, "text")?.Trim() == wanted),
+            _ => false,
+        };
     }
 
     /// <summary>

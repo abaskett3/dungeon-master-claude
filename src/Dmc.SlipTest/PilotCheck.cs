@@ -105,7 +105,17 @@ internal static class PilotCheck
         return (Judge(extra, "notice", allow), extra);
     }
 
-    /// <summary>Check (b): the hook outputs of the replayed turn equal the original's, in order; a difference is named by its hook type.</summary>
+    /// <summary>
+    /// The name check (b) gives a replayed turn that had no hook output where the original had some (spec 040 FR-004).
+    /// <c>allow.tsv</c> cannot document it: a fork with no hook output does not measure play (#289).
+    /// </summary>
+    public const string NoHookOutput = "no hook output where play had some";
+
+    /// <summary>
+    /// Check (b): the hook outputs of the replayed turn equal the original's, in order; a difference is named by its hook
+    /// type. When the original had hook output and the replay none, the check fails as <see cref="NoHookOutput"/>,
+    /// whatever <c>allow.tsv</c> says.
+    /// </summary>
     /// <param name="original">The original turn.</param>
     /// <param name="replay">The replayed turn.</param>
     /// <param name="allow">The documented differences.</param>
@@ -120,6 +130,8 @@ internal static class PilotCheck
         var b = Hooks(replay);
         if (!string.IsNullOrWhiteSpace(context))
             b.RemoveAll(h => IsContext(h.Text, context));
+        if (a.Any(h => h.Text.Trim().Length > 0) && b.All(h => h.Text.Trim().Length == 0))
+            return (Outcome.Fail, [NoHookOutput]);
         var differ = new List<string>();
         for (int i = 0; i < Math.Max(a.Count, b.Count); i++)
         {

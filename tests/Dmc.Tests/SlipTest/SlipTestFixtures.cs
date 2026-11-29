@@ -8,7 +8,8 @@ namespace Dmc.Tests.SlipTest;
 /// folder with one play log and its file history, and a work folder with the trial's input files. Nothing here comes
 /// from real play. The play log has two player messages: <see cref="FirstMessage"/> at <see cref="T1"/> and the fork
 /// point <see cref="ForkMessage"/> at <see cref="T2"/>. The campaign file <c>adventures/c/a.md</c> read <c>start</c>
-/// at T1, <c>middle</c> at T2 and <c>after</c> now; <c>adventures/c/new.md</c> was made after T2.
+/// at T1, <c>middle</c> at T2 and <c>after</c> now; <c>adventures/c/new.md</c> was made after T2. Claude Code's global
+/// config beside the Claude Code folder trusts the copy folder (spec 040 FR-003), as the maintainer's must.
 /// </summary>
 internal sealed class SlipTestFixtures : IDisposable
 {
@@ -54,6 +55,9 @@ internal sealed class SlipTestFixtures : IDisposable
     /// <summary>The work folder.</summary>
     public string Work { get; }
 
+    /// <summary>Claude Code's global config, <c>.claude.json</c> beside the Claude Code folder, which records the trusted folders.</summary>
+    public string TrustConfig => Path.Combine(Path.GetDirectoryName(ClaudeHome)!, ".claude.json");
+
     /// <summary>The play log's path.</summary>
     public string LogPath => Path.Combine(Folders.Project(ClaudeHome, Folder), Session + ".jsonl");
 
@@ -82,7 +86,32 @@ internal sealed class SlipTestFixtures : IDisposable
         WriteTrial();
         File.WriteAllText(Path.Combine(Work, "points.tsv"), $"# id\tsession\tmessage\np1\t{Session}\t{ForkMessage}\np2\t{Session}\t{FirstMessage}\n");
         File.WriteAllText(Path.Combine(Work, "key.tsv"), "p1\tthe sword is a dagger\np2\tHala is not there\n");
+        Trust(Copy);
     }
+
+    /// <summary>
+    /// Writes the global config so that Claude Code trusts one folder, or none, as Claude Code records it: the path
+    /// with <c>/</c> as the key of <c>projects</c>, and <c>hasTrustDialogAccepted</c> true.
+    /// </summary>
+    /// <param name="folder">The folder to trust, or null to trust none (a record with the dialog not accepted).</param>
+    public void Trust(string? folder)
+    {
+        var projects = new JsonObject
+        {
+            [(folder ?? Copy).Replace('\\', '/')] = new JsonObject { ["allowedTools"] = new JsonArray(), ["hasTrustDialogAccepted"] = folder is not null },
+        };
+        File.WriteAllText(TrustConfig, new JsonObject { ["numStartups"] = 1, ["projects"] = projects }.ToJsonString());
+    }
+
+    /// <summary>A request record as Claude Code (2.1.33x) writes one: one message of a request it sent, which holds the hook output sent with it.</summary>
+    /// <param name="role">The message's role.</param>
+    /// <param name="session">The session id.</param>
+    /// <param name="texts">The message's text blocks.</param>
+    public static JsonObject RequestBlob(string role, string session, params string[] texts) => new()
+    {
+        ["type"] = LogRewriter.RequestBlob, ["sessionId"] = session, ["hash"] = Guid.NewGuid().ToString("N"),
+        ["message"] = new JsonObject { ["role"] = role, ["content"] = new JsonArray(texts.Select(t => (JsonNode)TextBlock(t)).ToArray()) },
+    };
 
     /// <summary>Writes <c>trial.json</c>, by default fork mode with two arms, one run, and a pass line.</summary>
     /// <param name="mode">The mode.</param>

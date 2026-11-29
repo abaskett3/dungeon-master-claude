@@ -1,10 +1,10 @@
 # Feature Specification: The slip test's forks see what play saw
 
-**Feature Branch**: `032-slip-test-fork-defects` (spec 032)
+**Feature Branch**: `claude/project-thread-zk1rmu` (spec 040; drafted on `032-slip-test-fork-defects` as spec 032, renumbered because 032 to 039 were taken by then)
 
 **Created**: 2026-11-26
 
-**Status**: Draft
+**Status**: Implemented (stories 2 and 3; story 1 shipped in PR #296)
 
 **Input**: Issue #289, part of Phase 2 #241, plan #238. The maintainer asked for a spec for three defects of the
 slip-test runner's fork mode (spec 024), which the #252 and #270 trials found on 2026-11-25 and 2026-11-26: the hook
@@ -14,6 +14,10 @@ with an interim wrapper outside the repository; this spec puts the fixes in the 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The context hook in a fork sees the history (Priority: P1)
+
+**Done in PR #296** (spec 032 who-calls-whom, T051), before this spec was planned: each run resumes its own base log in
+place with no `--fork-session`, so the hook's transcript is the base log, which exists. This spec adds nothing to it
+but FR-004's pilot check.
 
 The maintainer runs a fork trial. At each run, `dmc context-check` gets the session's history up to the fork message,
 as it did in play, and so prints what play's hook printed at that turn: the canon reminder, the sheet reminder, the
@@ -110,7 +114,15 @@ that names the fix.
 ## Assumptions
 
 - **Not verified**: whether Claude Code reads a request record when it resumes a log. If it does, a left-over record
-  could change a fork's reply as well as the hook's output. FR-002 removes it either way.
+  could change a fork's reply as well as the hook's output. FR-002 removes it either way. Claude Code 2.1.332's code
+  lists `api-request-blob` as a record the conversation loader ignores, and indexes its `hash` only to avoid writing the
+  same message twice.
+- **Not verified**: how the record silenced the canon reminder. `dmc context-check` reads reminders only from
+  `attachment` records with `hookEvent` `UserPromptSubmit`, so a record of type `api-request-blob` should not count as
+  one. The maintainer's pilots (SC-001, SC-002) show whether the hook now prints play's output.
+- **Where the record is.** In play's log it is before the fork message (it reached the base log, which ends there), so
+  FR-002 looks for it after the player's previous message and before the fork message. A record before the previous
+  message is an earlier turn's, even when that message had the same text.
 - The interim fix is `D:\Claude\dmc-slip-test\scripts\arm_hook.py` on the maintainer's computer, outside git. It fed
   the hook the base log without the request records of the fork turn. With it, the #252 pilot's control hook output
   equalled play's. This spec replaces it.

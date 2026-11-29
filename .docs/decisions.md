@@ -1042,6 +1042,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** Each run re-writes its arm's base context to the prompt cache, as the forks did (about $1.1 to $1.6 a run on #263's base at API prices).
 - **Source:** Issues #289, #290, #263; `src/Dmc.SlipTest/ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`.
 
+## The slip test's base log leaves out the fork turn's request records, and the copy folder must be trusted (issue #289, spec 040)
+
+- **Date:** 2026-11-29
+- **Decision:** `slip-test` writes no `api-request-blob` record of the fork turn into a run's base log: a record after the player's previous message whose message is the user's and has a text equal to the fork message. Each fork run's line says how many it left out, as a count. `prepare` and `run` refuse, in one line, a copy folder that Claude Code's global config does not trust, and never write that config. The pilot's hook check fails a fork with no hook output where play had some, and `allow.tsv` cannot document that.
+- **Reason:** #289's defects 2 and 3, found by the #252 and #270 trials. Claude Code writes the request record after the hook ran, and it holds play's hook output for the turn being replayed, so a fork's history held what the fork's hook was about to print. In a folder it does not trust, Claude Code ignores the project's allow rules, so a fork's permissions could differ from play's. Fork trials before PR #296 got no hook output at all (0 of 88 forks of #249's base rate, against 27 of 44 points in play); the correction is posted on #249, and the new pilot check catches that case.
+- **Rejected:** Changing Claude Code's config to trust the copy (the trust step stays the maintainer's, FR-003); matching any record whose text contains the message (an assistant reply that quotes a short message would go); putting the count in `runs.tsv` (its columns are fixed by the contract).
+- **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
+- **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
+
 ## Every speaker's own words print before the rest of anyone's block (issue #290, spec 032)
 
 - **Date:** 2026-11-27

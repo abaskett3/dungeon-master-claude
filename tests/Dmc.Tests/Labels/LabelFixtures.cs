@@ -7,7 +7,7 @@ namespace Dmc.Tests.Labels;
 /// The invented campaign the label check's tests run on (spec 039 tasks T005, T006), never play text: the PC Wren
 /// Talloway; Tobin Reed, whom Wren calls "Tobin" (a row from the PC); Mossa Venn, whom Wren has not met; Pella Drum, who
 /// gave her name in quoted speech in session 1; Ash Brook, whose surname is an ordinary word; and Quill Harrow in the minor
-/// table. Each test gets its own copy in a temporary DMC folder.
+/// table; Sedge Marrow, who calls Wren "girl" on her record but has not given his name. Each test gets its own copy in a temporary DMC folder.
 /// </summary>
 internal static class LabelFixtures
 {
@@ -17,11 +17,12 @@ internal static class LabelFixtures
     /// <summary>The records, by file name.</summary>
     static readonly Dictionary<string, string> Records = new()
     {
-        ["wren-talloway.json"] = """{ "person": "Wren Talloway", "rows": [ { "kind": "name", "from": "anyone", "word": "Wren", "source": "setup" } ], "limits": [] }""",
+        ["wren-talloway.json"] = """{ "person": "Wren Talloway", "rows": [ { "kind": "name", "from": "anyone", "word": "Wren", "source": "setup" }, { "kind": "usage", "from": "Sedge Marrow", "word": "girl", "source": "s1.1" } ], "limits": [] }""",
+        ["sedge-marrow.json"] = """{ "person": "Sedge Marrow", "rows": [], "limits": [] }""",
         ["tobin-reed.json"] = """{ "person": "Tobin Reed", "rows": [ { "kind": "usage", "from": "Wren Talloway", "word": "Tobin", "source": "s1.1" } ], "limits": [] }""",
         ["mossa-venn.json"] = """{ "person": "Mossa Venn", "rows": [ { "kind": "name", "from": "anyone", "word": "the Grey Widow", "source": "setup" }, { "kind": "usage", "from": "Tobin Reed", "word": "Auntie", "source": "s1.2" } ], "limits": [] }""",
         ["pella-drum.json"] = """{ "person": "Pella Drum", "rows": [], "limits": [] }""",
-        ["ash-brook.json"] = """{ "person": "Ash Brook", "rows": [], "limits": [] }""",
+        ["ash-brook.json"] = """{ "person": "Ash Brook", "rows": [ { "kind": "name", "from": "anyone", "word": "Red", "source": "setup" } ], "limits": [] }""",
         ["minor-npcs.json"] = """{ "notes": [], "minor": [ { "name": "Quill Harrow", "role": "ferryman", "source": "s1.3" } ] }""",
     };
 

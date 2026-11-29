@@ -128,6 +128,7 @@ public sealed class LabelBacktestTests
         Log("c-background", background, Assistant("2026-11-21T12:00:05Z", Call("e4", "Edit", AddToGameState("- Mossa Venn again."))));
     }
 
+    /// <summary>The sheets hold every flag, the sample and the counts.</summary>
     [TestMethod]
     public void TheSheetsHoldEveryFlagTheSampleAndTheCounts()
     {
@@ -160,6 +161,7 @@ public sealed class LabelBacktestTests
             StringAssert.Contains(summary, line + "\n");
     }
 
+    /// <summary>The since day moves the held-out sessions.</summary>
     [TestMethod]
     public void TheSinceDayMovesTheHeldOutSessions()
     {
@@ -168,6 +170,7 @@ public sealed class LabelBacktestTests
         StringAssert.Contains(File.ReadAllText(Path.Combine(_work, "summary.txt")), "flags, held out: 2\n");
     }
 
+    /// <summary>A work folder inside the DMC folder is refused.</summary>
     [TestMethod]
     public void AWorkFolderInsideTheDmcFolderIsRefused()
     {
@@ -177,12 +180,15 @@ public sealed class LabelBacktestTests
         StringAssert.StartsWith(error, "slip-test: refused to write");
     }
 
+    /// <summary>A malformed command line gives the usage.</summary>
     [TestMethod]
     public void AMalformedCommandLineGivesTheUsage()
     {
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--work", _work).Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--folder", _folder).Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--since", "yesterday").Err);
+        var help = SlipTest("labels", "--help");
+        Assert.AreEqual((0, LabelBacktest.Usage + "\n"), (help.Code, help.Out));
     }
 
     /// <summary>Writes labelled sheets: so many checked flags real and not, and so many sampled edits that miss a name.</summary>
@@ -205,6 +211,7 @@ public sealed class LabelBacktestTests
         File.WriteAllText(Path.Combine(_work, "summary.txt"), $"held out: play sessions started on or after 2026-11-18; seed 258\neligible unflagged edits, held out: {eligible}\n");
     }
 
+    /// <summary>The score passes at eighty percent of twenty or more.</summary>
     [TestMethod]
     public void TheScorePassesAtEightyPercentOfTwentyOrMore()
     {
@@ -221,6 +228,7 @@ public sealed class LabelBacktestTests
         Assert.AreEqual(output, File.ReadAllText(Path.Combine(_work, "score.txt")));
     }
 
+    /// <summary>The score fails below eighty percent.</summary>
     [TestMethod]
     public void TheScoreFailsBelowEightyPercent()
     {
@@ -228,6 +236,7 @@ public sealed class LabelBacktestTests
         StringAssert.Contains(SlipTest("labels-score", "--work", _work).Out, "of at least 20 checked flags: fail\n");
     }
 
+    /// <summary>Fewer than twenty checked flags are undecided.</summary>
     [TestMethod]
     public void FewerThanTwentyCheckedFlagsAreUndecided()
     {
@@ -235,6 +244,7 @@ public sealed class LabelBacktestTests
         StringAssert.Contains(SlipTest("labels-score", "--work", _work).Out, "undecided: fewer than 20 checked flags; wait for more play\n");
     }
 
+    /// <summary>An unlabelled flag leaves the trial unscored and a bad label is refused.</summary>
     [TestMethod]
     public void AnUnlabelledFlagLeavesTheTrialUnscoredAndABadLabelIsRefused()
     {
@@ -248,6 +258,7 @@ public sealed class LabelBacktestTests
         Assert.AreEqual("slip-test: flags.tsv F001: real is \"maybe\": write yes, no, or leave it empty\n", SlipTest("labels-score", "--work", _work).Err);
     }
 
+    /// <summary>The score needs the sheets.</summary>
     [TestMethod]
     public void TheScoreNeedsTheSheets() =>
         StringAssert.StartsWith(SlipTest("labels-score", "--work", _work).Err, "slip-test: no flags.tsv in");

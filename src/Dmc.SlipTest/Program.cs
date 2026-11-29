@@ -10,7 +10,7 @@ namespace Dmc.SlipTest;
 internal static class Program
 {
     /// <summary>The usage line printed for a malformed command line.</summary>
-    public const string Usage = "usage: slip-test <prepare|run|pilot|export|score> --work <folder> [--pilot] [--claude <program>] | slip-test context <file> | slip-test labels|labels-score (see slip-test labels --help)";
+    public const string Usage = "usage: slip-test <prepare|run|pilot|export|score> --work <folder> [--pilot] [--claude <program>] | slip-test context <file> | slip-test labels|labels-score [--help]";
 
     /// <summary>Runs the program on the real console, Claude Code folder and clock.</summary>
     /// <param name="args">The command line.</param>

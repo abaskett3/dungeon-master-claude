@@ -10,7 +10,8 @@ namespace Dmc.SlipTest;
 /// <summary>
 /// The offline trial of the label check (spec 039 FR-007 and FR-008, issue #258): <c>slip-test labels</c> runs
 /// <see cref="LabelCheck"/> on every past Edit, Write and MultiEdit of a watched file in the DMC folder's Claude Code
-/// logs and writes the sheets of the hand check; <c>slip-test labels-score</c> reads the labelled sheets back and prints
+/// logs and writes the sheets of the hand check (of every campaign with records, as the active one was not logged:
+/// the summary counts each campaign's edits apart, so a closed campaign's edits can be read alone); <c>slip-test labels-score</c> reads the labelled sheets back and prints
 /// the result against the pass line. The contract is <c>specs/039-dm-labels/contracts/slip-test-labels.md</c>.
 /// </summary>
 internal static partial class LabelBacktest
@@ -64,6 +65,11 @@ internal static partial class LabelBacktest
     /// <exception cref="SlipTestException">A malformed command line, or a work folder inside the DMC folder or its logs.</exception>
     public static void Run(string command, string[] args, TextWriter output, string claudeHome)
     {
+        if (args is ["--help"] or ["-h"])
+        {
+            output.WriteLine(Usage);
+            return;
+        }
         string? folder = null, work = null;
         var since = DefaultSince;
         int sample = DefaultSample, check = DefaultCheck, seed = DefaultSeed;
@@ -165,7 +171,11 @@ internal static partial class LabelBacktest
                     if (LogFile.TimeOf(record) is not { } time)
                         continue;
                     if (!labelsOf.TryGetValue(campaign, out var set))
+                    {
                         labelsOf[campaign] = set = LabelSet.Build(dmc, campaign) is { } built ? (built, MetWords.Read(built)) : null;
+                        if (set is { } read)
+                            Count($"session logs with no Played on day, counted as met ({campaign})", read.Texts.Logs.Count(l => l.Played is null));
+                    }
                     if (set is not { } found)
                     {
                         Count("watched edits in a campaign with no records");
@@ -184,6 +194,7 @@ internal static partial class LabelBacktest
                     });
                     var met = MetWords.Build(texts, player, replies, DateOnly.FromDateTime(time.LocalDateTime));
                     var flags = LabelCheck.Unmet(labels, met, changes);
+                    Count($"watched edits checked ({campaign})");
                     all.Add(new Checked(held, Path.GetFileNameWithoutExtension(path), time, campaign, relative, tool, changes, flags, unknown));
                 }
             }

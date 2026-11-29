@@ -73,7 +73,7 @@ internal static class LabelCheck
             var before = labels.In(oldText).Select(m => m.Label).ToHashSet();
             foreach (var match in labels.In(newText))
             {
-                if (before.Contains(match.Label) || flags.Any(f => f.Word == match.Label.Word) || met.Has(match.Label.Word))
+                if (before.Contains(match.Label) || flags.Any(f => f.Word == match.Label.Word) || met.Has(match.Label))
                     continue;
                 flags.Add(new LabelFlag(match.Label.Word, match.Label.Persons));
             }

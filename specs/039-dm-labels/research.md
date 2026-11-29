@@ -29,7 +29,10 @@ or the title of `character-sheets/pc-*.md` before it (`RecordFiles.SheetPerson`,
 `kit/dm-rules.md:81` asks for "names and facts the character has met in play". The files hold that only in part:
 
 1. A `usage` row from the PC says the PC calls that person by that word, with a source. This is the met fact for a name.
-2. The PC's own sheet or record names the people of the PC's life (a backstory's family).
+2. The PC's own sheet or record names the people of the PC's life (a backstory's family). Only the record's names,
+   facts and list entries count, never a row's speaker: an NPC who calls the PC "kid" has not given their own name by
+   that (code review of PR #309). The PCs are the active campaign's (`LabelSet.Build`); an earlier campaign's PC is a
+   person the new PC may not have met.
 3. The player's own messages: a name the player typed is known to the player. `RecordEdit.PlayerMessages` already reads
    them from the hook's log (`src/Dmc.Cli/PersonRecords/RecordEdit.cs:378-411`).
 4. Quoted speech: an NPC tells the PC a name in dialogue, which DMC writes in double quotes; the session-log template
@@ -45,7 +48,10 @@ flag, which the trial counts.
 `slip-test labels` uses today's records for every past edit: the records began with migration 010 (spec 032), after most
 of the logs. A person added later has no label then, which can only lose flags (a miss), and a row from the PC added
 later meets a name too early (a miss too). The session logs count only when their "Played on" day is before the edit's,
-so a quotation written later does not meet a name early. A Write's old text is the `originalFile` Claude Code logs with
+so a quotation written later does not meet a name early; a log with no such day counts, as it does for the hook, and
+`summary.txt` counts them. The active campaign at the time is not logged, so the backtest checks every campaign with
+records and counts each campaign's edits apart; a campaign closed today was open when it was played, so it is not
+left out. A Write's old text is the `originalFile` Claude Code logs with
 the tool's result (`toolUseResult`, as `RecordEdit.OriginalFile` reads it, `RecordEdit.cs:220-223`); a Write with none
 is checked as all new and counted apart. Not verified: that every Claude Code version in the logs writes
 `originalFile` for a Write.

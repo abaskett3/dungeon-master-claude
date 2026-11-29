@@ -43,12 +43,16 @@ passes, and the trial needs the maintainer's Claude Code logs. The PR that wires
   yes, as #258's own example does. The wiring PR then changes that sentence, so the rule and the hook agree.
 - Q: What is a label? → **ASSUMED**: a person's name from the campaign's records and the records of the campaigns it
   continues: the record's full name, each `name` row's word, and each part of the full name that starts with a capital
-  and is not a title or a common word (`src/Dmc.Cli/Size/ReadSet.cs:101`); and the same for each row of the minor table
+  and is not a title or a common word (`src/Dmc.Cli/Size/ReadSet.cs:101`); and the same for each row of the minor table.
+  A part of a full name and a one-word name that starts with a capital match only with their capital, in the edit and
+  in the texts that meet them ("the brook" is neither "Brook" nor meets it)
   (`records/minor-npcs.json`). A `usage` row's word ("Mama", "Auntie") is a word someone uses, not a name, and is not
   a label. A campaign with no `records/` has no labels, so the check does nothing there.
 - Q: How does the check know the PC has met a name, before #263 has a fact for it? → **ASSUMED**: a label word is met
   when it is in any of these, as a whole word, ignoring case:
-  1. a row whose speaker is the PC (the PC's words for anyone), and the PC's own record or sheet;
+  1. a row whose speaker is the PC (the PC's words for anyone), and the PC's own record (its names, facts and list
+     entries, never a row's speaker: an NPC who calls the PC something has not given their name by that), archive or
+     sheet. The PCs are the active campaign's; an earlier campaign's PC is an ordinary person to a new one;
   2. the player's typed messages in this play session's log;
   3. quoted speech (text in double quotes) in DMC's replies in this play session's log, which is how an NPC tells the
      PC a name;
@@ -128,7 +132,8 @@ labelled copy.
 - **In the backtest, a Write whose log has no `originalFile`**: its old text is unknown; it is checked as if new and
   counted apart.
 - **In the backtest, today's records stand for the records at the time** of the edit, and session logs count as met
-  only when their "Played on" date is before the edit's day (research R4).
+  only when their "Played on" date is before the edit's day, or when they give no such date, as the hook counts them
+  (research R4); the summary counts those with no date.
 
 ## Requirements *(mandatory)*
 

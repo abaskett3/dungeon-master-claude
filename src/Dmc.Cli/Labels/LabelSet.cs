@@ -6,7 +6,7 @@ namespace Dmc.Labels;
 /// <summary>One label: a name of one or more persons whom the check guards (spec 039 FR-002).</summary>
 /// <param name="Word">The name as the records spell it.</param>
 /// <param name="Persons">Every person it names, in the order the records give them.</param>
-/// <param name="CaseSensitive">True when it is only ever a part of a full name, so it matches only with its capital ("Brook", not "the brook").</param>
+/// <param name="CaseSensitive">True for one word with a capital: a part of a full name, or a one-word name, which match only with their capital ("Brook", not "the brook"), as text and as met.</param>
 internal sealed record Label(string Word, IReadOnlyList<string> Persons, bool CaseSensitive);
 
 /// <summary>A label that a text holds.</summary>
@@ -65,18 +65,64 @@ internal sealed partial class LabelSet
         var folders = new List<string> { root };
         folders.AddRange(RecordIndex.Earlier(dmcFolder, campaign).Values.Where(RecordFiles.Has));
         var records = new List<PersonRecord>();
+        var archives = new List<ArchiveRecord>();
         var minor = new List<MinorRow>();
-        var pcs = new List<string>();
+        List<string>? pcs = null;
         foreach (string folder in folders)
         {
             var loaded = RecordFiles.Read(folder);
             records.AddRange(loaded.Records);
+            archives.AddRange(loaded.Archives);
             if (loaded.Minor is { } table)
                 minor.AddRange(table.Rows);
-            pcs.AddRange(PcsOf(folder, loaded.Records));
+            // The PCs are the active campaign's only: an earlier campaign's PC is an ordinary person to a new one.
+            pcs ??= PcsOf(folder, loaded.Records).Distinct(StringComparer.Ordinal).ToList();
         }
-        return From(records, minor, pcs.Distinct(StringComparer.Ordinal).ToList(), folders);
+        var set = From(records, minor, pcs!, folders);
+        set.PcTexts = ReadPcTexts(folders, records, archives, pcs!);
+        return set;
     }
+
+    /// <summary>
+    /// The texts of the PCs' own files (met source 1 of spec 039): from each PC's record its names, its facts' keys and
+    /// values and its list entries, never a row's speaker (an NPC who calls the PC something is not met by that); the
+    /// entries of the PC's archive; and each <c>character-sheets/pc-*.md</c> whose title is a PC, in any of the folders.
+    /// </summary>
+    /// <param name="folders">The campaign folders.</param>
+    /// <param name="records">Their records.</param>
+    /// <param name="archives">Their archives.</param>
+    /// <param name="pcs">The PCs.</param>
+    static List<string> ReadPcTexts(IReadOnlyList<string> folders, IReadOnlyList<PersonRecord> records, IReadOnlyList<ArchiveRecord> archives, IReadOnlyList<string> pcs)
+    {
+        var pcSet = pcs.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var texts = new List<string>();
+        foreach (var record in records.Where(r => pcSet.Contains(r.Person)))
+        {
+            texts.Add(record.Person);
+            texts.AddRange(record.Rows.Where(r => r.Kind != RowKind.Relationship).Select(r => r.Word ?? ""));
+            texts.AddRange(record.Facts.Select(f => $"{f.Key}: {f.Value}"));
+            texts.AddRange(record.Lists.Select(e => e.Text ?? ""));
+        }
+        foreach (var archive in archives.Where(a => a.Person is { } person && pcSet.Contains(person)))
+            texts.AddRange(archive.Entries.Select(e => e.Text ?? ""));
+        foreach (string folder in folders)
+        {
+            string sheets = Path.Combine(folder, "character-sheets");
+            if (!Directory.Exists(sheets))
+                continue;
+            foreach (string path in Directory.EnumerateFiles(sheets, "pc-*.md").Order(StringComparer.Ordinal))
+            {
+                string text = File.ReadAllText(path);
+                string? title = text.Split('\n').FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal));
+                if (title is not null && pcSet.Contains(RecordFiles.SheetPerson(title[2..].Trim())))
+                    texts.Add(text);
+            }
+        }
+        return texts;
+    }
+
+    /// <summary>The texts of the PCs' own files (<see cref="ReadPcTexts"/>); empty for a set made by <see cref="From"/> alone.</summary>
+    public IReadOnlyList<string> PcTexts { get; private set; } = [];
 
     /// <summary>The label set of some records, for <see cref="Build"/> and the tests.</summary>
     /// <param name="records">The records.</param>
@@ -134,7 +180,9 @@ internal sealed partial class LabelSet
             .Select(r => r.Word!.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new LabelSet(byWord.Values.Select(v => new Label(v.Word, v.Persons, v.Part)), pcs, pcWords, folders);
+        // A part of a full name, and a one-word name that starts with a capital ("Brook", "Red"), matches only with its
+        // capital, so the ordinary word ("the brook", "a red cloak") does not; a name of several words matches in any case.
+        return new LabelSet(byWord.Values.Select(v => new Label(v.Word, v.Persons, v.Part || (char.IsUpper(v.Word[0]) && !v.Word.Contains(' ')))), pcs, pcWords, folders);
     }
 
     /// <summary>

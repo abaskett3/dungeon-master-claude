@@ -9,7 +9,7 @@ namespace Dmc.Labels;
 /// What the player has met (spec 039 FR-004, research R3): the texts a label is looked for in. A label is met when one
 /// of them holds it as a whole word, ignoring case:
 /// <list type="number">
-/// <item>a row whose speaker is a PC, and the PCs' own records and sheets;</item>
+/// <item>a row whose speaker is a PC, and the PCs' own records and sheets (<see cref="LabelSet.PcTexts"/>);</item>
 /// <item>the player's typed messages in this play session's log;</item>
 /// <item>quoted speech in DMC's replies in this play session's log;</item>
 /// <item>quoted speech in the session logs of the campaign and of the campaigns it continues.</item>
@@ -26,18 +26,22 @@ internal sealed partial class MetWords
     [GeneratedRegex(@"^\s*-\s*\*\*Played on\*\*:\s*(\d{4}-\d{2}-\d{2})", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex PlayedOn();
 
-    /// <summary>The texts, each in lower case.</summary>
+    /// <summary>The texts.</summary>
     readonly List<string> _texts;
 
     /// <summary>Met words from their texts.</summary>
     /// <param name="texts">The texts a label is looked for in.</param>
-    internal MetWords(IEnumerable<string> texts) => _texts = texts.Where(t => t.Length > 0).Select(t => t.ToLowerInvariant()).ToList();
+    internal MetWords(IEnumerable<string> texts) => _texts = texts.Where(t => t.Length > 0).ToList();
 
-    /// <summary>Whether the player has met a label: one of the texts holds it as a whole word, ignoring case.</summary>
-    /// <param name="word">The label's word.</param>
-    public bool Has(string word)
+    /// <summary>
+    /// Whether the player has met a label: one of the texts holds it as a whole word, with its capital when the label
+    /// matches only so (<see cref="Label.CaseSensitive"/>: "the brook" does not meet "Brook"), else in any case.
+    /// </summary>
+    /// <param name="label">The label.</param>
+    public bool Has(Label label)
     {
-        var pattern = new Regex($@"(?<!\w){Regex.Escape(word.ToLowerInvariant())}(?!\w)", RegexOptions.CultureInvariant);
+        var options = RegexOptions.CultureInvariant | (label.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase);
+        var pattern = new Regex($@"(?<![\w'’-]){Regex.Escape(label.Word)}(?!\w|-\w)", options);
         return _texts.Any(t => pattern.IsMatch(t));
     }
 
@@ -54,12 +58,10 @@ internal sealed partial class MetWords
     public static CampaignTexts Read(LabelSet labels)
     {
         var pc = new List<string> { string.Join("\n", labels.PcWords), string.Join("\n", labels.Pcs) };
+        pc.AddRange(labels.PcTexts);
         var logs = new List<(DateOnly?, string)>();
         foreach (string folder in labels.Folders)
-        {
-            pc.AddRange(PcFiles(folder, labels.Pcs).Select(File.ReadAllText));
             logs.AddRange(SessionLogs(folder).Select(text => (Played(text), QuotedIn(text))));
-        }
         return new CampaignTexts(pc, logs);
     }
 
@@ -67,13 +69,13 @@ internal sealed partial class MetWords
     /// <param name="campaign">The campaign's texts (<see cref="Read"/>).</param>
     /// <param name="playerMessages">The player's typed messages in this play session.</param>
     /// <param name="replies">DMC's reply texts in this play session.</param>
-    /// <param name="playedBefore">For the backtest, only session logs played before this day count; null for all.</param>
+    /// <param name="playedBefore">For the backtest, only session logs played before this day count, and those that give no day; null for all.</param>
     public static MetWords Build(CampaignTexts campaign, IEnumerable<string> playerMessages, IEnumerable<string> replies, DateOnly? playedBefore = null)
     {
         var texts = new List<string>(campaign.Pc);
         texts.AddRange(playerMessages);
         texts.AddRange(replies.Select(QuotedIn));
-        texts.AddRange(campaign.Logs.Where(l => playedBefore is not { } day || l.Played is { } played && played < day).Select(l => l.Quoted));
+        texts.AddRange(campaign.Logs.Where(l => playedBefore is not { } day || l.Played is not { } played || played < day).Select(l => l.Quoted));
         return new MetWords(texts);
     }
 
@@ -81,26 +83,6 @@ internal sealed partial class MetWords
     /// <param name="text">The text.</param>
     internal static string QuotedIn(string text) =>
         string.Join("\n", Quoted().Matches(text).Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
-
-    /// <summary>
-    /// The PCs' own files in a campaign folder: each <c>character-sheets/pc-*.md</c>, and each record (and its archive)
-    /// whose person is a PC.
-    /// </summary>
-    /// <param name="campaignFolder">The campaign folder.</param>
-    /// <param name="pcs">The PCs' full names.</param>
-    static IEnumerable<string> PcFiles(string campaignFolder, IReadOnlyList<string> pcs)
-    {
-        string sheets = Path.Combine(campaignFolder, "character-sheets");
-        if (Directory.Exists(sheets))
-            foreach (string path in Directory.EnumerateFiles(sheets, "pc-*.md").Order(StringComparer.Ordinal))
-                yield return path;
-        string records = Path.Combine(campaignFolder, RecordFiles.Folder);
-        foreach (string pc in pcs)
-            foreach (string slug in new[] { RecordFiles.Slug(pc), RecordFiles.AsciiSlug(pc) }.Distinct(StringComparer.Ordinal))
-                foreach (string name in new[] { slug, slug[..^".json".Length] + "-history.json" })
-                    if (File.Exists(Path.Combine(records, name)))
-                        yield return Path.Combine(records, name);
-    }
 
     /// <summary>The texts of a campaign folder's session logs, in file order.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
@@ -120,7 +102,7 @@ internal sealed partial class MetWords
             ? day
             : null;
 
-    /// <summary>DMC's reply texts in a session's log: the text blocks of every assistant record.</summary>
+    /// <summary>DMC's reply texts in a session's log: the text blocks of every assistant record that is not a subagent's.</summary>
     /// <param name="log">The log, a JSON-lines file.</param>
     internal static IEnumerable<string> Replies(string log)
     {
@@ -139,6 +121,8 @@ internal sealed partial class MetWords
             }
             using (record)
             {
+                if (record.RootElement.TryGetProperty("isSidechain", out var side) && side.ValueKind == JsonValueKind.True)
+                    continue;
                 if (!record.RootElement.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
                     || !message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
                     continue;

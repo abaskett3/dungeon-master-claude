@@ -17,4 +17,7 @@ description: "Task list for spec 044, fork mode takes a kit per arm"
 - [ ] T006 On the maintainer's computer: SC-001 (`/mnt/project-files/slips/kit-arms-local-prompt.md`).
 - [X] T007 The code review's fixes: the kit's parts checked by kind, a skill that places its arguments refused, the
   kit table tested against `dmc install`'s, doc comments.
+- [X] T009 [US4] Tests first, `tests/Dmc.Tests/SlipTest/DmcArmTests.cs`; then `src/Dmc.SlipTest/ArmDmc.cs`,
+  `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`, `ContextHook.cs` (FR-006, FR-007), and the documents.
+- [ ] T010 On the maintainer's computer: SC-003 (the same prompt, part C).
 - [ ] T008 `/speckit-converge` (the maintainer starts it).

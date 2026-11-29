@@ -28,6 +28,12 @@ call and can record a skill load from the copy.
   removed, trimmed). Any string in a record counts, so a load in a tool result is found too.
 - **Both arms of a kit trial** have their history's skill loads replaced when both are kits, so they differ only by
   their kits. A rules-file arm keeps play's.
+- **A dmc per arm** (`ArmDmc`, FR-006, FR-007). `Trial` reads `dmc` into `Arm.Dmc`; `ClaudeCall.Dmc` puts the folder
+  first on the child's `PATH`. Before a run, the runner starts `runs/<arm>/<point>-<n>.dmc.txt` with the arm's
+  version and adds a `UserPromptSubmit` hook through `ContextHook.Add` that appends `at`/`ran` lines and prints
+  nothing, so the model sees nothing new; the local settings are reset after the run as before. The pilot's `dmc`
+  row reads the trace. A wrapper `dmc` that logged each call was rejected: on Windows it would need an `.exe` for
+  PowerShell and a script for Bash, and could change how arguments reach the program.
 - **The pilot.** The rules check gains a name per skill whose load in the fork log is not the kit's. A load in the
   replayed turn reads the copy, so the check also shows the kit reached the copy.
 

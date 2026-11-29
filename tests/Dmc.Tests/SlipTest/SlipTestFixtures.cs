@@ -314,6 +314,18 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
     /// <inheritdoc/>
     public string Version() => "9.9.9";
 
+    /// <summary>The version each dmc folder's program prints, by folder; a folder not named prints nothing (does not start).</summary>
+    public Dictionary<string, string> DmcVersions { get; } = [];
+
+    /// <summary>The version the hooks' shell finds for a call, by the folder put first on its PATH; by default that folder's (<see cref="DmcVersions"/>), else the installed one.</summary>
+    public Func<string?, string>? HookDmc { get; set; }
+
+    /// <summary>The installed dmc's version, which a call with no dmc folder finds.</summary>
+    public const string InstalledDmc = "dmc 0.0.1";
+
+    /// <inheritdoc/>
+    public string? DmcVersion(string folder) => DmcVersions.TryGetValue(folder, out string? v) ? v : null;
+
     /// <inheritdoc/>
     public ClaudeResult Run(string cwd, ClaudeCall call, string message, out string raw)
     {
@@ -333,6 +345,11 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
         string history = string.Join("\n", lines);
         lines.Add(SlipTestFixtures.Typed(Guid.NewGuid().ToString(), message, SlipTestFixtures.T2, cwd, id).ToJsonString());
         lines.Add(SlipTestFixtures.Hook(Hook(message), id).ToJsonString());
+        foreach (string trace in TraceFiles(settings))
+        {
+            var hookDmc = HookDmc ?? (d => d is not null && DmcVersions.TryGetValue(d, out string? v) ? v : InstalledDmc);
+            File.AppendAllText(trace, $"at {call.Dmc ?? "/usr/bin"}/dmc\n{ArmDmc.RanMark}{hookDmc(call.Dmc)}\n");
+        }
         if (RunsContextHooks)
             foreach (string file in ContextFiles(settings))
                 lines.Add(SlipTestFixtures.Hook(File.ReadAllText(file).TrimEnd(), id).ToJsonString());
@@ -362,14 +379,23 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
 
     /// <summary>The file each context hook in a local settings file prints: the last single-quoted part of its command (paths in the tests hold no <c>'</c>).</summary>
     /// <param name="settings">The settings file.</param>
-    static IEnumerable<string> ContextFiles(string settings)
+    static IEnumerable<string> ContextFiles(string settings) => HookFiles(settings, c => c.Contains($" {ContextHook.Command} ", StringComparison.Ordinal));
+
+    /// <summary>The trace file of each dmc trace hook (<see cref="ArmDmc.TraceCommand"/>) the copy's local settings name, which the stand-in writes as the hook would.</summary>
+    /// <param name="settings">The copy's <c>.claude/settings.local.json</c>.</param>
+    static IEnumerable<string> TraceFiles(string settings) => HookFiles(settings, c => c.StartsWith(ArmDmc.TraceCommand[..20], StringComparison.Ordinal));
+
+    /// <summary>The last single-quoted path of each <c>UserPromptSubmit</c> hook command the local settings name that a test picks.</summary>
+    /// <param name="settings">The copy's <c>.claude/settings.local.json</c>.</param>
+    /// <param name="pick">Whether a command is one to read.</param>
+    static IEnumerable<string> HookFiles(string settings, Func<string, bool> pick)
     {
         if (!File.Exists(settings) || JsonNode.Parse(File.ReadAllText(settings))?["hooks"]?["UserPromptSubmit"] is not JsonArray prompt)
             yield break;
         foreach (var hook in prompt.SelectMany(e => e?["hooks"] as JsonArray ?? []))
         {
             string command = hook?["command"]?.GetValue<string>() ?? "";
-            if (!command.Contains($" {ContextHook.Command} ", StringComparison.Ordinal))
+            if (!pick(command))
                 continue;
             string[] parts = command.Split('\'');
             yield return parts[^2];

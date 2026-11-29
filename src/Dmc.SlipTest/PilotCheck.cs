@@ -326,6 +326,12 @@ internal static class PilotCheck
                 var skills = CheckSkills(fork, ArmKit.Skills(arm), trial.Copy);
                 var names = (rules ? new List<string>() : ["rules text not in the fork log"]).Concat(skills.Select(s => $"skill {s} not the arm's")).ToList();
                 results.Add(new CheckResult("rules", id, arm.Name, 1, names.Count == 0 ? Outcome.Pass : Outcome.Fail, names));
+                // An arm with its own dmc: every hook of its run found that dmc (spec 044).
+                if (arm.Dmc is not null)
+                {
+                    var wrong = ArmDmc.Check(ArmDmc.TraceFile(trial.Work, arm.Name, id, 1));
+                    results.Add(new CheckResult("dmc", id, arm.Name, 1, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));
+                }
             }
             if (!thinking.TryGetValue(id, out var byArm))
                 thinking[id] = byArm = [];
@@ -341,7 +347,14 @@ internal static class PilotCheck
 
         var o = new StringBuilder();
         o.Append("check     runs  pass  documented  fail\n");
-        foreach (string check in trial.Context.Count > 0 ? ["notice", "hook", "context", "rules", "thinking"] : new[] { "notice", "hook", "rules", "thinking" })
+        var checks = new List<string> { "notice", "hook" };
+        if (trial.Context.Count > 0)
+            checks.Add("context");
+        checks.Add("rules");
+        if (trial.Arms.Any(a => a.Dmc is not null))
+            checks.Add("dmc");
+        checks.Add("thinking");
+        foreach (string check in checks)
         {
             var of = results.Where(r => r.Check == check).ToList();
             o.Append($"{check,-9} {of.Count,4}  {of.Count(r => r.Outcome == Outcome.Pass),4}  {of.Count(r => r.Outcome == Outcome.Documented),10}  {of.Count(r => r.Outcome == Outcome.Fail),4}\n");

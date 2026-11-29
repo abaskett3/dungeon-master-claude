@@ -10,7 +10,8 @@ namespace Dmc.SlipTest;
 /// <param name="Name">The arm's name: letters, digits and <c>-</c>.</param>
 /// <param name="Source">The full path of its rules file, kit folder or overlay folder.</param>
 /// <param name="IsKit">Whether it is a fork-mode kit folder (<see cref="ArmKit"/>).</param>
-internal sealed record Arm(string Name, string Source, bool IsKit = false);
+/// <param name="Dmc">The full path of the folder of its own <c>dmc</c> (fork mode, spec 044, <see cref="ArmDmc"/>), or null for the one on the PATH.</param>
+internal sealed record Arm(string Name, string Source, bool IsKit = false, string? Dmc = null);
 
 /// <summary>The pass line: the trial passes when the upper end of the 95% interval of <paramref name="Arm"/>'s rate minus <paramref name="Against"/>'s is below <paramref name="Below"/>.</summary>
 /// <param name="Arm">The arm that should slip less.</param>
@@ -140,6 +141,8 @@ internal sealed partial class Trial
             arms.Add(new Arm(name, full, kit));
         }
 
+        ReadDmc(json, work, mode, arms);
+
         PassLine? pass = null;
         if (json["pass"] is JsonObject p)
         {
@@ -170,6 +173,38 @@ internal sealed partial class Trial
             Allow = ReadAllow(Path.Combine(work, "allow.tsv")),
             Context = context,
         };
+    }
+
+    /// <summary>
+    /// Reads <c>dmc</c> of <c>trial.json</c>, which is optional (spec 044): an arm's name to a folder that holds its own
+    /// <c>dmc</c> program (<see cref="ArmDmc.ProgramName"/>), given to that arm in <paramref name="arms"/>.
+    /// </summary>
+    /// <param name="json">The trial.</param>
+    /// <param name="work">The work folder.</param>
+    /// <param name="mode">The mode.</param>
+    /// <param name="arms">The arms, each named one replaced by one with its folder.</param>
+    /// <exception cref="SlipTestException">The mode is not fork, an arm is unknown, or a folder or its program is missing.</exception>
+    static void ReadDmc(JsonObject json, string work, string mode, List<Arm> arms)
+    {
+        if (json["dmc"] is null)
+            return;
+        if (json["dmc"] is not JsonObject map)
+            throw new SlipTestException("trial.json: dmc must map an arm to a folder");
+        if (mode != "fork")
+            throw new SlipTestException("trial.json: dmc needs fork mode");
+        foreach (var (name, value) in map)
+        {
+            int i = arms.FindIndex(a => a.Name == name);
+            if (i < 0)
+                throw new SlipTestException($"trial.json: dmc names arm {name}, which arms does not list");
+            string? source = value is JsonValue v && v.TryGetValue(out string? s) ? s : null;
+            if (string.IsNullOrWhiteSpace(source))
+                throw new SlipTestException($"trial.json: dmc of arm {name} must name a folder");
+            string full = Path.GetFullPath(Path.Combine(work, source));
+            if (!File.Exists(Path.Combine(full, ArmDmc.ProgramName)))
+                throw new SlipTestException($"trial.json: dmc of arm {name}: no {ArmDmc.ProgramName} in {full}");
+            arms[i] = arms[i] with { Dmc = full };
+        }
     }
 
     /// <summary>Reads <c>context</c> of <c>trial.json</c>, which is optional (spec 029 FR-001).</summary>

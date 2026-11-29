@@ -48,6 +48,21 @@ every such load of a skill the kit has holds the kit's version, as the rules do 
 1. **Given** a kit arm whose fork log holds a load of one of its skills that is not the kit's, **When** the
    maintainer runs `pilot`, **Then** the rules check fails, naming the skill and no text of play.
 
+### User Story 4 - An arm runs with its own dmc (Priority: P1)
+
+The maintainer names, per arm, a folder holding a `dmc` program. Each of that arm's runs has that folder first on its
+`PATH`, so the kit's hooks and the replayed turn's commands run that `dmc`, and the pilot confirms the hooks found it.
+
+**Why this priority**: the slip test of spec 036 (#291, T029) runs the control on the released `dmc` 0.4.3 (kit
+standard 8) and the treatment on spec 036's; the runner started every run with the one `dmc` on the PATH.
+
+**Acceptance Scenarios**:
+
+1. **Given** two arms with their own `dmc`, **When** the runner runs both, **Then** each run starts with its arm's
+   folder first on the `PATH`, and its line names that `dmc`'s version.
+2. **Given** a run whose hooks found another `dmc`, **When** the maintainer runs `pilot`, **Then** the `dmc` check
+   fails, naming both versions.
+
 ### Edge Cases
 
 - A kit with a file or folder that is not a kit part, a part of the wrong kind, or no `dm-rules.md`: refused.
@@ -66,6 +81,11 @@ every such load of a skill the kit has holds the kit's version, as the rules do 
   kit has, the kit's body. The run's line MUST give the count.
 - **FR-004**: The pilot's rules check MUST fail a kit arm whose fork log holds a load of one of its skills that is not
   the kit's.
+- **FR-006**: In fork mode, `trial.json`'s `dmc` MAY map an arm to a folder holding `dmc` (`dmc.exe` on Windows). Each
+  of that arm's runs MUST start Claude Code with that folder first on its `PATH`; a `dmc` that does not run its
+  `--version` MUST stop the run before any model call; the run's line MUST give its version.
+- **FR-007**: Each such run MUST carry a hook that records which `dmc` the hooks' shell finds and its version, and
+  prints nothing; the pilot's `dmc` check MUST fail a run whose hooks found none or another.
 - **FR-005**: The documents: spec 024's contract, `.docs/development.md` § The slip test, `.docs/decisions.md`,
   `.docs/roadmap.md`.
 
@@ -74,6 +94,8 @@ every such load of a skill the kit has holds the kit's version, as the rules do 
 - **SC-001**: A pilot of #307's slip test on the maintainer's computer, with the control as the released kit and the
   treatment as #307's kit, passes the rules check, and each treatment run's first request writes a cache of its own.
 - **SC-002**: Every present test passes, and the new tests pass.
+- **SC-003**: On the maintainer's computer, a pilot with the control on `dmc` 0.4.3 and the treatment on spec 036's
+  `dmc` passes the `dmc` check, and the replayed turn's own commands (Bash and PowerShell) find the arm's `dmc` too.
 
 ## Assumptions
 
@@ -81,6 +103,7 @@ every such load of a skill the kit has holds the kit's version, as the rules do 
   line, the body after the front matter, and `ARGUMENTS: …` when the body does not place its arguments. Not verified
   on 2.1.317 or in the maintainer's logs: SC-001 checks it.
 - **Not covered**: a skill's description in the recorded skill listing (#307 changes none), a skill's other files
-  read earlier with the Read tool (their recorded text stays play's), and the `dmc` program (both arms run the one on
-  the PATH).
+  read earlier with the Read tool (their recorded text stays play's).
+- **The replayed turn's commands** inherit the run's `PATH` as the hooks do; a shell profile that rewrites `PATH` could
+  change what they find. The trace shows the hooks' shell only; SC-003 checks the commands.
 - Cost (Development 1): none in play. No migration (Development 2).

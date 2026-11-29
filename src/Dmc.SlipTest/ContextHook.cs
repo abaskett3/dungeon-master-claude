@@ -120,13 +120,14 @@ internal static class ContextHook
 
     /// <summary>
     /// Refuses, before any run, what would make a context run fail or lose its text: a context file longer than
-    /// <see cref="MaxLength"/>, or a DMC folder's <c>.claude/settings.local.json</c> that is not a JSON object.
+    /// <see cref="MaxLength"/>, or, when an arm has a context or its own dmc (whose trace hook goes in the same file,
+    /// <see cref="ArmDmc"/>), a DMC folder's <c>.claude/settings.local.json</c> that is not a JSON object.
     /// </summary>
     /// <param name="trial">The trial.</param>
     /// <exception cref="SlipTestException">A file is too long, or the settings do not parse.</exception>
     public static void Check(Trial trial)
     {
-        if (trial.Context.Count == 0)
+        if (trial.Context.Count == 0 && !trial.Arms.Any(a => a.Dmc is not null))
             return;
         foreach (var (arm, _) in trial.Context)
             foreach (var point in trial.Points)

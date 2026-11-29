@@ -25,13 +25,18 @@ internal sealed record ClaudeResult(string SessionId, long Input, long Output, l
 /// <param name="Model">The model, or null for Claude Code's default.</param>
 /// <param name="Effort">The effort, or null.</param>
 /// <param name="Permission">The permission mode, or null.</param>
-internal sealed record ClaudeCall(string? Resume, string? Model, string? Effort, string? Permission);
+/// <param name="Dmc">A folder to put first on the run's <c>PATH</c>, so its <c>dmc</c> is the one the run's hooks and commands find (spec 044), or null.</param>
+internal sealed record ClaudeCall(string? Resume, string? Model, string? Effort, string? Permission, string? Dmc = null);
 
 /// <summary>How the runner starts Claude Code; the tests give a fake that writes a fork log itself.</summary>
 internal interface IClaude
 {
     /// <summary>Claude Code's version, or "unknown".</summary>
     string Version();
+
+    /// <summary>The first line of <c>dmc --version</c> for the program in a folder, or null when it does not start.</summary>
+    /// <param name="folder">An arm's dmc folder.</param>
+    string? DmcVersion(string folder);
 
     /// <summary>Runs one call in a folder with the message on standard input.</summary>
     /// <param name="cwd">The folder to run in.</param>
@@ -47,6 +52,9 @@ internal sealed class ClaudeProcess(string program) : IClaude
 {
     /// <inheritdoc/>
     public string Version() => ClaudeRunner.Version(program);
+
+    /// <inheritdoc/>
+    public string? DmcVersion(string folder) => ArmDmc.Version(folder);
 
     /// <inheritdoc/>
     public ClaudeResult Run(string cwd, ClaudeCall call, string message, out string raw) => ClaudeRunner.Run(program, cwd, call, message, out raw);
@@ -112,6 +120,8 @@ internal static class ClaudeRunner
         foreach (string arg in Arguments(call))
             info.ArgumentList.Add(arg);
         info.Environment.Remove("CLAUDECODE");
+        if (call.Dmc is not null)
+            info.Environment["PATH"] = WithFirst(call.Dmc, info.Environment.TryGetValue("PATH", out string? path) ? path : null);
         Process process;
         try
         {
@@ -134,6 +144,12 @@ internal static class ClaudeRunner
             return Parse(raw);
         }
     }
+
+    /// <summary>A <c>PATH</c> with a folder put first.</summary>
+    /// <param name="folder">The folder.</param>
+    /// <param name="path">The <c>PATH</c>, or null when there is none.</param>
+    public static string WithFirst(string folder, string? path) =>
+        string.IsNullOrEmpty(path) ? folder : folder + Path.PathSeparator + path;
 
     /// <summary>The first line of a text, or "no output".</summary>
     /// <param name="text">Some text.</param>

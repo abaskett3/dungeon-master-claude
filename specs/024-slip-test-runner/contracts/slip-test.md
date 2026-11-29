@@ -56,7 +56,8 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   count). Neither may be inside the other.
 - `runs`: runs per point and arm, 1 to 20.
 - `arms`: name to a rules file (fork mode, the whole text of the DMC folder's `CLAUDE.md`), a kit folder (fork mode,
-  spec 044: laid out as the repository's `kit/`, with `dm-rules.md` and only the kit's parts; before each of its runs
+  spec 044: laid out as the repository's `kit/`, with `dm-rules.md` and only the kit's parts, each of its kind, and no
+  skill that places its arguments; before each of its runs
   the copy's generated files are the DMC folder's with the kit laid over them, as `dmc install` places them; its rules
   and skills replace play's in the history; the run's line adds `, <n> skill loads replaced`), or an overlay folder (fresh
   mode, files laid over the copy at the same relative paths; an overlay's `adventures/` folder replaces the copy's whole

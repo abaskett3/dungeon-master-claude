@@ -15,4 +15,6 @@ description: "Task list for spec 044, fork mode takes a kit per arm"
 - [X] T004 Documents (FR-005).
 - [X] T005 `dotnet test` passes.
 - [ ] T006 On the maintainer's computer: SC-001 (`/mnt/project-files/slips/kit-arms-local-prompt.md`).
-- [ ] T007 The code review's fixes; `/speckit-converge` (the maintainer starts it).
+- [X] T007 The code review's fixes: the kit's parts checked by kind, a skill that places its arguments refused, the
+  kit table tested against `dmc install`'s, doc comments.
+- [ ] T008 `/speckit-converge` (the maintainer starts it).

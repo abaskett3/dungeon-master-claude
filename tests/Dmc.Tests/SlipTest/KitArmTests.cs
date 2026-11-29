@@ -42,6 +42,7 @@ public sealed class KitArmTests
     /// <param name="body">The skill's body.</param>
     static string LoadText(string folder, string body) => $"{ArmKit.SkillHeader}{Path.Combine(folder, ".claude", "skills", "dmc-save")}\n\n{body}";
 
+    /// <summary>A kit arm's runs see its rules, settings and skills in the copy, a skill it leaves out as the DMC folder has it, and the other arm's runs see the DMC folder's files (FR-002).</summary>
     [TestMethod]
     public void AKitArmsRunsSeeItsKitInTheCopyAndTheOtherArmsSeeTheDmcFolders()
     {
@@ -67,6 +68,7 @@ public sealed class KitArmTests
         Assert.HasCount(2, output.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Contains(" treatment ", StringComparison.Ordinal) && l.EndsWith(", 0 skill loads replaced", StringComparison.Ordinal)));
     }
 
+    /// <summary>A kit arm's base log gives each recorded load of a kit skill the kit's body, keeping its header and ARGUMENTS line, and the run's line counts them (FR-003).</summary>
     [TestMethod]
     public void TheHistorysSkillLoadsGetTheKitsSkillWithTheirHeaderAndArgumentsKept()
     {
@@ -89,6 +91,7 @@ public sealed class KitArmTests
         Assert.AreEqual($"{ArmKit.SkillHeader}{Path.Combine(f.Copy, ".claude", "skills", "dmc-other")}\n\nOther.", LogFile.MessageText(records.Single(r => LogFile.Text(r, "uuid") == "u-other")));
     }
 
+    /// <summary>The pilot's rules check fails a kit arm whose fork log holds a load of one of its skills that is not the kit's, naming the skill (FR-004).</summary>
     [TestMethod]
     public void ThePilotsRulesCheckFailsWhenASkillLoadIsNotTheKits()
     {
@@ -111,6 +114,7 @@ public sealed class KitArmTests
         StringAssert.Contains(output, "rules p1 treatment 1: fail: skill dmc-save not the arm's");
     }
 
+    /// <summary>A kit folder with something that is not a kit part, a part of the wrong kind, a skill that places its arguments, or no rules is refused (FR-001).</summary>
     [TestMethod]
     public void AKitFolderNeedsItsRulesAndOnlyTheKitsParts()
     {
@@ -119,10 +123,27 @@ public sealed class KitArmTests
         File.WriteAllText(Path.Combine(kit, "notes.txt"), "x");
         StringAssert.Contains(f.Run(null, "prepare").Error, "notes.txt, which is not part of a kit");
         File.Delete(Path.Combine(kit, "notes.txt"));
+        File.Delete(Path.Combine(kit, "settings.json"));
+        Directory.CreateDirectory(Path.Combine(kit, "settings.json"));
+        StringAssert.Contains(f.Run(null, "prepare").Error, "the kit's settings.json is a folder");
+        Directory.Delete(Path.Combine(kit, "settings.json"));
+        File.WriteAllText(Path.Combine(kit, "skills", "dmc-save", "SKILL.md"), Changed + "Save as $ARGUMENTS.\n");
+        StringAssert.Contains(f.Run(null, "prepare").Error, "the kit's skill dmc-save places its arguments");
+        File.WriteAllText(Path.Combine(kit, "skills", "dmc-save", "SKILL.md"), Changed);
         File.Delete(Path.Combine(kit, "dm-rules.md"));
         StringAssert.Contains(f.Run(null, "prepare").Error, "has no dm-rules.md");
     }
 
+    /// <summary>The runner's kit table is the one <c>dmc install</c> follows, so a kit arm has every part play has.</summary>
+    [TestMethod]
+    public void TheKitTableIsDmcInstallsTable()
+    {
+        CollectionAssert.AreEqual(
+            Dmc.Kit.GeneratedFiles.Table.Select(t => $"{t.Source} {t.Target}").ToList(),
+            ArmKit.Table.Select(t => $"kit/{t.Source} {t.Target}").ToList());
+    }
+
+    /// <summary>A skill's body is its text after the front matter, with line ends as \n and trimmed.</summary>
     [TestMethod]
     public void ASkillsBodyIsTheTextAfterItsFrontMatter()
     {

@@ -50,7 +50,9 @@ every such load of a skill the kit has holds the kit's version, as the rules do 
 
 ### Edge Cases
 
-- A kit with a file or folder that is not a kit part, or with no `dm-rules.md`: refused.
+- A kit with a file or folder that is not a kit part, a part of the wrong kind, or no `dm-rules.md`: refused.
+- A kit skill whose body places its arguments or a variable (`$ARGUMENTS`, `$1`, `${…}`): refused, since Claude Code
+  fills those in on loading it and the history's load is then not the file's body. No DMC skill does.
 - A kit skill that play never loaded: nothing to replace; Claude Code reads the copy's file when it loads it.
 - Fresh mode: unchanged; its overlays already lay any files over the copy.
 

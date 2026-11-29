@@ -21,6 +21,12 @@ internal static class ArmKit
     /// <summary>The text with which Claude Code (2.1.33x) starts a skill it loads: this, the skill's folder, a blank line, then the skill's body.</summary>
     public const string SkillHeader = "Base directory for this skill: ";
 
+    /// <summary>
+    /// The marks with which a skill's body places its arguments or a variable, which Claude Code fills in when it loads
+    /// the skill: a load of such a skill is not its body as the file holds it, so a kit may not have one (no DMC skill does).
+    /// </summary>
+    static readonly string[] Placeholders = ["$ARGUMENTS", "$0", "$1", "$2", "$3", "$4", "$5", "$6", "$7", "$8", "$9", "${"];
+
     /// <summary>The line Claude Code adds after a skill's body for arguments the body does not place.</summary>
     const string ArgumentsMark = "\n\nARGUMENTS: ";
 
@@ -28,7 +34,10 @@ internal static class ArmKit
     /// <param name="arm">The arm.</param>
     public static string RulesFile(Arm arm) => arm.IsKit ? Path.Combine(arm.Source, "dm-rules.md") : arm.Source;
 
-    /// <summary>Refuses a kit folder that has no <c>dm-rules.md</c>, or that holds anything the table does not name.</summary>
+    /// <summary>
+    /// Refuses a kit folder that has no <c>dm-rules.md</c>, that holds anything the table does not name or a part of the
+    /// wrong kind (a file where the table names a folder, or the other way), or a skill that places its arguments.
+    /// </summary>
     /// <param name="name">The arm's name.</param>
     /// <param name="kit">The kit folder.</param>
     /// <exception cref="SlipTestException">The folder is not a kit.</exception>
@@ -40,6 +49,16 @@ internal static class ArmKit
         foreach (string entry in Directory.EnumerateFileSystemEntries(kit))
             if (!known.Contains(Path.GetFileName(entry)))
                 throw new SlipTestException($"trial.json: arm {name}: the kit folder holds {Path.GetFileName(entry)}, which is not part of a kit (dm-rules.md, settings.json, skills/, templates/, migrations/)");
+        foreach (var (source, _) in Table)
+        {
+            string path = Path.Combine(kit, source.TrimEnd('/'));
+            bool folder = source.EndsWith('/');
+            if (folder ? File.Exists(path) : Directory.Exists(path))
+                throw new SlipTestException($"trial.json: arm {name}: the kit's {source.TrimEnd('/')} is a {(folder ? "file" : "folder")}, and must be a {(folder ? "folder" : "file")}");
+        }
+        foreach (var (skill, body) in Skills(new Arm(name, kit, IsKit: true)))
+            if (Placeholders.Any(m => body.Contains(m, StringComparison.Ordinal)))
+                throw new SlipTestException($"trial.json: arm {name}: the kit's skill {skill} places its arguments or a variable in its body ($ARGUMENTS, $1, ${{...}}), which Claude Code fills in when it loads it, so the runner cannot give the history that skill");
     }
 
     /// <summary>
@@ -133,7 +152,8 @@ internal static class ArmKit
     /// <summary>
     /// The skill a recorded text loads, when it is one Claude Code wrote on loading a skill of the copy: its name (the
     /// folder's), the part to keep before the body (the header line and the blank line), and the part to keep after it
-    /// (an <c>ARGUMENTS:</c> line); null otherwise.
+    /// (an <c>ARGUMENTS:</c> line), and the recorded body between them; null otherwise. A load with no blank line after
+    /// its header has an empty body, and is left as it is.
     /// </summary>
     /// <param name="text">A text of the log.</param>
     /// <param name="copy">The copy folder.</param>

@@ -44,6 +44,11 @@ internal static class ArmDmc
     /// <param name="run">The run's number.</param>
     public static string TraceFile(string work, string arm, string point, int run) => Path.Combine(work, "runs", arm, $"{point}-{run}.dmc.txt");
 
+    /// <summary>A fresh-mode base session's trace file (spec 045): beside its log under <c>base/</c>.</summary>
+    /// <param name="work">The work folder.</param>
+    /// <param name="arm">The arm's name.</param>
+    public static string BaseTraceFile(string work, string arm) => Path.Combine(work, "base", $"{arm}.dmc.txt");
+
     /// <summary>
     /// The first line an arm's <c>dmc --version</c> prints on standard output, run from its folder, or null when it does
     /// not start, fails, prints nothing, or takes longer than <see cref="VersionTimeout"/>.

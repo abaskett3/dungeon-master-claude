@@ -141,7 +141,7 @@ internal sealed partial class Trial
             arms.Add(new Arm(name, full, kit));
         }
 
-        ReadDmc(json, work, mode, arms);
+        ReadDmc(json, work, arms);
 
         PassLine? pass = null;
         if (json["pass"] is JsonObject p)
@@ -177,21 +177,19 @@ internal sealed partial class Trial
 
     /// <summary>
     /// Reads <c>dmc</c> of <c>trial.json</c>, which is optional (spec 044): an arm's name to a folder that holds its own
-    /// <c>dmc</c> program (<see cref="ArmDmc.ProgramName"/>), given to that arm in <paramref name="arms"/>.
+    /// <c>dmc</c> program (<see cref="ArmDmc.ProgramName"/>), given to that arm in <paramref name="arms"/>, in either mode
+    /// (fresh mode since spec 045).
     /// </summary>
     /// <param name="json">The trial.</param>
     /// <param name="work">The work folder.</param>
-    /// <param name="mode">The mode.</param>
     /// <param name="arms">The arms, each named one replaced by one with its folder.</param>
-    /// <exception cref="SlipTestException">The mode is not fork, an arm is unknown, or a folder or its program is missing.</exception>
-    static void ReadDmc(JsonObject json, string work, string mode, List<Arm> arms)
+    /// <exception cref="SlipTestException">An arm is unknown, or a folder or its program is missing.</exception>
+    static void ReadDmc(JsonObject json, string work, List<Arm> arms)
     {
         if (json["dmc"] is null)
             return;
         if (json["dmc"] is not JsonObject map)
             throw new SlipTestException("trial.json: dmc must map an arm to a folder");
-        if (mode != "fork")
-            throw new SlipTestException("trial.json: dmc needs fork mode");
         foreach (var (name, value) in map)
         {
             int i = arms.FindIndex(a => a.Name == name);

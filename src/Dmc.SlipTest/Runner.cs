@@ -177,15 +177,14 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             ? FileHistory.Collect(Folders.Project(claudeHome, trial.Folder), Path.Combine(claudeHome, "file-history"))
             : [];
         List<FileEdit> edits = trial.Mode == "fork" ? FileHistory.CollectEdits(Folders.Project(claudeHome, trial.Folder)) : [];
-        if (trial.Mode == "fresh")
-            foreach (var arm in trial.Arms)
-                if (!done.Contains(("base", arm.Name, 0)))
-                    Base(arm, points.Values.First(), version);
         var plan = Plan(random, pilot).Where(r => !done.Contains((r.Point.Id, r.Arm.Name, r.Run))).ToList();
+        var bases = trial.Mode == "fresh" ? trial.Arms.Where(a => !done.Contains(("base", a.Name, 0))).ToList() : [];
+        var dmc = DmcVersions(plan.Select(r => r.Arm).Concat(bases).Distinct());
+        foreach (var arm in bases)
+            Base(arm, points.Values.First(), version, dmc);
         var states = trial.Mode == "fork"
             ? States(plan.Select(r => points[r.Point.Id]).DistinctBy(p => p.Point.Id), backups, edits)
             : [];
-        var dmc = DmcVersions(plan.Select(r => r.Arm).Distinct());
         foreach (var (point, arm, run) in plan)
         {
             var p = points[point.Id];
@@ -193,24 +192,20 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             {
                 RestoreFork(arm, states[point.Id], p.Time);
                 SetContext(arm, point);
-                if (arm.Dmc is not null)
-                {
-                    string trace = ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run);
-                    ArmDmc.StartTrace(trace, dmc[arm.Name], arm.Dmc);
-                    ContextHook.Add(trial.Copy, trace, ArmDmc.TraceCommand);
-                }
             }
             else
                 RestoreFresh(arm);
             string id = Guid.NewGuid().ToString();
             var (lines, model, effort, permission, leftOut, skills) = BaseLog(arm, p, id);
             RunRow row;
+            var untrace = Trace(arm, ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run), dmc);
             try
             {
                 row = Replay(lines, id, new ClaudeCall(id, model, effort, permission, arm.Dmc), p.Text, point.Id, arm.Name, run, version, p.Log.Kind());
             }
             finally
             {
+                untrace();
                 if (trial.Mode == "fork")
                     ContextHook.Reset(trial.Folder, trial.Copy);
             }
@@ -228,7 +223,32 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     }
 
     /// <summary>
-    /// Before the first run: the version of each arm's own <c>dmc</c> (spec 044), so an arm whose program does not start
+    /// For an arm with its own <c>dmc</c> (spec 044; fresh mode too, spec 045): starts the call's trace file and adds the
+    /// trace hook to the copy's local settings, keeping what the copy had there (in fresh mode, an overlay's file).
+    /// </summary>
+    /// <param name="arm">The arm.</param>
+    /// <param name="trace">The call's trace file.</param>
+    /// <param name="dmc">Each such arm's version (<see cref="DmcVersions"/>).</param>
+    /// <returns>What puts the copy's local settings back as they were; nothing for an arm with none.</returns>
+    Action Trace(Arm arm, string trace, Dictionary<string, string> dmc)
+    {
+        if (arm.Dmc is null)
+            return () => { };
+        string settings = ContextHook.SettingsPath(trial.Copy);
+        string? saved = File.Exists(settings) ? File.ReadAllText(settings) : null;
+        ArmDmc.StartTrace(trace, dmc[arm.Name], arm.Dmc);
+        ContextHook.Add(trial.Copy, trace, ArmDmc.TraceCommand);
+        return () =>
+        {
+            if (saved is not null)
+                File.WriteAllText(settings, saved);
+            else if (File.Exists(settings))
+                File.Delete(settings);
+        };
+    }
+
+    /// <summary>
+    /// Before the first call: the version of each arm's own <c>dmc</c> (spec 044), so an arm whose program does not start
     /// stops the run before any model call.
     /// </summary>
     /// <param name="arms">The arms to run.</param>
@@ -343,17 +363,22 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         relative.StartsWith("adventures" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
         || relative.StartsWith("adventures" + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Fresh mode: one base session for an arm, started with the trial's resume message (FR-005).</summary>
+    /// <summary>
+    /// Fresh mode: one base session for an arm, started with the trial's resume message (FR-005), with the arm's own
+    /// <c>dmc</c> first on its PATH and traced when it has one (spec 045).
+    /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="first">The first point, whose session gives the model, effort and permission mode.</param>
     /// <param name="version">Claude Code's version.</param>
-    void Base(Arm arm, ResolvedPoint first, string version)
+    /// <param name="dmc">Each arm's own dmc version (<see cref="DmcVersions"/>).</param>
+    void Base(Arm arm, ResolvedPoint first, string version, Dictionary<string, string> dmc)
     {
         RestoreFresh(arm, withBase: false);
-        var call = new ClaudeCall(null, first.Log.ModelBefore(first.Index), first.Log.EffortBefore(first.Index) ?? trial.Effort, first.Log.PermissionAt(first.Index));
+        var call = new ClaudeCall(null, first.Log.ModelBefore(first.Index), first.Log.EffortBefore(first.Index) ?? trial.Effort, first.Log.PermissionAt(first.Index), arm.Dmc);
         var watch = Stopwatch.StartNew();
         ClaudeResult result;
         string raw;
+        var untrace = Trace(arm, ArmDmc.BaseTraceFile(trial.Work, arm.Name), dmc);
         try
         {
             result = Launcher.Run(trial.Copy, call, trial.Resume, out raw);
@@ -365,6 +390,10 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             ClearCopyLogs();
             throw;
         }
+        finally
+        {
+            untrace();
+        }
         string baseDir = Path.Combine(trial.Work, "base");
         Directory.CreateDirectory(baseDir);
         File.WriteAllText(Path.Combine(baseDir, arm.Name + ".json"), raw);
@@ -372,7 +401,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         Folders.Replace(Path.Combine(trial.Copy, "adventures"), Path.Combine(baseDir, arm.Name + "-adventures"));
         var row = new RunRow("base", arm.Name, 0, result.SessionId, call.Model ?? "", call.Effort ?? "", call.Permission ?? "", version, "", result, watch.Elapsed.TotalSeconds);
         Append(row);
-        output.WriteLine($"base {arm.Name}: {row.Seconds:0}s ${result.CostUsd:0.0000}");
+        output.WriteLine($"base {arm.Name}: {row.Seconds:0}s ${result.CostUsd:0.0000}{(arm.Dmc is not null ? $", {dmc[arm.Name]}" : "")}");
     }
 
     /// <summary>

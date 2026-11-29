@@ -339,12 +339,12 @@ internal static class PilotCheck
                 var skills = CheckSkills(fork, ArmKit.Skills(arm), trial.Copy);
                 var names = (rules ? new List<string>() : ["rules text not in the fork log"]).Concat(skills.Select(s => $"skill {s} not the arm's")).ToList();
                 results.Add(new CheckResult("rules", id, arm.Name, 1, names.Count == 0 ? Outcome.Pass : Outcome.Fail, names));
-                // An arm with its own dmc: every hook of its run found that dmc (spec 044).
-                if (arm.Dmc is not null)
-                {
-                    var wrong = ArmDmc.Check(ArmDmc.TraceFile(trial.Work, arm.Name, id, 1));
-                    results.Add(new CheckResult("dmc", id, arm.Name, 1, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));
-                }
+            }
+            // An arm with its own dmc, in either mode: the run's traced hook found that dmc (spec 044, spec 045).
+            if (arm.Dmc is not null)
+            {
+                var wrong = ArmDmc.Check(ArmDmc.TraceFile(trial.Work, arm.Name, id, 1));
+                results.Add(new CheckResult("dmc", id, arm.Name, 1, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));
             }
             if (!thinking.TryGetValue(id, out var byArm))
                 thinking[id] = byArm = [];
@@ -352,6 +352,13 @@ internal static class PilotCheck
         }
         if (results.Count == 0)
             throw new SlipTestException("no pilot run has finished: run slip-test run --pilot first");
+        // Fresh mode: each base session of an arm with its own dmc is checked as a run is (spec 045).
+        if (trial.Mode == "fresh")
+            foreach (var arm in trial.Arms.Where(a => a.Dmc is not null))
+            {
+                var wrong = ArmDmc.Check(ArmDmc.BaseTraceFile(trial.Work, arm.Name));
+                results.Add(new CheckResult("dmc", "base", arm.Name, 0, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));
+            }
         foreach (var (id, byArm) in thinking.Where(t => t.Value.Count > 1))
         {
             var (t, tn) = CheckThinking(byArm, trial.Allow);

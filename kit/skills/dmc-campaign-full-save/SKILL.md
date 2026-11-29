@@ -11,7 +11,7 @@ The campaign folder is `adventures/<name>/`, where `<name>` is in `adventures/.a
 
 ## 1. Game state
 
-Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line. An order whose time has passed is carried out, as `dmc-update-game-state` says, not kept as pending.
+Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line. A routine order (no roll or choice on the way) whose time has passed is carried out, as `dmc-update-game-state` says, not kept as pending.
 
 ## 2. Character sheets
 

@@ -43,7 +43,7 @@ A sequel carries a young dragon whose files never show her flying. Her new sheet
 
 ### User Story 2 - The player's authority is only the player's words (Priority: P1)
 
-An audit offers a respelling of a sample line and the player says yes. The line's source is its scene or `inference`;
+An audit offers a respelling of a sample line and the player says yes. The line keeps the source it had;
 no note says the player rewrote it. The question showed the whole line and every finding `dmc records check` gave for
 it.
 
@@ -76,21 +76,23 @@ A migration fills a new field from a sheet. It copies the words with their sourc
 
 **Independent Test**: `ToolkitTests.AMigrationStepCopiesWordsAndKeepsEachFactsKind`.
 
+The tests are in `tests/Dmc.Tests/Toolkit/SourcedWritesTests.cs`, a part of `ToolkitTests`.
+
 ## Requirements *(mandatory)*
 
 - **FR-001**: `dmc-character-sheet-update` MUST allow species or class defaults only for a character new to the files.
-  A character the files already hold MUST get no ability, speed, sense, resistance or immunity from them; what they
+  A character with a history in the files before the sheet MUST get no ability, speed, sense, resistance or immunity from them; what they
   lack is a limit, or a question to the player. The "Where they contradict a default" sentence stays.
 - **FR-002**: `records-format.md` § Sources MUST say that a yes to words DMC offered is not the player's words: the
-  line takes its scene or `inference`, and no note credits the player with it.
+  line keeps the source it had, and no note credits the player with it.
 - **FR-003**: `dmc-campaign-full-save` § 7 MUST have a question to the player about a line quote the whole line and
   every finding on it.
 - **FR-004**: `dmc-character-sheet-update` § Updating 1 MUST have a fact that play or a ruling changes found in every
-  other line with `dmc recall` and changed in the same turn.
+  other line of the campaign with `dmc recall` and changed in the same turn, never in a linked or closed campaign.
 - **FR-005**: `dmc-campaign-full-save` § 2 MUST fit a sheet to its budget by moving whole entries, never by rewording
   or shortening one, and ask the player when nothing can move; a split keeps each part's words and source.
 - **FR-006**: `dmc-update-game-state` MUST have an order that needs no roll or choice carried out when its time has
-  passed (its result written, the order deleted), never kept as pending or offered back; the full save's § 1 MUST
+  passed (its result written from what is settled, or the player asked for an amount, and the order deleted), never kept as pending or offered back; the full save's § 1 MUST
   point at it.
 - **FR-007**: `dmc-migrate-campaign` § 4 MUST have a step that fills a line copy the words of the lines it comes from,
   with their sources, never turn a fact of one kind into another, and write no line no file holds;

@@ -19,6 +19,7 @@ public sealed partial class ToolkitTests
     {
         string sheet = Read(SheetSkill);
         StringAssert.Contains(sheet, "and only for a character new to the files");
+        StringAssert.Contains(sheet, "A character with a history in the files before this sheet");
         StringAssert.Contains(sheet, "never give them an ability, speed, sense, resistance or immunity from species or class defaults");
         StringAssert.Contains(sheet, "write what they lack as a limit (`Cannot fly yet`), or ask the player");
         StringAssert.Contains(Read("kit/dm-rules.md"), "A species or class never says what an established character can do");
@@ -29,7 +30,7 @@ public sealed partial class ToolkitTests
     public void AYesToOfferedWordsIsNotThePlayersWords()
     {
         string format = Read("kit/skills/dmc-character-sheet-update/records-format.md");
-        StringAssert.Contains(format, "A yes to words you offered is not their words: source the line to its scene, or `inference`");
+        StringAssert.Contains(format, "A yes to words you offered is not their words: keep the source the line had (its scene, or `inference`)");
         StringAssert.Contains(format, "never write a note that credits the player with it");
     }
 
@@ -45,8 +46,8 @@ public sealed partial class ToolkitTests
     public void AChangedFactIsChangedInEveryLineThatHoldsIt()
     {
         string sheet = Read(SheetSkill);
-        StringAssert.Contains(sheet, "find every other line that still holds it with `dmc recall <campaign> <its words>`");
-        StringAssert.Contains(sheet, "change each in the same turn");
+        StringAssert.Contains(sheet, "find every other line of this campaign that still holds it with `dmc recall <campaign> <its words>`");
+        StringAssert.Contains(sheet, "change each in the same turn; never a linked or closed campaign's");
     }
 
     /// <summary>The full save fits a sheet to its budget by moving whole entries, never by rewording one (FR-005).</summary>
@@ -64,8 +65,8 @@ public sealed partial class ToolkitTests
     public void ARoutineOrderIsCarriedOutWhenItsTimeHasPassed()
     {
         StringAssert.Contains(Read("kit/skills/dmc-update-game-state/SKILL.md"),
-            "is carried out when its time has passed: write its result (the gold, the goods) and delete it; never keep it as pending, or offer it back to the player as a task");
-        StringAssert.Contains(Read(FullSaveSkill), "An order whose time has passed is carried out, as `dmc-update-game-state` says");
+            "from what is settled (a price in canon, an agreed deal, a roll made then), or ask the player for an amount nothing settles, and delete it; never keep it as pending, or offer it back to the player as a task");
+        StringAssert.Contains(Read(FullSaveSkill), "A routine order (no roll or choice on the way) whose time has passed is carried out, as `dmc-update-game-state` says");
     }
 
     /// <summary>A migration step that fills a line copies words exactly and never turns one kind of fact into another (FR-007).</summary>

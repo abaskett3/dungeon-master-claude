@@ -19,8 +19,8 @@ budget. One toolkit test per requirement.
 
 ## Constitution check
 
-- **Core, low context use (Development 1):** `kit/dm-rules.md` 0 bytes. Skills: character-sheet update +546 bytes,
-  `records-format.md` +177, full save +347, update game state +257, migrate campaign +251 (+1,578 in all, about 630
+- **Core, low context use (Development 1):** `kit/dm-rules.md` 0 bytes. Skills: character-sheet update +644 bytes,
+  `records-format.md` +189, full save +385, update game state +422, migrate campaign +251 (+1,891 in all, about 760
   tokens). A skill loads once in a session when it is used; none is read on an ordinary play turn that does not call it.
 - **No change breaks a campaign (Development 2):** no template or file shape changes; no migration.
 - **Plans grounded in the code (Development 4):** each row of the spec's table cites the line it changes.

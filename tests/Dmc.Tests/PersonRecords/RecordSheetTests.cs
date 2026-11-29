@@ -216,6 +216,34 @@ public sealed class RecordSheetTests
         CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true), "- **Looks**: Grey shawl (s1.2); a net needle (s1.3); walks with a stick. (s2.1)");
     }
 
+    /// <summary>Hessa's record with three Looks entries on the card in place of her one, with these texts and sources.</summary>
+    /// <param name="sources">True to print with sources.</param>
+    /// <param name="entries">Each entry's text and source.</param>
+    List<string> LooksLine(bool sources, params (string Text, string Source)[] entries)
+    {
+        string list = string.Join(",\n    ", entries.Select(e => $"{{ \"list\": \"Looks\", \"text\": \"{e.Text}\", \"card\": true, \"source\": \"{e.Source}\" }}"));
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
+            "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },", list + ","));
+        return RecordSheet.Print(Record("Hessa Kettering"), sources);
+    }
+
+    [TestMethod]
+    public void AJoinedEntryEndingInItsOwnPunctuationIsFollowedByASpace()
+    {
+        // T053: the sheet's own ";", "," or "." stays the separator; nothing is doubled.
+        CollectionAssert.Contains(LooksLine(false, ("grey shawl;", "s1.2"), ("net needle,", "s1.3"), ("old boots.", "s1.4"), ("a stick", "s2.1")),
+            "- **Looks**: grey shawl; net needle, old boots. a stick");
+        CollectionAssert.Contains(LooksLine(false, ("grey shawl", "s1.2"), ("a stick", "s2.1")), "- **Looks**: grey shawl; a stick");
+    }
+
+    [TestMethod]
+    public void AJoinedEntrysSeparatorFollowsItsSourceMark()
+    {
+        // T053: "x;" with its source prints "x (s1.2);", not "x; (s1.2)"; a "," the same; a "." stays before the mark.
+        CollectionAssert.Contains(LooksLine(true, ("grey shawl;", "s1.2"), ("net needle,", "s1.3"), ("old boots.", "s1.4")),
+            "- **Looks**: grey shawl (s1.2); net needle (s1.3), old boots. (s1.4)");
+    }
+
     [TestMethod]
     public void AnEntryWhoseSectionIsThePlayCardPrintsOnTheCard()
     {

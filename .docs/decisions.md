@@ -1182,3 +1182,17 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** a record's sheet printed without sources (the prompt hook's sheet lines, `dmc sheet`) drops the mark; the resume reads it with sources. Showing it there is a `dmc` change, left to #263's listing of inferences for the player to rule on. Lines already inferred and unmarked stay as they are: nothing can find them without the player, so no migration.
 - **Cost:** `kit/dm-rules.md` +24 bytes (32,479 → 32,503, 212 lines; cap 32,510 unchanged): the rule's 216 bytes less 192 bytes of cuts that change no instruction (a reason on staging folders, "not later", a sentence the bullet heading repeats on module memory, "`dmc` also draws the maps and reads PDFs.", "That is why saving as you go is mandatory."). `dmc-update-game-state` +45 bytes. No measured decrease by itself; the slip test was not run (spec SC-003).
 - **Source:** Issue #261; #242; #238; `specs/038-what-an-inference-is/`.
+
+## The label check is built before its trial and wired only after it
+
+- **Date:** 2026-11-29
+- **Decision:** `dmc labels check` (spec 039, issue #258) is built in `dmc` with its offline trial, `slip-test labels`, and is not added to `kit/settings.json`. A label is a name of the records (full names, `name` rows, capitalised parts of a full name, the minor table), never a `usage` word. A name is met when a row from the PC, the PC's own files, the player's typed words or quoted speech in DMC's replies or the session logs hold it; narration does not count. The check watches `game-state.md`, canon, the summary and the session logs.
+- **Reason:**
+  - Plan #238 builds a fix only when its trial passes, and #258's trial needs the maintainer's Claude Code logs. Building the check in `dmc` lets the trial try the code the hook will run, and the wiring PR add one hook line.
+  - A `PreToolUse` refusal stops the edit, so the player never sees the diff; a check after a reply cannot take it back (#238).
+  - The PC's `usage` rows (spec 032) already say which names the PC uses, with a source, so "met by name" needs no new data. #263 has no fact yet for "met, but not by name"; the refusal points at the row as the way past a wrong flag.
+  - #237's two cases ("Elowen", Sabbe Ruul) are full names in `game-state.md`; the files `kit/dm-rules.md:81` calls visible are canon and the session logs.
+- **Code review of PR #309:** an ordinary word ("the brook") no longer meets a name part ("Brook"); a one-word name with a capital matches only with it; an NPC's row on the PC's record no longer meets that NPC's name; an earlier campaign's PC is an ordinary person in a sequel; the backtest counts a session log with no "Played on" day as the hook does. Left: the backtest checks every campaign with records, because the active one is not logged and a campaign closed today was open when it was played; the summary counts each campaign apart.
+- **Open:** these choices were made unattended (`specs/039-dm-labels/spec.md` § Clarifications, all ASSUMED) for the player to rule. `kit/dm-rules.md:81` says the names in `game-state.md` are DMC's labels; the wiring PR changes that sentence if the trial passes.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no skill or kit file. Wired: no output in a turn with no flag, one line in a turn it refuses.
+- **Source:** Issue #258; #237 (H6 and its 2026-11-17 review); `specs/039-dm-labels/`.

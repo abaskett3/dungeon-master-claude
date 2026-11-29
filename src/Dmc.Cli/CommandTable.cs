@@ -21,6 +21,7 @@ public static class CommandTable
         new SizeCommand(),
         new SheetCommand(),
         new RecordsCommand(),
+        new LabelsCommand(),
         new LookupCommand(),
         new ModuleCommand(),
         new RecallCommand(),

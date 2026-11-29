@@ -3,12 +3,14 @@ namespace Dmc.SlipTest;
 /// <summary>
 /// The entry point of <c>slip-test</c>, the replay runner of spec 024 (issue #249). Usage:
 /// <c>slip-test &lt;prepare|run|pilot|export|score&gt; --work &lt;folder&gt; [--pilot] [--claude &lt;program&gt;]</c>, and
-/// <c>slip-test context &lt;file&gt;</c>, which the context hook runs (spec 029). The contract is <c>specs/024-slip-test-runner/contracts/slip-test.md</c>.
+/// <c>slip-test context &lt;file&gt;</c>, which the context hook runs (spec 029), and <c>slip-test labels</c> and
+/// <c>labels-score</c>, the offline trial of the label check (spec 039, <see cref="LabelBacktest"/>). The contracts are
+/// <c>specs/024-slip-test-runner/contracts/slip-test.md</c> and <c>specs/039-dm-labels/contracts/slip-test-labels.md</c>.
 /// </summary>
 internal static class Program
 {
     /// <summary>The usage line printed for a malformed command line.</summary>
-    public const string Usage = "usage: slip-test <prepare|run|pilot|export|score> --work <folder> [--pilot] [--claude <program>] | slip-test context <file>";
+    public const string Usage = "usage: slip-test <prepare|run|pilot|export|score> --work <folder> [--pilot] [--claude <program>] | slip-test context <file> | slip-test labels|labels-score (see slip-test labels --help)";
 
     /// <summary>Runs the program on the real console, Claude Code folder and clock.</summary>
     /// <param name="args">The command line.</param>
@@ -33,6 +35,11 @@ internal static class Program
             if (args.Length == 0)
                 throw new SlipTestException(Usage);
             string command = args[0];
+            if (command is "labels" or "labels-score")
+            {
+                LabelBacktest.Run(command, args[1..], output, claudeHome);
+                return 0;
+            }
             if (command == ContextHook.Command)
             {
                 if (args.Length != 2)

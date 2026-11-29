@@ -15,4 +15,12 @@
     <InternalsVisibleTo Include="Dmc.Tests" />
   </ItemGroup>
 
+  <!-- labels, the backtest of spec 039, runs dmc's own label check (src/Dmc.Cli/Labels/) on past edits, so the trial
+       tries the same code the hook runs. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Dmc.Cli\Dmc.Cli.csproj" />
+    <!-- dmc is marked for Windows and Linux only; the same marks let the platform analyzer (CA1416) accept the calls. -->
+    <Compile Include="..\Dmc.Cli\SupportedPlatforms.cs" Link="SupportedPlatforms.cs" />
+  </ItemGroup>
+
 </Project>

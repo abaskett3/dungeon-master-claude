@@ -1,0 +1,254 @@
+using System.Text.Json.Nodes;
+using Dmc.SlipTest;
+using Dmc.Tests.Support;
+
+namespace Dmc.Tests.Labels;
+
+/// <summary>
+/// <c>slip-test labels</c> and <c>labels-score</c>, the offline trial of the label check (spec 039 User Story 4, SC-002,
+/// contracts/slip-test-labels.md, task T009): on a fixture project folder of three invented logs, the sheets of the hand
+/// check and the score match a key written before the code.
+/// </summary>
+[TestClass]
+public sealed class LabelBacktestTests
+{
+    /// <summary>The temporary DMC folder.</summary>
+    string _folder = "";
+
+    /// <summary>The temporary Claude Code folder.</summary>
+    string _home = "";
+
+    /// <summary>The temporary work folder.</summary>
+    string _work = "";
+
+    /// <summary>A fresh fixture, Claude Code folder and work folder for each test.</summary>
+    [TestInitialize]
+    public void Start()
+    {
+        _folder = LabelFixtures.NewFolder();
+        _home = DmcFolders.NewTemp();
+        _work = DmcFolders.NewTemp();
+    }
+
+    /// <summary>Deletes them.</summary>
+    [TestCleanup]
+    public void End()
+    {
+        DmcFolders.Delete(_folder);
+        DmcFolders.Delete(_home);
+        DmcFolders.Delete(_work);
+    }
+
+    /// <summary>Runs <c>slip-test</c> in this process.</summary>
+    /// <param name="args">The command line.</param>
+    (int Code, string Out, string Err) SlipTest(params string[] args)
+    {
+        using var output = new StringWriter { NewLine = "\n" };
+        using var error = new StringWriter { NewLine = "\n" };
+        int code = Dmc.SlipTest.Program.Run(args, output, error, _home, null, DateTimeOffset.UnixEpoch, new Random(1));
+        return (code, output.ToString(), error.ToString());
+    }
+
+    /// <summary>Writes a log of records into the DMC folder's project folder.</summary>
+    /// <param name="name">The session id.</param>
+    /// <param name="records">The records.</param>
+    void Log(string name, params JsonObject[] records)
+    {
+        string project = Path.Combine(_home, "projects", Folders.Slug(_folder));
+        Directory.CreateDirectory(project);
+        File.WriteAllLines(Path.Combine(project, name + ".jsonl"), records.Select(r => r.ToJsonString()));
+    }
+
+    /// <summary>A record the player typed.</summary>
+    /// <param name="time">Its time.</param>
+    /// <param name="text">The message.</param>
+    JsonObject User(string time, string text) => new()
+    {
+        ["type"] = "user", ["timestamp"] = time, ["cwd"] = _folder,
+        ["message"] = new JsonObject { ["role"] = "user", ["content"] = text },
+    };
+
+    /// <summary>An assistant record with some content blocks.</summary>
+    /// <param name="time">Its time.</param>
+    /// <param name="blocks">The blocks.</param>
+    static JsonObject Assistant(string time, params JsonObject[] blocks) => new()
+    {
+        ["type"] = "assistant", ["timestamp"] = time,
+        ["message"] = new JsonObject { ["role"] = "assistant", ["content"] = new JsonArray(blocks.Select(b => (JsonNode)b).ToArray()) },
+    };
+
+    /// <summary>A text block.</summary>
+    /// <param name="text">The text.</param>
+    static JsonObject Text(string text) => new() { ["type"] = "text", ["text"] = text };
+
+    /// <summary>A tool call.</summary>
+    /// <param name="id">The call's id.</param>
+    /// <param name="tool">The tool.</param>
+    /// <param name="input">Its input.</param>
+    static JsonObject Call(string id, string tool, JsonObject input) => new() { ["type"] = "tool_use", ["id"] = id, ["name"] = tool, ["input"] = input };
+
+    /// <summary>A tool result with Claude Code's <c>toolUseResult</c> that names the file a Write replaced.</summary>
+    /// <param name="id">The call's id.</param>
+    /// <param name="original">The file before, or null for a file the Write created.</param>
+    static JsonObject Result(string id, string? original) => new()
+    {
+        ["type"] = "user",
+        ["message"] = new JsonObject { ["role"] = "user", ["content"] = new JsonArray(new JsonObject { ["type"] = "tool_result", ["tool_use_id"] = id }) },
+        ["toolUseResult"] = new JsonObject { ["type"] = original is null ? "create" : "update", ["originalFile"] = original },
+    };
+
+    /// <summary>An Edit's input that adds a line to the game state.</summary>
+    /// <param name="line">The line.</param>
+    JsonObject AddToGameState(string line) => new()
+    {
+        ["file_path"] = Path.Combine(LabelFixtures.Root(_folder), "game-state.md"),
+        ["old_string"] = "- **Present**: Wren, Tobin\n",
+        ["new_string"] = "- **Present**: Wren, Tobin\n" + line + "\n",
+    };
+
+    /// <summary>The fixture's three logs: one before the held-out day, one held out, one background session.</summary>
+    void ThreeLogs()
+    {
+        string root = LabelFixtures.Root(_folder);
+        Log("a-before",
+            User("2026-11-10T12:00:00Z", "We wait on the quay."),
+            Assistant("2026-11-10T12:00:05Z", Text("The tower window is dark."), Call("e1", "Edit", AddToGameState("- Mossa Venn is in the tower."))));
+        Log("b-held",
+            User("2026-11-20T12:00:00Z", "Who poles the ferry?"),
+            Assistant("2026-11-20T12:00:05Z", Text("“I'm Quill Harrow,” the ferryman says."),
+                Call("e2", "Edit", AddToGameState("- Quill Harrow poles the ferry.")),
+                Call("e3", "Edit", AddToGameState("- Ash Brook arrives at dusk."))),
+            Assistant("2026-11-20T12:00:09Z",
+                Call("w1", "Write", new JsonObject { ["file_path"] = Path.Combine(root, "story", "sessions", "session-002.md"), ["content"] = "# Session 2\n\n- Tobin rows.\n" }),
+                Call("w2", "Write", new JsonObject { ["file_path"] = Path.Combine(root, "story", "canon.md"), ["content"] = "# Canon\n\n## People\n\n- **Pella Drum**: the cook.\n" }),
+                Call("r1", "Read", new JsonObject { ["file_path"] = Path.Combine(root, "story", "dm-notes.md") })),
+            Result("w1", null));
+        var background = User("2026-11-21T12:00:00Z", "tick");
+        background["sessionKind"] = "background";
+        Log("c-background", background, Assistant("2026-11-21T12:00:05Z", Call("e4", "Edit", AddToGameState("- Mossa Venn again."))));
+    }
+
+    [TestMethod]
+    public void TheSheetsHoldEveryFlagTheSampleAndTheCounts()
+    {
+        ThreeLogs();
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--work", _work);
+        Assert.AreEqual(0, code, error);
+
+        var flags = File.ReadAllLines(Path.Combine(_work, "flags.tsv"));
+        Assert.AreEqual("id\theld\tcheck\tlog\ttime\tcampaign\tfile\ttool\tword\tpersons\tline\treal\tnote", flags[0]);
+        Assert.HasCount(3, flags);
+        StringAssert.StartsWith(flags[1], "F001\tno\tno\ta-before\t2026-11-10T12:00:05.0000000+00:00\tsalt-hollow\tgame-state.md\tEdit\tMossa Venn\tMossa Venn\t- Mossa Venn is in the tower.\t\t");
+        StringAssert.StartsWith(flags[2], "F002\tyes\tyes\tb-held\t2026-11-20T12:00:05.0000000+00:00\tsalt-hollow\tgame-state.md\tEdit\tAsh Brook\tAsh Brook\t- Ash Brook arrives at dusk.\t\t");
+
+        // The held-out edits with no flag that add a capitalised word: Quill Harrow (met in quoted speech), the new
+        // session log (Tobin, a row from the PC) and canon (Pella Drum, quoted in a session log played before).
+        var sample = File.ReadAllLines(Path.Combine(_work, "sample.tsv"));
+        Assert.AreEqual("id\tlog\ttime\tcampaign\tfile\ttool\tadded\treal\tnote", sample[0]);
+        Assert.HasCount(4, sample);
+        CollectionAssert.AreEquivalent(new[] { "game-state.md", "story/sessions/session-002.md", "story/canon.md" }, sample.Skip(1).Select(l => l.Split('\t')[4]).ToArray());
+
+        string summary = File.ReadAllText(Path.Combine(_work, "summary.txt"));
+        Assert.AreEqual(summary, output);
+        foreach (string line in new[]
+        {
+            "held out: play sessions started on or after 2026-11-18; seed 258", "logs read: 3", "logs left out, session kind background: 1",
+            "logs held out: 1", "logs before the held-out day: 1", "watched edits checked, held out: 4", "watched edits checked, before: 1",
+            "edits flagged, held out: 1", "flags, held out: 1", "flags, before: 1", "writes with no original file, held out: 1",
+            "eligible unflagged edits, held out: 3", "flags to check, held out: 1", "sample of unflagged edits, held out: 3",
+        })
+            StringAssert.Contains(summary, line + "\n");
+    }
+
+    [TestMethod]
+    public void TheSinceDayMovesTheHeldOutSessions()
+    {
+        ThreeLogs();
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work, "--since", "2026-11-01").Code);
+        StringAssert.Contains(File.ReadAllText(Path.Combine(_work, "summary.txt")), "flags, held out: 2\n");
+    }
+
+    [TestMethod]
+    public void AWorkFolderInsideTheDmcFolderIsRefused()
+    {
+        ThreeLogs();
+        var (code, _, error) = SlipTest("labels", "--folder", _folder, "--work", Path.Combine(_folder, "trial"));
+        Assert.AreEqual(1, code);
+        StringAssert.StartsWith(error, "slip-test: refused to write");
+    }
+
+    [TestMethod]
+    public void AMalformedCommandLineGivesTheUsage()
+    {
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--work", _work).Err);
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--folder", _folder).Err);
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--since", "yesterday").Err);
+    }
+
+    /// <summary>Writes labelled sheets: so many checked flags real and not, and so many sampled edits that miss a name.</summary>
+    /// <param name="real">Checked flags labelled yes.</param>
+    /// <param name="notReal">Checked flags labelled no.</param>
+    /// <param name="misses">Sampled edits labelled yes.</param>
+    /// <param name="clean">Sampled edits labelled no.</param>
+    /// <param name="eligible">The eligible unflagged edits the summary counts.</param>
+    void Labelled(int real, int notReal, int misses, int clean, int eligible)
+    {
+        var flags = new List<string> { "id\theld\tcheck\tlog\ttime\tcampaign\tfile\ttool\tword\tpersons\tline\treal\tnote" };
+        for (int i = 0; i < real + notReal; i++)
+            flags.Add($"F{i + 1:000}\tyes\tyes\tb\tt\tc\tgame-state.md\tEdit\tW\tP\tline\t{(i < real ? "yes" : "no")}\t");
+        flags.Add("F999\tno\tno\ta\tt\tc\tgame-state.md\tEdit\tW\tP\tline\tno\t");
+        var sample = new List<string> { "id\tlog\ttime\tcampaign\tfile\ttool\tadded\treal\tnote" };
+        for (int i = 0; i < misses + clean; i++)
+            sample.Add($"S{i + 1:000}\tb\tt\tc\tgame-state.md\tEdit\tadded\t{(i < misses ? "Yes" : "no")}\t");
+        File.WriteAllLines(Path.Combine(_work, "flags.tsv"), flags);
+        File.WriteAllLines(Path.Combine(_work, "sample.tsv"), sample);
+        File.WriteAllText(Path.Combine(_work, "summary.txt"), $"held out: play sessions started on or after 2026-11-18; seed 258\neligible unflagged edits, held out: {eligible}\n");
+    }
+
+    [TestMethod]
+    public void TheScorePassesAtEightyPercentOfTwentyOrMore()
+    {
+        Labelled(real: 17, notReal: 3, misses: 2, clean: 98, eligible: 400);
+        var (code, output, error) = SlipTest("labels-score", "--work", _work);
+        Assert.AreEqual(0, code, error);
+        Assert.AreEqual("""
+            held-out flags to check: 20 (real 17, not real 3, unlabelled 0)
+            precision: 85.0% of 20 (90% interval 67.8% to 93.8%)
+            pass line, 80.0% or more real of at least 20 checked flags: pass
+            misses: 2 of 100 sampled unflagged edits add an unmet name (2.0%, 90% interval 0.7% to 5.9%); about 8 of 400 eligible edits (3 to 23)
+
+            """.Replace("\r\n", "\n"), output);
+        Assert.AreEqual(output, File.ReadAllText(Path.Combine(_work, "score.txt")));
+    }
+
+    [TestMethod]
+    public void TheScoreFailsBelowEightyPercent()
+    {
+        Labelled(real: 15, notReal: 5, misses: 0, clean: 0, eligible: 0);
+        StringAssert.Contains(SlipTest("labels-score", "--work", _work).Out, "of at least 20 checked flags: fail\n");
+    }
+
+    [TestMethod]
+    public void FewerThanTwentyCheckedFlagsAreUndecided()
+    {
+        Labelled(real: 19, notReal: 0, misses: 0, clean: 0, eligible: 0);
+        StringAssert.Contains(SlipTest("labels-score", "--work", _work).Out, "undecided: fewer than 20 checked flags; wait for more play\n");
+    }
+
+    [TestMethod]
+    public void AnUnlabelledFlagLeavesTheTrialUnscoredAndABadLabelIsRefused()
+    {
+        Labelled(real: 20, notReal: 0, misses: 0, clean: 0, eligible: 0);
+        string path = Path.Combine(_work, "flags.tsv");
+        string text = File.ReadAllText(path);
+        int at = text.IndexOf("\tline\tyes\t", StringComparison.Ordinal);
+        File.WriteAllText(path, text[..at] + "\tline\t\t" + text[(at + "\tline\tyes\t".Length)..]);
+        StringAssert.Contains(SlipTest("labels-score", "--work", _work).Out, "not scored: label every flag to check\n");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\tline\t\t", "\tline\tmaybe\t"));
+        Assert.AreEqual("slip-test: flags.tsv F001: real is \"maybe\": write yes, no, or leave it empty\n", SlipTest("labels-score", "--work", _work).Err);
+    }
+
+    [TestMethod]
+    public void TheScoreNeedsTheSheets() =>
+        StringAssert.StartsWith(SlipTest("labels-score", "--work", _work).Err, "slip-test: no flags.tsv in");
+}

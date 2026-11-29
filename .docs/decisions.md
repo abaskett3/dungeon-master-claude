@@ -1173,3 +1173,16 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - On the rule after the year ruling, a sample of 50 of its 658 hits on Rorn's Landing's sheets (read only, seed 291, 2026-11-28) held one false refusal, "former 58th informant": 2%. On the month-adjacent rule its hits are 283, every one of a sample of 50 a real date with no year: 0%; the 373 days with no month the earlier rule refused now pass.
 - **Cost:** `kit/dm-rules.md` 0 bytes. Skills: resume +273 bytes, character-sheet update +532, full save +99, new campaign +219; `records-format.md` +2,127 (loaded only by the skills that write records). On migration 011's fixture the resume's read set fell from 2,602 to 2,428 tokens without the print's source marks (the print has no template comments), and the marks add 74 back; `dmc size` counts them, and leaves them out of the budget (#262); the hook's sheet lines are the same bytes. A record is larger than the sheet it replaces (+16% and +49% on the fixture), which an Edit reads.
 - **Source:** Issue #291; #263; `specs/036-sheet-facts/`.
+
+## The label check is built before its trial and wired only after it
+
+- **Date:** 2026-11-29
+- **Decision:** `dmc labels check` (spec 039, issue #258) is built in `dmc` with its offline trial, `slip-test labels`, and is not added to `kit/settings.json`. A label is a name of the records (full names, `name` rows, capitalised parts of a full name, the minor table), never a `usage` word. A name is met when a row from the PC, the PC's own files, the player's typed words or quoted speech in DMC's replies or the session logs hold it; narration does not count. The check watches `game-state.md`, canon, the summary and the session logs.
+- **Reason:**
+  - Plan #238 builds a fix only when its trial passes, and #258's trial needs the maintainer's Claude Code logs. Building the check in `dmc` lets the trial try the code the hook will run, and the wiring PR add one hook line.
+  - A `PreToolUse` refusal stops the edit, so the player never sees the diff; a check after a reply cannot take it back (#238).
+  - The PC's `usage` rows (spec 032) already say which names the PC uses, with a source, so "met by name" needs no new data. #263 has no fact yet for "met, but not by name"; the refusal points at the row as the way past a wrong flag.
+  - #237's two cases ("Elowen", Sabbe Ruul) are full names in `game-state.md`; the files `kit/dm-rules.md:81` calls visible are canon and the session logs.
+- **Open:** these choices were made unattended (`specs/039-dm-labels/spec.md` § Clarifications, all ASSUMED) for the player to rule. `kit/dm-rules.md:81` says the names in `game-state.md` are DMC's labels; the wiring PR changes that sentence if the trial passes.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no skill or kit file. Wired: no output in a turn with no flag, one line in a turn it refuses.
+- **Source:** Issue #258; #237 (H6 and its 2026-11-17 review); `specs/039-dm-labels/`.

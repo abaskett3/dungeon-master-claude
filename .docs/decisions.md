@@ -1052,6 +1052,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
 - **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
 
+## A fork-mode arm may be a whole kit (spec 044)
+
+- **Date:** 2026-11-29
+- **Decision:** In fork mode, `trial.json` may name a kit folder as an arm, laid out as the repository's `kit/`. Before each run the copy's generated files are put back as the DMC folder has them, then a kit arm's kit is laid over them as `dmc install` places them. Every recorded load of a kit skill in that arm's history gets the kit's body, and the pilot's rules check fails a load that is not the kit's.
+- **Reason:** The slip test of PR #307 (spec 041) changes skills as well as the rules; the runner swapped only `CLAUDE.md`, so both arms would have run the released skills. A skill loaded earlier in play stays in the conversation, so the history has to change too, as the rules do (spec 040). The maintainer approved fork mode with a kit per arm for #307's test.
+- **Rejected:** Fresh mode for #307 (its forks start from a resume, not from play's moments); leaving the history's skill loads as play's (a skill loaded before the fork would keep its old text in the treatment).
+- **Limits:** The skill listing's descriptions, a skill's other files read earlier, and the `dmc` program stay as play or the PATH has them. The load's shape is read from Claude Code 2.1.332's code; the maintainer's pilot checks it.
+- **Source:** `specs/044-slip-test-kit-arms/`; `src/Dmc.SlipTest/ArmKit.cs`, `Runner.cs`, `LogRewriter.cs`, `PilotCheck.cs`.
+
 ## Every speaker's own words print before the rest of anyone's block (issue #290, spec 032)
 
 - **Date:** 2026-11-27

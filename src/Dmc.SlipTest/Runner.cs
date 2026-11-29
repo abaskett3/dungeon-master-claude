@@ -196,7 +196,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             else
                 RestoreFresh(arm);
             string id = Guid.NewGuid().ToString();
-            var (lines, model, effort, permission, leftOut) = BaseLog(arm, p, id);
+            var (lines, model, effort, permission, leftOut, skills) = BaseLog(arm, p, id);
             RunRow row;
             try
             {
@@ -210,6 +210,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             Append(row);
             // Fork mode reports how many request records of the fork turn the base log left out (spec 040 FR-002): a count, no text.
             string requests = trial.Mode == "fork" ? $", {leftOut} request {(leftOut == 1 ? "record" : "records")} left out" : "";
+            // A kit arm also reports how many skill loads in the history now hold its skills (spec 044).
+            if (arm.IsKit)
+                requests += $", {skills} skill {(skills == 1 ? "load" : "loads")} replaced";
             output.WriteLine($"{point.Id} {arm.Name} {run}: {row.Seconds:0}s ${row.Result.CostUsd:0.0000}{requests}");
         }
     }
@@ -247,7 +250,8 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
 
     /// <summary>
     /// Fork mode: the copy's <c>adventures/</c> as at the fork message, with no campaign closed after it
-    /// (<see cref="ClosedMarks"/>), and its <c>CLAUDE.md</c> the arm's rules.
+    /// (<see cref="ClosedMarks"/>); its generated files as the DMC folder has them, then the arm's kit laid over them
+    /// (spec 044) or its <c>CLAUDE.md</c> the arm's rules.
     /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="state">The point's state (<see cref="States"/>).</param>
@@ -257,7 +261,11 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         Folders.Replace(Path.Combine(trial.Folder, "adventures"), Path.Combine(trial.Copy, "adventures"));
         FileHistory.Apply(state, trial.Copy);
         ClosedMarks.UndoAfter(Path.Combine(trial.Copy, "adventures"), Path.Combine(trial.Folder, "adventures"), at);
-        File.Copy(arm.Source, Path.Combine(trial.Copy, "CLAUDE.md"), overwrite: true);
+        ArmKit.Reset(trial.Folder, trial.Copy);
+        if (arm.IsKit)
+            ArmKit.Lay(arm.Source, trial.Copy);
+        else
+            File.Copy(arm.Source, Path.Combine(trial.Copy, "CLAUDE.md"), overwrite: true);
     }
 
     /// <summary>
@@ -343,24 +351,25 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
 
     /// <summary>
     /// The lines of the log a run resumes, the model, effort and permission mode to run it with, and how many request
-    /// records of the fork turn the base log left out (fork mode; 0 in fresh mode).
+    /// records of the fork turn the base log left out and how many recorded skill loads now hold a kit arm's skills
+    /// (fork mode; 0 in fresh mode).
     /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="point">The point.</param>
     /// <param name="id">The base log's new session id.</param>
-    (IReadOnlyList<string> Lines, string? Model, string? Effort, string? Permission, int LeftOut) BaseLog(Arm arm, ResolvedPoint point, string id)
+    (IReadOnlyList<string> Lines, string? Model, string? Effort, string? Permission, int LeftOut, int Skills) BaseLog(Arm arm, ResolvedPoint point, string id)
     {
         string? model = point.Log.ModelBefore(point.Index), effort = point.Log.EffortBefore(point.Index) ?? trial.Effort;
         string? permission = point.Log.PermissionAt(point.Index);
         if (trial.Mode == "fork")
         {
-            var rewrite = LogRewriter.Rewrite(point.Log, point.Index, id, trial.Folder, trial.Copy, File.ReadAllText(arm.Source));
+            var rewrite = LogRewriter.Rewrite(point.Log, point.Index, id, trial.Folder, trial.Copy, File.ReadAllText(ArmKit.RulesFile(arm)), ArmKit.Skills(arm));
             if (rewrite.RulesReplaced == 0)
                 throw new SlipTestException($"point {point.Point.Id}: the log records no CLAUDE.md of {trial.Folder}, so the rules cannot be rewritten (research R2)");
-            return (rewrite.Lines, model, effort, permission, rewrite.RequestsLeftOut);
+            return (rewrite.Lines, model, effort, permission, rewrite.RequestsLeftOut, rewrite.SkillsReplaced);
         }
         var baseLog = LogFile.Read(Path.Combine(trial.Work, "base", arm.Name + ".jsonl"));
-        return (LogRewriter.Rewrite(baseLog, baseLog.Records.Count, id, trial.Copy, trial.Copy, null).Lines, model, effort, permission, 0);
+        return (LogRewriter.Rewrite(baseLog, baseLog.Records.Count, id, trial.Copy, trial.Copy, null).Lines, model, effort, permission, 0, 0);
     }
 
     /// <summary>

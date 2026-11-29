@@ -58,7 +58,8 @@ internal static partial class RecordEdit
         if (path.StartsWith(records, StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             return Record(folder, campaign, campaignFolder, path, tool, toolName, root.TryGetProperty("tool_response", out var response) ? response : null, RecordFiles.String(root, "transcript_path"));
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
-            && CreditsInEdit(oldText, newText))
+            && CreditsInEdit(oldText, newText)
+            && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))
             return new Outcome($"dmc records: {Relative(campaignFolder, path)}: this edit changes the text and credits the player in the same edit; credit only words the player wrote, quoted.", null);
         return Outcome.Pass;
     }
@@ -80,11 +81,22 @@ internal static partial class RecordEdit
         var scenes = SceneBook.For(folder, campaign);
         var pending = RecordCheck.SheetTitles(campaignFolder).ToList();
         var outcome = RecordRules.Check(scenes, loaded.Records, pending);
-        var errors = loaded.Errors.Concat(outcome.Errors).ToList();
+        var errors = loaded.Errors.Concat(outcome.Errors).Concat(RecordCheck.OtherErrors(scenes, loaded)).ToList();
         if (errors.Count > 0)
             return new Outcome($"dmc records: {errors[0]}. Fix the record now, or put it back as it was.", null);
 
         string fileName = Path.GetFileName(path);
+        // An archive or the minor table has no rows, keys or notes: only its new quotations of the player are looked
+        // for, against the file as it was (spec 036 T041, T042, T045).
+        if (RecordArchives.IsOther(fileName))
+        {
+            // Without the file as it was, an old quotation cannot be told from a new one: none is looked for.
+            if (OriginalFile(response) is not { } asItWas)
+                return Outcome.Pass;
+            var was = OtherQuotations(fileName, asItWas).Select(q => q.Words).ToHashSet(StringComparer.Ordinal);
+            var quoted = OtherQuotations(fileName, File.Exists(path) ? File.ReadAllText(path) : "").Where(q => !was.Contains(q.Words)).ToList();
+            return UnsaidQuotation(fileName, quoted, transcript) ?? Outcome.Pass;
+        }
         string now = File.Exists(path) ? File.ReadAllText(path) : "";
         var current = loaded.Records.FirstOrDefault(r => r.FileName.Equals(fileName, StringComparison.Ordinal));
         string? original = OriginalFile(response);
@@ -93,17 +105,8 @@ internal static partial class RecordEdit
         PersonRecord? exact = null;
         bool known = original is not null && (original.Length == 0 || RecordFiles.Parse(campaign, fileName, original, out exact) is null);
         var added = known ? NewQuotations(current, exact) : CountedQuotations(current, tool, toolName);
-        if (added.Count > 0 && !string.IsNullOrEmpty(transcript))
-        {
-            string log = Commands.ContextCheckCommand.ExpandUser(transcript, OperatingSystem.IsWindows());
-            if (File.Exists(log))
-            {
-                var said = PlayerMessages(log).Select(FoldText).ToList();
-                foreach (var (row, words) in added)
-                    if (!said.Any(m => m.Contains(FoldText(words), StringComparison.Ordinal)))
-                        return new Outcome($"dmc records: {RecordFiles.Folder}/{fileName} {row}: the player's words \"{words}\" are not in this session's messages; quote them exactly, or use another source.", null);
-            }
-        }
+        if (UnsaidQuotation(fileName, added, transcript) is { } unsaid)
+            return unsaid;
 
         // The notes: only those the edit brings, against the records as they were (the file as it was, or the edit
         // undone; a wrong guess here costs a repeated or a missed note, never a refusal). A note on a person with no
@@ -115,7 +118,97 @@ internal static partial class RecordEdit
         var before = notesBefore.Select(Unnumbered).ToHashSet(StringComparer.Ordinal);
         var fresh = outcome.Notes.Distinct(StringComparer.Ordinal).Where(n => !before.Contains(Unnumbered(n)))
             .Where(n => !RecordRules.IsWaitingNote(n) || n.StartsWith(label, StringComparison.Ordinal)).ToList();
+        if (KeysNote(current, previous) is { } keys)
+            fresh.Add(keys);
         return fresh.Count > 0 ? new Outcome(null, "dmc records: " + string.Join(" ", fresh)) : Outcome.Pass;
+    }
+
+    /// <summary>
+    /// The refusal for the first new quotation of the player that is not in this session's messages, or null when each
+    /// is there, there is none, or the session's log cannot be read.
+    /// </summary>
+    /// <param name="fileName">The file's name in <c>records/</c>.</param>
+    /// <param name="added">Each new quotation: where it is (<c>row 2</c>) and the words.</param>
+    /// <param name="transcript">The session's log, or null.</param>
+    static Outcome? UnsaidQuotation(string fileName, IReadOnlyList<(string Where, string Words)> added, string? transcript)
+    {
+        if (added.Count == 0 || string.IsNullOrEmpty(transcript))
+            return null;
+        string log = Commands.ContextCheckCommand.ExpandUser(transcript, OperatingSystem.IsWindows());
+        if (!File.Exists(log))
+            return null;
+        var said = PlayerMessages(log).Select(FoldText).ToList();
+        foreach (var (where, words) in added)
+            if (!said.Any(m => m.Contains(FoldText(words), StringComparison.Ordinal)))
+                return new Outcome($"dmc records: {RecordFiles.Folder}/{fileName} {where}: the player's words \"{words}\" are not in this session's messages; quote them exactly, or use another source.", null);
+        return null;
+    }
+
+    /// <summary>The quotations of the player in an archive's entries or the minor table's, each with where it is; none when the text does not read.</summary>
+    /// <param name="fileName">The file's name in <c>records/</c>.</param>
+    /// <param name="text">The file's text.</param>
+    internal static List<(string Where, string Words)> OtherQuotations(string fileName, string text)
+    {
+        var found = new List<(string, string)>();
+        if (text.Length == 0)
+            return found;
+        if (fileName == RecordArchives.MinorFile)
+        {
+            if (RecordArchives.ParseMinor(text, out var table) is null)
+                for (int i = 0; i < table!.Rows.Count; i++)
+                    if (table.Rows[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                        found.Add(($"entry {i + 1}", w));
+        }
+        else if (RecordArchives.ParseArchive(fileName, text, out var archive) is null)
+            for (int i = 0; i < archive!.Entries.Count; i++)
+                if (archive.Entries[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                    found.Add(($"list {i + 1}", w));
+        return found;
+    }
+
+    /// <summary>
+    /// The keys note (spec 036 FR-006, research R6): when an edit adds a fact key or a list name that the record did not
+    /// have, one line naming them, any of the record's other keys or lists that shares a word with one (so "Hair colour"
+    /// meets "Hair"), and the record's other keys and lists. Null when nothing new was added, or the record is new: a
+    /// record written for the first time has no keys to show.
+    /// </summary>
+    /// <param name="current">The record now.</param>
+    /// <param name="previous">The record before the edit, or null for a new one.</param>
+    internal static string? KeysNote(PersonRecord? current, PersonRecord? previous)
+    {
+        if (current is null || previous is null)
+            return null;
+        static List<string> Names(IEnumerable<string?> names) =>
+            names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var oldKeys = Names(previous.Facts.Select(f => f.Key));
+        var oldLists = Names(previous.Lists.Select(e => e.List));
+        var newKeys = Names(current.Facts.Select(f => f.Key)).Where(k => !oldKeys.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
+        var newLists = Names(current.Lists.Select(e => e.List)).Where(l => !oldLists.Contains(l, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (newKeys.Count == 0 && newLists.Count == 0)
+            return null;
+        var others = oldKeys.Concat(oldLists).ToList();
+        string Added(string what, string name)
+        {
+            var close = others.Where(o => SharesAWord(o, name)).ToList();
+            return $"the {what} \"{name}\"" + (close.Count > 0 ? $" (close to {string.Join(", ", close.Select(c => $"\"{c}\""))})" : "");
+        }
+        var added = newKeys.Select(k => Added("key", k)).Concat(newLists.Select(l => Added("list", l)));
+        string keys = oldKeys.Count > 0 ? string.Join(", ", oldKeys) : "none";
+        string lists = oldLists.Count > 0 ? string.Join(", ", oldLists) : "none";
+        return $"{current.Label} adds {string.Join(" and ", added)}; its keys: {keys}; its lists: {lists}. Merge any that say the same.";
+    }
+
+    /// <summary>A word of three letters or more, for the keys note.</summary>
+    [GeneratedRegex(@"\p{L}{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex LongWord();
+
+    /// <summary>Whether two names share a word of three letters or more, ignoring case.</summary>
+    /// <param name="a">One name.</param>
+    /// <param name="b">The other.</param>
+    static bool SharesAWord(string a, string b)
+    {
+        var words = LongWord().Matches(a).Select(m => m.Value.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+        return LongWord().Matches(b).Any(m => words.Contains(m.Value.ToLowerInvariant()));
     }
 
     /// <summary>
@@ -235,7 +328,7 @@ internal static partial class RecordEdit
     [GeneratedRegex(@"\\(u[0-9a-fA-F]{4}|.)", RegexOptions.CultureInvariant)]
     private static partial Regex JsonEscape();
 
-    /// <summary>Each quotation of the player a record's rows and limits give as their source, with where it is.</summary>
+    /// <summary>Each quotation of the player a record's rows, limits, facts and list entries give as their source, with where it is.</summary>
     /// <param name="record">The record, or null for none.</param>
     static IEnumerable<(string Where, string Words)> Quotations(PersonRecord? record)
     {
@@ -247,6 +340,12 @@ internal static partial class RecordEdit
         for (int i = 0; i < record.Limits.Count; i++)
             if (record.Limits[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
                 yield return ($"limit {i + 1}", w);
+        for (int i = 0; i < record.Facts.Count; i++)
+            if (record.Facts[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                yield return ($"fact {i + 1}", w);
+        for (int i = 0; i < record.Lists.Count; i++)
+            if (record.Lists[i].Source is { } s && RecordSource.PlayerWords(s) is { } w)
+                yield return ($"list {i + 1}", w);
     }
 
     /// <summary>Whether an Edit both changes the text and adds a credit to the player.</summary>
@@ -258,6 +357,22 @@ internal static partial class RecordEdit
             return false;
         static string Bare(string text) => Fold().Replace(Credit().Replace(CreditBracket().Replace(text, ""), ""), " ").Trim();
         return !string.Equals(Bare(oldText), Bare(newText), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether every credited line an Edit adds was in the file already, word for word: a line moved to another section
+    /// (migration 009's wardrobe, T043), not a new credit. False when the hook was not given the file as it was.
+    /// </summary>
+    /// <param name="original">The file before the edit, or null.</param>
+    /// <param name="oldText">The text replaced.</param>
+    /// <param name="newText">The text it became.</param>
+    internal static bool CopiesCredits(string? original, string oldText, string newText)
+    {
+        if (string.IsNullOrEmpty(original))
+            return false;
+        var before = oldText.Split('\n').Select(l => l.Trim()).ToHashSet(StringComparer.Ordinal);
+        var added = newText.Split('\n').Select(l => l.Trim()).Where(l => Credit().IsMatch(l) && !before.Contains(l)).ToList();
+        return added.Count > 0 && added.All(l => original.Contains(l, StringComparison.Ordinal));
     }
 
     /// <summary>The player's typed messages in a session's log: every user record whose text the player wrote.</summary>

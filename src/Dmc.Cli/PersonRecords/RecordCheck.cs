@@ -33,10 +33,43 @@ internal static partial class RecordCheck
         string root = Path.Combine(dmcFolder, "adventures", campaign);
         var loaded = RecordFiles.Read(root);
         var findings = loaded.Errors.Select(e => $"invalid: {e}").ToList();
-        var outcome = RecordRules.Check(SceneBook.For(dmcFolder, campaign), loaded.Records);
+        var scenes = SceneBook.For(dmcFolder, campaign);
+        var outcome = RecordRules.Check(scenes, loaded.Records);
         findings.AddRange(outcome.Errors.Select(e => (e.Contains(" never says ", StringComparison.Ordinal) ? "rows-disagree: " : "invalid: ") + e));
+        findings.AddRange(OtherErrors(scenes, loaded).Select(e => "invalid: " + e));
         findings.AddRange(Samples(root, RecordIndex.Build(dmcFolder, campaign)));
+        findings.AddRange(SheetAndRecord(root, loaded.Records));
+        findings.AddRange(OtherAndRecord(root, loaded));
         return findings;
+    }
+
+    /// <summary>The breaks of a campaign's archives and minor table (spec 036 T041, T042).</summary>
+    /// <param name="scenes">Where a scene source is looked up.</param>
+    /// <param name="loaded">The campaign's records.</param>
+    internal static IEnumerable<string> OtherErrors(SceneBook scenes, RecordFiles.Loaded loaded) =>
+        loaded.Archives.SelectMany(a => RecordArchives.Errors(scenes, a))
+            .Concat(loaded.Minor is { } table ? RecordArchives.Errors(scenes, table, loaded.Records) : []);
+
+    /// <summary>
+    /// The <c>sheet-and-record</c> findings (spec 036 FR-011): a Markdown sheet that still exists beside a record that
+    /// prints it, two homes for one person's facts, as a migration left part way through leaves them.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="records">The campaign's records.</param>
+    static IEnumerable<string> SheetAndRecord(string root, IReadOnlyList<PersonRecord> records) =>
+        records.Where(r => r.Sheet is { } s && r.HasSheetContent && File.Exists(Path.Combine(root, "character-sheets", s)))
+            .Select(r => $"sheet-and-record: character-sheets/{r.Sheet}: {r.Person}'s record prints this sheet; remove the Markdown sheet once its lines are in the record");
+
+    /// <summary>The <c>sheet-and-record</c> findings for an archive or the minor table left beside the Markdown file it prints.</summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="loaded">The campaign's records.</param>
+    static IEnumerable<string> OtherAndRecord(string root, RecordFiles.Loaded loaded)
+    {
+        string folder = Path.Combine(root, "character-sheets");
+        foreach (var a in loaded.Archives.Where(a => a.Archive is { } f && a.Entries.Count > 0 && File.Exists(Path.Combine(folder, f))))
+            yield return $"sheet-and-record: character-sheets/{a.Archive}: {a.Label} prints this archive; remove the Markdown file once its lines are in the record";
+        if (loaded.Minor is { Rows.Count: > 0 } && File.Exists(Path.Combine(folder, RecordArchives.MinorSheet)))
+            yield return $"sheet-and-record: character-sheets/{RecordArchives.MinorSheet}: {MinorTable.Label} prints this table; remove the Markdown file once its lines are in the record";
     }
 
     /// <summary>The findings for the migration's draft: its rows checked with the campaign's records, and the sheets' samples against them.</summary>
@@ -118,9 +151,8 @@ internal static partial class RecordCheck
     internal static List<string> Samples(string root, RecordIndex index)
     {
         var findings = new List<string>();
-        foreach (var (file, title, lineNumber, text) in VoiceLines(root))
+        foreach (var (where, title, text) in VoiceLines(root))
         {
-            string where = $"character-sheets/{file}:{lineNumber}";
             string? speaker = index.Records.FirstOrDefault(r => r.Person.Equals(title, StringComparison.OrdinalIgnoreCase))?.Person;
             if (speaker is null)
                 continue;
@@ -170,23 +202,36 @@ internal static partial class RecordCheck
     internal static string? Lisped(string key) =>
         key.IndexOfAny(['r', 'l']) < 0 ? null : key.Replace('r', 'w').Replace('l', 'w');
 
-    /// <summary>Each sheet's Voice lines (play card and Playing them): the file, the sheet's title, the 1-based line and its text.</summary>
+    /// <summary>
+    /// Each sheet's Voice lines (play card and Playing them): where it is, the sheet's person and its text. A Markdown
+    /// sheet's line is <c>character-sheets/&lt;file&gt;:&lt;n&gt;</c>; for a sheet a record prints (spec 036), each entry of
+    /// its Voice list, <c>records/&lt;file&gt; list &lt;n&gt;</c>, and a Voice fact, <c>records/&lt;file&gt; fact &lt;n&gt;</c>.
+    /// </summary>
     /// <param name="root">The campaign folder.</param>
-    static IEnumerable<(string File, string Title, int Line, string Text)> VoiceLines(string root)
+    internal static IEnumerable<(string Where, string Title, string Text)> VoiceLines(string root)
     {
         string folder = Path.Combine(root, "character-sheets");
-        if (!Directory.Exists(folder))
-            yield break;
-        foreach (string path in Directory.EnumerateFiles(folder, "*.md").Order(StringComparer.Ordinal))
+        if (Directory.Exists(folder))
+            foreach (string path in Directory.EnumerateFiles(folder, "*.md").Order(StringComparer.Ordinal))
+            {
+                string file = Path.GetFileName(path);
+                if (!RecordFiles.IsPersonSheet(file))
+                    continue;
+                var lines = File.ReadAllLines(path);
+                string title = lines.FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal)) is { } t ? RecordFiles.SheetPerson(t[2..]) : Path.GetFileNameWithoutExtension(file);
+                for (int i = 0; i < lines.Length; i++)
+                    if (lines[i].TrimStart().StartsWith("- **Voice**", StringComparison.Ordinal))
+                        yield return ($"character-sheets/{file}:{i + 1}", title, lines[i]);
+            }
+        foreach (var printed in RecordSheet.Printed(root))
         {
-            string file = Path.GetFileName(path);
-            if (!RecordFiles.IsPersonSheet(file))
-                continue;
-            var lines = File.ReadAllLines(path);
-            string title = lines.FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal)) is { } t ? RecordFiles.SheetPerson(t[2..]) : Path.GetFileNameWithoutExtension(file);
-            for (int i = 0; i < lines.Length; i++)
-                if (lines[i].TrimStart().StartsWith("- **Voice**", StringComparison.Ordinal))
-                    yield return (file, title, i + 1, lines[i]);
+            var record = printed.Record!;
+            for (int i = 0; i < record.Facts.Count; i++)
+                if (record.Facts[i] is { Key: { } key, Value: { } value } && key.Trim().Equals("Voice", StringComparison.OrdinalIgnoreCase))
+                    yield return ($"{record.Label} fact {i + 1}", record.Person, value);
+            for (int i = 0; i < record.Lists.Count; i++)
+                if (record.Lists[i] is { List: { } list, Text: { } text } && list.Trim().Equals("Voice", StringComparison.OrdinalIgnoreCase))
+                    yield return ($"{record.Label} list {i + 1}", record.Person, text);
         }
     }
 

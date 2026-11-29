@@ -58,7 +58,8 @@ internal static class SheetExport
         var skipped = new List<string>();
         var chosen = Choose(files, blocks, request, campaign, skipped);
         var records = RecordIndex.Build(dmcFolder, campaign).Records;
-        var sheets = chosen.Select(f => Read(root, f, blocks, request.History, records)).ToList();
+        var archives = new Lazy<List<OtherPrint>>(() => RecordArchives.Printed(root));
+        var sheets = chosen.Select(f => Read(root, f, blocks, request.History, records, archives)).ToList();
 
         var result = SheetCheck.Run(sheets);
         var lines = Capped([.. result.Findings, .. result.Warnings]);
@@ -127,23 +128,14 @@ internal static class SheetExport
         }
     }
 
-    /// <summary>The sheets in <c>character-sheets/</c>, in file name order: every <c>*.md</c> but <c>minor-npcs.md</c> and the <c>-history.md</c> files.</summary>
+    /// <summary>
+    /// The sheets in <c>character-sheets/</c>, in file name order: every <c>*.md</c> but <c>minor-npcs.md</c> and the
+    /// <c>-history.md</c> files; and each sheet a record prints where its Markdown file is gone (spec 036 FR-010).
+    /// </summary>
     /// <param name="root">The campaign folder.</param>
-    static List<SheetFileText> SheetFiles(string root)
-    {
-        string folder = Path.Combine(root, "character-sheets");
-        if (!Directory.Exists(folder))
-            return [];
-        var files = new List<SheetFileText>();
-        foreach (string file in Directory.EnumerateFiles(folder, "*.md").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
-        {
-            if (file == "minor-npcs.md" || file.EndsWith("-history.md", StringComparison.Ordinal))
-                continue;
-            var lines = SheetText.LinesWithoutComments(ReadText(Path.Combine(folder, file)));
-            files.Add(new SheetFileText(file, SheetText.Title(lines) ?? Path.GetFileNameWithoutExtension(file), lines));
-        }
-        return files;
-    }
+    static List<SheetFileText> SheetFiles(string root) =>
+        [.. RecordSheet.Sheets(root).Select(s => SheetText.LinesWithoutComments(string.Join("\n", s.Lines)) is var lines
+            ? new SheetFileText(s.File, SheetText.Title(lines) ?? s.Record?.SheetTitle ?? Path.GetFileNameWithoutExtension(s.File), lines) : null!)];
 
     /// <summary>
     /// The <c>### </c> blocks under <c>## Party status</c>, in order, with their lines: every one but
@@ -243,8 +235,9 @@ internal static class SheetExport
     /// <param name="blocks">The Party status blocks.</param>
     /// <param name="history">Whether <c>--history</c> was given.</param>
     /// <param name="records">The records of the campaign and of each campaign it continues, the campaign's first.</param>
+    /// <param name="archives">The archives records print, read once for every sheet (spec 036 T041).</param>
     static CharacterSheet Read(string root, SheetFileText file, List<(string Name, IReadOnlyList<string> Lines)> blocks, bool history,
-        IReadOnlyList<PersonRecord> records)
+        IReadOnlyList<PersonRecord> records, Lazy<List<OtherPrint>> archives)
     {
         var sections = SheetText.Sections(file.Lines);
         SheetKind? kind = file.Pc ? SheetKind.Pc : CharacterSheet.CompanionKind(sections);
@@ -262,6 +255,8 @@ internal static class SheetExport
         string historyPath = Path.Combine(root, "character-sheets", Path.GetFileNameWithoutExtension(file.File) + "-history.md");
         if (history && file.Pc && File.Exists(historyPath))
             older = [.. SheetText.LinesWithoutComments(ReadText(historyPath)).Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
+        else if (history && file.Pc && archives.Value.FirstOrDefault(p => p.File == Path.GetFileName(historyPath)) is { } archived)
+            older = [.. archived.Lines.Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
         return new CharacterSheet(file.File, file.Title, kind, sections, party, others, older, Limits(records, file.Title));
     }
 

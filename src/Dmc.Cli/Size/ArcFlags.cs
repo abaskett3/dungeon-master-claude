@@ -171,7 +171,7 @@ internal static partial class ArcFlags
         foreach (string path in Directory.EnumerateFiles(folder, "*.md").Order(StringComparer.Ordinal))
         {
             string file = Path.GetFileName(path);
-            if (file == "minor-npcs.md" || file.EndsWith("-history.md", StringComparison.Ordinal))
+            if (!PersonRecords.RecordFiles.IsPersonSheet(file))
                 continue;
             var lines = Measurement.ReadLines(path);
             if (!lines.Any(l => DeadStatus().IsMatch(l.Text)))

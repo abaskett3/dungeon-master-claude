@@ -78,6 +78,32 @@ public abstract class RecordsCommandContract
         Assert.AreEqual(1, again.ExitCode, "a second draft must not overwrite the first");
     }
 
+    [TestMethod]
+    public void DraftSheetsHoldsEachSheetLineWithItsLabelSectionAndLine()
+    {
+        Directory.CreateDirectory(Path.Combine(Root, "backups"));
+        File.WriteAllBytes(Path.Combine(Root, "backups", $"{RecordFixtures.Campaign}_backup_20261126120000.zip"), []);
+        File.AppendAllText(Path.Combine(Root, "character-sheets", "npc-ilvane-vell.md"), "\n## History\n\n- Took the barge through the weir (s3.2).\n");
+        var draft = Records("draft", RecordFixtures.Campaign, "--sheets", "--folder", Folder);
+        Assert.AreEqual(0, draft.ExitCode, draft.ToString());
+        string path = $"adventures/{RecordFixtures.Campaign}/backups/{RecordFixtures.Campaign}_backup_20261126120000.zip.sheets-draft.json";
+        CollectionAssert.AreEqual(new[] { $"draft: {path}, 4 entries (1 with a source)" }, draft.StdoutLines);
+
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, path)));
+        var first = doc.RootElement.GetProperty("entries")[0];
+        Assert.AreEqual("Ilvane Vell", first.GetProperty("to").GetString());
+        Assert.AreEqual("Play card", first.GetProperty("section").GetString());
+        Assert.AreEqual("Voice", first.GetProperty("label").GetString());
+        Assert.AreEqual("gruff. \"I'll read the river, not your letters.\"", first.GetProperty("text").GetString());
+        Assert.AreEqual("character-sheets/npc-ilvane-vell.md:5", first.GetProperty("line").GetString());
+        var history = doc.RootElement.GetProperty("entries")[1];
+        Assert.AreEqual(System.Text.Json.JsonValueKind.Null, history.GetProperty("label").ValueKind);
+        Assert.AreEqual("s3.2", history.GetProperty("source").GetString());
+
+        Assert.AreEqual(1, Records("draft", RecordFixtures.Campaign, "--sheets", "--folder", Folder).ExitCode, "a second draft must not overwrite the first");
+        Assert.AreEqual(2, Records("draft", RecordFixtures.Campaign, "--loud", "--folder", Folder).ExitCode);
+    }
+
     /// <summary>
     /// Spec 032 (SC-003's base resume needed six calls): a person is found by a file name, a sheet's file name, or words
     /// of their name in any order and case; a name several records fit gives them all; a name that fits none is named
@@ -115,6 +141,24 @@ public abstract class RecordsCommandContract
         Assert.AreEqual("Nlé, called:", First("nl.json"), "the old file name");
         File.WriteAllText(Path.Combine(records, "nl.json"), """{ "person": "Nl", "rows": [ { "kind": "name", "from": "anyone", "word": "Nl", "source": "setup" } ], "limits": [] }""");
         Assert.AreEqual("Nl, called:", First("nl.json"), "the name as it is now first");
+    }
+
+    [TestMethod]
+    public void ShowPrintsAPersonsSheetFromTheirRecordToTheCardOrToHistory()
+    {
+        SheetFixtures.Put(Folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var card = Records("show", RecordFixtures.Campaign, "Hessa", "--card", "--folder", Folder);
+        Assert.AreEqual(0, card.ExitCode, card.ToString());
+        Assert.AreEqual("# Hessa Kettering", card.StdoutLines[0]);
+        Assert.AreEqual("- **Voice**: Slow, dry; ends a sentence with \"so.\" \"Sit, Pim, so.\" (to Pim Kettering) (s1.2)", card.StdoutLines[^1]);
+        var sheet = Records("show", RecordFixtures.Campaign, "Hessa", "--sheet", "--folder", Folder).StdoutLines;
+        Assert.AreEqual("- **STR**: 10 (setup)", sheet[^1]);
+        var all = Records("show", RecordFixtures.Campaign, "Hessa", "--all", "--folder", Folder).StdoutLines;
+        Assert.AreEqual("- The 5th of Mirtul, 1492 DR: mended Pim's sail for nothing. (s5.1)", all[^1]);
+        // A record that prints no sheet gives its text view for the flag.
+        Assert.AreEqual("Pim Kettering, called:", Records("show", RecordFixtures.Campaign, "Pim Kettering", "--card", "--folder", Folder).StdoutLines[0]);
+        Assert.AreEqual(2, Records("show", RecordFixtures.Campaign, "Hessa", "--card", "--all", "--folder", Folder).ExitCode);
+        Assert.AreEqual(2, Records("show", RecordFixtures.Campaign, "Hessa", "--loud", "--folder", Folder).ExitCode);
     }
 
     [TestMethod]

@@ -91,6 +91,20 @@ public abstract class SheetCommandContract
         Assert.Contains("left the barges", html, "and the history file the full save moved it to");
     }
 
+    /// <summary>Spec 036 T041: with the history file moved into <c>records/</c> as an archive, <c>--history</c> prints its lines.</summary>
+    [TestMethod]
+    public void HistoryReadsAnArchiveHeldInRecords()
+    {
+        string campaign = Path.Combine(Root, "adventures", Name);
+        File.Delete(Path.Combine(campaign, "character-sheets", "pc-ana-history.md"));
+        Directory.CreateDirectory(Path.Combine(campaign, "records"));
+        File.WriteAllText(Path.Combine(campaign, "records", "ana-reed-history.json"),
+            "{ \"person\": \"Ana Reed\", \"archive\": \"pc-ana-history.md\", \"lists\": [\n  { \"list\": \"History\", \"text\": \"s0: left the barges.\", \"source\": \"setup\" }\n] }\n");
+        _before = Hash(Path.Combine(Root, "adventures"));
+        Assert.AreEqual(0, Sheet("--history").ExitCode);
+        Assert.Contains("left the barges", File.ReadAllText(Page(Root, "pc-ana.html")));
+    }
+
     /// <summary>Spec 032 FR-009: the limits on each character's record print in their box; its rows (who calls them what) never do; a character with no record prints none.</summary>
     [TestMethod]
     public void TheRecordsLimitsArePrintedAndItsRowsAreNot()

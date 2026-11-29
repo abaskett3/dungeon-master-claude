@@ -111,6 +111,58 @@ public abstract class RecordsEditedContract
         return Edited(input.ToJsonString());
     }
 
+    /// <summary>T045: a new quotation of the player in the minor table must be in this session's messages, as in a record.</summary>
+    [TestMethod]
+    public void ANewQuotationInTheMinorTableMustBeInTheirMessages()
+    {
+        string path = Path.Combine(Root, "records", "minor-npcs.json");
+        const string said = "{ \"minor\": [\n  { \"name\": \"Old Tob\", \"role\": \"ferryman\", \"source\": \"player: \\\"Tob is the ferryman\\\"\" }\n] }\n";
+        File.WriteAllText(path, said);
+        string log = RecordFixtures.Log(_folder, "OOC: Tob is the ferryman at the south landing.");
+        var input = System.Text.Json.Nodes.JsonNode.Parse(RecordFixtures.Edited(_folder, "Write", path, null, said, log))!;
+        input["tool_response"] = new System.Text.Json.Nodes.JsonObject { ["filePath"] = path, ["originalFile"] = "" };
+        Assert.AreEqual(0, Edited(input.ToJsonString()).ExitCode);
+
+        string invented = said.Replace("Tob is the ferryman", "Tob hates dwarves");
+        File.WriteAllText(path, invented);
+        input = System.Text.Json.Nodes.JsonNode.Parse(RecordFixtures.Edited(_folder, "Edit", path, "Tob is the ferryman", "Tob hates dwarves", log))!;
+        input["tool_response"] = new System.Text.Json.Nodes.JsonObject { ["filePath"] = path, ["originalFile"] = said };
+        var refused = Edited(input.ToJsonString());
+        Assert.AreEqual(2, refused.ExitCode, refused.ToString());
+        StringAssert.StartsWith(refused.Stderr, "dmc records: records/minor-npcs.json entry 1: the player's words \"Tob hates dwarves\" are not in this session's messages");
+    }
+
+    /// <summary>T046 (SC-001): each rule of FR-002, FR-003 and FR-007 refuses its case through the hook, in one line.</summary>
+    [TestMethod]
+    public void TheSheetRulesRefuseThroughTheHook()
+    {
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        string path = Path.Combine(Root, "records", "hessa-kettering.json");
+        string good = File.ReadAllText(path);
+        foreach (var (old, @new, expected) in new[]
+        {
+            ("\"key\": \"STR\", \"value\": 10", "\"key\": \"STR\", \"value\": \"strong\"", "\"strong\" is not a score"),
+            ("{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\",", "{ \"list\": \"Looks\",", "(\"Looks\"): no text"),
+            ("\"list\": \"Looks\", ", "", "no list"),
+            ("\"sheet\": \"npc-hessa-kettering.md\"", "\"sheet\": \"hessa.md\"", "must be a sheet's file name"),
+            ("\"sheet\": \"npc-hessa-kettering.md\",", "\"sheet\": \"npc-hessa-kettering.md\", \"title\": \"Mender Hessa\",", "title \"Mender Hessa\" must be the person's name"),
+            ("  \"sheet\": \"npc-hessa-kettering.md\",", "", "names its sheet"),
+        })
+        {
+            Assert.Contains(old, good, old);
+            File.WriteAllText(path, good.Replace(old, @new));
+            var result = Edited(RecordFixtures.Edited(_folder, "Edit", path, old, @new));
+            Assert.AreEqual(2, result.ExitCode, $"{expected}: {result}");
+            Assert.AreEqual(1, result.Stderr.TrimEnd().Split('\n').Length, $"one line: {result.Stderr}");
+            StringAssert.Contains(result.Stderr, expected);
+        }
+        File.WriteAllText(path, good);
+        SheetFixtures.Put(_folder, "pim-kettering.json", "{ \"person\": \"Pim Kettering\", \"sheet\": \"npc-hessa-kettering.md\", \"rows\": [], \"limits\": [] }");
+        var twice = Edited(RecordFixtures.Edited(_folder, "Write", Path.Combine(Root, "records", "pim-kettering.json"), null, ""));
+        Assert.AreEqual(2, twice.ExitCode, twice.ToString());
+        StringAssert.Contains(twice.Stderr, "two records print the sheet npc-hessa-kettering.md");
+    }
+
     /// <summary>
     /// T066 and T073: given the file as it was, a quotation whose words an edit changes is new and must be in this
     /// session's messages, an Edit of part of it or a deletion inside it; without it, the edit's own text is counted,
@@ -195,6 +247,52 @@ public abstract class RecordsEditedContract
         var output = System.Text.Json.Nodes.JsonNode.Parse(result.Stdout)!["hookSpecificOutput"]!;
         Assert.AreEqual("PostToolUse", (string?)output["hookEventName"]);
         Assert.AreEqual("dmc records: to Pim Kettering, \"Cap\" now means Hessa Kettering and Ilvane Vell; the hook prints both.", (string?)output["additionalContext"]);
+    }
+
+    /// <summary>Hessa's Status fact in <see cref="SheetFixtures.Hessa"/>, which the edits below add after.</summary>
+    const string HessaStatus = """{ "key": "Status", "value": "alive", "source": "s5.1" }""";
+
+    [TestMethod]
+    public void ASecondValueForAKeyIsRefusedInOneLine()
+    {
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Status", "value": "dead", "source": "s6.1" }""");
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[] { "dmc records: records/hessa-kettering.json fact 3 (\"Status\"): a second value for \"Status\" (fact 2 says \"alive\"): change that fact, or put this one back. Fix the record now, or put it back as it was." }, result.StderrLines);
+    }
+
+    [TestMethod]
+    public void ADateWithNoYearIsRefused()
+    {
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Net ready", "value": "on the 14th of Mirtul", "source": "s6.1" }""");
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        StringAssert.Contains(result.Stderr, "\"the 14th of Mirtul\" has no year");
+    }
+
+    [TestMethod]
+    public void ADayWithNoMonthStandsWithAWarning()
+    {
+        // T052: the edit stands; one note asks for the month and year.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Net ready", "value": "on the 14th", "source": "s6.1" }""");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        var output = System.Text.Json.Nodes.JsonNode.Parse(result.Stdout)!["hookSpecificOutput"]!;
+        StringAssert.Contains((string?)output["additionalContext"], "records/hessa-kettering.json fact 3 (\"Net ready\"): \"the 14th\" has no month: if it is a date, write its month and year (the 14th of <month>, <year> DR).");
+    }
+
+    [TestMethod]
+    public void ANewKeyStandsWithTheKeysTheRecordHas()
+    {
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Status at home", "value": "head of the galley", "source": "s6.1" }""");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        var output = System.Text.Json.Nodes.JsonNode.Parse(result.Stdout)!["hookSpecificOutput"]!;
+        Assert.AreEqual("dmc records: records/hessa-kettering.json adds the key \"Status at home\" (close to \"Status\"); its keys: Role in the story, Status, AC, max HP, speed, saves, senses, STR; its lists: Looks, Voice, What they know, History. Merge any that say the same.",
+            (string?)output["additionalContext"]);
+
+        var same = EditRecord("hessa-kettering.json", "head of the galley", "head of the barge's galley");
+        Assert.AreEqual("", same.Stdout + same.Stderr, "a changed value adds no key");
     }
 
     [TestMethod]

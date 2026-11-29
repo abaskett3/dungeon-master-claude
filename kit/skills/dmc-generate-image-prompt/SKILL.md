@@ -24,7 +24,7 @@ With no campaign loaded, ask which campaign the picture is from, or write the pr
 
 ## Each figure
 
-Describe every named figure from their sheet in `character-sheets/`, or their row in `character-sheets/minor-npcs.md`:
+Describe every named figure from their sheet in `character-sheets/` (or, for a sheet held in their record, `dmc records show <campaign> <name> --all`), or their entry in the minor table (`dmc records show <campaign> --minor`):
 
 - **Species**, exactly as the files give it, with no trait of another species: a human gets no pointed ears, and a half-elf is a half-elf only if the sheet says so. Then sex where the files give it, age, build, colouring, clothing, gear, and marks and injuries at that moment (for the current moment from `game-state.md`, for a past one from its scene, with the sheet's Wardrobe and keepsakes to describe an item the scene names).
 - **Size** as a comparison with someone or something in the picture: "a stocky dwarf, about chest-high to the humans beside him", "the size of a big hound". Use the comparison the files give, in the same words each time, so a size holds from picture to picture. Where the files give none, compare the figures' size categories from the campaign's rules: figures of the same size are drawn the same size (a human and an elf, both Medium; a gnome and a halfling, both Small), and one of a smaller or larger size is drawn smaller or bigger than them ("a gnome, smaller than the humans beside her", "a dragon towering over the humans"). Never give a bare category or a height in the prompt. With no other figure in the picture, compare with something in the scene (a doorway, a cart). That follows from the rules and is not a choice.
@@ -46,7 +46,7 @@ Read `story/dm-notes.md` and the sheets' secrets only to know what to leave out.
 
 ## Never assume
 
-A visual detail no file holds (hair colour, a cloak's colour, a pet's breed) is not a fact of the game, and choosing one is not consistency. Leave it out of the prompt and name the missing details in one line after the block. When the player then gives one ("his hair is copper-red"), write it to the figure's `- **Appearance**:` line (a PC, NPC or companion), or to the "Distinguishing trait or voice" cell of their row in `character-sheets/minor-npcs.md`, and confirm it in a line. Every later prompt uses it.
+A visual detail no file holds (hair colour, a cloak's colour, a pet's breed) is not a fact of the game, and choosing one is not consistency. Leave it out of the prompt and name the missing details in one line after the block. When the player then gives one ("his hair is copper-red"), write it to the figure's record (its `Looks` or `Appearance` entry, with the player's words as its source; `records-format.md` of `dmc-character-sheet-update`), or to the `trait` of their entry in `records/minor-npcs.json`, and confirm it in a line. Every later prompt uses it.
 
 ## Choose the style
 

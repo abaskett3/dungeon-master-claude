@@ -81,6 +81,67 @@ public sealed class MigrationChecksTests
             ["story/canon.md"] = "# Canon\n\n## People\n\n- **Mara**: keeps the ferry (s1)\n",
         }));
 
+    // ---------- sheets-in-records (migration 011, spec 036) ----------
+
+    /// <summary>Mara's record holding her sheet's facts and lists, printing <c>npc-mara.md</c>.</summary>
+    const string MaraRecord = "{ \"person\": \"Mara\", \"sheet\": \"npc-mara.md\", \"rows\": [], \"limits\": [], \"facts\": [ { \"key\": \"Status\", \"value\": \"alive\", \"source\": \"setup\" } ], \"lists\": [ { \"list\": \"Looks\", \"text\": \"Tall.\", \"card\": true, \"source\": \"s1\" } ] }\n";
+
+    [TestMethod]
+    public void SheetsInRecordsPassesAMigratedCampaign() =>
+        CollectionAssert.AreEqual(Array.Empty<string>(), Run("sheets-in-records",
+            old: new()
+            {
+                ["character-sheets/npc-mara.md"] = "# Mara\n\n- **Status**: alive\n",
+                ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n\n- s1.1: met Wren.\n",
+            },
+            now: new()
+            {
+                ["records/mara.json"] = MaraRecord,
+                ["records/minor-npcs.json"] = "{ \"minor\": [\n  { \"name\": \"Old Tob\", \"role\": \"ferryman\", \"met\": \"s1.1\", \"source\": \"s1.1\" }\n] }",
+                ["records/mara-history.json"] = "{ \"person\": \"Mara\", \"archive\": \"npc-mara-history.md\", \"lists\": [\n  { \"list\": \"History\", \"text\": \"s1.1: met Wren.\", \"source\": \"s1.1\" }\n] }",
+            }));
+
+    [TestMethod]
+    public void SheetsInRecordsNamesAnArchiveOrTheMinorTableLeftAsMarkdown() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "sheets-in-records: character-sheets/npc-mara-history.md is still Markdown: move its lines into records/ as an archive",
+            "sheets-in-records: character-sheets/npc-mara-history.md: no archive in records/ prints it (\"archive\": \"npc-mara-history.md\")",
+            "sheets-in-records: character-sheets/minor-npcs.md is still Markdown: move its rows into records/minor-npcs.json",
+        }, Run("sheets-in-records",
+            old: new()
+            {
+                ["character-sheets/npc-mara.md"] = "# Mara\n",
+                ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n",
+            },
+            now: new()
+            {
+                ["records/mara.json"] = MaraRecord,
+                ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n",
+            }));
+
+    [TestMethod]
+    public void SheetsInRecordsNamesWhatIsLeftInTheOldShape()
+    {
+        var failures = Run("sheets-in-records",
+            old: new() { ["character-sheets/npc-mara.md"] = "# Mara\n", ["character-sheets/pc-wren.md"] = "# Wren\n" },
+            now: new()
+            {
+                ["records/mara.json"] = MaraRecord.Replace("\"sheet\": \"npc-mara.md\", ", ""),
+                ["character-sheets/pc-wren.md"] = "# Wren\n",
+            });
+        CollectionAssert.AreEqual(new[]
+        {
+            "sheets-in-records: records/mara.json: a record with facts or lists names its sheet (\"sheet\": \"npc-mara.md\")",
+            "sheets-in-records: character-sheets/pc-wren.md is still a Markdown sheet: move its lines into its person's record",
+            "sheets-in-records: character-sheets/npc-mara.md: no record prints it (\"sheet\": \"npc-mara.md\", with its facts and lists)",
+            "sheets-in-records: character-sheets/pc-wren.md: no record prints it (\"sheet\": \"pc-wren.md\", with its facts and lists)",
+        }, failures);
+    }
+
     [TestMethod]
     public void ASheetTitlesEndBracketIsNotPartOfThePerson()
     {

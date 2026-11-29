@@ -44,7 +44,7 @@ If the player wants to continue a closed campaign, import it before the first sc
 1. Check that `dmc campaign standard <closed>` says `closed`; if not, offer to close it first with `dmc-close-campaign`. Write it on this campaign's Continues line (step 2's Continuity), and ask which characters carry over.
 2. Run `dmc campaign sequel <folder> --start`. It writes `digests/<closed>/` with its index and scene spine, copies the digests the closed campaign holds, and prints the parts. Write the carried characters' names on the index's Carried line as the closed campaign's sheets title them.
 3. For each part in order, start a subagent as § 1b does, one after another. Tell each one its part's files and line ranges, and to read the closed campaign only through them. Before adding to a subject an earlier part wrote, it finds that subject with `dmc lookup <folder> <heading>` or a search of the digest and reads only that section, never a whole digest file. Before it ends, it runs `dmc campaign sequel <folder> --check` and, for each `too large:` line, moves whole subjects from that file into the kind's next part (`people-2.md`, then `people-3.md`), then runs it again. Part 1 writes the brief into this campaign's own files: open and deferred threads into the Arc plan of `story/dm-notes.md`, house rules and standing requests into `player-options.md`, and the DM notes' secrets into the digest's `secrets.md` (and into this campaign's DM notes where they can still come up). Every other part writes the digest, in `digests/<closed>/` only:
-   - one `## ` heading per subject in `people.md`, `places.md`, `factions.md`, `items.md` and `world.md` (`## Rulings`, `## Prices, debts and promises`, `## Lore`, `## How it ended`, `## Module`), a person's heading being the title of their sheet; a kind that `dmc campaign sequel --check` reports too large goes on in `people-2.md`, a part holding whole subjects;
+   - one `## ` heading per subject in `people.md`, `places.md`, `factions.md`, `items.md` and `world.md` (`## Rulings`, `## Prices, debts and promises`, `## Lore`, `## How it ended`, `## Module`), a person's heading being the title of their sheet (a record that names a `"sheet"` is that person's sheet, one fact or entry a line); a kind that `dmc campaign sequel --check` reports too large goes on in `people-2.md`, a part holding whole subjects;
    - each line copied word for word under one subject, keeping its `sN` or `sN.M`; a fact that lives only in a session log added under its subject with its `sN.M`;
    - secrets in `secrets.md`, each with its outcome (`revealed sN`, `never revealed`, `abandoned`), a sheet's own `## Secrets` lines under the character's name;
    - a living character's stat block under their heading; a dead one's left out;
@@ -85,7 +85,7 @@ Leave defaults where the player has no preference.
 
 Build the character together, following the rules for the chosen edition. The player makes every choice; you explain options and do the arithmetic. If they want rolled stats, the player rolls them unless the player options say DMC rolls.
 
-Create `character-sheets/pc-<name>.md` from `templates/pc-sheet.md` and fill in every field. Double-check derived numbers (modifiers, proficiency bonus, AC, HP, save DCs, attack bonuses) before saving. Ask for a few lines of backstory, a goal and a tie to the setting.
+Write the character's record, `records/<name>.json`, with its sheet as facts and lists (`"sheet": "pc-<name>.md"`, the labels and sections of `templates/pc-sheet.md`), as the `records-format.md` of `dmc-character-sheet-update` says, and fill in every field. Double-check derived numbers (modifiers, proficiency bonus, AC, HP, save DCs, attack bonuses) before saving. Ask for a few lines of backstory, a goal and a tie to the setting.
 
 If the player wants a companion, create it the same way from `templates/npc-sheet.md`.
 
@@ -95,7 +95,7 @@ Before the first scene, write down enough that you will stay consistent later:
 
 - `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Sizing fights" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
-- `character-sheets/`: a sheet for each NPC who will matter in the first session.
+- `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
 - `game-state.md`: starting location, date and time, the PC's current HP and resources, the opening quest hook if there is one.
 - `story/summary.md`: a two or three sentence premise.
 - `story/sessions/session-001.md` from `templates/session-log.md`.

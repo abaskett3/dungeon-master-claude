@@ -10,7 +10,8 @@ namespace Dmc.Commands;
 /// <c>records/&lt;slug&gt;.json</c>. <c>show</c> prints records as text (FR-009); <c>check</c> lists the findings of the
 /// full save, or with <c>--draft</c> of migration 010's draft (FR-007); <c>draft</c> starts that draft (FR-008); and
 /// <c>edited</c> is the <c>PostToolUse</c> hook that checks every record right after an edit and refuses a bad one in one
-/// line with exit code 2 (FR-006).
+/// line with exit code 2 (FR-006). Spec 036 adds the rest of a sheet: <c>show --card</c>, <c>--sheet</c> and
+/// <c>--all</c> print a record as a sheet (FR-009), and <c>draft --sheets</c> starts migration 011's draft (FR-012).
 /// </summary>
 /// <remarks>
 /// <c>edited</c> runs in a hook and must never get in the way of an edit it does not refuse, so it catches every failure
@@ -30,16 +31,21 @@ public sealed partial class RecordsCommand : ICommand
 
     /// <summary>The text <c>--help</c> prints.</summary>
     static readonly string Help = """
-usage: dmc records show <campaign> [PERSON ...] [--folder PATH]
+usage: dmc records show <campaign> [PERSON ...] [--card | --sheet | --all | --history] [--folder PATH]
+       dmc records show <campaign> --minor [--folder PATH]
        dmc records check <campaign> [--draft] [--folder PATH]
-       dmc records draft <campaign> [--folder PATH]
+       dmc records draft <campaign> [--sheets] [--folder PATH]
        dmc records edited            (the PostToolUse hook; reads the hook's JSON on stdin)
 
-Who calls whom what, and each person's limits, from the campaign's records/<person>.json.
+Who calls whom what, each person's limits, and the rest of their sheet, from the campaign's records/<person>.json.
   show    the records as text: what each person is called and by whom, relationships, their words for
-          others, limits; with PERSON, only those (a full name, or a word of a name no one else has)
+          others, limits, facts and lists; with PERSON, only those (a full name, or a word of a name no one else has);
+          --card, --sheet, --all print a person's sheet from their record with sources: to the end of the
+          play card, to History, or all of it; --history prints a person's archive of older entries, and
+          --minor the minor table, as the Markdown files they replace, with sources
   check   one line per finding of the full save, then the count; --draft checks migration 010's draft
-  draft   start migration 010's draft beside the latest backup, from canon's People (also: …) items
+  draft   start migration 010's draft beside the latest backup, from canon's People (also: …) items;
+          --sheets starts migration 011's, one entry for each line of each person sheet
   edited  check every record after an edit; a bad one is refused in one line on stderr, exit 2
 """.Replace("\r\n", "\n");
 
@@ -80,7 +86,14 @@ Who calls whom what, and each person's limits, from the campaign's records/<pers
         switch (sub)
         {
             case "show":
-                foreach (string line in Show(folder, campaign, rest))
+                if (rest.Contains("--minor") || rest.Contains("--history"))
+                {
+                    foreach (string line in ShowOther(root, rest))
+                        io.Out.WriteLine(line);
+                    return 0;
+                }
+                var part = ShowPart(ref rest);
+                foreach (string line in Show(folder, campaign, rest, part))
                     io.Out.WriteLine(line);
                 return 0;
             case "check":
@@ -92,8 +105,17 @@ Who calls whom what, and each person's limits, from the campaign's records/<pers
                     io.Out.WriteLine(line);
                 return 0;
             default:
+                if (rest is ["--sheets"])
+                {
+                    // Migration 011's draft (spec 036 FR-012): one entry for each line of each person sheet.
+                    string sheetsPath = SheetDraft.PathFor(root, campaign);
+                    var entries = SheetDraft.FromSheets(root);
+                    SheetDraft.Write(sheetsPath, entries);
+                    io.Out.WriteLine($"draft: {Path.GetRelativePath(folder, sheetsPath).Replace('\\', '/')}, {entries.Count} entries ({entries.Count(e => e.Source is not null)} with a source)");
+                    return 0;
+                }
                 if (rest.Length > 0)
-                    throw new DmcException($"unexpected \"{rest[0]}\": dmc records draft <campaign>", 2);
+                    throw new DmcException($"unexpected \"{rest[0]}\": dmc records draft <campaign> [--sheets]", 2);
                 string path = RecordDraft.PathFor(root, campaign);
                 var rows = RecordDraft.FromCanon(root);
                 RecordDraft.Write(path, rows);
@@ -112,7 +134,8 @@ Who calls whom what, and each person's limits, from the campaign's records/<pers
     /// <param name="campaign">The campaign's folder name.</param>
     /// <param name="names">The persons (<see cref="Matches"/>); empty for all.</param>
     /// <exception cref="DmcException">The campaign has no records, or no name fits any record.</exception>
-    static List<string> Show(string folder, string campaign, string[] names)
+    /// <param name="part">The part of each record's print (<c>--card</c>, <c>--sheet</c>, <c>--all</c>, spec 036 FR-009), or null for the text view.</param>
+    static List<string> Show(string folder, string campaign, string[] names, PrintPart? part = null)
     {
         var index = RecordIndex.Build(folder, campaign);
         if (index.Records.Count == 0)
@@ -135,11 +158,58 @@ Who calls whom what, and each person's limits, from the campaign's records/<pers
         {
             if (lines.Count > 0)
                 lines.Add("");
-            lines.AddRange(RecordText.Of(index, record));
+            lines.AddRange(part is { } p && record.Sheet is not null && record.HasSheetContent
+                ? RecordSheet.Part(RecordSheet.Print(record, sources: true), p)
+                : RecordText.Of(index, record));
         }
         if (missing.Count > 0)
             lines.AddRange(["", $"no record for {string.Join(", ", missing)} (dmc records show {campaign} prints everyone)"]);
         return lines;
+    }
+
+    /// <summary>
+    /// <c>show --minor</c> and <c>show PERSON ... --history</c> (spec 036 T041, T042): the minor table, or each named
+    /// person's archive, printed with sources as the Markdown file it replaces.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="rest">The arguments after the campaign.</param>
+    /// <exception cref="DmcException">Another option, no table, a name with no archive, or no name with <c>--history</c>.</exception>
+    static List<string> ShowOther(string root, string[] rest)
+    {
+        var loaded = RecordFiles.Read(root);
+        var names = rest.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        var flags = rest.Where(a => a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        if (flags is ["--minor"] && names.Count == 0)
+            return loaded.Minor is { } table ? RecordArchives.Print(table, sources: true)
+                : throw new DmcException($"no {RecordFiles.Folder}/{RecordArchives.MinorFile} (migration 011 moves minor-npcs.md there)");
+        if (flags is not ["--history"] || names.Count == 0)
+            throw new DmcException("usage: dmc records show <campaign> PERSON ... --history, or dmc records show <campaign> --minor", 2);
+        var lines = new List<string>();
+        foreach (string name in names)
+        {
+            var archive = loaded.Archives.FirstOrDefault(a => a.Person is { } p && (p.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
+                || NotWord().Split(p).Contains(name.Trim(), StringComparer.OrdinalIgnoreCase)))
+                ?? throw new DmcException($"no archive for \"{name.Trim()}\" in {RecordFiles.Folder}/");
+            if (lines.Count > 0)
+                lines.Add("");
+            lines.AddRange(RecordArchives.Print(archive, sources: true));
+        }
+        return lines;
+    }
+
+    /// <summary>
+    /// The print part <c>show</c> was asked for, taken out of its arguments: <c>--card</c>, <c>--sheet</c> or <c>--all</c>
+    /// (spec 036 FR-009); null for none.
+    /// </summary>
+    /// <param name="rest">The arguments after the campaign; the flag is removed.</param>
+    /// <exception cref="DmcException">Two of the flags, or another option.</exception>
+    static PrintPart? ShowPart(ref string[] rest)
+    {
+        var flags = rest.Where(a => a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        if (flags.Count > 1 || flags.Any(f => f is not ("--card" or "--sheet" or "--all")))
+            throw new DmcException($"unexpected \"{flags.FirstOrDefault(f => f is not ("--card" or "--sheet" or "--all")) ?? flags[1]}\": dmc records show <campaign> [PERSON ...] [--card | --sheet | --all]", 2);
+        rest = rest.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
+        return flags.Count == 0 ? null : flags[0] switch { "--card" => PrintPart.Card, "--sheet" => PrintPart.Sheet, _ => PrintPart.All };
     }
 
     /// <summary>A run of characters that are not letters or digits: what separates the words of a name.</summary>

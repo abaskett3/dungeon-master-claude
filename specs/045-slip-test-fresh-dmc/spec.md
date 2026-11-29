@@ -36,9 +36,12 @@ run is traced, an overlay's local settings survive, and the pilot's `dmc` row pa
 
 - **FR-001**: `trial.json`'s `dmc` MUST be accepted in fresh mode, with the same checks as in fork mode.
 - **FR-002**: In fresh mode, an arm's base session and runs MUST start with its folder first on their `PATH` and carry
-  the trace hook (spec 044 FR-007); the base's trace is `base/<arm>.dmc.txt`. The copy's local settings MUST be put
-  back as they were after each call.
-- **FR-003**: The pilot's `dmc` row MUST check the runs in either mode, and in fresh mode each such arm's base session.
+  the trace hook (spec 044 FR-007); the base's trace is `base/<arm>.dmc.txt`. Before each call the copy's local
+  settings MUST be the DMC folder's with the arm's overlay laid over them, so a hook a stopped call left is gone, and
+  they MUST be put back as they were after it. `prepare` MUST refuse such an overlay's local settings that are not a
+  JSON object.
+- **FR-003**: The pilot's `dmc` row MUST check the runs in either mode, and in fresh mode each such arm's base session
+  that `runs.tsv` records.
 - **FR-004**: The documents: spec 024's contract, `.docs/development.md`, `.docs/decisions.md`, `.docs/roadmap.md`.
 
 ## Success Criteria *(mandatory)*

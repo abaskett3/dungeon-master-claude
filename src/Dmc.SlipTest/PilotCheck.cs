@@ -352,9 +352,9 @@ internal static class PilotCheck
         }
         if (results.Count == 0)
             throw new SlipTestException("no pilot run has finished: run slip-test run --pilot first");
-        // Fresh mode: each base session of an arm with its own dmc is checked as a run is (spec 045).
+        // Fresh mode: each recorded base session of an arm with its own dmc is checked as a run is (spec 045).
         if (trial.Mode == "fresh")
-            foreach (var arm in trial.Arms.Where(a => a.Dmc is not null))
+            foreach (var arm in trial.Arms.Where(a => a.Dmc is not null && runs.Any(r => r.Point == "base" && r.Arm == a.Name)))
             {
                 var wrong = ArmDmc.Check(ArmDmc.BaseTraceFile(trial.Work, arm.Name));
                 results.Add(new CheckResult("dmc", "base", arm.Name, 0, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));

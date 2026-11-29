@@ -168,11 +168,43 @@ public sealed class DmcArmTests
         Assert.HasCount(3, fake.LocalSettings.Where(s => s!.Contains("\"overlay\"", StringComparison.Ordinal)), "the overlay's settings stay beside the hook in arm b's calls");
         StringAssert.Contains(output, $"base b: ");
         Assert.IsTrue(output.Split('\n').Any(l => l.StartsWith("base b: ", StringComparison.Ordinal) && l.TrimEnd('\r').EndsWith($", {Changed}", StringComparison.Ordinal)));
+        // The last call's arm decides what the copy's local settings are after it: the overlay's for b, none for a.
         string copySettings = ContextHook.SettingsPath(f.Copy);
-        Assert.IsTrue(!File.Exists(copySettings) || File.ReadAllText(copySettings) == overlaySettings, "the copy's local settings are put back after the last call");
+        if (fake.Calls[^1].Call.Dmc == b)
+            Assert.AreEqual(overlaySettings, File.ReadAllText(copySettings));
+        else
+            Assert.IsFalse(File.Exists(copySettings));
 
+        // A hook a stopped call left is gone before the next call: the next run starts from the DMC folder's settings.
+        File.WriteAllText(copySettings, "{\"stale\":true}");
+        File.Delete(Path.Combine(f.Work, "runs.tsv"));
+        Directory.Delete(Path.Combine(f.Work, "runs"), recursive: true);
+        var again = new FakeClaude(f.ClaudeHome);
+        again.DmcVersions[a] = Released;
+        again.DmcVersions[b] = Changed;
+        Assert.AreEqual(0, f.Run(again, "run", "--pilot").Code);
+        Assert.IsTrue(again.LocalSettings.All(s => !s!.Contains("stale", StringComparison.Ordinal)), "no call saw the stale settings");
+
+        // Both bases ran again (runs.tsv was removed), so the row holds 2 bases and 4 runs.
         (code, output, _) = f.Run(null, "pilot");
         StringAssert.Contains(output, "dmc          6     6           0     0", output);
+    }
+
+    /// <summary>In fresh mode, an overlay's local settings that are not a JSON object are refused before any call, as the trace hook goes in them (spec 045).</summary>
+    [TestMethod]
+    public void AFreshOverlaysBadLocalSettingsAreRefusedBeforeAnyCall()
+    {
+        using var f = new SlipTestFixtures();
+        Directory.CreateDirectory(Path.Combine(f.Work, "overlays", "a", ".claude"));
+        File.WriteAllText(Path.Combine(f.Work, "overlays", "a", ".claude", "settings.local.json"), "[]");
+        f.WriteTrial(mode: "fresh", arms: new JsonObject { ["a"] = "overlays/a" });
+        var trial = JsonNode.Parse(File.ReadAllText(Path.Combine(f.Work, "trial.json")))!.AsObject();
+        trial.Remove("pass");
+        File.WriteAllText(Path.Combine(f.Work, "trial.json"), trial.ToJsonString());
+        Directory.CreateDirectory(Path.Combine(f.Work, "dmc", "a"));
+        File.WriteAllText(Path.Combine(f.Work, "dmc", "a", ArmDmc.ProgramName), "");
+        SetDmc(f, new JsonObject { ["a"] = "dmc/a" });
+        StringAssert.Contains(f.Run(null, "prepare").Error, "is not a JSON object, so the slip test's hooks cannot be added to it");
     }
 
     /// <summary>A trace with no hook line, none at all, another version or another folder fails the check; a folder put first on a PATH comes before the rest.</summary>

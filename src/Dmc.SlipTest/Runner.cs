@@ -198,9 +198,10 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             string id = Guid.NewGuid().ToString();
             var (lines, model, effort, permission, leftOut, skills) = BaseLog(arm, p, id);
             RunRow row;
-            var untrace = Trace(arm, ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run), dmc);
+            Action untrace = () => { };
             try
             {
+                untrace = Trace(arm, ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run), dmc);
                 row = Replay(lines, id, new ClaudeCall(id, model, effort, permission, arm.Dmc), p.Text, point.Id, arm.Name, run, version, p.Log.Kind());
             }
             finally
@@ -337,6 +338,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     /// <param name="withBase">Whether to restore the base's <c>adventures/</c> (false before the base session itself).</param>
     void RestoreFresh(Arm arm, bool withBase = true)
     {
+        // The local settings as the DMC folder has them first, so a hook a stopped call left (spec 045's trace) never
+        // stays for the next; an overlay's own file is laid over it below.
+        ContextHook.Reset(trial.Folder, trial.Copy);
         foreach (var other in trial.Arms)
             foreach (string file in Directory.EnumerateFiles(other.Source, "*", SearchOption.AllDirectories))
             {
@@ -378,9 +382,10 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         var watch = Stopwatch.StartNew();
         ClaudeResult result;
         string raw;
-        var untrace = Trace(arm, ArmDmc.BaseTraceFile(trial.Work, arm.Name), dmc);
+        Action untrace = () => { };
         try
         {
+            untrace = Trace(arm, ArmDmc.BaseTraceFile(trial.Work, arm.Name), dmc);
             result = Launcher.Run(trial.Copy, call, trial.Resume, out raw);
             if (result.IsError)
                 throw new SlipTestException($"base {arm.Name}: claude reported an error; the next run repeats it");

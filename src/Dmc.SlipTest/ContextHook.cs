@@ -121,7 +121,8 @@ internal static class ContextHook
     /// <summary>
     /// Refuses, before any run, what would make a context run fail or lose its text: a context file longer than
     /// <see cref="MaxLength"/>, or, when an arm has a context or its own dmc (whose trace hook goes in the same file,
-    /// <see cref="ArmDmc"/>), a DMC folder's <c>.claude/settings.local.json</c> that is not a JSON object.
+    /// <see cref="ArmDmc"/>), a DMC folder's <c>.claude/settings.local.json</c> that is not a JSON object, or in fresh
+    /// mode such an arm's overlay's.
     /// </summary>
     /// <param name="trial">The trial.</param>
     /// <exception cref="SlipTestException">A file is too long, or the settings do not parse.</exception>
@@ -136,17 +137,22 @@ internal static class ContextHook
                 if (File.ReadAllText(file).Length > MaxLength)
                     throw new SlipTestException($"context of arm {arm}: {point.Id}.md holds more than {MaxLength:N0} characters, which Claude Code shortens in a hook output");
             }
-        string settings = SettingsPath(trial.Folder);
-        if (!File.Exists(settings))
-            return;
-        try
+        // The DMC folder's file, and in fresh mode the one of each overlay of an arm with its own dmc, which the trace
+        // hook is added to (spec 045).
+        var files = new List<string> { SettingsPath(trial.Folder) };
+        if (trial.Mode == "fresh")
+            files.AddRange(trial.Arms.Where(a => a.Dmc is not null).Select(a => SettingsPath(a.Source)));
+        foreach (string settings in files.Where(File.Exists))
         {
-            if (JsonNode.Parse(File.ReadAllText(settings)) is not JsonObject)
-                throw new SlipTestException($"{settings} is not a JSON object, so the slip test's hooks cannot be added to it");
-        }
-        catch (JsonException e)
-        {
-            throw new SlipTestException($"{settings} is not valid JSON, so the slip test's hooks cannot be added to it: {e.Message}");
+            try
+            {
+                if (JsonNode.Parse(File.ReadAllText(settings)) is not JsonObject)
+                    throw new SlipTestException($"{settings} is not a JSON object, so the slip test's hooks cannot be added to it");
+            }
+            catch (JsonException e)
+            {
+                throw new SlipTestException($"{settings} is not valid JSON, so the slip test's hooks cannot be added to it: {e.Message}");
+            }
         }
     }
 }

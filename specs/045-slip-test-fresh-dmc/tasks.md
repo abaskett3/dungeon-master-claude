@@ -12,4 +12,7 @@ description: "Task list for spec 045, a dmc per arm in fresh mode"
 - [X] T002 Documents (FR-004).
 - [X] T003 `dotnet test` passes.
 - [ ] T004 On the maintainer's computer: SC-001, T029's pilot (`/mnt/project-files/slips/fresh-dmc-local-prompt.md`).
-- [ ] T005 The code review's fixes; `/speckit-converge` (the maintainer starts it).
+- [X] T005 The code review's fixes: fresh calls start from the DMC folder's local settings, an overlay's bad local
+  settings are refused at `prepare`, the trace is set up inside the call's cleanup, the pilot checks only recorded
+  bases, doc comments, an exact test of the settings after the last call (`AFreshOverlaysBadLocalSettingsAreRefusedBeforeAnyCall`).
+- [ ] T006 `/speckit-converge` (the maintainer starts it).

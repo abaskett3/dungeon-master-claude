@@ -10,7 +10,7 @@ namespace Dmc.SlipTest;
 /// <param name="Name">The arm's name: letters, digits and <c>-</c>.</param>
 /// <param name="Source">The full path of its rules file, kit folder or overlay folder.</param>
 /// <param name="IsKit">Whether it is a fork-mode kit folder (<see cref="ArmKit"/>).</param>
-/// <param name="Dmc">The full path of the folder of its own <c>dmc</c> (fork mode, spec 044, <see cref="ArmDmc"/>), or null for the one on the PATH.</param>
+/// <param name="Dmc">The full path of the folder of its own <c>dmc</c> (either mode; spec 044, fresh mode spec 045, <see cref="ArmDmc"/>), or null for the one on the PATH.</param>
 internal sealed record Arm(string Name, string Source, bool IsKit = false, string? Dmc = null);
 
 /// <summary>The pass line: the trial passes when the upper end of the 95% interval of <paramref name="Arm"/>'s rate minus <paramref name="Against"/>'s is below <paramref name="Below"/>.</summary>

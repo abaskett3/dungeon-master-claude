@@ -76,8 +76,9 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   line) to the run's trace file and prints nothing; the hook check then leaves out blank hook records on both sides.
   The program is locked with the other files. The run's line adds `, <version>`. An arm left out uses the `dmc` on the
   PATH. In fresh mode the arm's base session gets the same `PATH` and trace hook (trace `base/<arm>.dmc.txt`, the base
-  line adds `, <version>`), and the copy's local settings, an overlay's file among them, are put back as they were
-  after each call.
+  line adds `, <version>`). Before each fresh call the copy's local settings are the DMC folder's with the arm's
+  overlay laid over them, and after it they are put back as they were; `prepare` refuses such an overlay's
+  `.claude/settings.local.json` that is not a JSON object.
 - `context`, optional, fork mode only (spec 029): arm name to a folder, relative to the work folder, that holds
   `<point id>.md` for every point. Before each run of that arm, `run` adds one `UserPromptSubmit` hook to the copy's
   `.claude/settings.local.json` that runs `slip-test context <file>`, which prints the file as the hook's `additionalContext`
@@ -150,7 +151,7 @@ When an arm has its own `dmc`, a `dmc` row follows `rules`: a run passes when it
 every one is the arm's version, and every `at` path is in the arm's folder (a Git Bash `/c/` drive read as `C:`); a
 failure names `no dmc trace`, `no hook ran dmc`, `a hook found dmc outside the arm's folder`, or `a hook ran <version>,
 not <version>`. It traces the shell of the `UserPromptSubmit` hooks, where `dmc context-check` runs. In fresh mode the row also holds one
-`base` line per such arm, for its base session.
+`base` line per such arm whose base session `runs.tsv` records.
 
 When an arm has a context folder, the hook check leaves out every hook output whose text is that arm's text at the
 point, and a `context` row follows `hook`: a run passes when that text is one of its hook outputs, or the file is

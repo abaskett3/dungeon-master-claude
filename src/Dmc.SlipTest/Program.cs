@@ -15,7 +15,7 @@ internal static class Program
     /// <summary>Runs the program on the real console, Claude Code folder and clock.</summary>
     /// <param name="args">The command line.</param>
     /// <returns>0 when the command did its work, 1 otherwise.</returns>
-    static int Main(string[] args) => Run(args, Console.Out, Console.Error, Folders.ClaudeHome(), null, DateTimeOffset.UtcNow, new Random());
+    static int Main(string[] args) => Run(args, Console.Out, Console.Error, Folders.ClaudeHome(), null, DateTimeOffset.UtcNow, new Random(), trustConfig: Trust.ConfigFile());
 
     /// <summary>Runs a command with every outside dependency passed in, so the tests can call it in-process.</summary>
     /// <param name="args">The command line.</param>
@@ -27,8 +27,9 @@ internal static class Program
     /// <param name="random">The source of the arm order, the ids and the export's order.</param>
     /// <param name="fake">A stand-in for Claude Code (the tests), or null for the real program.</param>
     /// <param name="hookCommand">The context hook's command line (the tests), or null for this process's.</param>
+    /// <param name="trustConfig">Claude Code's global config, which records the folders it trusts, or null for <c>.claude.json</c> beside <paramref name="claudeHome"/> (the tests).</param>
     /// <returns>0 when the command did its work (for <c>pilot</c>, every check passed), 1 otherwise.</returns>
-    public static int Run(string[] args, TextWriter output, TextWriter error, string claudeHome, string? claude, DateTimeOffset now, Random random, IClaude? fake = null, string? hookCommand = null)
+    public static int Run(string[] args, TextWriter output, TextWriter error, string claudeHome, string? claude, DateTimeOffset now, Random random, IClaude? fake = null, string? hookCommand = null, string? trustConfig = null)
     {
         try
         {
@@ -72,10 +73,10 @@ internal static class Program
             switch (command)
             {
                 case "prepare":
-                    new Runner(trial, claudeHome, null, output).Prepare(now);
+                    new Runner(trial, claudeHome, null, output, trustConfig: trustConfig).Prepare(now);
                     return 0;
                 case "run":
-                    new Runner(trial, claudeHome, fake ?? new ClaudeProcess(claude ?? ClaudeRunner.Find()), output, hookCommand).Run(pilot, random);
+                    new Runner(trial, claudeHome, fake ?? new ClaudeProcess(claude ?? ClaudeRunner.Find()), output, hookCommand, trustConfig).Run(pilot, random);
                     return 0;
                 case "pilot":
                 {

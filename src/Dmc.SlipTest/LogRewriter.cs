@@ -8,7 +8,8 @@ namespace Dmc.SlipTest;
 /// Writes the base log a fork-mode replay continues (FR-003): the play log up to the fork message, under a new
 /// session id, with the DMC folder's path replaced by the copy folder's and the recorded text of the DMC folder's
 /// <c>CLAUDE.md</c> replaced by the arm's rules. A continued conversation keeps the instructions its log records, so
-/// the log is where a change to the rules has to go (#249; research R1, R2).
+/// the log is where a change to the rules has to go (#249; research R1, R2). The fork turn's request records are left
+/// out (#289 defect 2, spec 040).
 /// </summary>
 internal static class LogRewriter
 {
@@ -18,7 +19,15 @@ internal static class LogRewriter
     /// <summary>The result of a rewrite.</summary>
     /// <param name="Lines">The base log's lines, one record each.</param>
     /// <param name="RulesReplaced">How many recorded copies of the DMC folder's <c>CLAUDE.md</c> were replaced.</param>
-    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced);
+    /// <param name="RequestsLeftOut">How many request records of the fork turn were left out (<see cref="IsForkRequest"/>).</param>
+    internal sealed record Result(IReadOnlyList<string> Lines, int RulesReplaced, int RequestsLeftOut = 0);
+
+    /// <summary>
+    /// The type of the record in which Claude Code (2.1.33x) keeps one message of a request it sent:
+    /// <c>{"type":"api-request-blob","sessionId":…,"hash":…,"message":{…}}</c>, written when the request is sent, so after
+    /// the UserPromptSubmit hook ran for that turn, and holding what the hook printed with the message.
+    /// </summary>
+    public const string RequestBlob = "api-request-blob";
 
     /// <summary>Rewrites a play log into a base log.</summary>
     /// <param name="log">The play log.</param>
@@ -35,8 +44,18 @@ internal static class LogRewriter
         var lines = new List<string>();
         var chain = Chain(log, forkIndex);
         bool linked = chain.Count > 0;
+        int leftOut = 0;
+        int turnStart = TurnStart(log, forkIndex, linked ? chain : null);
+        string? forkText = forkIndex < log.Records.Count ? LogFile.MessageText(log.Records[forkIndex]) : null;
         for (int i = 0; i < forkIndex; i++)
         {
+            // A request record of the fork turn holds play's hook output for the message being replayed (#289 defect
+            // 2): the replay's own hook must not find it in the history it is given.
+            if (i >= turnStart && forkText is not null && IsForkRequest(log.Records[i], forkText))
+            {
+                leftOut++;
+                continue;
+            }
             // A record off the fork message's chain (an abandoned branch after a rewind, a subagent's) is left out, so the
             // resume continues from the fork message's parent.
             if (linked && LogFile.Text(log.Records[i], "uuid") is { } uuid && !chain.Contains(uuid))
@@ -51,7 +70,46 @@ internal static class LogRewriter
                 replaced += ReplaceRules(record, rulesPath, rules);
             lines.Add(record.ToJsonString(Options));
         }
-        return new Result(lines, replaced);
+        return new Result(lines, replaced, leftOut);
+    }
+
+    /// <summary>
+    /// Where the records of the fork turn can start: just after the last message the player typed before the fork
+    /// message on its chain, or 0. A request record before it belongs to an earlier turn, even when that turn's message
+    /// had the same text. A message on a branch abandoned by a rewind does not count, so the request records written
+    /// for it, which may hold the same text and play's hook output, are looked at too.
+    /// </summary>
+    /// <param name="log">The log.</param>
+    /// <param name="forkIndex">The fork message's index.</param>
+    /// <param name="chain">The uuids of the fork message's chain, or null when the log records no parents.</param>
+    static int TurnStart(LogFile log, int forkIndex, HashSet<string>? chain)
+    {
+        for (int i = Math.Min(forkIndex, log.Records.Count) - 1; i >= 0; i--)
+            if (LogFile.IsTyped(log.Records[i]) && (chain is null || LogFile.Text(log.Records[i], "uuid") is { } u && chain.Contains(u)))
+                return i + 1;
+        return 0;
+    }
+
+    /// <summary>
+    /// Whether a record is a request record of the fork turn: an <see cref="RequestBlob"/> record whose message is the
+    /// user's and holds a text equal to the fork message's (ignoring white space at either end): its string content, or
+    /// a run of its text blocks joined by a blank line, as <see cref="LogFile.MessageText"/> joins a message of several
+    /// blocks. A text that only contains the message does not count, so an assistant reply that quotes a short message
+    /// is kept.
+    /// </summary>
+    /// <param name="record">A record of the log.</param>
+    /// <param name="forkText">The fork message's text.</param>
+    internal static bool IsForkRequest(JsonObject record, string forkText)
+    {
+        if (LogFile.TypeOf(record) != RequestBlob || record["message"] is not JsonObject message || LogFile.Text(message, "role") != "user")
+            return false;
+        string wanted = forkText.Trim();
+        return message["content"] switch
+        {
+            JsonValue v => v.TryGetValue(out string? s) && s.Trim() == wanted,
+            JsonArray blocks => HasRun(blocks.OfType<JsonObject>().Select(b => LogFile.Text(b, "type") == "text" ? LogFile.Text(b, "text") : null).ToList(), wanted),
+            _ => false,
+        };
     }
 
     /// <summary>
@@ -125,8 +183,17 @@ internal static class LogRewriter
     }
 
     /// <summary>
+    /// The properties in which Claude Code (2.1.33x) keeps an attachment's text as it was sent to the model. On resume
+    /// it sends that text as it is, and renders the attachment again only when <c>rendered</c> is missing.
+    /// </summary>
+    static readonly string[] RenderedKeys = ["rendered", "renderedInHumanTurn", "renderedWithdrawn", "renderedBesideToolResult"];
+
+    /// <summary>
     /// Replaces the content of every recorded file whose path is the copy folder's <c>CLAUDE.md</c> in an
-    /// <c>instructions</c> attachment (research R2).
+    /// <c>instructions</c> attachment (research R2), and the same text in the record's <c>rendered</c> text, which is
+    /// what a resume sends to the model (#289, spec 040: replacing only the file's content left play's rules in the
+    /// request). When the old text is not found whole in every rendered text, the rendered texts are removed, so Claude
+    /// Code renders the attachment again from its files.
     /// </summary>
     /// <param name="record">A record, already moved to the copy folder's path.</param>
     /// <param name="rulesPath">The copy folder's <c>CLAUDE.md</c>.</param>
@@ -139,15 +206,83 @@ internal static class LogRewriter
         if (a["files"] is not JsonArray files)
             return 0;
         int n = 0;
+        string recorded = Recorded(rules);
         foreach (var file in files.OfType<JsonObject>())
         {
             string? path = LogFile.Text(file, "path");
             if (path is null || !SamePath(path, rulesPath))
                 continue;
-            file["content"] = Recorded(rules);
+            string? old = LogFile.Text(file, "content");
+            file["content"] = recorded;
             n++;
+            if (!ReplaceRendered(record, old, recorded))
+                foreach (string key in RenderedKeys)
+                    record.Remove(key);
         }
         return n;
+    }
+
+    /// <summary>
+    /// Replaces a file's old text with its new one in every text of a record's <c>rendered</c> list (each item's
+    /// <c>content</c>, a string or text blocks).
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="old">The file's recorded text, or null.</param>
+    /// <param name="recorded">The new text.</param>
+    /// <returns>True when the record has no rendered text, or the old text was found whole in each one and replaced.</returns>
+    static bool ReplaceRendered(JsonObject record, string? old, string recorded)
+    {
+        if (!record.ContainsKey("rendered"))
+            return true;
+        if (record["rendered"] is not JsonArray items || string.IsNullOrEmpty(old))
+            return false;
+        var texts = new List<(JsonObject Owner, string Key, string Text)>();
+        foreach (var item in items)
+        {
+            if (item is not JsonObject o)
+                return false;
+            switch (o["content"])
+            {
+                case JsonValue v when v.TryGetValue(out string? t):
+                    texts.Add((o, "content", t));
+                    break;
+                case JsonArray blocks:
+                    foreach (var b in blocks.OfType<JsonObject>().Where(b => LogFile.Text(b, "type") == "text"))
+                        texts.Add((b, "text", LogFile.Text(b, "text") ?? ""));
+                    break;
+                default:
+                    return false;
+            }
+        }
+        var holding = texts.Where(t => t.Text.Contains(old, StringComparison.Ordinal)).ToList();
+        if (holding.Count == 0)
+            return false;
+        foreach (var (owner, key, text) in holding)
+            owner[key] = text.Replace(old, recorded, StringComparison.Ordinal);
+        return true;
+    }
+
+    /// <summary>Whether some run of consecutive text blocks, joined by a blank line and trimmed, equals a text.</summary>
+    /// <param name="texts">Each block's text, or null for a block that is not text.</param>
+    /// <param name="wanted">The text, trimmed.</param>
+    static bool HasRun(List<string?> texts, string wanted)
+    {
+        for (int start = 0; start < texts.Count; start++)
+        {
+            var joined = new System.Text.StringBuilder();
+            for (int end = start; end < texts.Count && texts[end] is { } t; end++)
+            {
+                if (end > start)
+                    joined.Append("\n\n");
+                joined.Append(t);
+                string candidate = joined.ToString().Trim();
+                if (candidate == wanted)
+                    return true;
+                if (candidate.Length > wanted.Length)
+                    break;
+            }
+        }
+        return false;
     }
 
     /// <summary>

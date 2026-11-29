@@ -73,8 +73,12 @@ internal sealed record RunRow(string Point, string Arm, int Run, string Session,
 /// <param name="claude">How to start Claude Code.</param>
 /// <param name="output">Where to print one line per run.</param>
 /// <param name="hookCommand">The context hook's command line with <c>{file}</c> (spec 029), or null for this process's (<see cref="ContextHook.ThisCommandLine"/>).</param>
-internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, TextWriter output, string? hookCommand = null)
+/// <param name="trustConfig">Claude Code's global config, which records the folders it trusts (<see cref="Trust"/>), or null for <c>.claude.json</c> beside <paramref name="claudeHome"/>.</param>
+internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, TextWriter output, string? hookCommand = null, string? trustConfig = null)
 {
+    /// <summary>The global config <see cref="Trust"/> reads.</summary>
+    string TrustConfig => trustConfig ?? Trust.ConfigFile(claudeHome, configDirSet: false);
+
     /// <summary>The marker <c>prepare</c> leaves in a copy folder it made, so a second <c>prepare</c> may reuse it.</summary>
     public const string Marker = ".slip-test";
 
@@ -107,17 +111,29 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         return resolved;
     }
 
-    /// <summary><c>prepare</c>: resolves the points, makes the copy folder from the DMC folder, and locks the trial.</summary>
+    /// <summary>
+    /// <c>prepare</c>: resolves the points, makes the copy folder from the DMC folder, checks Claude Code trusts it, and
+    /// locks the trial. A copy that is not trusted is left in place, unlocked, so the maintainer can open it in Claude
+    /// Code, accept the trust dialog and run <c>prepare</c> again (spec 040 FR-003). A copy an earlier <c>prepare</c> made
+    /// is made again from nothing, and the logs of its project folder are deleted, so what that session left there
+    /// (files, logs, file history) is gone before the trial is locked.
+    /// </summary>
     /// <param name="now">The time the lock records.</param>
-    /// <exception cref="SlipTestException">A point does not resolve, or the copy folder holds files <c>prepare</c> did not put there.</exception>
+    /// <exception cref="SlipTestException">A point does not resolve, the copy folder holds files <c>prepare</c> did not put there, or Claude Code does not trust it.</exception>
     public void Prepare(DateTimeOffset now)
     {
         Resolve();
         ContextHook.Check(trial);
         if (Directory.Exists(trial.Copy) && Directory.EnumerateFileSystemEntries(trial.Copy).Any() && !File.Exists(Path.Combine(trial.Copy, Marker)))
             throw new SlipTestException($"the copy folder {trial.Copy} is not empty: name an empty or new folder");
+        if (File.Exists(Path.Combine(trial.Copy, Marker)))
+        {
+            Directory.Delete(trial.Copy, recursive: true);
+            ClearCopyLogs();
+        }
         Folders.CopyTree(trial.Folder, trial.Copy, skip: trial.Work);
         File.WriteAllText(Path.Combine(trial.Copy, Marker), "made by slip-test prepare (spec 024); safe to delete with the folder\n");
+        Trust.Guard(TrustConfig, trial.Copy);
         trial.WriteLock(now);
         output.WriteLine($"prepared {trial.Points.Count} points, {trial.Arms.Count} arms, {trial.Runs} runs each: {trial.Points.Count * trial.Arms.Count * trial.Runs} runs");
     }
@@ -149,10 +165,11 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     /// <summary><c>run</c>: every planned run that <c>runs.tsv</c> does not hold yet.</summary>
     /// <param name="pilot">Whether to run only the pilot's pairs.</param>
     /// <param name="random">The source of the arm order.</param>
-    /// <exception cref="SlipTestException">A locked file changed, or a run fails.</exception>
+    /// <exception cref="SlipTestException">A locked file changed, Claude Code does not trust the copy folder, or a run fails.</exception>
     public void Run(bool pilot, Random random)
     {
         trial.CheckLock();
+        Trust.Guard(TrustConfig, trial.Copy);
         var points = Resolve().ToDictionary(p => p.Point.Id);
         var done = RunRow.ReadAll(trial.Work).Select(r => (r.Point, r.Arm, r.Run)).ToHashSet();
         string version = Launcher.Version();
@@ -173,13 +190,13 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             var p = points[point.Id];
             if (trial.Mode == "fork")
             {
-                RestoreFork(arm, states[point.Id]);
+                RestoreFork(arm, states[point.Id], p.Time);
                 SetContext(arm, point);
             }
             else
                 RestoreFresh(arm);
             string id = Guid.NewGuid().ToString();
-            var (lines, model, effort, permission) = BaseLog(arm, p, id);
+            var (lines, model, effort, permission, leftOut) = BaseLog(arm, p, id);
             RunRow row;
             try
             {
@@ -191,7 +208,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
                     ContextHook.Reset(trial.Folder, trial.Copy);
             }
             Append(row);
-            output.WriteLine($"{point.Id} {arm.Name} {run}: {row.Seconds:0}s ${row.Result.CostUsd:0.0000}");
+            // Fork mode reports how many request records of the fork turn the base log left out (spec 040 FR-002): a count, no text.
+            string requests = trial.Mode == "fork" ? $", {leftOut} request {(leftOut == 1 ? "record" : "records")} left out" : "";
+            output.WriteLine($"{point.Id} {arm.Name} {run}: {row.Seconds:0}s ${row.Result.CostUsd:0.0000}{requests}");
         }
     }
 
@@ -226,13 +245,18 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         return states;
     }
 
-    /// <summary>Fork mode: the copy's <c>adventures/</c> as at the fork message, and its <c>CLAUDE.md</c> the arm's rules.</summary>
+    /// <summary>
+    /// Fork mode: the copy's <c>adventures/</c> as at the fork message, with no campaign closed after it
+    /// (<see cref="ClosedMarks"/>), and its <c>CLAUDE.md</c> the arm's rules.
+    /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="state">The point's state (<see cref="States"/>).</param>
-    void RestoreFork(Arm arm, Dictionary<string, string?> state)
+    /// <param name="at">When the player wrote the fork message.</param>
+    void RestoreFork(Arm arm, Dictionary<string, string?> state, DateTimeOffset at)
     {
         Folders.Replace(Path.Combine(trial.Folder, "adventures"), Path.Combine(trial.Copy, "adventures"));
         FileHistory.Apply(state, trial.Copy);
+        ClosedMarks.UndoAfter(Path.Combine(trial.Copy, "adventures"), Path.Combine(trial.Folder, "adventures"), at);
         File.Copy(arm.Source, Path.Combine(trial.Copy, "CLAUDE.md"), overwrite: true);
     }
 
@@ -317,11 +341,14 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         output.WriteLine($"base {arm.Name}: {row.Seconds:0}s ${result.CostUsd:0.0000}");
     }
 
-    /// <summary>The lines of the log a run resumes, and the model, effort and permission mode to run it with.</summary>
+    /// <summary>
+    /// The lines of the log a run resumes, the model, effort and permission mode to run it with, and how many request
+    /// records of the fork turn the base log left out (fork mode; 0 in fresh mode).
+    /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="point">The point.</param>
     /// <param name="id">The base log's new session id.</param>
-    (IReadOnlyList<string> Lines, string? Model, string? Effort, string? Permission) BaseLog(Arm arm, ResolvedPoint point, string id)
+    (IReadOnlyList<string> Lines, string? Model, string? Effort, string? Permission, int LeftOut) BaseLog(Arm arm, ResolvedPoint point, string id)
     {
         string? model = point.Log.ModelBefore(point.Index), effort = point.Log.EffortBefore(point.Index) ?? trial.Effort;
         string? permission = point.Log.PermissionAt(point.Index);
@@ -330,10 +357,10 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             var rewrite = LogRewriter.Rewrite(point.Log, point.Index, id, trial.Folder, trial.Copy, File.ReadAllText(arm.Source));
             if (rewrite.RulesReplaced == 0)
                 throw new SlipTestException($"point {point.Point.Id}: the log records no CLAUDE.md of {trial.Folder}, so the rules cannot be rewritten (research R2)");
-            return (rewrite.Lines, model, effort, permission);
+            return (rewrite.Lines, model, effort, permission, rewrite.RequestsLeftOut);
         }
         var baseLog = LogFile.Read(Path.Combine(trial.Work, "base", arm.Name + ".jsonl"));
-        return (LogRewriter.Rewrite(baseLog, baseLog.Records.Count, id, trial.Copy, trial.Copy, null).Lines, model, effort, permission);
+        return (LogRewriter.Rewrite(baseLog, baseLog.Records.Count, id, trial.Copy, trial.Copy, null).Lines, model, effort, permission, 0);
     }
 
     /// <summary>
@@ -408,8 +435,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     }
 
     /// <summary>
-    /// After a failed run: deletes every log in the copy folder's project folder, and each one's file history, so no
-    /// fork of a failed run is left behind (FR-010). Only the runner starts sessions in the copy folder.
+    /// After a failed run, and when <c>prepare</c> makes a copy again: deletes every log in the copy folder's project
+    /// folder, and each one's file history, so no fork of a failed run, and no session the maintainer opened to trust
+    /// the copy, is left behind (FR-010). Past <c>prepare</c>, only the runner starts sessions in the copy folder.
     /// </summary>
     void ClearCopyLogs()
     {

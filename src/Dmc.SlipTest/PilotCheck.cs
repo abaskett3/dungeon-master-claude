@@ -105,7 +105,18 @@ internal static class PilotCheck
         return (Judge(extra, "notice", allow), extra);
     }
 
-    /// <summary>Check (b): the hook outputs of the replayed turn equal the original's, in order; a difference is named by its hook type.</summary>
+    /// <summary>
+    /// The name check (b) gives a replayed turn that had no hook output where the original had some (spec 040 FR-004).
+    /// <c>allow.tsv</c> cannot document it: a fork with no hook output does not measure play (#289).
+    /// </summary>
+    public const string NoHookOutput = "no hook output where play had some";
+
+    /// <summary>
+    /// Check (b): the hook outputs of the replayed turn equal the original's, in order; a difference is named by its hook
+    /// type. When the original had hook output and the replay none, the check fails as <see cref="NoHookOutput"/>,
+    /// whatever <c>allow.tsv</c> says; a hook's error (an attachment type with <c>error</c> in it) is not output, so an
+    /// error play had and the replay did not repeat stays a difference <c>allow.tsv</c> can document.
+    /// </summary>
     /// <param name="original">The original turn.</param>
     /// <param name="replay">The replayed turn.</param>
     /// <param name="allow">The documented differences.</param>
@@ -120,6 +131,8 @@ internal static class PilotCheck
         var b = Hooks(replay);
         if (!string.IsNullOrWhiteSpace(context))
             b.RemoveAll(h => IsContext(h.Text, context));
+        if (a.Any(IsOutput) && !b.Any(IsOutput))
+            return (Outcome.Fail, [NoHookOutput]);
         var differ = new List<string>();
         for (int i = 0; i < Math.Max(a.Count, b.Count); i++)
         {
@@ -131,6 +144,11 @@ internal static class PilotCheck
         }
         return (Judge(differ, "hook", allow), differ);
     }
+
+    /// <summary>Whether a hook record is output: not blank, and not a hook's error.</summary>
+    /// <param name="hook">A hook record's type and text.</param>
+    static bool IsOutput((string Type, string Text) hook) =>
+        hook.Text.Trim().Length > 0 && !hook.Type.Contains("error", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a hook output's text is an arm's context text, ignoring white space at either end.</summary>
     /// <param name="text">The hook output's text.</param>
@@ -146,10 +164,32 @@ internal static class PilotCheck
     public static bool CheckContext(IEnumerable<JsonObject> replay, string context) =>
         string.IsNullOrWhiteSpace(context) || Hooks(replay).Any(h => IsContext(h.Text, context));
 
-    /// <summary>Check (c): some string in the fork log equals the arm's rules text as Claude Code records it, so the rules reached the request.</summary>
+    /// <summary>
+    /// Check (c): some string in the fork log equals the arm's rules text as Claude Code records it, so the rules reached
+    /// the log; and every <c>instructions</c> attachment that records them also holds them in its <c>rendered</c> text,
+    /// when it has one, since that text is what a resume sends to the model (spec 040: the file's content alone was
+    /// replaced, and the request still carried play's rules).
+    /// </summary>
     /// <param name="fork">The fork log.</param>
     /// <param name="rules">The arm's rules text.</param>
-    public static bool CheckRules(LogFile fork, string rules) => fork.Records.Any(r => Holds(r, LogRewriter.Recorded(rules)));
+    public static bool CheckRules(LogFile fork, string rules)
+    {
+        string recorded = LogRewriter.Recorded(rules);
+        return fork.Records.Any(r => Holds(r, recorded))
+            && fork.Records.Where(r => LogFile.TypeOf(r) == "attachment" && LogFile.Text(r["attachment"] as JsonObject, "type") == "instructions" && Holds(r["attachment"], recorded))
+                .All(r => r["rendered"] is null || Contains(r["rendered"], recorded));
+    }
+
+    /// <summary>Whether a node holds a string that contains a text.</summary>
+    /// <param name="node">The node.</param>
+    /// <param name="text">The text.</param>
+    static bool Contains(JsonNode? node, string text) => node switch
+    {
+        JsonObject o => o.Any(p => Contains(p.Value, text)),
+        JsonArray a => a.Any(x => Contains(x, text)),
+        JsonValue v => v.TryGetValue(out string? s) && s.Contains(text, StringComparison.Ordinal),
+        _ => false,
+    };
 
     /// <summary>Whether a node holds a string equal to a text.</summary>
     /// <param name="node">The node.</param>

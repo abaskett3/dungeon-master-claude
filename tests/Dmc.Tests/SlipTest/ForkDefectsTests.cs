@@ -92,8 +92,9 @@ public sealed class ForkDefectsTests
         var (code, output, error) = f.Run(new FakeClaude(f.ClaudeHome), "run");
         Assert.AreEqual(0, code, error);
         StringAssert.Contains(output, "p1 control 1:");
-        Assert.HasCount(2, output.Split('\n').Where(l => l.StartsWith("p1 ", StringComparison.Ordinal) && l.EndsWith(", 1 request record left out", StringComparison.Ordinal)));
-        Assert.HasCount(2, output.Split('\n').Where(l => l.StartsWith("p2 ", StringComparison.Ordinal) && l.EndsWith(", 1 request record left out", StringComparison.Ordinal)), "the first turn's own record, before its message");
+        var lines = output.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
+        Assert.HasCount(2, lines.Where(l => l.StartsWith("p1 ", StringComparison.Ordinal) && l.EndsWith(", 1 request record left out", StringComparison.Ordinal)));
+        Assert.HasCount(2, lines.Where(l => l.StartsWith("p2 ", StringComparison.Ordinal) && l.EndsWith(", 1 request record left out", StringComparison.Ordinal)), "the first turn's own record, before its message");
         Assert.DoesNotContain(SlipTestFixtures.HookText, output);
         var run = LogFile.Read(Path.Combine(f.Work, "runs", "control", "p1-1.jsonl"));
         Assert.IsFalse(run.Records.Any(r => LogRewriter.IsForkRequest(r, SlipTestFixtures.ForkText)));

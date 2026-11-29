@@ -37,3 +37,10 @@ b03f7aa686ba	reworded	15 (studded leather, Dex)
 e9e509dcd358	reworded	"section": "Story"
 436f2efb8d88	reworded	a ferry of her own on the Marrow
 a8a4931eb07d	reworded	s1.3: pulled Mara from the sinkhole.
+49020ad155dc	dropped:print-standing-line	the minor table's print writes its title
+bd5a732b7fb5	dropped:print-standing-line	the minor table's print writes the template's line
+ecd270334d49	dropped:print-standing-line	the minor table's print writes its header row
+85831c995115	reworded	Hums sea songs under his breath
+5f10b1b97a50	dropped:print-standing-line	the archive's print writes its title
+b1140fa9b211	dropped:print-standing-line	the archive's print writes its standing line
+0b33885096fd	reworded	s1.2: shared her last ration with Wren on the fen road.

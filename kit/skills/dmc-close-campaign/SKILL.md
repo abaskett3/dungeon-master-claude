@@ -31,7 +31,7 @@ yes closes it; anything else closes nothing.
 
 Follow `dmc-campaign-full-save`, steps 1 to 8, with these differences and no others:
 
-- **Step 2, sheets.** Move no history to a `-history.md` file: each sheet keeps all of it.
+- **Step 2, sheets.** Move no history to an archive (`records/<name>-history.json`): each sheet keeps all of it.
 - **Step 4, canon.** Prune and split as usual, but archive nothing: no line moves to `story/canon-archive.md`. Sweep the
   canon for facts whose reason or means the sessions established, and put the reason and the means on the fact's line.
   Write each loose end (a debt, a promise, an unanswered question, where someone was left) as a canon line in the

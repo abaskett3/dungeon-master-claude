@@ -299,7 +299,7 @@ internal static partial class SequelDigest
             {
                 "story/dm-notes.md" => SectionUnits(text, "Secrets"),
                 "story/summary.md" => SectionUnits(text, "How it ended"),
-                _ when IsRecord(path) => RecordUnits(text),
+                _ when IsRecord(path) || IsOtherRecord(path) => RecordUnits(text, archive: path.EndsWith("-history.json", StringComparison.Ordinal)),
                 _ => ContentUnits.Lines(text),
             };
             foreach (var (line, unit) in lines)
@@ -427,6 +427,8 @@ internal static partial class SequelDigest
             yield return path;
         foreach (string path in files.Keys.Where(p => IsRecord(p) && HoldsASheet(p, files[p])).Order(StringComparer.Ordinal))
             yield return path;
+        foreach (string path in files.Keys.Where(IsOtherRecord).Order(StringComparer.Ordinal))
+            yield return path;
         foreach (string path in new[] { "story/dm-notes.md", "story/summary.md", "module-progress.md" }.Where(files.ContainsKey))
             yield return path;
     }
@@ -434,6 +436,16 @@ internal static partial class SequelDigest
     /// <summary>True for a person's record, <c>records/&lt;name&gt;.json</c> (spec 032).</summary>
     /// <param name="path">A campaign path.</param>
     internal static bool IsRecord(string path) =>
+        InRecords(path) && !PersonRecords.RecordArchives.IsOther(path[(PersonRecords.RecordFiles.Folder.Length + 1)..]);
+
+    /// <summary>True for an archive or the minor table in <c>records/</c> (spec 036 T041, T042).</summary>
+    /// <param name="path">A campaign path.</param>
+    internal static bool IsOtherRecord(string path) =>
+        InRecords(path) && PersonRecords.RecordArchives.IsOther(path[(PersonRecords.RecordFiles.Folder.Length + 1)..]);
+
+    /// <summary>True for a <c>.json</c> file directly in <c>records/</c>.</summary>
+    /// <param name="path">A campaign path.</param>
+    static bool InRecords(string path) =>
         path.StartsWith(PersonRecords.RecordFiles.Folder + "/", StringComparison.Ordinal) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
         && path.IndexOf('/', PersonRecords.RecordFiles.Folder.Length + 1) < 0;
 
@@ -455,7 +467,8 @@ internal static partial class SequelDigest
     /// units, as they were not at standard 10.
     /// </summary>
     /// <param name="text">The record's text.</param>
-    internal static List<(int Line, string Unit)> RecordUnits(string text)
+    /// <param name="archive">True for an archive, whose entries print as bullets of their text (spec 036 T041).</param>
+    internal static List<(int Line, string Unit)> RecordUnits(string text, bool archive = false)
     {
         var units = new List<(int, string)>();
         string[] lines = text.Split('\n');
@@ -476,7 +489,10 @@ internal static partial class SequelDigest
                     worded = $"**{key.Trim()}**: {value.Trim()}";
                 else if (Field("list") is { } list && Field("text") is { } entry)
                     worded = Field("section") is { } section && section.Trim().Equals(list.Trim(), StringComparison.OrdinalIgnoreCase)
+                        || Field("card") is null && Field("section") is null && archive
                         ? entry.Trim() : $"**{list.Trim()}**: {entry.Trim()}";
+                else if (Field("name") is { } name)
+                    worded = "| " + string.Join(" | ", new[] { name, Field("role"), Field("where"), Field("trait"), Field("attitude"), Field("met") }.Select(c => (c ?? "").Trim())) + " |";
             }
             catch (System.Text.Json.JsonException)
             {

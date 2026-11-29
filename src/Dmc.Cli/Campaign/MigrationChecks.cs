@@ -266,7 +266,8 @@ internal static partial class MigrationChecks
     {
         // In a campaign that continues another, a row may name a person whose record is there, which this check cannot see (T075, T080).
         var records = new List<PersonRecords.PersonRecord>();
-        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)).OrderBy(f => f.Key, StringComparer.Ordinal))
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)
+                     && !PersonRecords.RecordArchives.IsOther(f.Key[RecordsFolder.Length..])).OrderBy(f => f.Key, StringComparer.Ordinal))
         {
             if (PersonRecords.RecordFiles.Parse("", path[RecordsFolder.Length..], text, out var record) is { } error)
                 yield return error;
@@ -300,7 +301,8 @@ internal static partial class MigrationChecks
     static IEnumerable<string> SheetsInRecords(CheckInput input)
     {
         var records = new List<PersonRecords.PersonRecord>();
-        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)).OrderBy(f => f.Key, StringComparer.Ordinal))
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)
+                     && !PersonRecords.RecordArchives.IsOther(f.Key[RecordsFolder.Length..])).OrderBy(f => f.Key, StringComparer.Ordinal))
         {
             if (PersonRecords.RecordFiles.Parse("", path[RecordsFolder.Length..], text, out var record) is { } error)
                 yield return error;
@@ -315,6 +317,36 @@ internal static partial class MigrationChecks
         foreach (var (path, _) in SheetsOf(input.Old, npcOnly: false))
             if (!printed.Contains(path[Sheets.Length..]))
                 yield return $"{path}: no record prints it (\"sheet\": \"{path[Sheets.Length..]}\", with its facts and lists)";
+        // The archives and the minor table (T041, T042): none left as Markdown, each one before held in records/.
+        var archives = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && PersonRecords.RecordArchives.IsArchiveFile(f.Key[RecordsFolder.Length..])))
+            if (PersonRecords.RecordArchives.ParseArchive(path[RecordsFolder.Length..], text, out var archive) is { } error)
+                yield return error;
+            else
+            {
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), archive!))
+                    yield return problem;
+                if (archive!.Archive is { } file)
+                    archives.Add(file);
+            }
+        foreach (string path in input.New.Keys.Where(k => k.StartsWith(Sheets, StringComparison.Ordinal) && k.EndsWith("-history.md", StringComparison.Ordinal)))
+            yield return $"{path} is still Markdown: move its lines into records/ as an archive";
+        foreach (string path in input.Old.Keys.Where(k => k.StartsWith(Sheets, StringComparison.Ordinal) && k.EndsWith("-history.md", StringComparison.Ordinal)))
+            if (!archives.Contains(path[Sheets.Length..]))
+                yield return $"{path}: no archive in records/ prints it (\"archive\": \"{path[Sheets.Length..]}\")";
+        string minor = RecordsFolder + PersonRecords.RecordArchives.MinorFile;
+        if (input.New.ContainsKey(Sheets + PersonRecords.RecordArchives.MinorSheet))
+            yield return $"{Sheets}{PersonRecords.RecordArchives.MinorSheet} is still Markdown: move its rows into {minor}";
+        else if (input.Old.ContainsKey(Sheets + PersonRecords.RecordArchives.MinorSheet) && !input.New.ContainsKey(minor))
+            yield return $"{Sheets}{PersonRecords.RecordArchives.MinorSheet}: no {minor} holds its rows";
+        if (input.New.TryGetValue(minor, out string? table))
+        {
+            if (PersonRecords.RecordArchives.ParseMinor(table, out var read) is { } error)
+                yield return error;
+            else
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), read!, records))
+                    yield return problem;
+        }
     }
 
     /// <summary><c>no-dead-opposition-rows</c> (migration 004): the Opposition table of <c>story/dm-notes.md</c> has no row with none left alive.</summary>

@@ -80,11 +80,14 @@ internal static partial class RecordEdit
         var scenes = SceneBook.For(folder, campaign);
         var pending = RecordCheck.SheetTitles(campaignFolder).ToList();
         var outcome = RecordRules.Check(scenes, loaded.Records, pending);
-        var errors = loaded.Errors.Concat(outcome.Errors).ToList();
+        var errors = loaded.Errors.Concat(outcome.Errors).Concat(RecordCheck.OtherErrors(scenes, loaded)).ToList();
         if (errors.Count > 0)
             return new Outcome($"dmc records: {errors[0]}. Fix the record now, or put it back as it was.", null);
 
         string fileName = Path.GetFileName(path);
+        // An archive or the minor table has no rows, keys or notes: its check above is all (spec 036 T041, T042).
+        if (RecordArchives.IsOther(fileName))
+            return Outcome.Pass;
         string now = File.Exists(path) ? File.ReadAllText(path) : "";
         var current = loaded.Records.FirstOrDefault(r => r.FileName.Equals(fileName, StringComparison.Ordinal));
         string? original = OriginalFile(response);

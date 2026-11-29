@@ -77,8 +77,8 @@ player confirms or changes each before the PR.
   one ("Hair colour" and "Hair").
 - Q: The `-history.md` files and `minor-npcs.md`? → **Ruled by the player, 2026-11-28** (was ASSUMED: they stay
   Markdown): both move into records in this part. A `-history.md` archive becomes `records/<name>-history.json`, in
-  the same list shape, which the resume never reads and recall searches; `minor-npcs.md`'s shape is to design (T041,
-  T042). A record's `History` list is the sheet's History section; the full save still moves old entries to the
+  the same list shape, which the resume never reads and recall searches (T041); `minor-npcs.md` becomes one table
+  file, `records/minor-npcs.json`, one entry a person (the player's choice over a record a person, T042). A record's `History` list is the sheet's History section; the full save still moves old entries to the
   archive.
 - Q: A free-text entry checked against a sample line, as part A checks limits? → **Ruled by the player, 2026-11-28** (kept as ASSUMED): no new finding class.
   #291 says `dmc` checks the source of a free-text entry and does not interpret the text.

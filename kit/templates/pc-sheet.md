@@ -93,4 +93,4 @@
 
 ## History
 
-<!-- Keep this the last section. Dated notes on what has happened to this character and decisions the player has made about them. Resume reads the sheet down to this heading; the full save moves old entries to character-sheets/<name>-history.md. -->
+<!-- Keep this the last section. Dated notes on what has happened to this character and decisions the player has made about them. Resume reads the sheet down to this heading; the full save moves old entries to the person's archive, records/<name>-history.json. -->

@@ -166,6 +166,11 @@ internal static partial class SampleDraw
                 people.Add(new SampleItem(path, name, Carried(name)));
             }
         }
+        string minor = PersonRecords.RecordFiles.Folder + "/" + PersonRecords.RecordArchives.MinorFile;
+        if (!files.ContainsKey("character-sheets/" + PersonRecords.RecordArchives.MinorSheet) && files.TryGetValue(minor, out var table)
+            && PersonRecords.RecordArchives.ParseMinor(SequelDigest.Text(table), out var read) is null)
+            foreach (var row in read!.Rows.Where(r => !string.IsNullOrWhiteSpace(r.Name)))
+                people.Add(new SampleItem(minor, row.Name!.Trim(), Carried(row.Name.Trim())));
         foreach (var (path, bytes) in files.Where(f => SequelDigest.IsRecord(f.Key) && SequelDigest.HoldsASheet(f.Key, f.Value)).OrderBy(f => f.Key, StringComparer.Ordinal))
             if (PersonRecords.RecordFiles.Parse("", path[(PersonRecords.RecordFiles.Folder.Length + 1)..], SequelDigest.Text(bytes), out var record) is null
                 && !files.ContainsKey("character-sheets/" + record!.Sheet))

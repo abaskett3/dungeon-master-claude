@@ -3,7 +3,7 @@ standard: 11
 title: The rest of each sheet moves into its person's record, as facts and lists with sources
 shipped: spec 036
 touches: [character-sheets/, records/]
-drops: [sheet-kind-marker]
+drops: [sheet-kind-marker, print-standing-line]
 checks: [sheets-in-records]
 ---
 
@@ -15,7 +15,8 @@ Each person's sheet moves into their record, `records/<name>.json`: each fact (a
 status) becomes one key and value, and everything else (looks, voice, what they know, history) one entry a fact in a
 list, each with where it comes from. `dmc` then refuses a second value for one fact, a fact with no source, and a date
 that gives a day with no month. The sheets read the same as before: `dmc records show` prints them. You rule on every
-line that says no source; nothing is assumed. The history files and the minor NPCs file stay as they are.
+line that says no source; nothing is assumed. Each sheet's history file becomes the person's archive in `records/`,
+and the minor NPCs file one table there.
 
 ## Before the backup
 
@@ -51,7 +52,15 @@ first checks whether it is needed, so a campaign already in shape is left as it 
    (Write for a person with no record yet), as `records-format.md` says; `dmc` checks it after each edit: fix what it
    refuses. Then run `dmc records show <campaign> <name> --all`, compare it with the sheet line by line, and put any
    difference to the player. Delete the Markdown sheet only when the two say the same.
-7. **Account.** Run the list form of the verify command, as the `dmc-migrate-campaign` skill says. Account each sheet
+7. **The archives and the minor table.** Each `character-sheets/<sheet>-history.md` becomes `records/<name>-history.json`
+   (`"person"`, `"archive": "<the history file's name>"`, and one list entry a line, its list the section the file
+   says it was moved from, `History` when it says none, with each line's source as in step 4); compare `dmc records
+   show <campaign> <name> --history` with the file and delete the file when the two say the same. `minor-npcs.md`
+   becomes `records/minor-npcs.json`: one entry a table row, its six cells as `name`, `role`, `where`, `trait`,
+   `attitude` and `met`, a source from its First met cell, and any paragraph above the table that is not the
+   template's standing line as a note; compare `dmc records show <campaign> --minor` with it and delete it. Both are
+   in `records-format.md`; `dmc` checks them after each edit.
+8. **Account.** Run the list form of the verify command, as the `dmc-migrate-campaign` skill says. Account each sheet
    line as `reworded`, with an anchor in the record that now holds it (the entry's text, or `"key": "…"`); a line the
    player dropped as `dropped` is not allowed here: write it into the record with the player's ruling as its source,
    or ask them to keep it.
@@ -71,8 +80,11 @@ Every other sheet line moves into a record and is accounted as `reworded`.
 
 - `sheet-kind-marker`: a PC sheet's `- **Player character**` line. The print writes it from the sheet's name
   (`pc-<name>.md`), so the record holds no fact for it.
+- `print-standing-line`: what a print writes itself: the title and the "Moved from … Resume does not read this
+  file" line of a history file, and the title, the template's line and the header row of `minor-npcs.md`.
 
 ## Done when
 
-The check passes: `sheets-in-records` (no person sheet left in `character-sheets/`; each sheet the campaign had is
-printed by a record that names it and holds its facts and lists; every record passes `dmc`'s rules).
+The check passes: `sheets-in-records` (no person sheet, history file or `minor-npcs.md` left in `character-sheets/`;
+each sheet the campaign had is printed by a record that names it and holds its facts and lists, each history file by
+an archive, and `minor-npcs.md` by `records/minor-npcs.json`; every record passes `dmc`'s rules).

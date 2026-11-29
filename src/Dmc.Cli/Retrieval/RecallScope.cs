@@ -147,6 +147,14 @@ internal static class RecallScope
             foreach (var printed in PersonRecords.RecordSheet.Printed(place.Folder))
                 files.Add(new ScopeFile(place, "character-sheets/" + printed.File, Tier.Sheet, SheetWeight * Math.Pow(StepFactor, place.Distance) * factor,
                     Text: string.Concat(PersonRecords.RecordSheet.Print(printed.Record!, sources: true).Select(l => l + "\n"))));
+            // An archive or the minor table a record prints (spec 036 T041, T042), searched at its file's tier.
+            foreach (var other in PersonRecords.RecordArchives.Printed(place.Folder))
+            {
+                string relative = "character-sheets/" + other.File;
+                var tier = TierOf(relative);
+                files.Add(new ScopeFile(place, relative, tier, WeightOf(tier) * Math.Pow(StepFactor, place.Distance) * factor,
+                    Text: string.Concat(other.Sourced.Select(l => l + "\n"))));
+            }
         }
         return files;
     }

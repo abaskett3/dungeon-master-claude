@@ -42,6 +42,15 @@ that is, and each date has a year (a number of three or four digits) within the 
 refused, naming the months. An ordinal followed straight by another capitalised word (`the 58th Dwarven Company`) is
 a name, not a date. (Ruled by the player, 2026-11-28: every date has a year, and the campaigns use Harptos.)
 
+## Archives and the minor table (T041, T042)
+
+- `records/<name>-history.json`: `person`, `archive` (`npc-<name>-history.md` or `pc-<name>-history.md`, the file it
+  prints as), optional `title`, and `lists` (entries as above, each list the section the line was moved from).
+- `records/minor-npcs.json`: `notes` (paragraphs above the table) and `minor`, one entry a person: `name`, `role`,
+  `where`, `trait`, `attitude`, `met` and `source`. No two entries share a name; none names a person whose record
+  holds their sheet.
+- Both are read apart from the person records; each entry has a source and full dates.
+
 ## Rules the check adds (refusals)
 
 8. A fact has a key, a value and a source; a list entry has a list, a text and a source; `section` is text, `card` is

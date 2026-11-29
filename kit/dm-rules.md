@@ -40,7 +40,7 @@ Everything for one campaign lives in `adventures/<campaign>/`. These files are t
 |---|---|---|
 | `player-options.md` | This campaign's settings: edition, lethality, tone, house rules, overrides | When the player asks for a change |
 | `game-state.md` | The present moment: location, time, HP and resources, conditions, combat tracker, active quests | Whenever any of it changes |
-| `character-sheets/` | Full sheets for PCs, companions and recurring NPCs; `minor-npcs.md` for one-line bit parts | When a sheet fact changes |
+| `character-sheets/` | Sheets for PCs, companions, recurring NPCs and bit parts, held in `records/` from standard 11 | When a sheet fact changes |
 | `story/canon.md` | Ledger of established facts: names, places, lore, promises, prices, rulings | The moment a new fact is established |
 | `story/sessions/session-NNN.md` | Scene-by-scene beats of each session | At the end of every scene |
 | `story/summary.md` | The story so far, compressed | At every full save |

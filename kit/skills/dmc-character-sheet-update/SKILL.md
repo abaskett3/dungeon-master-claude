@@ -5,7 +5,7 @@ description: Create or update a character sheet for a player character, companio
 
 # Character sheet update
 
-Sheets live in `character-sheets/` in the active campaign folder: `pc-<name>.md` for player characters, `npc-<name>.md` for companions and recurring NPCs, and `minor-npcs.md` for one-line entries.
+Sheets live in `character-sheets/` in the active campaign folder: `pc-<name>.md` for player characters, `npc-<name>.md` for companions and recurring NPCs, and `records/minor-npcs.json` for one-line entries (`records-format.md`).
 
 A sheet must let a DM who has never met the character play them correctly: the numbers for the rules, and the voice, wants and history for the story.
 
@@ -16,7 +16,7 @@ A person whose record names a `"sheet"` has no Markdown sheet: their sheet is th
 - **PC or companion**: full sheet from `templates/pc-sheet.md`.
 - **A companion's sheet** starts with the template's `## Play card`, the only part resume reads: fill it from the rest of the sheet when the character joins the party. Anyone else's sheet leaves it out.
 - **Recurring NPC, villain, patron, rival, anyone with a stat block the player may fight or travel with**: sheet from `templates/npc-sheet.md`.
-- **Shopkeeper, guard, passer-by with a name**: one line in `minor-npcs.md` (name, role, place, one distinguishing trait, attitude to the PC). Promote to a full sheet on their second meaningful appearance.
+- **Shopkeeper, guard, passer-by with a name**: one entry in `records/minor-npcs.json` (name, role, place, one distinguishing trait, attitude to the PC, when first met, and a source). Promote to a full sheet on their second meaningful appearance.
 
 ## Updating
 

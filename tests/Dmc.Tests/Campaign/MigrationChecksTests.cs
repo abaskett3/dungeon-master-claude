@@ -89,12 +89,38 @@ public sealed class MigrationChecksTests
     [TestMethod]
     public void SheetsInRecordsPassesAMigratedCampaign() =>
         CollectionAssert.AreEqual(Array.Empty<string>(), Run("sheets-in-records",
-            old: new() { ["character-sheets/npc-mara.md"] = "# Mara\n\n- **Status**: alive\n", ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n" },
+            old: new()
+            {
+                ["character-sheets/npc-mara.md"] = "# Mara\n\n- **Status**: alive\n",
+                ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n\n- s1.1: met Wren.\n",
+            },
+            now: new()
+            {
+                ["records/mara.json"] = MaraRecord,
+                ["records/minor-npcs.json"] = "{ \"minor\": [\n  { \"name\": \"Old Tob\", \"role\": \"ferryman\", \"met\": \"s1.1\", \"source\": \"s1.1\" }\n] }",
+                ["records/mara-history.json"] = "{ \"person\": \"Mara\", \"archive\": \"npc-mara-history.md\", \"lists\": [\n  { \"list\": \"History\", \"text\": \"s1.1: met Wren.\", \"source\": \"s1.1\" }\n] }",
+            }));
+
+    [TestMethod]
+    public void SheetsInRecordsNamesAnArchiveOrTheMinorTableLeftAsMarkdown() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "sheets-in-records: character-sheets/npc-mara-history.md is still Markdown: move its lines into records/ as an archive",
+            "sheets-in-records: character-sheets/npc-mara-history.md: no archive in records/ prints it (\"archive\": \"npc-mara-history.md\")",
+            "sheets-in-records: character-sheets/minor-npcs.md is still Markdown: move its rows into records/minor-npcs.json",
+        }, Run("sheets-in-records",
+            old: new()
+            {
+                ["character-sheets/npc-mara.md"] = "# Mara\n",
+                ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n",
+            },
             now: new()
             {
                 ["records/mara.json"] = MaraRecord,
                 ["character-sheets/minor-npcs.md"] = "# Minor NPCs\n",
-                ["character-sheets/npc-mara-history.md"] = "# Mara: history\n",
+                ["character-sheets/npc-mara-history.md"] = "# Mara: older history\n",
             }));
 
     [TestMethod]

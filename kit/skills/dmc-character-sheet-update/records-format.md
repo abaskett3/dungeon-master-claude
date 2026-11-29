@@ -85,3 +85,34 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 - **A date** is a full in-world date: the day, its month of the Harptos calendar and its year (`the 14th of Eleasis,
   1493 DR`), never a day alone. `dmc` refuses "ready on the 14th" and "the 14th of Eleasis".
 - **Every fact and entry has a source**, as a row does.
+
+## A sheet's archive and the minor table
+
+The older history the full save moves off a sheet is the person's archive, `records/<name>-history.json`, which
+`dmc records show <campaign> <name> --history` prints as the `-history.md` file it replaces. The resume never reads
+it; `dmc recall` searches it. Each line is one list entry, its list the section it came from:
+
+```json
+{
+  "person": "Hessa Kettering",
+  "archive": "npc-hessa-kettering-history.md",
+  "lists": [
+    { "list": "History", "text": "s2.1: mended the ferry's sail in a storm.", "source": "s2.1" }
+  ]
+}
+```
+
+Bit parts are one entry each in `records/minor-npcs.json`, which `dmc records show <campaign> --minor` prints as
+`minor-npcs.md`. `notes` are paragraphs printed above the table:
+
+```json
+{
+  "notes": [],
+  "minor": [
+    { "name": "Old Tob", "role": "ferryman", "where": "the south landing", "trait": "hums sea songs", "attitude": "wary", "met": "s1.1", "source": "s1.1" }
+  ]
+}
+```
+
+`dmc` checks both after each edit as it checks a record: a source for every entry, full dates, one entry a name, and no
+minor entry for a person whose record holds their sheet (on promotion, move the entry into their record).

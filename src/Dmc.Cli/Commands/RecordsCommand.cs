@@ -31,7 +31,8 @@ public sealed partial class RecordsCommand : ICommand
 
     /// <summary>The text <c>--help</c> prints.</summary>
     static readonly string Help = """
-usage: dmc records show <campaign> [PERSON ...] [--card | --sheet | --all] [--folder PATH]
+usage: dmc records show <campaign> [PERSON ...] [--card | --sheet | --all | --history] [--folder PATH]
+       dmc records show <campaign> --minor [--folder PATH]
        dmc records check <campaign> [--draft] [--folder PATH]
        dmc records draft <campaign> [--sheets] [--folder PATH]
        dmc records edited            (the PostToolUse hook; reads the hook's JSON on stdin)
@@ -40,7 +41,8 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
   show    the records as text: what each person is called and by whom, relationships, their words for
           others, limits, facts and lists; with PERSON, only those (a full name, or a word of a name no one else has);
           --card, --sheet, --all print a person's sheet from their record with sources: to the end of the
-          play card, to History, or all of it
+          play card, to History, or all of it; --history prints a person's archive of older entries, and
+          --minor the minor table, as the Markdown files they replace, with sources
   check   one line per finding of the full save, then the count; --draft checks migration 010's draft
   draft   start migration 010's draft beside the latest backup, from canon's People (also: …) items;
           --sheets starts migration 011's, one entry for each line of each person sheet
@@ -84,6 +86,12 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
         switch (sub)
         {
             case "show":
+                if (rest.Contains("--minor") || rest.Contains("--history"))
+                {
+                    foreach (string line in ShowOther(root, rest))
+                        io.Out.WriteLine(line);
+                    return 0;
+                }
                 var part = ShowPart(ref rest);
                 foreach (string line in Show(folder, campaign, rest, part))
                     io.Out.WriteLine(line);
@@ -156,6 +164,36 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
         }
         if (missing.Count > 0)
             lines.AddRange(["", $"no record for {string.Join(", ", missing)} (dmc records show {campaign} prints everyone)"]);
+        return lines;
+    }
+
+    /// <summary>
+    /// <c>show --minor</c> and <c>show PERSON ... --history</c> (spec 036 T041, T042): the minor table, or each named
+    /// person's archive, printed with sources as the Markdown file it replaces.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="rest">The arguments after the campaign.</param>
+    /// <exception cref="DmcException">Another option, no table, a name with no archive, or no name with <c>--history</c>.</exception>
+    static List<string> ShowOther(string root, string[] rest)
+    {
+        var loaded = RecordFiles.Read(root);
+        var names = rest.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        var flags = rest.Where(a => a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        if (flags is ["--minor"] && names.Count == 0)
+            return loaded.Minor is { } table ? RecordArchives.Print(table, sources: true)
+                : throw new DmcException($"no {RecordFiles.Folder}/{RecordArchives.MinorFile} (migration 011 moves minor-npcs.md there)");
+        if (flags is not ["--history"] || names.Count == 0)
+            throw new DmcException("usage: dmc records show <campaign> PERSON ... --history, or dmc records show <campaign> --minor", 2);
+        var lines = new List<string>();
+        foreach (string name in names)
+        {
+            var archive = loaded.Archives.FirstOrDefault(a => a.Person is { } p && (p.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
+                || NotWord().Split(p).Contains(name.Trim(), StringComparer.OrdinalIgnoreCase)))
+                ?? throw new DmcException($"no archive for \"{name.Trim()}\" in {RecordFiles.Folder}/");
+            if (lines.Count > 0)
+                lines.Add("");
+            lines.AddRange(RecordArchives.Print(archive, sources: true));
+        }
         return lines;
     }
 

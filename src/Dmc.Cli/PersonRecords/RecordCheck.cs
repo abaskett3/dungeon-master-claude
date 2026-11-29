@@ -33,12 +33,22 @@ internal static partial class RecordCheck
         string root = Path.Combine(dmcFolder, "adventures", campaign);
         var loaded = RecordFiles.Read(root);
         var findings = loaded.Errors.Select(e => $"invalid: {e}").ToList();
-        var outcome = RecordRules.Check(SceneBook.For(dmcFolder, campaign), loaded.Records);
+        var scenes = SceneBook.For(dmcFolder, campaign);
+        var outcome = RecordRules.Check(scenes, loaded.Records);
         findings.AddRange(outcome.Errors.Select(e => (e.Contains(" never says ", StringComparison.Ordinal) ? "rows-disagree: " : "invalid: ") + e));
+        findings.AddRange(OtherErrors(scenes, loaded).Select(e => "invalid: " + e));
         findings.AddRange(Samples(root, RecordIndex.Build(dmcFolder, campaign)));
         findings.AddRange(SheetAndRecord(root, loaded.Records));
+        findings.AddRange(OtherAndRecord(root, loaded));
         return findings;
     }
+
+    /// <summary>The breaks of a campaign's archives and minor table (spec 036 T041, T042).</summary>
+    /// <param name="scenes">Where a scene source is looked up.</param>
+    /// <param name="loaded">The campaign's records.</param>
+    internal static IEnumerable<string> OtherErrors(SceneBook scenes, RecordFiles.Loaded loaded) =>
+        loaded.Archives.SelectMany(a => RecordArchives.Errors(scenes, a))
+            .Concat(loaded.Minor is { } table ? RecordArchives.Errors(scenes, table, loaded.Records) : []);
 
     /// <summary>
     /// The <c>sheet-and-record</c> findings (spec 036 FR-011): a Markdown sheet that still exists beside a record that
@@ -49,6 +59,18 @@ internal static partial class RecordCheck
     static IEnumerable<string> SheetAndRecord(string root, IReadOnlyList<PersonRecord> records) =>
         records.Where(r => r.Sheet is { } s && r.HasSheetContent && File.Exists(Path.Combine(root, "character-sheets", s)))
             .Select(r => $"sheet-and-record: character-sheets/{r.Sheet}: {r.Person}'s record prints this sheet; remove the Markdown sheet once its lines are in the record");
+
+    /// <summary>The <c>sheet-and-record</c> findings for an archive or the minor table left beside the Markdown file it prints.</summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="loaded">The campaign's records.</param>
+    static IEnumerable<string> OtherAndRecord(string root, RecordFiles.Loaded loaded)
+    {
+        string folder = Path.Combine(root, "character-sheets");
+        foreach (var a in loaded.Archives.Where(a => a.Archive is { } f && a.Entries.Count > 0 && File.Exists(Path.Combine(folder, f))))
+            yield return $"sheet-and-record: character-sheets/{a.Archive}: {a.Label} prints this archive; remove the Markdown file once its lines are in the record";
+        if (loaded.Minor is { Rows.Count: > 0 } && File.Exists(Path.Combine(folder, RecordArchives.MinorSheet)))
+            yield return $"sheet-and-record: character-sheets/{RecordArchives.MinorSheet}: {MinorTable.Label} prints this table; remove the Markdown file once its lines are in the record";
+    }
 
     /// <summary>The findings for the migration's draft: its rows checked with the campaign's records, and the sheets' samples against them.</summary>
     /// <param name="dmcFolder">The DMC folder.</param>

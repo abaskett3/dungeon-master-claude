@@ -82,8 +82,8 @@ Nettlebone, Quenby Tolliver).
 - [X] T038 A sheet's title bracket (`# Rorn (Hysvearorn)`) was lost in the print, which titled it with the record's person (`Rorn`): a record keeps the sheet's whole title in `"title"` (the person's name with a bracket after it; it needs `sheet`), and the print uses it, so Party status blocks and `dmc sheet` still match it
 - [X] T039 Every date has a year, always (the player's ruling, 2026-11-28), and a month is a Harptos month (`RecordDates.Months`): drop `CalendarHasYear`; an ordinal followed straight by another capitalised word is a name; tests, fixtures, migration 011 step 5, `records-format.md`, the docs
 - [X] T040 A PC's "Player character" marker is no fact (the player's ruling on ASSUMED 11, 2026-11-28): the print writes it for a `pc-` sheet; migration 011 accounts the line as `dropped:sheet-kind-marker`; fixtures
-- [ ] T041 The `-history.md` archives move into `records/<name>-history.json` (the player's ruling on ASSUMED 7): the list shape, `dmc` prints it as the archive, recall searches it, the resume never reads it, the full save moves old History entries into it; migration 011 and its fixture
-- [ ] T042 `minor-npcs.md` moves into records (the same ruling): design its shape (one record a minor person, or one file of rows) and put it to the player before building
+- [X] T041 The `-history.md` archives move into `records/<name>-history.json` (the player's ruling on ASSUMED 7): the list shape, `dmc` prints it as the archive, recall searches it, the resume never reads it, the full save moves old History entries into it; migration 011 and its fixture
+- [X] T042 `minor-npcs.md` moves into records (the same ruling): one table file, `records/minor-npcs.json` (the player chose it over a record a person, 2026-11-28), one entry a person with the six columns and a source, printed as `minor-npcs.md`; `show --history` and `show --minor`; migration 011 step 7, its drops and fixture
 - [X] T035 `dmc size` measures a printed sheet with its source marks, which the resume reads, and compares the budget without them (`Part.MarkCharacters`, `Part.BudgetTokens`; #262)
 
 ## Dependencies

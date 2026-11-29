@@ -269,6 +269,8 @@ internal static class SheetExport
         string historyPath = Path.Combine(root, "character-sheets", Path.GetFileNameWithoutExtension(file.File) + "-history.md");
         if (history && file.Pc && File.Exists(historyPath))
             older = [.. SheetText.LinesWithoutComments(ReadText(historyPath)).Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
+        else if (history && file.Pc && RecordArchives.Printed(root).FirstOrDefault(p => p.File == Path.GetFileName(historyPath)) is { } archived)
+            older = [.. archived.Lines.Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
         return new CharacterSheet(file.File, file.Title, kind, sections, party, others, older, Limits(records, file.Title));
     }
 

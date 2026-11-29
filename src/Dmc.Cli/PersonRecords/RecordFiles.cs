@@ -35,7 +35,14 @@ internal static partial class RecordFiles
     /// <summary>The records of a campaign and the files that could not be read.</summary>
     /// <param name="Records">The records, in file-name order.</param>
     /// <param name="Errors">One line per file that is not a JSON object with a person, first file first.</param>
-    internal sealed record Loaded(List<PersonRecord> Records, List<string> Errors);
+    internal sealed record Loaded(List<PersonRecord> Records, List<string> Errors)
+    {
+        /// <summary>The campaign's archives, <c>records/&lt;name&gt;-history.json</c> (spec 036 T041).</summary>
+        public List<ArchiveRecord> Archives { get; } = [];
+
+        /// <summary>The campaign's minor table, <c>records/minor-npcs.json</c> (spec 036 T042); null when it has none.</summary>
+        public MinorTable? Minor { get; set; }
+    }
 
     /// <summary>
     /// The file name of a person's record: their name in lower case, its letters, their marks and digits kept, those
@@ -81,7 +88,7 @@ internal static partial class RecordFiles
     /// <param name="campaignFolder">The campaign folder.</param>
     public static bool Has(string campaignFolder) => Directory.Exists(Path.Combine(campaignFolder, Folder));
 
-    /// <summary>Every record of a campaign; none when it has no <c>records/</c>.</summary>
+    /// <summary>Every record of a campaign, with its archives and minor table apart; none when it has no <c>records/</c>.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static Loaded Read(string campaignFolder)
     {
@@ -93,6 +100,22 @@ internal static partial class RecordFiles
         foreach (string path in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
         {
             string name = Path.GetFileName(path);
+            if (name == RecordArchives.MinorFile)
+            {
+                if (RecordArchives.ParseMinor(File.ReadAllText(path), out var table) is { } bad)
+                    loaded.Errors.Add(bad);
+                else
+                    loaded.Minor = table;
+                continue;
+            }
+            if (RecordArchives.IsArchiveFile(name))
+            {
+                if (RecordArchives.ParseArchive(name, File.ReadAllText(path), out var archive) is { } bad)
+                    loaded.Errors.Add(bad);
+                else
+                    loaded.Archives.Add(archive!);
+                continue;
+            }
             if (Parse(campaign, name, File.ReadAllText(path), out var record) is { } error)
                 loaded.Errors.Add(error);
             else
@@ -204,7 +227,7 @@ internal static partial class RecordFiles
     /// <param name="name">The list's key, <c>facts</c> or <c>lists</c>.</param>
     /// <param name="read">Reads one item.</param>
     /// <param name="problems">Receives the problem when it is not a list.</param>
-    static List<T> ReadList<T>(JsonElement root, string name, Func<JsonElement, T> read, List<string> problems)
+    internal static List<T> ReadList<T>(JsonElement root, string name, Func<JsonElement, T> read, List<string> problems)
     {
         if (!root.TryGetProperty(name, out var element))
             return [];
@@ -235,7 +258,7 @@ internal static partial class RecordFiles
 
     /// <summary>A list entry as the file gives it.</summary>
     /// <param name="element">The entry's JSON.</param>
-    static ListEntry ReadEntry(JsonElement element)
+    internal static ListEntry ReadEntry(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
             return new ListEntry(null, null, null, false, null, ["must be an object"]);
@@ -248,7 +271,7 @@ internal static partial class RecordFiles
     /// <param name="element">The object.</param>
     /// <param name="keys">The fields that must be text.</param>
     /// <param name="problems">Receives the problems.</param>
-    static void TextFields(JsonElement element, string[] keys, List<string> problems)
+    internal static void TextFields(JsonElement element, string[] keys, List<string> problems)
     {
         foreach (string key in keys)
             if (element.TryGetProperty(key, out var v) && v.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
@@ -272,7 +295,7 @@ internal static partial class RecordFiles
     /// <param name="element">The object.</param>
     /// <param name="allowed">The keys it may have.</param>
     /// <param name="hint">What it may have, for the message.</param>
-    static List<string> UnknownKeys(JsonElement element, string[] allowed, string hint) =>
+    internal static List<string> UnknownKeys(JsonElement element, string[] allowed, string hint) =>
         element.EnumerateObject().Where(p => !allowed.Contains(p.Name, StringComparer.Ordinal))
             .Select(p => $"unknown key \"{p.Name}\" ({hint})").ToList();
 

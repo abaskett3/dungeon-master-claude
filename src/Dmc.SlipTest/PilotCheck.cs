@@ -123,7 +123,8 @@ internal static class PilotCheck
     /// <param name="folder">The DMC folder, whose path in the original's hook output becomes <paramref name="copy"/>; null to compare as is.</param>
     /// <param name="copy">The copy folder.</param>
     /// <param name="context">The arm's text at this point (spec 029), whose hook outputs (Claude Code may record one hook under more than one attachment type) are left out of the replay's before they are compared; null or blank for none.</param>
-    public static (Outcome, List<string>) CheckHooks(IEnumerable<JsonObject> original, IEnumerable<JsonObject> replay, IReadOnlyList<Allowed> allow, string? folder = null, string? copy = null, string? context = null)
+    /// <param name="traced">Whether the run had the dmc trace hook (spec 044), which prints nothing: blank records are then left out on both sides.</param>
+    public static (Outcome, List<string>) CheckHooks(IEnumerable<JsonObject> original, IEnumerable<JsonObject> replay, IReadOnlyList<Allowed> allow, string? folder = null, string? copy = null, string? context = null, bool traced = false)
     {
         var a = Hooks(original);
         if (folder is not null && copy is not null)
@@ -131,6 +132,13 @@ internal static class PilotCheck
         var b = Hooks(replay);
         if (!string.IsNullOrWhiteSpace(context))
             b.RemoveAll(h => IsContext(h.Text, context));
+        // An arm with its own dmc runs one more hook, which prints nothing (spec 044): blank records are left out on
+        // both sides, so a record Claude Code may write for it does not shift the rest.
+        if (traced)
+        {
+            a.RemoveAll(IsBlank);
+            b.RemoveAll(IsBlank);
+        }
         if (a.Any(IsOutput) && !b.Any(IsOutput))
             return (Outcome.Fail, [NoHookOutput]);
         var differ = new List<string>();
@@ -144,6 +152,11 @@ internal static class PilotCheck
         }
         return (Judge(differ, "hook", allow), differ);
     }
+
+    /// <summary>Whether a hook record is blank and not a hook's error.</summary>
+    /// <param name="hook">A hook record's type and text.</param>
+    static bool IsBlank((string Type, string Text) hook) =>
+        hook.Text.Trim().Length == 0 && !hook.Type.Contains("error", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a hook record is output: not blank, and not a hook's error.</summary>
     /// <param name="hook">A hook record's type and text.</param>
@@ -315,7 +328,7 @@ internal static class PilotCheck
             if (trial.Mode == "fork")
             {
                 string? context = trial.ContextFile(arm.Name, id) is { } file ? File.ReadAllText(file) : null;
-                var (h, hn) = CheckHooks(original, replay, trial.Allow, trial.Folder, trial.Copy, context);
+                var (h, hn) = CheckHooks(original, replay, trial.Allow, trial.Folder, trial.Copy, context, traced: arm.Dmc is not null);
                 results.Add(new CheckResult("hook", id, arm.Name, 1, h, hn));
                 if (context is not null)
                 {
@@ -326,6 +339,12 @@ internal static class PilotCheck
                 var skills = CheckSkills(fork, ArmKit.Skills(arm), trial.Copy);
                 var names = (rules ? new List<string>() : ["rules text not in the fork log"]).Concat(skills.Select(s => $"skill {s} not the arm's")).ToList();
                 results.Add(new CheckResult("rules", id, arm.Name, 1, names.Count == 0 ? Outcome.Pass : Outcome.Fail, names));
+                // An arm with its own dmc: every hook of its run found that dmc (spec 044).
+                if (arm.Dmc is not null)
+                {
+                    var wrong = ArmDmc.Check(ArmDmc.TraceFile(trial.Work, arm.Name, id, 1));
+                    results.Add(new CheckResult("dmc", id, arm.Name, 1, wrong.Count == 0 ? Outcome.Pass : Outcome.Fail, wrong));
+                }
             }
             if (!thinking.TryGetValue(id, out var byArm))
                 thinking[id] = byArm = [];
@@ -341,7 +360,14 @@ internal static class PilotCheck
 
         var o = new StringBuilder();
         o.Append("check     runs  pass  documented  fail\n");
-        foreach (string check in trial.Context.Count > 0 ? ["notice", "hook", "context", "rules", "thinking"] : new[] { "notice", "hook", "rules", "thinking" })
+        var checks = new List<string> { "notice", "hook" };
+        if (trial.Context.Count > 0)
+            checks.Add("context");
+        checks.Add("rules");
+        if (trial.Arms.Any(a => a.Dmc is not null))
+            checks.Add("dmc");
+        checks.Add("thinking");
+        foreach (string check in checks)
         {
             var of = results.Where(r => r.Check == check).ToList();
             o.Append($"{check,-9} {of.Count,4}  {of.Count(r => r.Outcome == Outcome.Pass),4}  {of.Count(r => r.Outcome == Outcome.Documented),10}  {of.Count(r => r.Outcome == Outcome.Fail),4}\n");

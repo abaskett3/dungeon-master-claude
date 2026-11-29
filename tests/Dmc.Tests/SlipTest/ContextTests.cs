@@ -198,7 +198,7 @@ public sealed class ContextTests
         AddContext(f);
         Directory.CreateDirectory(Path.Combine(f.Folder, ".claude"));
         File.WriteAllText(ContextHook.SettingsPath(f.Folder), "{\"a\": 1,}");
-        StringAssert.Contains(f.Run(null, "prepare").Error, "is not valid JSON, so the context hook cannot be added to it");
+        StringAssert.Contains(f.Run(null, "prepare").Error, "is not valid JSON, so the slip test's hooks cannot be added to it");
     }
 
     [TestMethod]

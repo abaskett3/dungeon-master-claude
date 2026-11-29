@@ -185,6 +185,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         var states = trial.Mode == "fork"
             ? States(plan.Select(r => points[r.Point.Id]).DistinctBy(p => p.Point.Id), backups, edits)
             : [];
+        var dmc = DmcVersions(plan.Select(r => r.Arm).Distinct());
         foreach (var (point, arm, run) in plan)
         {
             var p = points[point.Id];
@@ -192,6 +193,12 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             {
                 RestoreFork(arm, states[point.Id], p.Time);
                 SetContext(arm, point);
+                if (arm.Dmc is not null)
+                {
+                    string trace = ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run);
+                    ArmDmc.StartTrace(trace, dmc[arm.Name], arm.Dmc);
+                    ContextHook.Add(trial.Copy, trace, ArmDmc.TraceCommand);
+                }
             }
             else
                 RestoreFresh(arm);
@@ -200,7 +207,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             RunRow row;
             try
             {
-                row = Replay(lines, id, new ClaudeCall(id, model, effort, permission), p.Text, point.Id, arm.Name, run, version, p.Log.Kind());
+                row = Replay(lines, id, new ClaudeCall(id, model, effort, permission, arm.Dmc), p.Text, point.Id, arm.Name, run, version, p.Log.Kind());
             }
             finally
             {
@@ -213,8 +220,27 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             // A kit arm also reports how many skill loads in the history now hold its skills (spec 044).
             if (arm.IsKit)
                 requests += $", {skills} skill {(skills == 1 ? "load" : "loads")} replaced";
+            // An arm with its own dmc names its version, so the line shows which one the run had first on its PATH.
+            if (arm.Dmc is not null)
+                requests += $", {dmc[arm.Name]}";
             output.WriteLine($"{point.Id} {arm.Name} {run}: {row.Seconds:0}s ${row.Result.CostUsd:0.0000}{requests}");
         }
+    }
+
+    /// <summary>
+    /// Before the first run: the version of each arm's own <c>dmc</c> (spec 044), so an arm whose program does not start
+    /// stops the run before any model call.
+    /// </summary>
+    /// <param name="arms">The arms to run.</param>
+    /// <returns>Each such arm's <c>dmc --version</c>, by name.</returns>
+    /// <exception cref="SlipTestException">An arm's dmc does not start.</exception>
+    Dictionary<string, string> DmcVersions(IEnumerable<Arm> arms)
+    {
+        var versions = new Dictionary<string, string>();
+        foreach (var arm in arms.Where(a => a.Dmc is not null))
+            versions[arm.Name] = Launcher.DmcVersion(arm.Dmc!)
+                ?? throw new SlipTestException($"arm {arm.Name}: {Path.Combine(arm.Dmc!, ArmDmc.ProgramName)} --version does not run");
+        return versions;
     }
 
     /// <summary>

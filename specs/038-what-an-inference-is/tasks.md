@@ -11,4 +11,4 @@ description: "Task list for spec 038, say what an inference is, and that it is n
 - [X] T003 [US2] `kit/skills/dmc-update-game-state/SKILL.md` step 5 points at the home (FR-004).
 - [X] T004 Documents: `.docs/architecture.md`, `.docs/campaign-files.md` (FR-005), `.docs/decisions.md`, `.docs/roadmap.md`.
 - [X] T005 Slip test: not run, with the reason (SC-003).
-- [ ] T006 `dotnet test` passes on CI.
+- [X] T006 `dotnet test` passes on CI.

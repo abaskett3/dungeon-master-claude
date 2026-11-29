@@ -142,11 +142,11 @@ internal static class ContextHook
         try
         {
             if (JsonNode.Parse(File.ReadAllText(settings)) is not JsonObject)
-                throw new SlipTestException($"{settings} is not a JSON object, so the context hook cannot be added to it");
+                throw new SlipTestException($"{settings} is not a JSON object, so the slip test's hooks cannot be added to it");
         }
         catch (JsonException e)
         {
-            throw new SlipTestException($"{settings} is not valid JSON, so the context hook cannot be added to it: {e.Message}");
+            throw new SlipTestException($"{settings} is not valid JSON, so the slip test's hooks cannot be added to it: {e.Message}");
         }
     }
 }

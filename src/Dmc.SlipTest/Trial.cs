@@ -321,13 +321,15 @@ internal sealed partial class Trial
 
     /// <summary>
     /// The SHA-256 of each locked file, as lowercase hexadecimal, by its path relative to the work folder with
-    /// <c>/</c>: <see cref="LockedFiles"/>, then every context file (spec 029 FR-004).
+    /// <c>/</c>: <see cref="LockedFiles"/>, then every context file (spec 029 FR-004), then each arm's own dmc program (spec 044).
     /// </summary>
     Dictionary<string, string> Hashes()
     {
         var files = LockedFiles.Select(f => Path.Combine(Work, f)).ToList();
         foreach (var (arm, _) in Context.OrderBy(c => c.Key, StringComparer.Ordinal))
             files.AddRange(Points.Select(p => ContextFile(arm, p.Id)!));
+        // An arm's own dmc program is locked too, so a rebuild between the pilot and the runs is refused (spec 044).
+        files.AddRange(Arms.Where(a => a.Dmc is not null).Select(a => Path.Combine(a.Dmc!, ArmDmc.ProgramName)));
         return files.Distinct().ToDictionary(
             f => Path.GetRelativePath(Work, f).Replace('\\', '/'),
             f => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(f))));

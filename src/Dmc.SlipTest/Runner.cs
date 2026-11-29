@@ -196,7 +196,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
                 if (arm.Dmc is not null)
                 {
                     string trace = ArmDmc.TraceFile(trial.Work, arm.Name, point.Id, run);
-                    ArmDmc.StartTrace(trace, dmc[arm.Name]);
+                    ArmDmc.StartTrace(trace, dmc[arm.Name], arm.Dmc);
                     ContextHook.Add(trial.Copy, trace, ArmDmc.TraceCommand);
                 }
             }

@@ -81,6 +81,28 @@ public sealed class DmcArmTests
         StringAssert.Contains(output, $"dmc p1 treatment 1: fail: a hook ran {FakeClaude.InstalledDmc}, not {Changed}");
     }
 
+    /// <summary>With the trace hook, a blank hook record in the replay does not shift the others, so the hook check still passes (FR-007).</summary>
+    [TestMethod]
+    public void TheTraceHooksBlankRecordDoesNotFailTheHookCheck()
+    {
+        var original = new[] { SlipTestFixtures.Hook("Scene: the stairs.", "s") };
+        var replay = new[] { SlipTestFixtures.Hook("", "s"), SlipTestFixtures.Hook("Scene: the stairs.", "s") };
+        Assert.AreEqual(Outcome.Fail, PilotCheck.CheckHooks(original, replay, []).Item1);
+        Assert.AreEqual(Outcome.Pass, PilotCheck.CheckHooks(original, replay, [], traced: true).Item1);
+    }
+
+    /// <summary>A rebuilt dmc program after prepare is refused, as a changed locked file is.</summary>
+    [TestMethod]
+    public void ARebuiltDmcAfterPrepareIsRefused()
+    {
+        using var f = new SlipTestFixtures();
+        var fake = new FakeClaude(f.ClaudeHome);
+        var (_, treatment) = WriteDmcTrial(f, fake);
+        f.Run(null, "prepare");
+        File.WriteAllText(Path.Combine(treatment, ArmDmc.ProgramName), "rebuilt");
+        StringAssert.Contains(f.Run(fake, "run", "--pilot").Error, "changed after prepare locked it");
+    }
+
     /// <summary>An arm's dmc that does not start stops the run before any model call (FR-006).</summary>
     [TestMethod]
     public void ADmcThatDoesNotStartStopsTheRun()
@@ -112,19 +134,27 @@ public sealed class DmcArmTests
         StringAssert.Contains(f.Run(null, "prepare").Error, "dmc needs fork mode");
     }
 
-    /// <summary>A trace with no hook line, or none at all, fails the check; a folder put first on a PATH comes before the rest.</summary>
+    /// <summary>A trace with no hook line, none at all, another version or another folder fails the check; a folder put first on a PATH comes before the rest.</summary>
     [TestMethod]
     public void ATraceWithNoHookLineFailsAndAFolderGoesFirstOnThePath()
     {
         using var f = new SlipTestFixtures();
         string trace = Path.Combine(f.Work, "t.dmc.txt");
         CollectionAssert.AreEqual(new[] { "no dmc trace" }, ArmDmc.Check(trace));
-        ArmDmc.StartTrace(trace, Released);
+        ArmDmc.StartTrace(trace, Released, "/x");
         CollectionAssert.AreEqual(new[] { "no hook ran dmc" }, ArmDmc.Check(trace));
         File.AppendAllText(trace, $"at /x/dmc\n{ArmDmc.RanMark}{Released}\n");
         Assert.IsEmpty(ArmDmc.Check(trace));
         File.AppendAllText(trace, $"at \n{ArmDmc.RanMark}\n");
         CollectionAssert.AreEqual(new[] { $"a hook ran no dmc, not {Released}" }, ArmDmc.Check(trace));
+
+        // The same version from another folder (the installed dmc of the same release) fails on its path.
+        ArmDmc.StartTrace(trace, Released, "/x");
+        File.AppendAllText(trace, $"at /usr/local/bin/dmc\n{ArmDmc.RanMark}{Released}\n");
+        CollectionAssert.AreEqual(new[] { "a hook found dmc outside the arm's folder" }, ArmDmc.Check(trace));
+
+        // Git Bash on Windows names a drive /c/; the arm's folder is C:\.
+        Assert.AreEqual(ArmDmc.Comparable(@"C:\Work\dmc"), ArmDmc.Comparable("/c/Work/dmc/"));
 
         Assert.AreEqual($"a{Path.PathSeparator}b", ClaudeRunner.WithFirst("a", "b"));
         Assert.AreEqual("a", ClaudeRunner.WithFirst("a", null));

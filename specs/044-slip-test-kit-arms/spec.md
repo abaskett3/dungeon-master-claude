@@ -84,8 +84,9 @@ standard 8) and the treatment on spec 036's; the runner started every run with t
 - **FR-006**: In fork mode, `trial.json`'s `dmc` MAY map an arm to a folder holding `dmc` (`dmc.exe` on Windows). Each
   of that arm's runs MUST start Claude Code with that folder first on its `PATH`; a `dmc` that does not run its
   `--version` MUST stop the run before any model call; the run's line MUST give its version.
-- **FR-007**: Each such run MUST carry a hook that records which `dmc` the hooks' shell finds and its version, and
-  prints nothing; the pilot's `dmc` check MUST fail a run whose hooks found none or another.
+- **FR-007**: Each such run MUST carry a `UserPromptSubmit` hook that records where its shell finds `dmc` and that
+  one's version, and prints nothing; the pilot's `dmc` check MUST fail a run whose hook found none, or one in another
+  folder or of another version. The program MUST be locked with the trial's files.
 - **FR-005**: The documents: spec 024's contract, `.docs/development.md` § The slip test, `.docs/decisions.md`,
   `.docs/roadmap.md`.
 
@@ -105,5 +106,5 @@ standard 8) and the treatment on spec 036's; the runner started every run with t
 - **Not covered**: a skill's description in the recorded skill listing (#307 changes none), a skill's other files
   read earlier with the Read tool (their recorded text stays play's).
 - **The replayed turn's commands** inherit the run's `PATH` as the hooks do; a shell profile that rewrites `PATH` could
-  change what they find. The trace shows the hooks' shell only; SC-003 checks the commands.
+  change what they find. The trace shows the `UserPromptSubmit` hooks' shell only; SC-003 checks the commands.
 - Cost (Development 1): none in play. No migration (Development 2).

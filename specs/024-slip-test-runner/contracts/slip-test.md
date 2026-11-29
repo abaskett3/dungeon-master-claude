@@ -24,7 +24,7 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
 | `runs.tsv` | `run` | one row per finished run (below) |
 | `runs/<arm>/<point>-<n>.jsonl` | `run` | the fork's log |
 | `runs/<arm>/<point>-<n>.json` | `run` | `claude`'s JSON output |
-| `runs/<arm>/<point>-<n>.dmc.txt` | `run`, an arm with its own `dmc` | the trace: `arm <version>` from the runner, then `at <path>` and `ran <version>` from each hook (spec 044) |
+| `runs/<arm>/<point>-<n>.dmc.txt` | `run`, an arm with its own `dmc` | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
 | `base/<arm>.jsonl`, `base/<arm>-adventures/` | `run`, fresh mode | the arm's base session and the `adventures/` it left |
 | `pilot.md` | `pilot` | the checks, numbers and type names only |
 | `export/replies.md` | `export` | the replies, shuffled, each under `## <id>` with its point id and its row of the key; the arm and run are hidden |
@@ -72,8 +72,10 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   program (`dmc.exe` on Windows). Before the first run, `run` runs each one's `dmc --version` and stops if one does
   not run. Each run of that arm starts Claude Code with the folder first on its `PATH`, so the kit's hooks and the
   replayed turn's commands find that `dmc`, and adds one `UserPromptSubmit` hook to the copy's
-  `.claude/settings.local.json` that appends `at <command -v dmc>` and `ran <dmc --version>` to the run's trace file and
-  prints nothing. The run's line adds `, <version>`. An arm left out uses the `dmc` on the PATH.
+  `.claude/settings.local.json` that appends `at <command -v dmc>` and `ran <dmc --version>` (standard output, first
+  line) to the run's trace file and prints nothing; the hook check then leaves out blank hook records on both sides.
+  The program is locked with the other files. The run's line adds `, <version>`. An arm left out uses the `dmc` on the
+  PATH.
 - `context`, optional, fork mode only (spec 029): arm name to a folder, relative to the work folder, that holds
   `<point id>.md` for every point. Before each run of that arm, `run` adds one `UserPromptSubmit` hook to the copy's
   `.claude/settings.local.json` that runs `slip-test context <file>`, which prints the file as the hook's `additionalContext`
@@ -142,9 +144,10 @@ some`, which `allow.tsv` cannot document (spec 040). A hook's error (a type with
 A thinking difference is named arm by arm (`control sent 3 dropped 3`), and `allow.tsv` documents it the same way: in
 fresh mode each arm resumes its own base session, so the counts differ by design (spec 032).
 
-When an arm has its own `dmc`, a `dmc` row follows `rules`: a run passes when its trace has at least one `ran` line
-and every one is the arm's version; a failure names `no dmc trace`, `no hook ran dmc`, or `a hook ran <version>, not
-<version>`.
+When an arm has its own `dmc`, a `dmc` row follows `rules`: a run passes when its trace has at least one `ran` line,
+every one is the arm's version, and every `at` path is in the arm's folder (a Git Bash `/c/` drive read as `C:`); a
+failure names `no dmc trace`, `no hook ran dmc`, `a hook found dmc outside the arm's folder`, or `a hook ran <version>,
+not <version>`. It traces the shell of the `UserPromptSubmit` hooks, where `dmc context-check` runs.
 
 When an arm has a context folder, the hook check leaves out every hook output whose text is that arm's text at the
 point, and a `context` row follows `hook`: a run passes when that text is one of its hook outputs, or the file is

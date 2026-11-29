@@ -19,5 +19,8 @@ description: "Task list for spec 044, fork mode takes a kit per arm"
   kit table tested against `dmc install`'s, doc comments.
 - [X] T009 [US4] Tests first, `tests/Dmc.Tests/SlipTest/DmcArmTests.cs`; then `src/Dmc.SlipTest/ArmDmc.cs`,
   `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`, `ContextHook.cs` (FR-006, FR-007), and the documents.
-- [ ] T010 On the maintainer's computer: SC-003 (the same prompt, part C).
+- [X] T010 On the maintainer's computer: SC-003 (the same prompt, part C). 2026-11-29, at c60a381: 2 points, 2 arms
+  (0.4.3 and main's `dmc`), 4 runs; the `dmc` check passed 4 of 4, every trace's `at` was in the arm's folder, and a
+  direct `claude -p` in the copy found the arm's `dmc` from both Bash and PowerShell. The pilot's notice check failed
+  on notices play did not have, the pattern #311's pilot showed, which `allow.tsv` documents.
 - [ ] T008 `/speckit-converge` (the maintainer starts it).

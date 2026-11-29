@@ -30,10 +30,15 @@ public sealed class LabelBacktestTests
         _work = DmcFolders.NewTemp();
     }
 
+    /// <summary>The other folders a test made: the copies of spec 043 and the folders the test moved off.</summary>
+    readonly List<string> _more = [];
+
     /// <summary>Deletes them.</summary>
     [TestCleanup]
     public void End()
     {
+        foreach (string folder in _more)
+            DmcFolders.Delete(folder);
         DmcFolders.Delete(_folder);
         DmcFolders.Delete(_home);
         DmcFolders.Delete(_work);
@@ -151,6 +156,9 @@ public sealed class LabelBacktestTests
 
         string summary = File.ReadAllText(Path.Combine(_work, "summary.txt"));
         Assert.AreEqual(summary, output);
+        var lines = summary.Split('\n');
+        Assert.AreEqual("campaigns read from: " + Folders.Full(_folder), lines[1]);
+        Assert.AreEqual(LabelBacktest.TodaysRecords, lines[2]);
         foreach (string line in new[]
         {
             "held out: play sessions started on or after 2026-11-18; seed 258", "logs read: 3", "logs left out, session kind background: 1",
@@ -187,8 +195,147 @@ public sealed class LabelBacktestTests
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--work", _work).Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--folder", _folder).Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--since", "yesterday").Err);
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--records-from").Err);
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--records-from", _folder).Err);
         var help = SlipTest("labels", "--help");
         Assert.AreEqual((0, LabelBacktest.Usage + "\n"), (help.Code, help.Out));
+    }
+
+    /// <summary>
+    /// Spec 043: makes the fixture with records the copy, and a new fixture with no records the DMC folder whose logs
+    /// are read; returns the copy.
+    /// </summary>
+    string CopyWithRecords()
+    {
+        string copy = _folder;
+        _more.Add(copy);
+        _folder = LabelFixtures.NewFolder(withRecords: false);
+        return copy;
+    }
+
+    /// <summary>The sheets of a run, with no summary: <c>flags.tsv</c> and <c>sample.tsv</c>.</summary>
+    /// <param name="work">The work folder.</param>
+    static (string Flags, string Sample) Sheets(string work) =>
+        (File.ReadAllText(Path.Combine(work, "flags.tsv")), File.ReadAllText(Path.Combine(work, "sample.tsv")));
+
+    /// <summary>Spec 043 US1: a copy's records check the live logs as records in the DMC folder would.</summary>
+    [TestMethod]
+    public void ACopysRecordsCheckTheLiveLogs()
+    {
+        ThreeLogs();
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work).Code);
+        var before = Sheets(_work);
+
+        string copy = CopyWithRecords();
+        ThreeLogs();
+        string work = DmcFolders.NewTemp();
+        _more.Add(work);
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", work);
+        Assert.AreEqual(0, code, error);
+        Assert.AreEqual(before, Sheets(work));
+        Assert.AreEqual("campaigns read from: " + Folders.Full(copy), output.Split('\n')[1]);
+    }
+
+    /// <summary>Spec 043 US1: without the option, a DMC folder with no records checks nothing.</summary>
+    [TestMethod]
+    public void WithoutTheOptionAFolderWithNoRecordsChecksNothing()
+    {
+        CopyWithRecords();
+        ThreeLogs();
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--work", _work);
+        Assert.AreEqual(0, code, error);
+        Assert.HasCount(1, File.ReadAllLines(Path.Combine(_work, "flags.tsv")));
+        StringAssert.Contains(output, "watched edits in a campaign with no records: 5\n");
+    }
+
+    /// <summary>Spec 043 US1: the copy's session logs meet names, and the DMC folder's do not.</summary>
+    [TestMethod]
+    public void TheCopysSessionLogsMeetNames()
+    {
+        string copy = CopyWithRecords();
+        ThreeLogs();
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", _work).Code);
+        Assert.DoesNotContain("Pella Drum", Sheets(_work).Flags);
+
+        // The DMC folder still has the session log that quotes her; only the copy's counts.
+        File.Delete(Path.Combine(LabelFixtures.Root(copy), "story", "sessions", "session-001.md"));
+        Assert.IsTrue(File.Exists(Path.Combine(LabelFixtures.Root(_folder), "story", "sessions", "session-001.md")));
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", _work).Code);
+        Assert.Contains("\tstory/canon.md\tWrite\tPella Drum\t", Sheets(_work).Flags);
+    }
+
+    /// <summary>Spec 043 US1: the campaign the copy's campaign continues is read from the copy too.</summary>
+    [TestMethod]
+    public void TheCopysEarlierCampaignIsReadToo()
+    {
+        string copy = CopyWithRecords();
+        string earlier = Path.Combine(copy, "adventures", "salt-before");
+        Directory.CreateDirectory(Path.Combine(earlier, "records"));
+        File.WriteAllText(Path.Combine(earlier, "records", "ivo-marsh.json"), """{ "person": "Ivo Marsh", "rows": [], "limits": [] }""");
+        File.WriteAllText(Path.Combine(LabelFixtures.Root(copy), "player-options.md"), "# Player options\n\n## Continuity\n\n- **Continues**: salt-before\n");
+        Log("d-held", User("2026-11-22T12:00:00Z", "We wait."), Assistant("2026-11-22T12:00:05Z", Call("e5", "Edit", AddToGameState("- Ivo Marsh waits."))));
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", _work).Code);
+        Assert.Contains("\tgame-state.md\tEdit\tIvo Marsh\tIvo Marsh\t", Sheets(_work).Flags);
+    }
+
+    /// <summary>Spec 043 US1: a campaign the copy lacks counts its edits as in a campaign with no records.</summary>
+    [TestMethod]
+    public void ACampaignTheCopyLacksIsCountedWithNoRecords()
+    {
+        string copy = CopyWithRecords();
+        Directory.Delete(LabelFixtures.Root(copy), recursive: true);
+        ThreeLogs();
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", _work);
+        Assert.AreEqual(0, code, error);
+        StringAssert.Contains(output, "watched edits in a campaign with no records: 5\n");
+    }
+
+    /// <summary>Spec 043 edge case: the DMC folder as its own copy gives the same sheets as without the option.</summary>
+    [TestMethod]
+    public void TheSameFolderAsTheCopyChangesNothing()
+    {
+        ThreeLogs();
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work).Code);
+        var before = Sheets(_work);
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--records-from", _folder, "--work", _work).Code);
+        Assert.AreEqual(before, Sheets(_work));
+    }
+
+    /// <summary>Spec 043 US2: the score of a summary with the new lines is the score of one without them.</summary>
+    [TestMethod]
+    public void TheScoreReadsASummaryWithTheNewLines()
+    {
+        ThreeLogs();
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work).Code);
+        string flags = Path.Combine(_work, "flags.tsv"), sample = Path.Combine(_work, "sample.tsv"), summary = Path.Combine(_work, "summary.txt");
+        File.WriteAllText(flags, File.ReadAllText(flags).Replace("\tAsh Brook\tAsh Brook\t- Ash Brook arrives at dusk.\t\t", "\tAsh Brook\tAsh Brook\t- Ash Brook arrives at dusk.\tyes\t"));
+        File.WriteAllLines(sample, File.ReadAllLines(sample).Select((l, i) => i == 0 ? l : l[..l.LastIndexOf("\t\t", StringComparison.Ordinal)] + "\tno\t"));
+        var withLines = SlipTest("labels-score", "--work", _work);
+        Assert.AreEqual(0, withLines.Code, withLines.Err);
+        StringAssert.Contains(File.ReadAllText(summary), LabelBacktest.TodaysRecords);
+
+        var old = File.ReadAllLines(summary).Where(l => !l.StartsWith("campaigns read from: ", StringComparison.Ordinal) && l != LabelBacktest.TodaysRecords);
+        File.WriteAllLines(summary, old);
+        Assert.AreEqual(withLines.Out, SlipTest("labels-score", "--work", _work).Out);
+        StringAssert.Contains(withLines.Out, "held-out flags to check: 1 (real 1, not real 0, unlabelled 0)\n");
+    }
+
+    /// <summary>Spec 043 US3: a work folder inside the copy or its logs is refused, and so is a copy that is not a DMC folder.</summary>
+    [TestMethod]
+    public void AWorkFolderInsideTheCopyIsRefused()
+    {
+        string copy = CopyWithRecords();
+        ThreeLogs();
+        foreach (string work in new[] { Path.Combine(copy, "trial"), Path.Combine(_home, "projects", Folders.Slug(copy), "trial") })
+        {
+            var (code, _, error) = SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", work);
+            Assert.AreEqual(1, code);
+            StringAssert.StartsWith(error, "slip-test: refused to write");
+            Assert.IsFalse(File.Exists(Path.Combine(work, "flags.tsv")));
+        }
+        string plain = DmcFolders.NewTemp();
+        _more.Add(plain);
+        Assert.AreEqual($"slip-test: {plain} is not a DMC folder\n", SlipTest("labels", "--folder", _folder, "--records-from", plain, "--work", _work).Err);
     }
 
     /// <summary>Writes labelled sheets: so many checked flags real and not, and so many sampled edits that miss a name.</summary>

@@ -12,12 +12,18 @@ namespace Dmc.SlipTest;
 /// <see cref="LabelCheck"/> on every past Edit, Write and MultiEdit of a watched file in the DMC folder's Claude Code
 /// logs and writes the sheets of the hand check (of every campaign with records, as the active one was not logged:
 /// the summary counts each campaign's edits apart, so a closed campaign's edits can be read alone); <c>slip-test labels-score</c> reads the labelled sheets back and prints
-/// the result against the pass line. The contract is <c>specs/039-dm-labels/contracts/slip-test-labels.md</c>.
+/// the result against the pass line. With <c>--records-from</c>, the campaigns are read from another DMC folder, an
+/// audited copy, while the logs and the placing of each edit stay on <c>--folder</c> (spec 043, issue #310). The
+/// contracts are <c>specs/039-dm-labels/contracts/slip-test-labels.md</c> and
+/// <c>specs/043-labels-records-from/contracts/slip-test-labels.md</c>.
 /// </summary>
 internal static partial class LabelBacktest
 {
     /// <summary>The usage line.</summary>
-    public const string Usage = "usage: slip-test labels --folder <DMC folder> --work <folder> [--since yyyy-MM-dd] [--sample N] [--check N] [--seed N] | slip-test labels-score --work <folder>";
+    public const string Usage = "usage: slip-test labels --folder <DMC folder> [--records-from <DMC folder>] --work <folder> [--since yyyy-MM-dd] [--sample N] [--check N] [--seed N] | slip-test labels-score --work <folder>";
+
+    /// <summary>The summary's line that says the records are today's (spec 043 FR-005, spec 039 research R4).</summary>
+    public const string TodaysRecords = "records: today's, not as they were at each edit (spec 039 research R4)";
 
     /// <summary>The first day of the held-out play sessions (spec 039 Clarifications): after #237's backtest.</summary>
     public static readonly DateOnly DefaultSince = new(2026, 11, 18);
@@ -62,7 +68,10 @@ internal static partial class LabelBacktest
     /// <param name="args">The arguments after it.</param>
     /// <param name="output">Where the summary or the score goes.</param>
     /// <param name="claudeHome">Claude Code's folder, which holds <c>projects/</c>.</param>
-    /// <exception cref="SlipTestException">A malformed command line, or a work folder inside the DMC folder or its logs.</exception>
+    /// <exception cref="SlipTestException">
+    /// A malformed command line, a <c>--records-from</c> that is not a DMC folder, or a work folder inside either DMC
+    /// folder or their logs.
+    /// </exception>
     public static void Run(string command, string[] args, TextWriter output, string claudeHome)
     {
         if (args is ["--help"] or ["-h"])
@@ -70,7 +79,7 @@ internal static partial class LabelBacktest
             output.WriteLine(Usage);
             return;
         }
-        string? folder = null, work = null;
+        string? folder = null, work = null, recordsFrom = null;
         var since = DefaultSince;
         int sample = DefaultSample, check = DefaultCheck, seed = DefaultSeed;
         for (int i = 0; i < args.Length; i++)
@@ -80,6 +89,7 @@ internal static partial class LabelBacktest
             {
                 case "--folder" when hasValue: folder = args[++i]; break;
                 case "--work" when hasValue: work = args[++i]; break;
+                case "--records-from" when hasValue: recordsFrom = args[++i]; break;
                 case "--since" when hasValue && DateOnly.TryParseExact(args[i + 1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day):
                     since = day;
                     i++;
@@ -90,7 +100,7 @@ internal static partial class LabelBacktest
                 default: throw new SlipTestException(Usage);
             }
         }
-        if (work is null || (command == "labels") != (folder is not null))
+        if (work is null || (command == "labels") != (folder is not null) || (command != "labels" && recordsFrom is not null))
             throw new SlipTestException(Usage);
         if (command == "labels-score")
         {
@@ -100,26 +110,34 @@ internal static partial class LabelBacktest
         string dmc = Folders.Full(folder!);
         if (!DmcFolder.IsDmcFolder(dmc))
             throw new SlipTestException($"{folder} is not a DMC folder");
+        string campaigns = recordsFrom is null ? dmc : Folders.Full(recordsFrom);
+        if (!DmcFolder.IsDmcFolder(campaigns))
+            throw new SlipTestException($"{recordsFrom} is not a DMC folder");
         Folders.GuardWrite(Path.Combine(work, "flags.tsv"), dmc, claudeHome);
+        // The copy holds play too, and may have logs of its own (spec 043 research R2).
+        if (!campaigns.Equals(dmc, Folders.PathComparison))
+            Folders.GuardWrite(Path.Combine(work, "flags.tsv"), campaigns, claudeHome);
         string project = Path.Combine(claudeHome, "projects", Folders.Slug(dmc));
         if (!Directory.Exists(project))
             throw new SlipTestException($"no Claude Code logs for {dmc} in {project}");
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        var all = Collect(dmc, project, since, counts);
+        var all = Collect(dmc, campaigns, project, since, counts);
         Directory.CreateDirectory(work);
-        output.Write(Write(work, all, counts, since, sample, check, seed));
+        output.Write(Write(work, all, counts, since, sample, check, seed, campaigns));
     }
 
     /// <summary>
     /// Every watched edit of every ordinary play session's log, checked as the hook would have checked it then: the
     /// labels from today's records, what the player had met from the log up to the call and the session logs played
-    /// before that day (research R4).
+    /// before that day (research R4). Each edit is placed in a campaign of <paramref name="dmc"/>, whose logs these are,
+    /// and checked against that campaign as <paramref name="campaigns"/> holds it (spec 043 research R1).
     /// </summary>
-    /// <param name="dmc">The DMC folder's full path.</param>
-    /// <param name="project">Its Claude Code project folder.</param>
+    /// <param name="dmc">The DMC folder's full path: the logs' folder, in which each edit is placed.</param>
+    /// <param name="campaigns">The DMC folder each campaign is read from: <c>--records-from</c>, else <paramref name="dmc"/>.</param>
+    /// <param name="project">The Claude Code project folder of <paramref name="dmc"/>.</param>
     /// <param name="since">The first day of the held-out sessions.</param>
     /// <param name="counts">Counts for the summary, added to.</param>
-    internal static List<Checked> Collect(string dmc, string project, DateOnly since, IDictionary<string, int> counts)
+    internal static List<Checked> Collect(string dmc, string campaigns, string project, DateOnly since, IDictionary<string, int> counts)
     {
         void Count(string key, int by = 1) => counts[key] = counts.TryGetValue(key, out int n) ? n + by : by;
         var labelsOf = new Dictionary<string, (LabelSet Labels, MetWords.CampaignTexts Texts)?>(StringComparer.OrdinalIgnoreCase);
@@ -172,7 +190,7 @@ internal static partial class LabelBacktest
                         continue;
                     if (!labelsOf.TryGetValue(campaign, out var set))
                     {
-                        labelsOf[campaign] = set = LabelSet.Build(dmc, campaign) is { } built ? (built, MetWords.Read(built)) : null;
+                        labelsOf[campaign] = set = LabelSet.Build(campaigns, campaign) is { } built ? (built, MetWords.Read(built)) : null;
                         if (set is { } read)
                             Count($"session logs with no Played on day, counted as met ({campaign})", read.Texts.Logs.Count(l => l.Played is null));
                     }
@@ -260,7 +278,8 @@ internal static partial class LabelBacktest
     /// <param name="sample">The size of the sample of unflagged edits.</param>
     /// <param name="check">The most flags the hand check takes.</param>
     /// <param name="seed">The seed of both samples.</param>
-    internal static string Write(string work, IReadOnlyList<Checked> all, IDictionary<string, int> counts, DateOnly since, int sample, int check, int seed)
+    /// <param name="campaigns">The DMC folder the campaigns were read from, which the summary names (spec 043 FR-005).</param>
+    internal static string Write(string work, IReadOnlyList<Checked> all, IDictionary<string, int> counts, DateOnly since, int sample, int check, int seed, string campaigns)
     {
         var random = new Random(seed);
         var flagRows = all.SelectMany(c => c.Flags.Select(f => (Edit: c, Flag: f))).ToList();
@@ -297,6 +316,7 @@ internal static partial class LabelBacktest
         counts["flags to check, held out"] = toCheck.Count;
         counts["sample of unflagged edits, held out"] = picked.Count;
         var summary = new StringBuilder($"held out: play sessions started on or after {since:yyyy-MM-dd}; seed {seed}\n");
+        summary.Append("campaigns read from: ").Append(campaigns).Append('\n').Append(TodaysRecords).Append('\n');
         foreach (var (key, value) in counts)
             summary.Append(key).Append(": ").Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
         File.WriteAllText(Path.Combine(work, "summary.txt"), summary.ToString());

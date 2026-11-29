@@ -22,6 +22,7 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
 | `allow.tsv` | the maintainer, optional | documented pilot differences: `check<TAB>name<TAB>reason`, `check` one of `notice`, `hook`, `thinking` |
 | `lock.json` | `prepare` | the SHA-256 of `trial.json`, `points.tsv`, `key.tsv` and every context file (by its path in the work folder), and the resolved points |
 | `runs.tsv` | `run` | one row per finished run (below) |
+| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045) |
 | `runs/<arm>/<point>-<n>.jsonl` | `run` | the fork's log |
 | `runs/<arm>/<point>-<n>.json` | `run` | `claude`'s JSON output |
 | `runs/<arm>/<point>-<n>.dmc.txt`, `base/<arm>.dmc.txt` | `run`, an arm with its own `dmc` (the base's in fresh mode) | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
@@ -124,7 +125,7 @@ chain whose message is the user's and has a text, or a run of text blocks joined
 message. Claude Code writes one when it sends a request, after the hook ran,
 and it holds play's hook output for that turn (#289, spec 040). In each `instructions` record, the arm's rules replace
 play's in the recorded file and in the record's `rendered` text, which is what a resume sends to the model; a rendered
-text that does not hold play's rules whole is removed, so Claude Code renders the record again. A run that Claude Code reports as an error (`is_error`) is not recorded: the runner deletes every log in the copy's project folder and stops, and the next `run` repeats it. `--pilot` stops after
+text that does not hold play's rules whole is removed, so Claude Code renders the record again. A call that fails (Claude Code does not start, exits with an error and no output, prints no result, or reports an error result: `is_error`, a `subtype` other than `success`, or a result that starts `API Error` or `Claude AI usage limit reached`) is not a row of `runs.tsv`: the runner appends a row to `failures.tsv` and keeps the output as `<stem>.failed-<n>.json`, deletes every log in the copy's project folder and stops, and the next `run` repeats it (spec 045). A base session's failure is recorded the same way, under `base/<arm>`. `--pilot` stops after
 the first four point-and-arm pairs. Prints one line per run: `point arm run: <seconds>s $<cost>`, and in fork mode `, <n> request records left out`
 (a count, no text).
 
@@ -161,7 +162,7 @@ blank.
 
 Writes `export/replies.md`, `export/scores.tsv` and `export/.map.tsv` from every run in `runs.tsv`. Ids are 6
 random hexadecimal characters; the order is random. A reply is the text blocks of the assistant records after the
-replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused.
+replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused, and so is a row whose saved `.json` reports an error, so a failed call is never scored (spec 045).
 
 ### `score`
 
@@ -174,4 +175,7 @@ treatment  100   50      9      0.090  0.040 to 0.150
 treatment - control: -0.120, 95% interval -0.210 to -0.030
 pass line: treatment - control below 0: pass
 cost: 200 runs, $4.12, 1,234,567 input tokens (98% from the cache), 45,678 output tokens
+failed calls: 2, $0.03 (failures.tsv), not scored
 ```
+
+The `failed calls` line is there only when `failures.tsv` has rows.

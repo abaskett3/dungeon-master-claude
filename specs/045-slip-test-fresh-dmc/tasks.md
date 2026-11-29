@@ -15,4 +15,6 @@ description: "Task list for spec 045, a dmc per arm in fresh mode"
 - [X] T005 The code review's fixes: fresh calls start from the DMC folder's local settings, an overlay's bad local
   settings are refused at `prepare`, the trace is set up inside the call's cleanup, the pilot checks only recorded
   bases, doc comments, an exact test of the settings after the last call (`AFreshOverlaysBadLocalSettingsAreRefusedBeforeAnyCall`).
+- [X] T007 [US2] Tests first, `tests/Dmc.Tests/SlipTest/FailedCallTests.cs`; then `src/Dmc.SlipTest/Failures.cs`,
+  `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs` (FR-005, FR-006), and the documents.
 - [ ] T006 `/speckit-converge` (the maintainer starts it).

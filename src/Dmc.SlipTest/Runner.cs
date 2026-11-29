@@ -386,9 +386,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         try
         {
             untrace = Trace(arm, ArmDmc.BaseTraceFile(trial.Work, arm.Name), dmc);
-            result = Launcher.Run(trial.Copy, call, trial.Resume, out raw);
-            if (result.IsError)
-                throw new SlipTestException($"base {arm.Name}: claude reported an error; the next run repeats it");
+            result = Call(call, trial.Resume, Path.Combine(trial.Work, "base", arm.Name), "base", arm.Name, 0, out raw);
         }
         catch
         {
@@ -457,11 +455,10 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         var watch = Stopwatch.StartNew();
         ClaudeResult result;
         string raw;
+        string failed = Path.Combine(trial.Work, "runs", arm, $"{point}-{run}");
         try
         {
-            result = Launcher.Run(trial.Copy, call, message, out raw);
-            if (result.IsError)
-                throw new SlipTestException($"{point} {arm} {run}: claude reported an error; the run is not recorded, and the next run repeats it");
+            result = Call(call, message, failed, point, arm, run, out raw);
         }
         catch
         {
@@ -520,6 +517,40 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             if (Directory.Exists(history))
                 Directory.Delete(history, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// One Claude Code call of a run or base session. A call that fails (Claude Code does not start, exits with an error
+    /// and no output, prints no result, or reports an error result) is recorded in <c>failures.tsv</c> with its output
+    /// (<see cref="Failures"/>, spec 045), then stops the run; it is not a row of <c>runs.tsv</c>, so the next run repeats it.
+    /// </summary>
+    /// <param name="call">The call.</param>
+    /// <param name="message">The message on standard input.</param>
+    /// <param name="stem">Where a failure's output goes, without extension.</param>
+    /// <param name="point">The point id, or <c>base</c>.</param>
+    /// <param name="arm">The arm's name.</param>
+    /// <param name="run">The run number; 0 for a base session.</param>
+    /// <param name="raw">Claude Code's whole output.</param>
+    /// <exception cref="SlipTestException">The call failed.</exception>
+    ClaudeResult Call(ClaudeCall call, string message, string stem, string point, string arm, int run, out string raw)
+    {
+        string name = point == "base" ? $"base {arm}" : $"{point} {arm} {run}";
+        ClaudeResult result;
+        try
+        {
+            result = Launcher.Run(trial.Copy, call, message, out raw);
+        }
+        catch (SlipTestException e)
+        {
+            Failures.Record(trial.Work, stem, point, arm, run, 0, e.Message, null, DateTimeOffset.Now);
+            throw new SlipTestException($"{name}: {e.Message}; recorded in failures.tsv, and the next run repeats it");
+        }
+        if (result.IsError)
+        {
+            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, result.Error ?? "an error result", raw, DateTimeOffset.Now);
+            throw new SlipTestException($"{name}: claude reported an error ({result.Error}); recorded in failures.tsv, the run is not counted, and the next run repeats it");
+        }
+        return result;
     }
 
     /// <summary>Appends a row to <c>runs.tsv</c>, writing the header first when the file is new.</summary>

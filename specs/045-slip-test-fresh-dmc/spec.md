@@ -1,4 +1,4 @@
-# Feature Specification: A dmc per arm in fresh mode
+# Feature Specification: A dmc per arm in fresh mode, and failed calls on record
 
 **Feature Branch**: `claude/project-thread-zk1rmu` (spec 045)
 
@@ -32,6 +32,21 @@ run is traced, an overlay's local settings survive, and the pilot's `dmc` row pa
 3. **Given** a base session whose hook found another `dmc`, **When** the maintainer runs `pilot`, **Then** the `dmc`
    row fails it.
 
+### User Story 2 - A failed run is recorded, never scored (Priority: P1)
+
+In the #307 kit pilot on the maintainer's computer, a run failed with a Claude Code error that looked like a usage
+limit, the runner kept no record of it, and a rerun went through. A failed call should leave a record, and a run whose
+output reports an error should never be scored.
+
+**Acceptance Scenarios**:
+
+1. **Given** a call that Claude Code reports as an error, **When** the runner runs it, **Then** `failures.tsv` gets a
+   row and the output is kept; `runs.tsv` gets none; the next `run` repeats it.
+2. **Given** a result that says a usage limit was reached or an API error occurred, though not marked as an error,
+   **When** the runner reads it, **Then** it is a failure.
+3. **Given** a `runs.tsv` row whose saved output reports an error, **When** the maintainer runs `export`, **Then** it is
+   refused; `score` reports the failed calls and their cost.
+
 ## Requirements *(mandatory)*
 
 - **FR-001**: `trial.json`'s `dmc` MUST be accepted in fresh mode, with the same checks as in fork mode.
@@ -42,6 +57,12 @@ run is traced, an overlay's local settings survive, and the pilot's `dmc` row pa
   JSON object.
 - **FR-003**: The pilot's `dmc` row MUST check the runs in either mode, and in fresh mode each such arm's base session
   that `runs.tsv` records.
+- **FR-005**: A failed call (Claude Code does not start, exits with an error and no output, prints no result, or
+  reports an error result: `is_error`, a `subtype` other than `success`, or a result starting `API Error` or
+  `Claude AI usage limit reached`) MUST be a row of `failures.tsv` with its output kept, and MUST NOT be a row of
+  `runs.tsv`.
+- **FR-006**: `export` MUST refuse a row whose saved output reports an error; `score` MUST report the failed calls and
+  their cost.
 - **FR-004**: The documents: spec 024's contract, `.docs/development.md`, `.docs/decisions.md`, `.docs/roadmap.md`.
 
 ## Success Criteria *(mandatory)*

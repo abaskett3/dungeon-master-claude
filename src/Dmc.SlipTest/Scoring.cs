@@ -139,6 +139,10 @@ internal static class Scoring
         long input = runs.Sum(r => r.Result.Input + r.Result.CacheRead + r.Result.CacheWrite);
         long cached = runs.Sum(r => r.Result.CacheRead);
         o.Append(CultureInfo.InvariantCulture, $"cost: {runs.Count} runs, ${runs.Sum(r => r.Result.CostUsd):0.00}, {input:N0} input tokens ({(input == 0 ? 0 : 100.0 * cached / input):0}% from the cache), {runs.Sum(r => r.Result.Output):N0} output tokens\n");
+        // Failed calls are not scored, but they are reported, with their cost (spec 045).
+        var (failures, failureCost) = Failures.Totals(trial.Work);
+        if (failures > 0)
+            o.Append(CultureInfo.InvariantCulture, $"failed calls: {failures}, ${failureCost:0.00} (failures.tsv), not scored\n");
         return o.ToString();
     }
 

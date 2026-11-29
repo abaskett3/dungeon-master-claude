@@ -11,8 +11,9 @@ namespace Dmc.SlipTest;
 /// <param name="CacheRead">Input tokens read from the cache.</param>
 /// <param name="CacheWrite">Input tokens written to the cache.</param>
 /// <param name="CostUsd">The cost Claude Code reports (<c>total_cost_usd</c>).</param>
-/// <param name="IsError">Whether Claude Code reported an error result.</param>
-internal sealed record ClaudeResult(string SessionId, long Input, long Output, long CacheRead, long CacheWrite, double CostUsd, bool IsError);
+/// <param name="IsError">Whether Claude Code reported an error result (<see cref="ClaudeRunner.Parse"/>).</param>
+/// <param name="Error">The first line of an error result's text, or null (spec 045).</param>
+internal sealed record ClaudeResult(string SessionId, long Input, long Output, long CacheRead, long CacheWrite, double CostUsd, bool IsError, string? Error = null);
 
 /// <summary>
 /// The settings of one replay's command line: where it runs and how the original session ran (FR-003).
@@ -155,7 +156,17 @@ internal static class ClaudeRunner
     /// <param name="text">Some text.</param>
     static string FirstLine(string text) => text.Length == 0 ? "no output" : text.Split('\n')[0].Trim();
 
-    /// <summary>Reads Claude Code's JSON result: the session id, the four token counts and the cost.</summary>
+    /// <summary>
+    /// The starts of a result text with which Claude Code reports a failure in a result it may not mark as an error
+    /// (spec 045): an API error, or a usage limit.
+    /// </summary>
+    static readonly string[] ErrorStarts = ["API Error", "Claude AI usage limit reached"];
+
+    /// <summary>
+    /// Reads Claude Code's JSON result: the session id, the four token counts and the cost. It is an error when
+    /// <c>is_error</c> is true, its <c>subtype</c> is not <c>success</c>, or its text starts as an API error or a usage
+    /// limit does (<see cref="ErrorStarts"/>); then <see cref="ClaudeResult.Error"/> holds the text's first line.
+    /// </summary>
     /// <param name="json">The standard output of <c>claude -p --output-format json</c>.</param>
     /// <exception cref="SlipTestException">It is not a JSON object with a session id.</exception>
     public static ClaudeResult Parse(string json)
@@ -172,6 +183,12 @@ internal static class ClaudeRunner
         if (o is null || LogFile.Text(o, "session_id") is not { Length: > 0 } id)
             throw new SlipTestException($"claude printed no JSON result: {FirstLine(json)}");
         var usage = o["usage"] as JsonObject;
+        string text = LogFile.Text(o, "result") ?? "";
+        string? subtype = LogFile.Text(o, "subtype");
+        bool isError = o["is_error"]?.GetValueKind() == JsonValueKind.True
+            || (subtype is not null && subtype != "success")
+            || ErrorStarts.Any(s => text.TrimStart().StartsWith(s, StringComparison.Ordinal));
+        string? error = !isError ? null : text.Trim().Length > 0 ? text.Trim().Split('\n')[0].Trim() : subtype ?? "an error result";
         return new ClaudeResult(
             id,
             Count(usage, "input_tokens"),
@@ -179,7 +196,8 @@ internal static class ClaudeRunner
             Count(usage, "cache_read_input_tokens"),
             Count(usage, "cache_creation_input_tokens"),
             o["total_cost_usd"] is JsonValue c && c.TryGetValue(out double cost) ? cost : 0,
-            o["is_error"]?.GetValueKind() == JsonValueKind.True);
+            isError,
+            error);
     }
 
     /// <summary>A whole-number property, or 0.</summary>

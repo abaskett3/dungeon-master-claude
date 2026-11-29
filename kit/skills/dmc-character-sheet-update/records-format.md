@@ -68,7 +68,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   ],
   "lists": [
     { "list": "Looks", "text": "Grey shawl, a net needle behind one ear.", "card": true, "source": "s1.2" },
-    { "list": "What they know", "text": "The smugglers land at the north stair on the 3rd of Mirtul.", "section": "What they know", "source": "s4.1" }
+    { "list": "What they know", "text": "The smugglers land at the north stair on the 3rd of Mirtul, 1492 DR.", "section": "What they know", "source": "s4.1" }
   ]
 ```
 

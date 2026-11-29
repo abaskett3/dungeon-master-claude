@@ -144,11 +144,12 @@ internal static class RecallScope
                 files.Add(new ScopeFile(place, relative, tier, weight * Math.Pow(StepFactor, distance) * factor, digestLink));
             }
             // A sheet a record prints where its Markdown file is gone (spec 036 T031), searched as a sheet.
-            foreach (var printed in PersonRecords.RecordSheet.Printed(place.Folder))
+            var loaded = PersonRecords.RecordFiles.Read(place.Folder);
+            foreach (var printed in PersonRecords.RecordSheet.Printed(place.Folder, loaded))
                 files.Add(new ScopeFile(place, "character-sheets/" + printed.File, Tier.Sheet, SheetWeight * Math.Pow(StepFactor, place.Distance) * factor,
                     Text: string.Concat(PersonRecords.RecordSheet.Print(printed.Record!, sources: true).Select(l => l + "\n"))));
             // An archive or the minor table a record prints (spec 036 T041, T042), searched at its file's tier.
-            foreach (var other in PersonRecords.RecordArchives.Printed(place.Folder))
+            foreach (var other in PersonRecords.RecordArchives.Printed(place.Folder, loaded))
             {
                 string relative = "character-sheets/" + other.File;
                 var tier = TierOf(relative);

@@ -40,13 +40,6 @@ internal static class CheckedKeys
         return null;
     }
 
-    /// <summary>The score a record's facts give for an ability, or null when it has none that reads as one.</summary>
-    /// <param name="facts">The record's facts.</param>
-    /// <param name="ability">The ability (<c>STR</c>).</param>
-    public static int? Score(IReadOnlyList<Fact> facts, string ability) =>
-        facts.FirstOrDefault(f => f.Key?.Trim().Equals(ability, StringComparison.OrdinalIgnoreCase) == true) is { Value: { } v }
-            ? Sheets.SheetNumbers.ParseSigned(v) : null;
-
     /// <summary>A modifier with its sign, as the ability table prints it.</summary>
     /// <param name="score">The score.</param>
     public static string Modifier(int score) => Sheets.SheetNumbers.WithSign(Sheets.SheetNumbers.Modifier(score));
@@ -60,8 +53,4 @@ internal static class CheckedKeys
             k = k[..^SaveSuffix.Length].Trim();
         return Abilities.Any(a => a.Equals(k, StringComparison.OrdinalIgnoreCase));
     }
-
-    /// <summary>A number as invariant text.</summary>
-    /// <param name="n">The number.</param>
-    internal static string Text(int n) => n.ToString(CultureInfo.InvariantCulture);
 }

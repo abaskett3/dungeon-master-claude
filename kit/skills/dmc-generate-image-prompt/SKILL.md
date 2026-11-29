@@ -46,7 +46,7 @@ Read `story/dm-notes.md` and the sheets' secrets only to know what to leave out.
 
 ## Never assume
 
-A visual detail no file holds (hair colour, a cloak's colour, a pet's breed) is not a fact of the game, and choosing one is not consistency. Leave it out of the prompt and name the missing details in one line after the block. When the player then gives one ("his hair is copper-red"), write it to the figure's `- **Appearance**:` line (a PC, NPC or companion), or to the "Distinguishing trait or voice" cell of their row in `character-sheets/minor-npcs.md`, and confirm it in a line. Every later prompt uses it.
+A visual detail no file holds (hair colour, a cloak's colour, a pet's breed) is not a fact of the game, and choosing one is not consistency. Leave it out of the prompt and name the missing details in one line after the block. When the player then gives one ("his hair is copper-red"), write it to the figure's record (its `Looks` or `Appearance` entry, with the player's words as its source; `records-format.md` of `dmc-character-sheet-update`), or to the `trait` of their entry in `records/minor-npcs.json`, and confirm it in a line. Every later prompt uses it.
 
 ## Choose the style
 

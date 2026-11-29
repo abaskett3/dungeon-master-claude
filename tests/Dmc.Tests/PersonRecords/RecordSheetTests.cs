@@ -205,6 +205,47 @@ public sealed class RecordSheetTests
     }
 
     [TestMethod]
+    public void AListsEntriesOnOneLineAreJoinedAsTheSheetWroteThem()
+    {
+        // Code review of PR 304, item 2: two facts on one line stay two, "; " between them.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
+            "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },",
+            "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },\n    { \"list\": \"Looks\", \"text\": \"Walks with a stick.\", \"card\": true, \"source\": \"s2.1\" },"));
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: false), "- **Looks**: Grey shawl, a net needle behind one ear.; Walks with a stick.");
+    }
+
+    [TestMethod]
+    public void AnEntryWhoseSectionIsThePlayCardPrintsOnTheCard()
+    {
+        // Code review item 3: "section": "Play card" without "card": true is not lost.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
+            "\"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true,", "\"text\": \"Grey shawl, a net needle behind one ear.\", \"section\": \"Play card\","));
+        var card = RecordSheet.Part(RecordSheet.Print(Record("Hessa Kettering"), sources: false), PrintPart.Card);
+        Assert.IsTrue(card.Any(l => l.Contains("Grey shawl", StringComparison.Ordinal)), string.Join("\n", card));
+    }
+
+    [TestMethod]
+    public void SavesWithNoScoresStillPrint()
+    {
+        // Code review item 7: with no score facts there is no ability table, so the saves print as lines.
+        string benno = SheetFixtures.Benno;
+        foreach (string a in new[] { "STR", "DEX", "CON", "INT", "WIS", "CHA" })
+            benno = string.Join("\n", benno.Split('\n').Where(l => !l.Contains($"\"key\": \"{a}\",", StringComparison.Ordinal)));
+        SheetFixtures.Put(_folder, "benno-kettering.json", benno);
+        CollectionAssert.Contains(RecordSheet.Print(Record("Benno Kettering"), sources: false), "- **STR save**: +5");
+    }
+
+    [TestMethod]
+    public void AVoiceFactIsAVoiceLineForTheSampleCheck()
+    {
+        // Code review item 8: the migration makes a one-value Voice line a fact; the sample check reads it.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
+            "{ \"key\": \"Status\", \"value\": \"alive\", \"source\": \"s5.1\" },", "{ \"key\": \"Status\", \"value\": \"alive\", \"source\": \"s5.1\" },\n    { \"key\": \"Voice\", \"value\": \"Slow, dry.\", \"source\": \"s1.2\" },"));
+        var voices = RecordCheck.VoiceLines(Root).ToList();
+        Assert.IsTrue(voices.Any(v => v.Where.StartsWith("records/hessa-kettering.json fact ", StringComparison.Ordinal) && v.Text == "Slow, dry."), string.Join("\n", voices));
+    }
+
+    [TestMethod]
     public void DmcSheetFindsAndChecksASheetHeldInARecord()
     {
         // Benno's printed sheet is short of the PC template's fields, so the check names what it lacks: it was found and read.

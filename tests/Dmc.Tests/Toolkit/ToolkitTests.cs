@@ -1341,7 +1341,7 @@ public sealed partial class ToolkitTests
     public void ANewCampaignGetsEveryFileTheRulesDescribeAndNoPromptIsEmpty()
     {
         string campaign = Path.Combine(TestEnv.Root, "kit", "templates", "campaign");
-        foreach (string name in new[] { "player-options.md", "game-state.md", "story/canon.md", "story/summary.md", "story/dm-notes.md", "character-sheets/minor-npcs.md" })
+        foreach (string name in new[] { "player-options.md", "game-state.md", "story/canon.md", "story/summary.md", "story/dm-notes.md", "records/minor-npcs.json" })
             Assert.IsTrue(File.Exists(Path.Combine(campaign, name)), $"kit/templates/campaign/{name} is missing");
         foreach (string folder in new[] { "maps", "story/sessions" })
             Assert.IsTrue(Directory.Exists(Path.Combine(campaign, folder)), $"kit/templates/campaign/{folder}/ is missing");

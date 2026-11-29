@@ -44,8 +44,9 @@ internal static partial class Lookup
         }
         // A campaign's sheets held in records (spec 036 T036): each print with its sources, under the sheet's path in
         // character-sheets/, so a person's title and sections are found as a Markdown sheet's are.
-        if (source.Kind == SourceKind.Campaign && source.File is null)
-            foreach (var printed in PersonRecords.RecordSheet.Printed(source.Folder))
+        var loaded = source.Kind == SourceKind.Campaign && source.File is null ? PersonRecords.RecordFiles.Read(source.Folder) : null;
+        if (loaded is not null)
+            foreach (var printed in PersonRecords.RecordSheet.Printed(source.Folder, loaded))
             {
                 var file = MarkdownFile.FromText(Path.Combine(source.Folder, "character-sheets", printed.File),
                     string.Concat(PersonRecords.RecordSheet.Print(printed.Record!, sources: true).Select(l => l + "\n")));
@@ -53,8 +54,8 @@ internal static partial class Lookup
                     candidates.Add((file, i));
             }
         // And the archives and the minor table held in records (T048), the same way.
-        if (source.Kind == SourceKind.Campaign && source.File is null)
-            foreach (var other in PersonRecords.RecordArchives.Printed(source.Folder))
+        if (loaded is not null)
+            foreach (var other in PersonRecords.RecordArchives.Printed(source.Folder, loaded))
             {
                 var file = MarkdownFile.FromText(Path.Combine(source.Folder, "character-sheets", other.File), string.Concat(other.Sourced.Select(l => l + "\n")));
                 for (int i = 0; i < file.Headings.Count; i++)

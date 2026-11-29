@@ -125,7 +125,7 @@ internal static partial class SheetReminder
         var sheets = new List<(string File, List<Line> Lines)>();
         if (Directory.Exists(folder))
             foreach (string file in Directory.EnumerateFiles(folder, "*.md").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
-                if (file != "minor-npcs.md" && !file.EndsWith("-history.md", StringComparison.Ordinal))
+                if (PersonRecords.RecordFiles.IsPersonSheet(file))
                     sheets.Add((file, Measurement.ReadLines(Path.Combine(folder, file))));
         // A sheet a record prints where its Markdown file is gone (spec 036 FR-010).
         sheets.AddRange(PersonRecords.RecordSheet.Printed(root).Select(p => (p.File, PersonRecords.RecordSheet.Measured(p.Lines))));

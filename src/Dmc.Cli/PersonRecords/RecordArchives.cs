@@ -66,7 +66,7 @@ internal static partial class RecordArchives
     /// <summary>The minor table's columns, in the template's order.</summary>
     public static readonly string[] Columns = ["Name", "Role", "Where", "Distinguishing trait or voice", "Attitude to the PC", "First met"];
 
-    /// <summary>The template's standing line under the minor table's title (<c>kit/templates/campaign/character-sheets/minor-npcs.md</c>).</summary>
+    /// <summary>The standing line under the minor table's title, as the Markdown template before standard 11 had it.</summary>
     public const string MinorLine = "Named characters who do not need a full sheet yet. One line each. Promote to `npc-<name>.md` on their second meaningful appearance.";
 
     /// <summary>The keys of an archive.</summary>
@@ -287,9 +287,13 @@ internal static partial class RecordArchives
     /// is gone: each archive's <c>-history.md</c>, then <c>minor-npcs.md</c>. A file still there is left to the file.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static List<OtherPrint> Printed(string campaignFolder)
+    public static List<OtherPrint> Printed(string campaignFolder) => Printed(campaignFolder, RecordFiles.Read(campaignFolder));
+
+    /// <summary><see cref="Printed(string)"/> from records already read.</summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    /// <param name="loaded">Its records.</param>
+    public static List<OtherPrint> Printed(string campaignFolder, RecordFiles.Loaded loaded)
     {
-        var loaded = RecordFiles.Read(campaignFolder);
         string folder = Path.Combine(campaignFolder, "character-sheets");
         var prints = new List<OtherPrint>();
         foreach (var archive in loaded.Archives.Where(a => a.Archive is { } f && ArchiveName().IsMatch(f) && !File.Exists(Path.Combine(folder, f))))

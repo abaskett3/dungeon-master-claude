@@ -205,10 +205,10 @@ internal static partial class RecordCheck
     /// <summary>
     /// Each sheet's Voice lines (play card and Playing them): where it is, the sheet's person and its text. A Markdown
     /// sheet's line is <c>character-sheets/&lt;file&gt;:&lt;n&gt;</c>; for a sheet a record prints (spec 036), each entry of
-    /// its Voice list, <c>records/&lt;file&gt; list &lt;n&gt;</c>.
+    /// its Voice list, <c>records/&lt;file&gt; list &lt;n&gt;</c>, and a Voice fact, <c>records/&lt;file&gt; fact &lt;n&gt;</c>.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
-    static IEnumerable<(string Where, string Title, string Text)> VoiceLines(string root)
+    internal static IEnumerable<(string Where, string Title, string Text)> VoiceLines(string root)
     {
         string folder = Path.Combine(root, "character-sheets");
         if (Directory.Exists(folder))
@@ -226,6 +226,9 @@ internal static partial class RecordCheck
         foreach (var printed in RecordSheet.Printed(root))
         {
             var record = printed.Record!;
+            for (int i = 0; i < record.Facts.Count; i++)
+                if (record.Facts[i] is { Key: { } key, Value: { } value } && key.Trim().Equals("Voice", StringComparison.OrdinalIgnoreCase))
+                    yield return ($"{record.Label} fact {i + 1}", record.Person, value);
             for (int i = 0; i < record.Lists.Count; i++)
                 if (record.Lists[i] is { List: { } list, Text: { } text } && list.Trim().Equals("Voice", StringComparison.OrdinalIgnoreCase))
                     yield return ($"{record.Label} list {i + 1}", record.Person, text);

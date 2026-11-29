@@ -55,10 +55,15 @@ internal static class RecordSheet
     /// files its own way (<c>dmc sheet</c>, the resume's read set) and adds these.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static List<SheetLines> Printed(string campaignFolder)
+    public static List<SheetLines> Printed(string campaignFolder) => Printed(campaignFolder, RecordFiles.Read(campaignFolder));
+
+    /// <summary><see cref="Printed(string)"/> from records already read, so a reader that also prints the archives reads them once.</summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    /// <param name="loaded">Its records.</param>
+    public static List<SheetLines> Printed(string campaignFolder, RecordFiles.Loaded loaded)
     {
         string folder = Path.Combine(campaignFolder, "character-sheets");
-        return [.. RecordFiles.Read(campaignFolder).Records
+        return [.. loaded.Records
             .Where(r => r.Sheet is { } sheet && r.HasSheetContent && !File.Exists(Path.Combine(folder, sheet)))
             .Select(r => new SheetLines(r.Sheet!, Print(r, sources: false), r))];
     }
@@ -76,7 +81,7 @@ internal static class RecordSheet
     /// The record as a sheet's Markdown: the title; the opening fields; <c>## Play card</c> with the card's entries when
     /// it has any; then each section, the template's in its order, then any other in record order, History last. A fact
     /// prints <c>- **Key**: value</c>; the entries of a list named as its section print a bullet each; another list's
-    /// print on one line, <c>- **List**: …</c>. With <paramref name="sources"/>, each entry ends with its source in
+    /// print on one line, <c>- **List**: …</c>, joined with <c>; </c>. With <paramref name="sources"/>, each entry ends with its source in
     /// brackets; a table row never does. A PC's sheet (<c>pc-….md</c>) opens with the template's <c>Player character</c>
     /// marker, which the record does not hold (the player's ruling, 2026-11-28: the sheet's name says it).
     /// </summary>
@@ -149,10 +154,14 @@ internal static class RecordSheet
     static List<Item> Items(PersonRecord record) =>
     [
         .. record.Facts.Where(f => !string.IsNullOrWhiteSpace(f.Key) && !string.IsNullOrWhiteSpace(f.Value))
-            .Select(f => new Item(f.Key!.Trim(), f.Value!.Trim(), Blank(f.Section), f.Card, f.Source, true)),
+            .Select(f => new Item(f.Key!.Trim(), f.Value!.Trim(), Blank(f.Section), f.Card || OnCard(f.Section), f.Source, true)),
         .. record.Lists.Where(e => !string.IsNullOrWhiteSpace(e.List) && !string.IsNullOrWhiteSpace(e.Text))
-            .Select(e => new Item(e.List!.Trim(), e.Text!.Trim(), Blank(e.Section), e.Card, e.Source, false)),
+            .Select(e => new Item(e.List!.Trim(), e.Text!.Trim(), Blank(e.Section), e.Card || OnCard(e.Section), e.Source, false)),
     ];
+
+    /// <summary>Whether a section names the play card (<c>"section": "Play card"</c>), which prints the entry on the card as <c>"card": true</c> does.</summary>
+    /// <param name="section">The section as written.</param>
+    static bool OnCard(string? section) => section is not null && section.Trim().Equals(SheetLayouts.PlayCard, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A section's name, or null when it is blank or the opening fields'.</summary>
     /// <param name="section">The section as written.</param>
@@ -183,9 +192,10 @@ internal static class RecordSheet
     {
         var lines = new List<string>();
         bool abilities = section is not null && section.Equals("Abilities", StringComparison.OrdinalIgnoreCase);
-        if (abilities)
-            lines.AddRange(AbilityTable(items));
-        foreach (var fact in items.Where(i => i.IsFact && !(abilities && CheckedKeys.InAbilityTable(i.Name))))
+        var table = abilities ? AbilityTable(items) : [];
+        lines.AddRange(table);
+        // A score or save prints in the table; with no table (saves and no scores), as a line, so nothing is lost.
+        foreach (var fact in items.Where(i => i.IsFact && !(table.Count > 0 && CheckedKeys.InAbilityTable(i.Name))))
             lines.Add($"- **{fact.Name}**: {fact.Text}{Mark(fact, sources)}");
         bool combat = section is not null && section.Equals("Combat", StringComparison.OrdinalIgnoreCase);
         var lists = items.Where(i => !i.IsFact).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -196,7 +206,7 @@ internal static class RecordSheet
             if (section is not null && list.Key.Equals(section, StringComparison.OrdinalIgnoreCase))
                 lines.AddRange(list.Select(e => $"- {e.Text}{Mark(e, sources)}"));
             else
-                lines.Add($"- **{list.First().Name}**: {string.Join(" ", list.Select(e => e.Text + Mark(e, sources)))}");
+                lines.Add($"- **{list.First().Name}**: {string.Join("; ", list.Select(e => e.Text + Mark(e, sources)))}");
         }
         if (combat && lists.FirstOrDefault(l => l.Key.Equals(Attacks, StringComparison.OrdinalIgnoreCase)) is { } attacks)
         {

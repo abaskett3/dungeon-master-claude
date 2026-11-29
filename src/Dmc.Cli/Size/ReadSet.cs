@@ -191,7 +191,7 @@ internal static partial class ReadSet
             foreach (string file in Directory.EnumerateFiles(folder, "*.md").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
             {
                 // Not a sheet: the bit parts, and the history a full save moves out of a sheet (resume reads neither).
-                if (file == "minor-npcs.md" || file.EndsWith("-history.md", StringComparison.Ordinal))
+                if (!PersonRecords.RecordFiles.IsPersonSheet(file))
                     continue;
                 var lines = Measurement.ReadLines(Path.Combine(folder, file));
                 var first = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal));
@@ -202,7 +202,7 @@ internal static partial class ReadSet
         // A sheet a record prints where its Markdown file is gone (spec 036 FR-010), measured with its source marks, which
         // the resume reads (dmc records show --card), and without them for the budget (#262).
         foreach (var printed in PersonRecords.RecordSheet.Printed(root))
-            sheets.Add(new Sheet(printed.File, printed.Record!.Person, PersonRecords.RecordSheet.IsPc(printed.File),
+            sheets.Add(new Sheet(printed.File, printed.Record!.SheetTitle, PersonRecords.RecordSheet.IsPc(printed.File),
                 PersonRecords.RecordSheet.Measured(PersonRecords.RecordSheet.Print(printed.Record, sources: true)), printed.Record.Label,
                 PersonRecords.RecordSheet.Measured(printed.Lines)));
         sheets.Sort((a, b) => string.CompareOrdinal(a.File, b.File));

@@ -333,9 +333,27 @@ public sealed class LabelBacktestTests
             StringAssert.StartsWith(error, "slip-test: refused to write");
             Assert.IsFalse(File.Exists(Path.Combine(work, "flags.tsv")));
         }
+        StringAssert.Contains(SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", Path.Combine(copy, "trial")).Err, $"it is inside {Folders.Full(copy)} or its Claude Code logs");
         string plain = DmcFolders.NewTemp();
         _more.Add(plain);
         Assert.AreEqual($"slip-test: {plain} is not a DMC folder\n", SlipTest("labels", "--folder", _folder, "--records-from", plain, "--work", _work).Err);
+        // An empty or malformed path is refused in one line too, not with a stack trace (code review of PR #313).
+        var empty = SlipTest("labels", "--folder", _folder, "--records-from", "", "--work", _work);
+        Assert.AreEqual((1, "slip-test:  is not a DMC folder\n"), (empty.Code, empty.Err));
+        var emptyFolder = SlipTest("labels", "--folder", "", "--work", _work);
+        Assert.AreEqual((1, "slip-test:  is not a DMC folder\n"), (emptyFolder.Code, emptyFolder.Err));
+    }
+
+    /// <summary>Spec 043: a campaign that only the copy holds is still checked (code review of PR #313).</summary>
+    [TestMethod]
+    public void ACampaignOnlyTheCopyHoldsIsChecked()
+    {
+        string copy = CopyWithRecords();
+        ThreeLogs();
+        Directory.Delete(LabelFixtures.Root(_folder), recursive: true);
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--records-from", copy, "--work", _work);
+        Assert.AreEqual(0, code, error);
+        StringAssert.Contains(output, "watched edits checked (salt-hollow): 5\n");
     }
 
     /// <summary>Writes labelled sheets: so many checked flags real and not, and so many sampled edits that miss a name.</summary>

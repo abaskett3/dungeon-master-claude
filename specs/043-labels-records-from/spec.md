@@ -103,10 +103,11 @@ DMC folder too.
 
 ### Edge Cases
 
-- `--records-from` is not a DMC folder: a one-line error, and nothing is written.
+- `--records-from` is not a DMC folder, or is empty or malformed: a one-line error, and nothing is written.
 - `--records-from` is the same folder as `--folder`: the run is the same as without it.
 - A campaign the live folder has but the copy lacks, or has without records: its edits are counted as in a campaign
   with no records.
+- A campaign the copy has and the live folder no longer has: its logged edits are still checked, against the copy.
 - `--records-from` with `labels-score`, or with no value: the usage line.
 - The copy's Claude Code project folder does not exist: not an error. Only `--folder`'s logs are read.
 

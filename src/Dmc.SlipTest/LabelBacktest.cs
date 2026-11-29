@@ -107,16 +107,11 @@ internal static partial class LabelBacktest
             output.Write(Score(work));
             return;
         }
-        string dmc = Folders.Full(folder!);
-        if (!DmcFolder.IsDmcFolder(dmc))
-            throw new SlipTestException($"{folder} is not a DMC folder");
-        string campaigns = recordsFrom is null ? dmc : Folders.Full(recordsFrom);
-        if (!DmcFolder.IsDmcFolder(campaigns))
-            throw new SlipTestException($"{recordsFrom} is not a DMC folder");
-        Folders.GuardWrite(Path.Combine(work, "flags.tsv"), dmc, claudeHome);
+        string dmc = DmcFolderOf(folder!);
+        string campaigns = recordsFrom is null ? dmc : DmcFolderOf(recordsFrom);
         // The copy holds play too, and may have logs of its own (spec 043 research R2).
-        if (!campaigns.Equals(dmc, Folders.PathComparison))
-            Folders.GuardWrite(Path.Combine(work, "flags.tsv"), campaigns, claudeHome);
+        foreach (string held in new[] { dmc, campaigns }.Distinct(StringComparer.FromComparison(Folders.PathComparison)))
+            Folders.GuardWrite(Path.Combine(work, "flags.tsv"), held, claudeHome);
         string project = Path.Combine(claudeHome, "projects", Folders.Slug(dmc));
         if (!Directory.Exists(project))
             throw new SlipTestException($"no Claude Code logs for {dmc} in {project}");
@@ -124,6 +119,26 @@ internal static partial class LabelBacktest
         var all = Collect(dmc, campaigns, project, since, counts);
         Directory.CreateDirectory(work);
         output.Write(Write(work, all, counts, since, sample, check, seed, campaigns));
+    }
+
+    /// <summary>
+    /// The full path of a DMC folder given on the command line; a path that is empty or malformed, or that is not a
+    /// DMC folder, is refused in one line (spec 043 FR-003).
+    /// </summary>
+    /// <param name="given">The folder as given.</param>
+    /// <exception cref="SlipTestException">It is not a DMC folder.</exception>
+    static string DmcFolderOf(string given)
+    {
+        string full;
+        try
+        {
+            full = Folders.Full(given);
+        }
+        catch (ArgumentException)
+        {
+            throw new SlipTestException($"{given} is not a DMC folder");
+        }
+        return DmcFolder.IsDmcFolder(full) ? full : throw new SlipTestException($"{given} is not a DMC folder");
     }
 
     /// <summary>
@@ -183,7 +198,7 @@ internal static partial class LabelBacktest
                     string tool = LogFile.Text(block, "name") ?? "";
                     if (LogFile.Text(block, "type") != "tool_use" || !LabelCheck.Tools.Contains(tool) || block["input"] is not JsonObject input
                         || LogFile.Text(input, "file_path") is not { Length: > 0 } file || cwd is null
-                        || Place(dmc, cwd, file) is not { } placed || !LabelCheck.Watched(placed.Relative))
+                        || Place(dmc, campaigns, cwd, file) is not { } placed || !LabelCheck.Watched(placed.Relative))
                         continue;
                     var (campaign, relative) = placed;
                     if (LogFile.TimeOf(record) is not { } time)
@@ -241,13 +256,14 @@ internal static partial class LabelBacktest
     }
 
     /// <summary>
-    /// The campaign and the path in it of a file a log names: under the log's <c>adventures/</c>, placed in the DMC
-    /// folder being tried; null for any other file.
+    /// The campaign and the path in it of a file a log names: under the log's <c>adventures/</c>, in a campaign that the
+    /// DMC folder being tried or the folder its campaigns are read from holds (spec 043); null for any other file.
     /// </summary>
     /// <param name="dmc">The DMC folder.</param>
+    /// <param name="campaigns">The folder the campaigns are read from: <c>--records-from</c>, else <paramref name="dmc"/>.</param>
     /// <param name="cwd">The log's working folder.</param>
     /// <param name="file">The file as the log names it.</param>
-    internal static (string Campaign, string Relative)? Place(string dmc, string cwd, string file)
+    internal static (string Campaign, string Relative)? Place(string dmc, string campaigns, string cwd, string file)
     {
         string full;
         try
@@ -262,7 +278,7 @@ internal static partial class LabelBacktest
         if (!Folders.IsInside(full, adventures) || Folders.Full(full) == Folders.Full(adventures))
             return null;
         var parts = Path.GetRelativePath(adventures, full).Replace('\\', '/').Split('/');
-        if (parts.Length < 2 || !Directory.Exists(Path.Combine(dmc, "adventures", parts[0])))
+        if (parts.Length < 2 || !(Directory.Exists(Path.Combine(dmc, "adventures", parts[0])) || Directory.Exists(Path.Combine(campaigns, "adventures", parts[0]))))
             return null;
         return (parts[0], string.Join('/', parts[1..]));
     }

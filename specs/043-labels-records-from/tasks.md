@@ -106,3 +106,18 @@ the fixture with the records in the first.
 
 All three stories are P1 and small; they ship together in one PR (`.docs/development.md` § Spec-driven changes). The
 MVP is User Story 1, which alone lets #258's trial run.
+
+## Phase 7: Code review of PR #313
+
+The built-in code review found 7 problems; the maintainer approved all seven fixes.
+
+- [X] T016 `.docs/development.md` § The label check's trial: for a campaign whose records are in a copy, point at
+  spec 043's `quickstart.md` for the run command (spec 039's has no `--records-from`).
+- [X] T017 `src/Dmc.SlipTest/LabelBacktest.cs`: `DmcFolderOf` refuses an empty or malformed `--folder` or
+  `--records-from` in one line instead of an unhandled `ArgumentException` (FR-003).
+- [X] T018 `Place` keeps an edit whose campaign is in either folder, so a campaign only the copy holds is checked.
+- [X] T019 `src/Dmc.SlipTest/Folders.cs`: `GuardWrite`'s refusal names the folder the path is inside.
+- [X] T020 `tests/Dmc.Tests/Labels/LabelBacktestTests.cs`: the empty path for both options, the refusal's folder, and
+  `ACampaignOnlyTheCopyHoldsIsChecked`.
+- [X] T021 `.docs/roadmap.md`: spec 043's row links to `decisions.md`.
+- [X] T022 `Run` guards the work folder in one loop over the distinct folders.

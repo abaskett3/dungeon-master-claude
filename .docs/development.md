@@ -127,7 +127,7 @@ dotnet run --project src/Dmc.SlipTest -- labels --folder <DMC folder> [--records
 dotnet run --project src/Dmc.SlipTest -- labels-score --work <work folder>
 ```
 
-The sheets quote play, so the work folder must be outside the DMC folder and is never committed. The contract: `specs/039-dm-labels/contracts/slip-test-labels.md`, with `--records-from` in `specs/043-labels-records-from/contracts/slip-test-labels.md`; the trial step by step: spec 039's `quickstart.md`.
+The sheets quote play, so the work folder must be outside the DMC folder and is never committed. The contract: `specs/039-dm-labels/contracts/slip-test-labels.md`, with `--records-from` in `specs/043-labels-records-from/contracts/slip-test-labels.md`; the trial step by step: spec 039's `quickstart.md`; when the campaign's records are in a copy, as for #258, the run command is in spec 043's `quickstart.md`.
 
 ## CI
 

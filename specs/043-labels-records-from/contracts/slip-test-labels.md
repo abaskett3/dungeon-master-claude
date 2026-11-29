@@ -15,12 +15,15 @@ campaign and file of each edit still come from `--folder`. Without it, the campa
 
 Refused in one line, with nothing written:
 
-- `--records-from` is not a DMC folder: `slip-test: <folder> is not a DMC folder`.
-- The work folder is inside it or inside its Claude Code project folder: the same refusal as for `--folder`.
+- `--records-from` is not a DMC folder, or is empty or malformed: `slip-test: <folder> is not a DMC folder`. The same
+  holds for `--folder`.
+- The work folder is inside it or inside its Claude Code project folder: the same refusal as for `--folder`, which
+  names the folder: `slip-test: refused to write <path>: it is inside <folder> or its Claude Code logs`.
 - `--records-from` with no value, or with `labels-score`: the usage line.
 
 A campaign that `--folder` has and the campaigns' folder lacks, or has without `records/`, counts its edits under
-`watched edits in a campaign with no records`, as before.
+`watched edits in a campaign with no records`, as before. A campaign that only the campaigns' folder has is checked:
+an edit is placed when its campaign is in either folder.
 
 ## `summary.txt`
 

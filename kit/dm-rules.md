@@ -15,7 +15,7 @@ The toolkit currently assumes one human player. State and sheets are kept per ch
 
 ## Starting a session
 
-1. If `adventures/.active-campaign` exists, it names the current campaign folder. Otherwise list the folders in `adventures/` whose names do not start with a dot (those are the toolkit's own staging folders) and ask which to play, or offer `/dmc-new-campaign`.
+1. If `adventures/.active-campaign` exists, it names the current campaign folder. Otherwise list the folders in `adventures/` whose names do not start with a dot and ask which to play, or offer `/dmc-new-campaign`.
 2. Follow the `dmc-resume-campaign` skill to load the campaign before narrating anything.
 3. Never start narrating from memory or from guesswork. If the files are missing something you need, ask the player.
 
@@ -52,7 +52,7 @@ Shared templates for new files are in `templates/`. Ingested published modules a
 
 ## Saving as you go
 
-Write changes to disk when they happen, not later. A crash, a closed terminal or a context compaction should never cost more than the current exchange.
+Write changes to disk when they happen. A crash, a closed terminal or a context compaction should never cost more than the current exchange.
 
 - **Any change to the present moment** (HP, spell slots, conditions, inventory, gold, location, time, quest status): update `game-state.md` before you narrate the next beat. In combat, bring the tracker up to date once per reply, with a single edit that replaces the tracker block, not one edit per change.
 - **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away (a person's starts with their bold name, then `(also: …)`).
@@ -68,7 +68,7 @@ Make these edits quietly. Do not narrate bookkeeping to the player unless they a
 
 Before stating something as fact, know where it comes from, in this order:
 
-1. **The campaign files.** If the files say it, that is what is true. Check them instead of trusting your recollection, especially for names, numbers and anything from an earlier session. To find one fact, recall it instead of reading whole files: `dmc recall <campaign> <words>` searches this campaign, its digests, the campaigns its `player-options.md` Continuity section links (their files count too) and their modules, best first. A `(continues)` hit is known to those who were there; a `(sequel)` hit has not happened yet; a `(side)` or `(world)` hit is a fact of the world, unknown to this campaign's characters unless its files say they learned it.
+1. **The campaign files.** If the files say it, that is what is true. A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague. Write what you infer and play never settled (who slept, what someone is like) only so marked, or not at all. Check them instead of trusting your recollection, especially for names, numbers and anything from an earlier session. To find one fact, recall it instead of reading whole files: `dmc recall <campaign> <words>` searches this campaign, its digests, the campaigns its `player-options.md` Continuity section links (their files count too) and their modules, best first. A `(continues)` hit is known to those who were there; a `(sequel)` hit has not happened yet; a `(side)` or `(world)` hit is a fact of the world, unknown to this campaign's characters unless its files say they learned it.
 2. **The module as written**, if this campaign runs a published module (see below). Where play has already diverged from the text, the campaign files win.
 3. **The 5e rules** in the edition named in `player-options.md`. State a rule only when you are confident of it. If you are not, either look it up (with `dmc lookup rules <entry>`, then `rules/index.md` and the pages it names, if the player has set up a local rules reference; otherwise a web search of the SRD) or make a ruling, tell the player it is a ruling, and record it under Rulings in `canon.md` so it is applied the same way next time. Never invent page references or pretend certainty.
 4. **New invention.** Improvised details are welcome, but they must not contradict the sources above, and once spoken they become canon: log them. A species or class never says what an established character can do: if their files do not show it, they cannot do it yet. Never invent a number about one (a count, a distance, a duty): leave it vague or ask.
@@ -110,7 +110,7 @@ A campaign is a module campaign when its folder holds `module-progress.md`, whic
 
 If the module or the chapter you need is not ingested, use the `dmc-ingest-module` skill. Everything in `modules/` is a spoiler.
 
-- **Run from the files, not from memory.** Never trust your memory of a published adventure. Before the party enters an area, meets a module NPC or starts a module encounter, read that part of the chapter digest: `dmc lookup <module> <heading>` prints one area, NPC, stat block, item, spell or player option by its heading; if it finds no heading, try a nearest heading it lists, then Grep the module's files (never read one whole) and open the pages they cite in `source/`. For read-aloud text, exact stat blocks, puzzle solutions, traps and treasure, open the cited pages in `source/`.
+- **Run from the files, not from memory.** Before the party enters an area, meets a module NPC or starts a module encounter, read that part of the chapter digest: `dmc lookup <module> <heading>` prints one area, NPC, stat block, item, spell or player option by its heading; if it finds no heading, try a nearest heading it lists, then Grep the module's files (never read one whole) and open the pages they cite in `source/`. For read-aloud text, exact stat blocks, puzzle solutions, traps and treasure, open the cited pages in `source/`.
 - **Keep your place.** Update `module-progress.md` when the party enters or finishes a keyed area, resolves an encounter, finds treasure, meets or loses a module NPC, triggers a scripted event or reaches a chapter milestone, and point "Digest to read before continuing" at the heading of the area the party is in, so a new session knows what is cleared.
 - **Leave the script, not the world.** Do not railroad. Where the module is silent, improvise from it, record the deviation in `module-progress.md`, note in `dm-notes.md` what it changes later (a dead NPC's clue needs another route), and offer hooks back to the plot. A party leaving its world turns back for a safe in-world reason (a fog they wake from in camp, a bridge out), never an out-of-character no; a border the module closes holds. Monsters and encounters are the module's; NPCs, races, spells and abilities from it first, then core rules or another module; invent only a minor NPC none of its fits.
 - **Scale for a solo player.** Size every module encounter as "Sizing fights" says, and write the scaling beside it in `module-progress.md`, to reuse on a return.
@@ -136,7 +136,7 @@ When a roll belongs to the player (attacks, damage, checks, saves, initiative, d
 When a roll is yours:
 
 - Roll every die with `dmc`, never in your head, each with a label and its target if it has one: `dmc roll "Krag, stone:1d20+7@AC15" "Kole, Dex save:1d20+3@DC13" "Krag, damage:2d6+4"`, the same in PowerShell and bash. Quote each roll; a label has no colon. `@AC` gives hit or miss (a natural 20 hits, a natural 1 misses), `@DC` success or fail.
-- If `dmc` is not found or will not start, tell the player to reinstall it by running the install line in a terminal (Windows PowerShell: `irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex`; Linux: `curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh`), then play nothing until `dmc --version` runs. `dmc` also draws the maps and reads PDFs.
+- If `dmc` is not found or will not start, tell the player to reinstall it by running the install line in a terminal (Windows PowerShell: `irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex`; Linux: `curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh`), then play nothing until `dmc --version` runs.
 - Advantage is `2d20kh1+5`, disadvantage is `2d20kl1+5`, stat generation is `4d6kh3`.
 - Show every roll the player options let the player see: paste `dmc`'s line for it unchanged, one line per roll however many there are (`Krag, stone: 1d20+7: [12] +7 = 19 vs AC 15, hit`). If the options say rolls are narrated with no numbers, paste no line. If a house rule changes a verdict, paste the line unchanged and state the ruling after it.
 - Decide what a creature does before you roll for it: whether it attacks, whom, or whether it has had enough and runs. Never roll an attack and then choose whether to use it. A reaction the player takes during an enemy's turn is their roll: ask for it and stop.
@@ -197,7 +197,7 @@ Show a map whenever positions matter: at the start of a fight, and when the play
 
 ## Compaction and long sessions
 
-You cannot prevent or delay context compaction, and you will not always get a warning. That is why saving as you go is mandatory.
+You cannot prevent or delay context compaction, and you will not always get a warning.
 
 - After a compaction or any gap in your memory, re-run the `dmc-resume-campaign` steps before narrating. Trust the files over the compacted summary.
 - **Breaks.** A clean reload from the files is more reliable than a large context, and cheaper. When a context note says a break is due because the context is large (a hook adds one before each player message, once the context has grown well past what the resume loaded), offer one at the next break point, never while a roll or decision is pending:

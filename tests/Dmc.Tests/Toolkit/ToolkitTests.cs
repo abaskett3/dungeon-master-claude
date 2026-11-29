@@ -1395,7 +1395,9 @@ public sealed partial class ToolkitTests
     /// for a missing <c>dmc</c> went, less 4 when its review named a missing <c>dmc</c> as one not found or that will
     /// not start. Spec 022 (FR-004) kept it: the Present-line read of a sheet names the play card (+33), " as before"
     /// left the recall fallback (-10) and ": it is closed for good" the closed-campaign rule (-23). Spec 035 (FR-008) kept it: the
-    /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes.
+    /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
+    /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
+    /// under the cap, leaving the file at 32,503 bytes.
     /// </summary>
     const int DmRulesBytesAllowed = 32_510;
 
@@ -1478,6 +1480,24 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(arc, "**After a module.**", "spec 035 FR-006");
         StringAssert.Contains(arc, "to take the characters to another setting (`dmc-close-campaign`, then a sequel, § 1c)", "spec 035 FR-007");
         StringAssert.Contains(arc, "a few newcomers fit, a world overrun by them does not.", "spec 035 FR-006");
+    }
+
+    /// <summary>
+    /// Spec 038 (issue #261): § Accuracy and consistency is the one home of what an inference is. A line marked
+    /// <c>(inference)</c> is a guess, not a fact, so DMC neither narrates it as settled nor builds on it, and what DMC
+    /// infers and play never settled is written only so marked. <c>dmc-update-game-state</c> points at that home instead
+    /// of keeping a rule of its own, and the design rule in <c>.docs/architecture.md</c> says the same.
+    /// </summary>
+    [TestMethod]
+    public void AnInferenceIsAGuessNotAFact()
+    {
+        string accuracy = SectionOf(Read("kit/dm-rules.md"), "Accuracy and consistency");
+        StringAssert.Contains(accuracy, "If the files say it, that is what is true. A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague.", "spec 038 FR-001, FR-002");
+        StringAssert.Contains(accuracy, "Write what you infer and play never settled (who slept, what someone is like) only so marked, or not at all.", "spec 038 FR-003");
+        string gameState = Read("kit/skills/dmc-update-game-state/SKILL.md");
+        StringAssert.Contains(gameState, "is marked `(inference)` or left out, as CLAUDE.md § Accuracy and consistency says", "spec 038 FR-004");
+        Assert.IsFalse(gameState.Contains("marked as an inference", StringComparison.Ordinal), "spec 038 FR-004: the skill's own wording of the rule is back");
+        StringAssert.Contains(Read(".docs/architecture.md"), "A line marked `(inference)` (a record's source `inference`) is DMC's guess, not a fact", "spec 038 FR-005");
     }
 
     /// <summary>

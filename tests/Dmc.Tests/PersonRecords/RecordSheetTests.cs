@@ -207,11 +207,13 @@ public sealed class RecordSheetTests
     [TestMethod]
     public void AListsEntriesOnOneLineAreJoinedAsTheSheetWroteThem()
     {
-        // Code review of PR 304, item 2: two facts on one line stay two, "; " between them.
+        // Code review of PR 304, item 2: two facts on one line stay two. An entry with no punctuation of its own is
+        // followed by "; "; one that keeps the sheet's ";" or "." by a space, its ";" after its source mark.
         SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa.Replace(
             "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },",
-            "{ \"list\": \"Looks\", \"text\": \"Grey shawl, a net needle behind one ear.\", \"card\": true, \"source\": \"s1.2\" },\n    { \"list\": \"Looks\", \"text\": \"Walks with a stick.\", \"card\": true, \"source\": \"s2.1\" },"));
-        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: false), "- **Looks**: Grey shawl, a net needle behind one ear.; Walks with a stick.");
+            "{ \"list\": \"Looks\", \"text\": \"Grey shawl\", \"card\": true, \"source\": \"s1.2\" },\n    { \"list\": \"Looks\", \"text\": \"a net needle;\", \"card\": true, \"source\": \"s1.3\" },\n    { \"list\": \"Looks\", \"text\": \"walks with a stick.\", \"card\": true, \"source\": \"s2.1\" },"));
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: false), "- **Looks**: Grey shawl; a net needle; walks with a stick.");
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true), "- **Looks**: Grey shawl (s1.2); a net needle (s1.3); walks with a stick. (s2.1)");
     }
 
     [TestMethod]

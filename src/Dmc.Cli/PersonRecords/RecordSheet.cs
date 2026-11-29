@@ -206,7 +206,7 @@ internal static class RecordSheet
             if (section is not null && list.Key.Equals(section, StringComparison.OrdinalIgnoreCase))
                 lines.AddRange(list.Select(e => $"- {e.Text}{Mark(e, sources)}"));
             else
-                lines.Add($"- **{list.First().Name}**: {string.Join("; ", list.Select(e => e.Text + Mark(e, sources)))}");
+                lines.Add($"- **{list.First().Name}**: {Joined(list.Select(e => (e.Text, Mark(e, sources))))}");
         }
         if (combat && lists.FirstOrDefault(l => l.Key.Equals(Attacks, StringComparison.OrdinalIgnoreCase)) is { } attacks)
         {
@@ -218,6 +218,29 @@ internal static class RecordSheet
             lines.AddRange(attacks.Select(a => Row(a.Text)));
         }
         return lines;
+    }
+
+    /// <summary>
+    /// A list's entries on one line, as the sheet wrote them: an entry that ends in its own punctuation (the sheet's
+    /// <c>;</c>, <c>,</c> or <c>.</c>, kept by the migration) is followed by a space, any other by <c>; </c>, so two facts
+    /// never run together and no mark is doubled (the code review of PR 304, item 2).
+    /// </summary>
+    /// <param name="entries">Each entry's text and its source mark (empty without sources).</param>
+    static string Joined(IEnumerable<(string Text, string Mark)> entries)
+    {
+        var line = new System.Text.StringBuilder();
+        foreach (var (text, mark) in entries)
+        {
+            if (line.Length > 0)
+                line.Append(line[^1] is ';' or ',' or '.' or ':' or '!' or '?' ? " " : "; ");
+            line.Append(text).Append(mark);
+            if (mark.Length > 0 && text.Length > 0 && text[^1] is ';' or ',')
+            {
+                // The sheet's separator belongs after the mark: "x; (s1)" reads as "x (s1);".
+                line.Remove(line.Length - mark.Length - 1, 1).Append(text[^1]);
+            }
+        }
+        return line.ToString();
     }
 
     /// <summary>

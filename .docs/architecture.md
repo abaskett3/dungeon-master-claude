@@ -119,7 +119,7 @@ A sequel's import (spec 011, PR 2) splits the work the same way as a migration. 
 
 ## Design rules that run through the toolkit
 
-- **The files are the truth.** Everything that matters is written when it happens, so a crash, a compaction or a `/clear` costs at most one exchange.
+- **The files are the truth.** Everything that matters is written when it happens, so a crash, a compaction or a `/clear` costs at most one exchange. A line marked `(inference)` (a record's source `inference`) is DMC's guess, not a fact: DMC does not narrate it as settled or build on it, but asks the player or keeps it vague, and writes what it infers and play never settled only so marked, or not at all (`kit/dm-rules.md` § Accuracy and consistency, issue #261).
 - **One home per fact.** Each kind of fact has exactly one file (enemy counts in the Opposition table, current HP in `game-state.md`), and each rule has one place in the prompts; other places point to it.
 - **What `dmc` prints lands in DMC's context.** Output is short and plain, errors are one line, argument mistakes never print the usage text, and the map format lives in a short separate file DMC reads only when needed.
 - **Hooks never get in the way.** `context-check` never fails, and the hook commands swallow a missing program. `dmc redraw` fails only for a map file `dmc map` would refuse, with exit 2; its hook command turns every other exit code (an older `dmc` that does not know `redraw`, a missing or broken `dmc`) into a silent exit 0.

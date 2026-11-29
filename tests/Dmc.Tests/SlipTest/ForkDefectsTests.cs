@@ -299,4 +299,29 @@ public sealed class ForkDefectsTests
         record["rendered"]![0]!["content"] = "Contents of /g/CLAUDE.md:\n\n# Arm rules\n";
         Assert.IsTrue(PilotCheck.CheckRules(new LogFile("/x.jsonl", [record]), "# Arm rules\n"));
     }
+    /// <summary>
+    /// A campaign closed after the fork is open in the fork's copy, and one closed before stays closed: the closed mark
+    /// has no backup in file history, and the canon reminder prints nothing for a closed campaign (#252's c1).
+    /// </summary>
+    [TestMethod]
+    public void ACampaignClosedAfterTheForkIsOpenInTheCopy()
+    {
+        using var f = new SlipTestFixtures();
+        string mark = Path.Combine(f.Folder, "adventures", "c", ClosedMarks.FileName);
+        File.WriteAllText(mark, "2026-11-26T12:09:22Z c_closed_20261126120922.zip\n");
+        f.Run(null, "prepare");
+        var fake = new FakeClaude(f.ClaudeHome);
+        Assert.AreEqual(0, f.Run(fake, "run").Code);
+        Assert.IsTrue(fake.Calls.All(c => !c.Files.ContainsKey("adventures/c/.closed")));
+        Assert.IsTrue(File.Exists(mark), "the DMC folder's mark is untouched");
+
+        string early = Path.Combine(f.Root, "early");
+        Directory.CreateDirectory(Path.Combine(early, "c"));
+        File.WriteAllText(Path.Combine(early, "c", ClosedMarks.FileName), "2026-10-01T00:00:00Z c.zip\n");
+        Assert.AreEqual(0, ClosedMarks.UndoAfter(early, early, SlipTestFixtures.T2));
+        Assert.IsTrue(File.Exists(Path.Combine(early, "c", ClosedMarks.FileName)));
+        File.WriteAllText(Path.Combine(early, "c", ClosedMarks.FileName), "unreadable");
+        File.SetLastWriteTimeUtc(Path.Combine(early, "c", ClosedMarks.FileName), SlipTestFixtures.T2.UtcDateTime.AddDays(1));
+        Assert.AreEqual(1, ClosedMarks.UndoAfter(early, early, SlipTestFixtures.T2), "an unreadable mark is dated by its last write");
+    }
 }

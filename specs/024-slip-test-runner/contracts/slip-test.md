@@ -97,7 +97,8 @@ repository no folder above its root. The runner never writes that file.
 
 Refuses if a locked file changed, or if Claude Code does not trust the copy folder (as `prepare`). For each point, each run number, and the arms in a random order: skips a run that
 `runs.tsv` already holds; restores the copy (fork mode: `adventures/` from the DMC folder, then the restore to the fork
-time; fresh mode: the arm's base `adventures/`); writes the base log into the copy's project folder under a new session
+time, then every campaign's `.closed` mark made after the fork deleted from the copy, since file history has no backup
+of it (spec 040); fresh mode: the arm's base `adventures/`); writes the base log into the copy's project folder under a new session
 id; runs `claude -p --resume <that id>`, with no `--fork-session`, so the run continues that log in place and the
 hook's transcript exists when the hook runs (with a fork, Claude Code 2.1.317 names the fork's own log before writing it,
 and `dmc context-check` prints nothing: #289, spec 032); copies the run's log into `runs/`; deletes it from the project

@@ -190,7 +190,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             var p = points[point.Id];
             if (trial.Mode == "fork")
             {
-                RestoreFork(arm, states[point.Id]);
+                RestoreFork(arm, states[point.Id], p.Time);
                 SetContext(arm, point);
             }
             else
@@ -245,13 +245,18 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         return states;
     }
 
-    /// <summary>Fork mode: the copy's <c>adventures/</c> as at the fork message, and its <c>CLAUDE.md</c> the arm's rules.</summary>
+    /// <summary>
+    /// Fork mode: the copy's <c>adventures/</c> as at the fork message, with no campaign closed after it
+    /// (<see cref="ClosedMarks"/>), and its <c>CLAUDE.md</c> the arm's rules.
+    /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="state">The point's state (<see cref="States"/>).</param>
-    void RestoreFork(Arm arm, Dictionary<string, string?> state)
+    /// <param name="at">When the player wrote the fork message.</param>
+    void RestoreFork(Arm arm, Dictionary<string, string?> state, DateTimeOffset at)
     {
         Folders.Replace(Path.Combine(trial.Folder, "adventures"), Path.Combine(trial.Copy, "adventures"));
         FileHistory.Apply(state, trial.Copy);
+        ClosedMarks.UndoAfter(Path.Combine(trial.Copy, "adventures"), Path.Combine(trial.Folder, "adventures"), at);
         File.Copy(arm.Source, Path.Combine(trial.Copy, "CLAUDE.md"), overwrite: true);
     }
 

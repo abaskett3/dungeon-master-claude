@@ -33,6 +33,10 @@ description: "Task list for spec 040, the slip test's forks see what play saw"
   (`TheArmsRulesReplacePlaysInTheRenderedTextAResumeSends`, `ARenderedTextWithoutPlaysRulesWholeIsRemoved`); the
   pilot's rules check fails a fork whose rendered text still holds play's rules
   (`TheRulesCheckFailsWhenTheRenderedTextStillHoldsPlaysRules`).
-- [ ] T011 On the maintainer's computer: the treatment's first request writes its own cache; c1's missing canon
-  reminder diagnosed (`/mnt/project-files/slips/289-local-prompt-2.md`).
+- [X] T011 On the maintainer's computer (PR comment of 2026-11-29): each treatment run now writes its own cache and
+  its rendered text holds its own rules (4 of 4); c1's missing canon reminder is the play campaign's `.closed` mark,
+  made after #252's play and copied as it is now. With it moved aside, the fork's hook gives play's 1,585 bytes.
+- [X] T012 Tests first, `ACampaignClosedAfterTheForkIsOpenInTheCopy`; then `src/Dmc.SlipTest/ClosedMarks.cs` and
+  `Runner.cs`: a closed mark made after the fork is deleted from the copy.
+- [ ] T013 On the maintainer's computer: #252's pilot again, with an `allow.tsv` for the resume's 5 notices.
 - [ ] T009 `/speckit-converge` (the maintainer starts it).

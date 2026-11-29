@@ -19,7 +19,7 @@ call and can record a skill load from the copy.
 ## Design
 
 - **The table** is `GeneratedFiles.Table`'s, without the `kit/` prefix. `slip-test` does not reference `dmc`, so the
-  table is repeated; a kit part added to `dmc` needs adding here.
+  table is repeated, and `TheKitTableIsDmcInstallsTable` fails when the two differ.
 - **Reset, then lay.** Every run first puts the copy's generated files back as the DMC folder has them, so a kit arm
   never leaves its files for the next arm's run. A kit skill replaces the copy's skill of the same name whole; a skill
   the kit leaves out stays.
@@ -39,6 +39,6 @@ call and can record a skill load from the copy.
 | Core 2 Fun, Core 3 Cost | Pass. No change to play; 0 bytes to the kit |
 | Development 2 Migration | Pass. None needed |
 | Development 4 Grounded | Pass. The table is `GeneratedFiles.Table`; the load's shape is read from Claude Code 2.1.332's code and checked by SC-001 |
-| Development 6 One home | Note: the table is repeated from `dmc`, as the runner does not reference it; the contract names both |
+| Development 6 One home | Note: the table is repeated from `dmc`, as the runner does not reference it; a test keeps the two the same |
 | Development 7 | Pass. Invented files only |
 | Documentation 4 | Planned: spec 024's contract, development.md, decisions.md, roadmap.md |

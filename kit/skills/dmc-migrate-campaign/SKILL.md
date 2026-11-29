@@ -50,7 +50,9 @@ in the same folder: `adventures/<campaign>/backups/<backup file>.accounting.tsv`
 
 Follow each pending migration in order, oldest first: its `## Steps` in order, writing new text before deleting the
 old, and applying its `## Judgments`. Show the player anything a judgment says to ask about, and wait. Change no file
-outside the migration's `touches`. The steps are safe to repeat, so a migration that was interrupted is simply run
+outside the migration's `touches`. A step that fills a line from other lines copies their words exactly, with
+the source each gives; a fact under one heading (what someone knows, a secret) never becomes a line of another kind
+(a name they use), and a line no file holds is not written. The steps are safe to repeat, so a migration that was interrupted is simply run
 again.
 
 A file whose shape a step does not recognise (hand-edited, say) is left unchanged: name it to the player and add a line

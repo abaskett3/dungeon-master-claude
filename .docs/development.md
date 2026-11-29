@@ -257,6 +257,9 @@ field that an older file can simply lack, say). The format of a migration file i
    `dmc-migrate-campaign` follows it after the player's yes and before the backup, so a stop changes nothing and the
    campaign stays playable, where a stop in Steps would leave it `unfinished`. Work it hands to another skill on
    another campaign (closing one, say) is that skill's, not a change the migration makes, so it stays out of `touches`.
+   A step that fills a new line says which lines it fills from and to copy their words with their sources: never "fill
+   it from the sheet" with no more, which let migration 003 turn What they know and Secrets facts into names and
+   reword a quotation (spec 041, issue #262). `dmc-migrate-campaign` § 4 holds the same rule for every run.
 3. **Name a shape check.** `checks` names at least one check in `src/Dmc.Cli/Campaign/MigrationChecks.cs` that fails
    on a file left in the old shape. A new check is a small function there, with a test in
    `tests/Dmc.Tests/Campaign/MigrationChecksTests.cs`.

@@ -1,0 +1,79 @@
+namespace Dmc.Tests.Toolkit;
+
+/// <summary>
+/// The prompt changes of spec 041 (issue #262): the steps that wrote campaign lines no play and no player message gave.
+/// Each test holds one step's rule, so a later edit that drops it fails here: a carried character gets no ability from
+/// species defaults (FR-001), a yes is not the player's words (FR-002), a question about a line shows it whole with every
+/// finding (FR-003), a changed fact is changed in every line that holds it (FR-004), the full save moves whole entries to
+/// fit and never rewords (FR-005), a routine order is carried out when its time has passed (FR-006), and a migration step
+/// copies words and never turns one kind of fact into another (FR-007).
+/// </summary>
+public sealed partial class ToolkitTests
+{
+    /// <summary>The full-save skill.</summary>
+    const string FullSaveSkill = "kit/skills/dmc-campaign-full-save/SKILL.md";
+
+    /// <summary>A character the files already hold gets no ability, speed, sense, resistance or immunity from a default (FR-001).</summary>
+    [TestMethod]
+    public void ACarriedCharacterGetsNoAbilityFromSpeciesDefaults()
+    {
+        string sheet = Read(SheetSkill);
+        StringAssert.Contains(sheet, "and only for a character new to the files");
+        StringAssert.Contains(sheet, "never give them an ability, speed, sense, resistance or immunity from species or class defaults");
+        StringAssert.Contains(sheet, "write what they lack as a limit (`Cannot fly yet`), or ask the player");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "A species or class never says what an established character can do");
+    }
+
+    /// <summary>A yes to DMC's words is not a quotation of the player, and no note credits the player with it (FR-002).</summary>
+    [TestMethod]
+    public void AYesToOfferedWordsIsNotThePlayersWords()
+    {
+        string format = Read("kit/skills/dmc-character-sheet-update/records-format.md");
+        StringAssert.Contains(format, "A yes to words you offered is not their words: source the line to its scene, or `inference`");
+        StringAssert.Contains(format, "never write a note that credits the player with it");
+    }
+
+    /// <summary>A question to the player about a line quotes the whole line and every finding on it (FR-003).</summary>
+    [TestMethod]
+    public void AQuestionAboutALineShowsItWholeWithEveryFinding()
+    {
+        StringAssert.Contains(Read(FullSaveSkill), "quote the whole line and every finding on it, not one of them");
+    }
+
+    /// <summary>A changed fact is found with recall and changed in every line that still holds it (FR-004).</summary>
+    [TestMethod]
+    public void AChangedFactIsChangedInEveryLineThatHoldsIt()
+    {
+        string sheet = Read(SheetSkill);
+        StringAssert.Contains(sheet, "find every other line that still holds it with `dmc recall <campaign> <its words>`");
+        StringAssert.Contains(sheet, "change each in the same turn");
+    }
+
+    /// <summary>The full save fits a sheet to its budget by moving whole entries, never by rewording one (FR-005).</summary>
+    [TestMethod]
+    public void TheFullSaveMovesWholeEntriesAndNeverRewordsToFit()
+    {
+        string save = Read(FullSaveSkill);
+        StringAssert.Contains(save, "each part keeping its words and source");
+        StringAssert.Contains(save, "by moving whole entries, never by rewording or shortening one");
+        StringAssert.Contains(save, "if nothing can move, ask the player");
+    }
+
+    /// <summary>A routine order is carried out when its time has passed, not kept as pending (FR-006).</summary>
+    [TestMethod]
+    public void ARoutineOrderIsCarriedOutWhenItsTimeHasPassed()
+    {
+        StringAssert.Contains(Read("kit/skills/dmc-update-game-state/SKILL.md"),
+            "is carried out when its time has passed: write its result (the gold, the goods) and delete it; never keep it as pending, or offer it back to the player as a task");
+        StringAssert.Contains(Read(FullSaveSkill), "An order whose time has passed is carried out, as `dmc-update-game-state` says");
+    }
+
+    /// <summary>A migration step that fills a line copies words exactly and never turns one kind of fact into another (FR-007).</summary>
+    [TestMethod]
+    public void AMigrationStepCopiesWordsAndKeepsEachFactsKind()
+    {
+        string migrate = Read("kit/skills/dmc-migrate-campaign/SKILL.md").Replace("\n", " ");
+        StringAssert.Contains(migrate, "A step that fills a line from other lines copies their words exactly, with the source each gives");
+        StringAssert.Contains(migrate, "never becomes a line of another kind (a name they use), and a line no file holds is not written");
+    }
+}

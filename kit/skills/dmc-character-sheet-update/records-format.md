@@ -40,7 +40,7 @@ lists who never says the word for this person.
 
 Every row and limit has a `source`: a scene of this campaign's session logs (`s4.2`), a scene of a campaign this one
 continues (`the-silver-egg s8`), the player's own words quoted exactly (`player: "…"`), `setup`, or `inference`.
-Quote the player only with words they wrote in this session. If a change has no speaker or no source, or contradicts a
+Quote the player only with words they wrote in this session. A yes to words you offered is not their words: source the line to its scene, or `inference`, and never write a note that credits the player with it ("rewritten by the player"). If a change has no speaker or no source, or contradicts a
 row, write nothing and tell the player what is missing or what it contradicts; never guess one, and never change a row
 to get past a refusal.
 

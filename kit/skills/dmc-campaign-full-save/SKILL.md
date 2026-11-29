@@ -11,7 +11,7 @@ The campaign folder is `adventures/<name>/`, where `<name>` is in `adventures/.a
 
 ## 1. Game state
 
-Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line.
+Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line. An order whose time has passed is carried out, as `dmc-update-game-state` says, not kept as pending.
 
 ## 2. Character sheets
 
@@ -19,7 +19,7 @@ For each PC, companion and NPC who appeared since the last full save, follow the
 
 Add an entry to `records/minor-npcs.json` for any named bit-part character met (`records-format.md` of the `dmc-character-sheet-update` skill). Promote anyone who has become recurring to their own sheet, moving their entry into their record.
 
-Resume reads a companion's sheet only through its play card, so keep each card current and within its budget, write one where `dmc size` says a companion has none, and keep each of its numbers on the card only. Resume reads any other sheet down to its history, so keep every sheet's history (`## History`, or the older `## Notes` / `## History with the PC`) as its last section. Split any line that has grown into a paragraph, and keep the part resume reads within the budget `dmc size` checks in step 7. Move dated history older than the current stretch of the story into the person's archive, `records/<name>-history.json` (create it if missing, as `records-format.md` says; resume does not read it): each entry keeps its text and source, its list the section it came from; remove it from the record. Leave the sheet with what is true now.
+Resume reads a companion's sheet only through its play card, so keep each card current and within its budget, write one where `dmc size` says a companion has none, and keep each of its numbers on the card only. Resume reads any other sheet down to its history, so keep every sheet's history (`## History`, or the older `## Notes` / `## History with the PC`) as its last section. Split any line that has grown into a paragraph, each part keeping its words and source, and keep the part resume reads within the budget `dmc size` checks in step 7 by moving whole entries, never by rewording or shortening one (a quotation or a sample line least of all); if nothing can move, ask the player. Move dated history older than the current stretch of the story into the person's archive, `records/<name>-history.json` (create it if missing, as `records-format.md` says; resume does not read it): each entry keeps its text and source, its list the section it came from; remove it from the record. Leave the sheet with what is true now.
 
 ## 3. Session log
 
@@ -69,7 +69,7 @@ Check the facts this save changed against each other with targeted reads: Grep e
 - Location and time agree between `game-state.md` and the end of the session log.
 - Every quest in `game-state.md` appears in the summary or session log, and none is marked both active and complete.
 - No name is spelled two ways. No new canon line contradicts an older one (search for the subject).
-- Records: run `dmc records check <campaign>` and fix each finding (a `sheet-and-record` finding: the Markdown sheet's lines go into the record, then the sheet goes) as the `records-format.md` of the `dmc-character-sheet-update` skill says, or ask the player when only they can settle it (who says a word, a sample line they wrote).
+- Records: run `dmc records check <campaign>` and fix each finding (a `sheet-and-record` finding: the Markdown sheet's lines go into the record, then the sheet goes) as the `records-format.md` of the `dmc-character-sheet-update` skill says, or ask the player when only they can settle it (who says a word, a sample line they wrote): quote the whole line and every finding on it, not one of them.
 - `canon.md` is under its limit (step 4's check, after both the split and the archive), or every subject left in it is live and you have said so in the step 8 report.
 - Sizes: run `dmc size <campaign> --check`. First, fold each `legacy:` line's file into canon as world knowledge unless the characters saw it, adding the record the line gives to `game-state.md`'s `- **Legacies folded**:` line; on `legacy due:`, update `legacy.md` as `templates/legacy.md` says. A line ending `(not the full save's to trim)` names a file the save never trims (a session log): leave it. For each other line, trim dead text from the file it names, as steps 1 to 6 say (history out of `game-state.md`, finished fights and plans out of `dm-notes.md`, paid debts and kept promises out of canon, long lines split), and run it again. The save is complete when it prints no other line, or when the step 8 report names each one still printed and why it stays: every subject left in the file is live, or the flagged text is still needed (an enemy that fled and may return).
 

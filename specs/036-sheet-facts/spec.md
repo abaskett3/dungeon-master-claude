@@ -201,7 +201,7 @@ reads JSON to check a sheet.
   for the whole range (`the 8th to the 10th of Flamerule, 1493 DR`). A date is an ordinal day next to a month of the
   Harptos calendar (`the 14th of Eleasis`, `14th Eleasis`, `Eleasis 14th`); any other ordinal is not a date (T051,
   ASSUMED). Words in quotation marks are not checked (T043). `dmc` refuses the record in one line that names the
-  entry and the date.
+  entry and the date. `the` and an ordinal with no month next to it ("on the 14th") stands, with a warning asking for its month and year (T052).
 - **FR-006 (the keys note)**: When an edit adds a fact key or a list name the record did not have, the edit stands
   and `dmc` adds one line to DMC's context: the record's other keys and lists, and any that shares a word with the
   new one.

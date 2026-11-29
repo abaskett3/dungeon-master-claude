@@ -43,6 +43,21 @@ public sealed class RecordDatesTests
     }
 
     [TestMethod]
+    public void TheAndADayWithNoMonthIsWarnedOfNotRefused()
+    {
+        // T052: "the" and an ordinal with no month next to it may be a day alone: a warning, never a refusal.
+        Assert.IsNull(RecordDates.Error("ready on the 14th"));
+        Assert.AreEqual("\"the 14th\" has no month: if it is a date, write its month and year (the 14th of <month>, <year> DR)", RecordDates.Warning("ready on the 14th"));
+        Assert.AreEqual("\"the 8th to the 10th\" has no month: if it is a date, write its month and year (the 10th of <month>, <year> DR)", RecordDates.Warning("rests from the 8th to the 10th"));
+        Assert.IsNull(RecordDates.Warning("ready on the 14th of Eleasis, 1493 DR"));
+        Assert.IsNull(RecordDates.Warning("ready on the 14th of Eleasis"), "a month date: the error says what is missing");
+        Assert.IsNull(RecordDates.Warning("Extra Attack at 5th level"));
+        Assert.IsNull(RecordDates.Warning("wrote to the former 58th informant"));
+        Assert.IsNull(RecordDates.Warning("slots: 1st 4, 2nd 2"));
+        Assert.IsNull(RecordDates.Warning("she said \"back by the 14th\""));
+    }
+
+    [TestMethod]
     public void ARangeSharesTheYearAtItsEnd()
     {
         Assert.IsNull(RecordDates.Error("the 8th to the 10th of Flamerule, 1493 DR"));

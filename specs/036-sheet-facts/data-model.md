@@ -42,7 +42,7 @@ in one. Each date has a year (a number of three or four digits) within the next 
 1493 DR`; a range's year at its end serves the whole range, a month at both ends included (T043). Any other ordinal is
 not a date: `5th level`, `3rd-level spells`, `1st 4, 2nd 2`, `the 58th informant`, `ready on the 14th` (the player's
 ruling on the code review of PR 304, T051, ASSUMED). Words in quotation marks are as someone said or wrote them and
-are not checked (T043).
+are not checked (T043). `the` and an ordinal with no month next to it ("on the 14th") stands, with a warning asking for its month and year (T052): a note, not a refusal.
 
 ## Archives and the minor table (T041, T042)
 

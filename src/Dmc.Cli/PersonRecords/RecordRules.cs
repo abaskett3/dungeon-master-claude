@@ -63,6 +63,7 @@ internal static partial class RecordRules
                     errors.Add($"{where}: {date}");
             }
             errors.AddRange(SheetErrors(scenes, record));
+            notes.AddRange(DayNotes(record));
         }
         foreach (var group in records.Where(r => r.Sheet is not null).GroupBy(r => r.Sheet!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"two records print the sheet {group.Key}: {string.Join(", ", group.Select(r => r.Label))}");
@@ -127,6 +128,30 @@ internal static partial class RecordRules
             if (RecordDates.Error(entry.Text) is { } date)
                 yield return $"{where}: {date}";
         }
+    }
+
+    /// <summary>
+    /// The warnings for a record that holds a sheet (T052): each fact, entry, limit and <c>when</c> whose text has
+    /// <c>the</c> and a day with no month next to it (<see cref="RecordDates.Warning"/>). A record of rows and limits alone
+    /// gets none, as it gets no date check.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    static IEnumerable<string> DayNotes(PersonRecord record)
+    {
+        if (!record.HasSheetContent)
+            yield break;
+        for (int i = 0; i < record.Facts.Count; i++)
+            if (RecordDates.Warning(record.Facts[i].Value) is { } w)
+                yield return $"{record.Label} fact {i + 1}" + (record.Facts[i].Key is { } k ? $" (\"{k}\")" : "") + $": {w}.";
+        for (int i = 0; i < record.Lists.Count; i++)
+            if (RecordDates.Warning(record.Lists[i].Text) is { } w)
+                yield return $"{record.Label} list {i + 1}" + (record.Lists[i].List is { } l ? $" (\"{l}\")" : "") + $": {w}.";
+        for (int i = 0; i < record.Limits.Count; i++)
+            if (RecordDates.Warning(record.Limits[i].Text) is { } w)
+                yield return $"{record.Label} limit {i + 1}: {w}.";
+        for (int i = 0; i < record.Rows.Count; i++)
+            if (RecordDates.Warning(record.Rows[i].When) is { } w)
+                yield return $"{record.Label} row {i + 1}" + (record.Rows[i].Word is { } word ? $" (\"{word}\")" : "") + $": {w}.";
     }
 
     /// <summary>The breaks of one row; a speaker or never-person who has a sheet and no record yet adds a note instead.</summary>

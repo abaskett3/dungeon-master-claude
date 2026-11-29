@@ -76,6 +76,38 @@ internal static partial class RecordDates
         return null;
     }
 
+    /// <summary><c>the</c> right before a day: <c>on the 14th</c>.</summary>
+    [GeneratedRegex(@"\bthe\s+$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex TheBefore();
+
+    /// <summary>
+    /// The warning for a text, or null: the first <c>the</c> and ordinal with no month next to it (<c>ready on the
+    /// 14th</c>), which may be a day with no month. Not a refusal: the ordinal may not be a date at all (the player's
+    /// ruling, T052). Words in quotation marks are not looked at.
+    /// </summary>
+    /// <param name="text">The text of a value, entry, limit or <c>when</c> note.</param>
+    public static string? Warning(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return null;
+        text = Quoted().Replace(text, q => new string(' ', q.Length));
+        var days = Ordinal().Matches(text);
+        for (int i = 0; i < days.Count; i++)
+        {
+            var first = days[i];
+            var last = first;
+            while (i + 1 < days.Count && RangeJoint().Match(text[(last.Index + last.Length)..]) is { Success: true } joint
+                   && last.Index + last.Length + joint.Length == days[i + 1].Index)
+                last = days[++i];
+            string before = text[..first.Index];
+            if (MonthAfter().IsMatch(text[(last.Index + last.Length)..]) || MonthBefore().IsMatch(before) || !TheBefore().IsMatch(before))
+                continue;
+            string day = last.Groups["day"].Value;
+            return $"\"{Quote(first, last, text)}\" has no month: if it is a date, write its month and year (the {day} of <month>, <year> DR)";
+        }
+        return null;
+    }
+
     /// <summary>The words of a date as the text has them, from its first day to its last, with <c>the</c> before it when there is one.</summary>
     /// <param name="first">The first day.</param>
     /// <param name="last">The last day.</param>

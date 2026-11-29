@@ -271,6 +271,17 @@ public abstract class RecordsEditedContract
     }
 
     [TestMethod]
+    public void ADayWithNoMonthStandsWithAWarning()
+    {
+        // T052: the edit stands; one note asks for the month and year.
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);
+        var result = EditRecord("hessa-kettering.json", HessaStatus, HessaStatus + ",\n    " + """{ "key": "Net ready", "value": "on the 14th", "source": "s6.1" }""");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        var output = System.Text.Json.Nodes.JsonNode.Parse(result.Stdout)!["hookSpecificOutput"]!;
+        StringAssert.Contains((string?)output["additionalContext"], "records/hessa-kettering.json fact 3 (\"Net ready\"): \"the 14th\" has no month: if it is a date, write its month and year (the 14th of <month>, <year> DR).");
+    }
+
+    [TestMethod]
     public void ANewKeyStandsWithTheKeysTheRecordHas()
     {
         SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa);

@@ -142,7 +142,14 @@ internal static class ClaudeRunner
             string error = stderr.Result.Trim();
             if (process.ExitCode != 0 && raw.Trim().Length == 0)
                 throw new SlipTestException($"claude exited with code {process.ExitCode}: {FirstLine(error)}");
-            return Parse(raw);
+            try
+            {
+                return Parse(raw);
+            }
+            catch (SlipTestException e)
+            {
+                throw new SlipTestException(e.Message, raw);
+            }
         }
     }
 
@@ -158,14 +165,16 @@ internal static class ClaudeRunner
 
     /// <summary>
     /// The starts of a result text with which Claude Code reports a failure in a result it may not mark as an error
-    /// (spec 045): an API error, or a usage limit.
+    /// (spec 045): an API error, or a usage limit. They count only in a result with no output tokens, so a reply that
+    /// happens to start so is not a failure.
     /// </summary>
     static readonly string[] ErrorStarts = ["API Error", "Claude AI usage limit reached"];
 
     /// <summary>
     /// Reads Claude Code's JSON result: the session id, the four token counts and the cost. It is an error when
-    /// <c>is_error</c> is true, its <c>subtype</c> is not <c>success</c>, or its text starts as an API error or a usage
-    /// limit does (<see cref="ErrorStarts"/>); then <see cref="ClaudeResult.Error"/> holds the text's first line.
+    /// <c>is_error</c> is true, its <c>subtype</c> is not <c>success</c>, or it has no output tokens and its text starts as
+    /// an API error or a usage limit does (<see cref="ErrorStarts"/>); then <see cref="ClaudeResult.Error"/> holds the
+    /// text's first line.
     /// </summary>
     /// <param name="json">The standard output of <c>claude -p --output-format json</c>.</param>
     /// <exception cref="SlipTestException">It is not a JSON object with a session id.</exception>
@@ -187,7 +196,7 @@ internal static class ClaudeRunner
         string? subtype = LogFile.Text(o, "subtype");
         bool isError = o["is_error"]?.GetValueKind() == JsonValueKind.True
             || (subtype is not null && subtype != "success")
-            || ErrorStarts.Any(s => text.TrimStart().StartsWith(s, StringComparison.Ordinal));
+            || (Count(usage, "output_tokens") == 0 && ErrorStarts.Any(s => text.TrimStart().StartsWith(s, StringComparison.Ordinal)));
         string? error = !isError ? null : text.Trim().Length > 0 ? text.Trim().Split('\n')[0].Trim() : subtype ?? "an error result";
         return new ClaudeResult(
             id,

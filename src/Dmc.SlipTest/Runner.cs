@@ -540,15 +540,17 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         {
             result = Launcher.Run(trial.Copy, call, message, out raw);
         }
-        catch (SlipTestException e)
+        catch (Exception e) when (e is SlipTestException or IOException or InvalidOperationException)
         {
-            Failures.Record(trial.Work, stem, point, arm, run, 0, e.Message, null, DateTimeOffset.Now);
+            // The cost is unknown when Claude Code printed no result the runner could read.
+            Failures.Record(trial.Work, stem, point, arm, run, null, e.Message, (e as SlipTestException)?.Raw, DateTimeOffset.UtcNow);
             throw new SlipTestException($"{name}: {e.Message}; recorded in failures.tsv, and the next run repeats it");
         }
         if (result.IsError)
         {
-            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, result.Error ?? "an error result", raw, DateTimeOffset.Now);
-            throw new SlipTestException($"{name}: claude reported an error ({result.Error}); recorded in failures.tsv, the run is not counted, and the next run repeats it");
+            string error = result.Error ?? "an error result";
+            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, error, raw, DateTimeOffset.UtcNow);
+            throw new SlipTestException($"{name}: claude reported an error ({error}); recorded in failures.tsv, the run is not counted, and the next run repeats it");
         }
         return result;
     }

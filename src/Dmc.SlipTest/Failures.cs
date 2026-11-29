@@ -30,17 +30,17 @@ internal static class Failures
     /// <param name="point">The point id, or <c>base</c>.</param>
     /// <param name="arm">The arm's name.</param>
     /// <param name="run">The run number; 0 for a base session.</param>
-    /// <param name="cost">What Claude Code says the call cost, or 0.</param>
+    /// <param name="cost">What Claude Code says the call cost, or null when it is unknown (no result was read); the cell is then empty.</param>
     /// <param name="error">What went wrong: Claude Code's error text or the runner's.</param>
     /// <param name="raw">Claude Code's whole output, or null when it printed none the runner read.</param>
     /// <param name="now">The time to record.</param>
-    public static void Record(string work, string stem, string point, string arm, int run, double cost, string error, string? raw, DateTimeOffset now)
+    public static void Record(string work, string stem, string point, string arm, int run, double? cost, string error, string? raw, DateTimeOffset now)
     {
         string path = FilePath(work);
         if (!File.Exists(path))
             File.WriteAllText(path, Header + "\n");
         File.AppendAllText(path, string.Join('\t', now.ToString("O", CultureInfo.InvariantCulture), point, arm,
-            run.ToString(CultureInfo.InvariantCulture), cost.ToString("0.######", CultureInfo.InvariantCulture), OneLine(error)) + "\n");
+            run.ToString(CultureInfo.InvariantCulture), cost?.ToString("0.######", CultureInfo.InvariantCulture) ?? "", OneLine(error)) + "\n");
         if (string.IsNullOrEmpty(raw))
             return;
         Directory.CreateDirectory(Path.GetDirectoryName(stem)!);
@@ -50,7 +50,7 @@ internal static class Failures
         File.WriteAllText($"{stem}.failed-{n}.json", raw);
     }
 
-    /// <summary>The number of failed calls and their cost, from <c>failures.tsv</c>; none when it does not exist.</summary>
+    /// <summary>The number of failed calls and their known cost, from <c>failures.tsv</c>; none when it does not exist.</summary>
     /// <param name="work">The work folder.</param>
     public static (int Count, double Cost) Totals(string work)
     {

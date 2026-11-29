@@ -46,6 +46,8 @@ public sealed class FailedCallTests
         var max = ClaudeRunner.Parse("""{"type":"result","subtype":"error_max_turns","session_id":"s"}""");
         Assert.IsTrue(max.IsError);
         Assert.AreEqual("error_max_turns", max.Error);
+        // A reply that happens to start so, with output tokens, is a reply.
+        Assert.IsFalse(ClaudeRunner.Parse("""{"type":"result","subtype":"success","result":"API Error, the golem croaks.","session_id":"s","usage":{"output_tokens":40}}""").IsError);
         var ok = ClaudeRunner.Parse("""{"type":"result","subtype":"success","is_error":false,"result":"The door opens.","session_id":"s"}""");
         Assert.IsFalse(ok.IsError);
         Assert.IsNull(ok.Error);

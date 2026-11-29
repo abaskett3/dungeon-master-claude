@@ -25,6 +25,13 @@ internal static class BlindExport
     public static List<Item> Collect(Trial trial, IReadOnlyList<ResolvedPoint> points, IReadOnlyList<RunRow> runs)
     {
         var items = new List<Item>();
+        // A fresh-mode base session whose output reports an error would make every run resumed from it unscorable too.
+        foreach (var base_ in runs.Where(r => r.Point == "base"))
+        {
+            string baseOutput = Path.Combine(trial.Work, "base", base_.Arm + ".json");
+            if (File.Exists(baseOutput) && Failures.ErrorIn(File.ReadAllText(baseOutput)) is { } baseFailure)
+                throw new SlipTestException($"base {base_.Arm}: its output reports an error ({baseFailure}), so the runs resumed from it cannot be scored: start a new work folder");
+        }
         foreach (var run in runs.Where(r => r.Point != "base"))
         {
             var point = points.First(p => p.Point.Id == run.Point);

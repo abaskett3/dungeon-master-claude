@@ -57,13 +57,13 @@ output reports an error should never be scored.
   JSON object.
 - **FR-003**: The pilot's `dmc` row MUST check the runs in either mode, and in fresh mode each such arm's base session
   that `runs.tsv` records.
-- **FR-005**: A failed call (Claude Code does not start, exits with an error and no output, prints no result, or
-  reports an error result: `is_error`, a `subtype` other than `success`, or a result starting `API Error` or
-  `Claude AI usage limit reached`) MUST be a row of `failures.tsv` with its output kept, and MUST NOT be a row of
-  `runs.tsv`.
-- **FR-006**: `export` MUST refuse a row whose saved output reports an error; `score` MUST report the failed calls and
-  their cost.
 - **FR-004**: The documents: spec 024's contract, `.docs/development.md`, `.docs/decisions.md`, `.docs/roadmap.md`.
+- **FR-005**: A failed call (Claude Code does not start, exits with an error and no output, prints no result, or
+  reports an error result: `is_error`, a `subtype` other than `success`, or, with no output tokens, a result starting
+  `API Error` or `Claude AI usage limit reached`) MUST be a row of `failures.tsv` with its output kept, and MUST NOT be a row of
+  `runs.tsv`.
+- **FR-006**: `export` MUST refuse a row whose saved output reports an error, or a fresh base's that does; `score` MUST report the failed calls and
+  their cost.
 
 ## Success Criteria *(mandatory)*
 

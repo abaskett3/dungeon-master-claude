@@ -757,7 +757,7 @@ It prints nothing when the Arc plan holds only Character arcs and a Last played 
 
 ## sheet
 
-Added after release 0.4.3 (spec 031, issue #191 phase 1).
+Added in release 0.5.0 (spec 031, issue #191 phase 1).
 
 ```
 dmc sheet [NAME ...] [--campaign NAME] [--party] [--history] [--open] [--folder PATH]
@@ -814,7 +814,7 @@ dmc sheet: refused: 2 problems in the files: fix each one and run it again
 
 ## records
 
-Added after release 0.4.3 (spec 032, issue #290).
+Added in release 0.5.0 (spec 032, issue #290).
 
 ```
 dmc records show <campaign> [PERSON ...] [--card | --sheet | --all] [--folder PATH]
@@ -828,7 +828,7 @@ Who calls whom what, the relationships between persons, and each person's limits
 Spec 036 (issue #291) adds the rest of a sheet. `records/<name>-history.json` holds a sheet's archive and `records/minor-npcs.json` the minor table (T041, T042): `show <campaign> PERSON --history` and `show <campaign> --minor` print them with sources as the Markdown files they replace, `check` and the edit hook check their sources (a new quotation of the player against the session's messages too), dates and shape (one entry a name; no minor entry for a person whose record holds their sheet), recall and `dmc lookup` search their prints, and `campaign sequel` and the closing sample read them. A record may name its `sheet` (and its `title`, when the sheet's title adds a bracket to the person's name, which the print keeps) and hold `facts` (a key, one value, a source) and `lists` (a list's name, one fact's text, a source), each with an optional `section` and `card`. The checks refuse a second fact with a key the record has (ignoring case), a fact or entry with no source or a scene the logs lack, a score (`STR` to `CHA`) outside 1 to 30, a save, `Proficiency bonus` or `Passive Perception` that is not its number, a date with no year (a date is an ordinal next to a Harptos month name, `the 14th of Eleasis` or `Eleasis 14th`; any other ordinal is not one, and `the` and an ordinal from 1st to 30th with no month next to it, `on the 14th`, stands with a note asking for its month and year; a run with no ordinal from 1 to 30, `the 58th informant`, is no day and gets none, spec 047) in a fact, an entry, and, on a record that holds a sheet, a limit or a `when`, and a record with facts and no `sheet`. A new key or list name stands, with a note that lists the record's keys and lists and names any that shares a word with it. `show` adds a `Facts:` line and a line per list; `--card`, `--sheet` and `--all` print the record as its sheet, with sources, to the end of the play card, to History, or whole (a record with no sheet prints its text view). Where a sheet's Markdown file is gone, `dmc size`, the prompt hook's sheet lines, `dmc sheet` and `check`'s sample lines read the print without sources; `check` adds `sheet-and-record`, a Markdown sheet left beside the record that prints it. `dmc recall` and `dmc lookup` search the print with sources as a sheet: a hit names the sheet's path in `character-sheets/` and the print's line (`show --all`). `dmc size` measures the print with its source marks, as the resume reads it, and compares a budget without them (#262). `dmc campaign sequel` takes a closed campaign's records that hold sheets as sources, one unit for each fact and entry, worded as the print words it. `draft --sheets` writes migration 011's draft, `backups/<backup>.sheets-draft.json`: one entry per line of each person sheet, with its section, label, text, line, and a source where the line names one scene. The full contract: `specs/036-sheet-facts/contracts/dmc-records.md`.
 ## labels
 
-Added after release 0.4.3 (spec 039, issue #258). The play settings run it in shadow mode, `check --shadow`, as a `PreToolUse` hook on Edit, Write and MultiEdit (spec 046): it refuses nothing until its trial passes.
+Added in release 0.5.0 (spec 039, issue #258). The play settings run it in shadow mode, `check --shadow`, as a `PreToolUse` hook on Edit, Write and MultiEdit (spec 046): it refuses nothing until its trial passes.
 
 ```
 dmc labels check [--shadow] < hook-input.json

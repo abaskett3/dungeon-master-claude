@@ -224,3 +224,29 @@ public sealed class StateRulesTests
         Assert.HasCount(0, Dmc.Campaign.MigrationChecks.Run("state-in-json", new(old, done, accounting)).ToList());
     }
 }
+
+/// <summary>
+/// Task T002: every reader of the game state in <c>dmc</c> goes through <see cref="GameStateText"/>, so a campaign on
+/// either side of the game-state migration reads the same way. A literal <c>"game-state.md"</c> in <c>src/Dmc.Cli</c>
+/// is allowed only where the Markdown file itself is meant: <c>States/</c>, the label check's watched files, the shape
+/// checks of migrations before this one, and the transcript digest, which counts edits of either file.
+/// </summary>
+[TestClass]
+public sealed class StateReadersTests
+{
+    /// <summary>The files that may name <c>game-state.md</c> as a literal, relative to <c>src/Dmc.Cli</c>.</summary>
+    static readonly string[] Allowed = ["Labels/LabelCheck.cs", "Campaign/MigrationChecks.cs", "Digest/Session.cs"];
+
+    [TestMethod]
+    public void NoReaderOutsideStatesNamesTheMarkdownFile()
+    {
+        string src = Path.Combine(TestEnv.Root, "src", "Dmc.Cli");
+        var found = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Select(p => Path.GetRelativePath(src, p).Replace('\\', '/'))
+            .Where(p => !p.StartsWith("States/", StringComparison.Ordinal) && !p.StartsWith("bin/", StringComparison.Ordinal)
+                        && !p.StartsWith("obj/", StringComparison.Ordinal) && !Allowed.Contains(p))
+            .Where(p => File.ReadLines(Path.Combine(src, p)).Any(l => !l.TrimStart().StartsWith("///", StringComparison.Ordinal) && l.Contains("\"game-state.md\"", StringComparison.Ordinal)))
+            .ToList();
+        Assert.HasCount(0, found, "read the state through GameStateText: " + string.Join(", ", found));
+    }
+}

@@ -13,6 +13,9 @@ public abstract class LabelsCheckContract
     /// <summary>Run <c>dmc labels check</c> with this on stdin.</summary>
     protected abstract ProcessResult Check(string stdin);
 
+    /// <summary>Run <c>dmc labels</c> with these arguments and this on stdin (spec 046: <c>check --shadow</c>).</summary>
+    protected abstract ProcessResult Labels(string[] args, string stdin);
+
     /// <summary>The temporary DMC folder of the test.</summary>
     string _folder = "";
 
@@ -104,10 +107,18 @@ public abstract class LabelsCheckContract
     [TestMethod]
     public void QuotedSpeechInASessionLogMeetsTheName() => Stands(AddToGameState("- Pella Drum cooks."));
 
-    /// <summary>Narration in a session log does not.</summary>
+    /// <summary>
+    /// Narration in a session log meets the name too (spec 046 User Story 1, scenario 2): the player has seen the log.
+    /// Before such a log is written, the name is refused.
+    /// </summary>
     [TestMethod]
-    public void NarrationInASessionLogDoesNot() =>
+    public void NarrationInASessionLogMeetsTheName()
+    {
         Refused(AddToGameState("- Venn watches."), "dmc labels: game-state.md: \"Venn\" is your label for Mossa Venn");
+        File.WriteAllText(Path.Combine(Root, "story", "sessions", "session-002.md"),
+            "# Session 2\n\n- **Played on**: 2026-11-02\n\n- Mossa Venn crossed the quay without a word.\n");
+        Stands(AddToGameState("- Venn watches."));
+    }
 
     /// <summary>The player's words meet the name.</summary>
     [TestMethod]
@@ -117,14 +128,19 @@ public abstract class LabelsCheckContract
         Stands(AddToGameState("- Mossa waits.", log));
     }
 
-    /// <summary>Quoted speech in DMC's reply meets the name and narration does not.</summary>
+    /// <summary>
+    /// Quoted speech and narration in DMC's reply both meet the name (spec 046 User Story 1, scenario 1): the reply is on
+    /// the player's screen. A reply that does not name her leaves the edit refused.
+    /// </summary>
     [TestMethod]
-    public void QuotedSpeechInDmcsReplyMeetsTheNameAndNarrationDoesNot()
+    public void QuotedSpeechAndNarrationInDmcsReplyMeetTheName()
     {
         string quoted = LabelFixtures.Log(_folder, ("user", "Who are you?"), ("assistant", "She bows. “Mossa. Mossa Venn.”"));
         Stands(AddToGameState("- Mossa Venn waits.", quoted));
         string narrated = LabelFixtures.Log(_folder, ("user", "Who is that?"), ("assistant", "Mossa Venn watches you from the tower."));
-        Refused(AddToGameState("- Mossa Venn waits.", narrated), "dmc labels: game-state.md: \"Mossa Venn\"");
+        Stands(AddToGameState("- Mossa Venn waits.", narrated));
+        string silent = LabelFixtures.Log(_folder, ("user", "Who is that?"), ("assistant", "A woman in grey watches you from the tower."));
+        Refused(AddToGameState("- Mossa Venn waits.", silent), "dmc labels: game-state.md: \"Mossa Venn\"");
     }
 
     /// <summary>A label the old text already holds is not new.</summary>
@@ -255,6 +271,95 @@ public abstract class LabelsCheckContract
         Stands(Check($$"""{ "tool_name": "Read", "cwd": "{{_folder.Replace("\\", "\\\\")}}", "tool_input": { "file_path": "{{GameState.Replace("\\", "\\\\")}}" } }"""));
         Stands(Check(LabelFixtures.Edit(DmcFolders.NewTemp(), GameState, "x", "Mossa Venn")));
     }
+
+    /// <summary>Adds or replaces a record of the fixture's campaign.</summary>
+    /// <param name="file">The record's file name.</param>
+    /// <param name="json">Its JSON.</param>
+    void AddRecord(string file, string json) => File.WriteAllText(Path.Combine(Root, "records", file), json);
+
+    /// <summary>
+    /// A rank does not hide a name the player has seen (spec 046 User Story 2): "Sergeant Orra Pike" stands once the player
+    /// has seen "Orra Pike", and is refused by its full name when they have not.
+    /// </summary>
+    [TestMethod]
+    public void ARankDoesNotHideANameThePlayerHasSeen()
+    {
+        AddRecord("orra-pike.json", """{ "person": "Sergeant Orra Pike", "rows": [], "limits": [] }""");
+        Refused(AddToGameState("- Sergeant Orra Pike drills the guard."), "dmc labels: game-state.md: \"Sergeant Orra Pike\" is your label for Sergeant Orra Pike");
+        string seen = LabelFixtures.Log(_folder, ("user", "Who drills them?"), ("assistant", "Orra Pike, the sergeant, barks at the line."));
+        Stands(AddToGameState("- Sergeant Orra Pike drills the guard.", seen));
+    }
+
+    /// <summary>
+    /// A description is not a label, and an epithet in capitals still is (spec 046 User Story 3): minor-table rows named
+    /// "the miller's widow" and "The Brackley twins" never flag, while "the Grey Widow" does.
+    /// </summary>
+    [TestMethod]
+    public void ADescriptionIsNotALabelButAnEpithetIs()
+    {
+        AddRecord("minor-npcs.json", """{ "notes": [], "minor": [ { "name": "Quill Harrow", "role": "ferryman", "source": "s1.3" }, { "name": "the miller's widow", "role": "weaver", "source": "s1.4" }, { "name": "The Brackley twins", "role": "runners", "source": "s1.4" } ] }""");
+        Stands(AddToGameState("- the miller's widow weaves; The Brackley twins run."));
+        Refused(AddToGameState("- The Grey Widow waits."), "dmc labels: game-state.md: \"the Grey Widow\"");
+    }
+
+    /// <summary>The hook's JSON for an edit that adds a line, with the session's and the call's ids that shadow mode logs.</summary>
+    /// <param name="line">The line added.</param>
+    string ShadowInput(string line)
+    {
+        var input = System.Text.Json.Nodes.JsonNode.Parse(LabelFixtures.Edit(_folder, GameState, "- **Present**: Wren, Tobin\n", "- **Present**: Wren, Tobin\n" + line + "\n"))!.AsObject();
+        input["session_id"] = "s-1";
+        input["tool_use_id"] = "toolu_1";
+        return input.ToJsonString();
+    }
+
+    /// <summary>The shadow log's path in the fixture.</summary>
+    string ShadowLog => Path.Combine(_folder, ".dmc", "labels-shadow.tsv");
+
+    /// <summary>
+    /// Shadow mode logs each flag and refuses nothing (spec 046 User Story 4, scenario 1): exit 0, no output, and a row a
+    /// flag under the header, appended on the next flag.
+    /// </summary>
+    [TestMethod]
+    public void ShadowModeLogsEachFlagAndRefusesNothing()
+    {
+        Stands(Labels(["check", "--shadow"], ShadowInput("- Mossa Venn and Quill Harrow wait.")));
+        var rows = File.ReadAllLines(ShadowLog);
+        Assert.HasCount(3, rows);
+        Assert.AreEqual("time\tsession\ttool_use_id\tcampaign\tfile\ttool\tword\tpersons\tline", rows[0]);
+        StringAssert.EndsWith(rows[1], "\ts-1\ttoolu_1\tsalt-hollow\tgame-state.md\tEdit\tMossa Venn\tMossa Venn\t- Mossa Venn and Quill Harrow wait.");
+        StringAssert.EndsWith(rows[2], "\tQuill Harrow\tQuill Harrow\t- Mossa Venn and Quill Harrow wait.");
+        Stands(Labels(["check", "--shadow"], ShadowInput("- Ash Brook arrives.")));
+        Assert.HasCount(4, File.ReadAllLines(ShadowLog));
+    }
+
+    /// <summary>An edit with no unmet name leaves the shadow log alone (spec 046 User Story 4, scenario 2).</summary>
+    [TestMethod]
+    public void ShadowModeWritesNothingForACleanEdit()
+    {
+        Stands(Labels(["check", "--shadow"], ShadowInput("- Tobin rows.")));
+        Assert.IsFalse(File.Exists(ShadowLog));
+    }
+
+    /// <summary>A shadow log that cannot be written still lets the edit through silently (spec 046 User Story 4, scenario 3).</summary>
+    [TestMethod]
+    public void AShadowLogThatCannotBeWrittenStillLetsTheEditThrough()
+    {
+        Directory.CreateDirectory(ShadowLog); // a folder where the file should be
+        Stands(Labels(["check", "--shadow"], ShadowInput("- Mossa Venn waits.")));
+    }
+
+    /// <summary>Any argument after <c>check</c> but <c>--shadow</c> is a usage error in one line.</summary>
+    [TestMethod]
+    public void OnlyShadowMayFollowCheck()
+    {
+        foreach (string[] args in new[] { new[] { "check", "--loud" }, ["check", "--shadow", "more"] })
+        {
+            var result = Labels(args, "");
+            Assert.AreEqual(2, result.ExitCode, result.ToString());
+            Assert.HasCount(1, result.StderrLines, result.ToString());
+            StringAssert.Contains(result.Stderr, "dmc labels check takes only --shadow");
+        }
+    }
 }
 
 /// <summary>The label check in this process.</summary>
@@ -263,6 +368,9 @@ public sealed class LabelsCheckInProcessTests : LabelsCheckContract
 {
     /// <summary>Runs <c>dmc labels check</c> in this process.</summary>
     protected override ProcessResult Check(string stdin) => DmcRunner.InProcess(["labels", "check"], stdin);
+
+    /// <summary>Runs <c>dmc labels</c> in this process.</summary>
+    protected override ProcessResult Labels(string[] args, string stdin) => DmcRunner.InProcess(["labels", .. args], stdin);
 }
 
 /// <summary>The label check against the published <c>dmc</c> binary, in a subprocess.</summary>
@@ -271,4 +379,7 @@ public sealed class LabelsCheckBlackBoxTests : LabelsCheckContract
 {
     /// <summary>Runs <c>dmc labels check</c> as the published binary, in a subprocess.</summary>
     protected override ProcessResult Check(string stdin) => DmcRunner.BlackBox(["labels", "check"], stdin);
+
+    /// <summary>Runs <c>dmc labels</c> as the published binary, in a subprocess.</summary>
+    protected override ProcessResult Labels(string[] args, string stdin) => DmcRunner.BlackBox(["labels", .. args], stdin);
 }

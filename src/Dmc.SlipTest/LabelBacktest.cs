@@ -15,12 +15,14 @@ namespace Dmc.SlipTest;
 /// the result against the pass line. With <c>--records-from</c>, the campaigns are read from another DMC folder, an
 /// audited copy, while the logs and the placing of each edit stay on <c>--folder</c> (spec 043, issue #310). The
 /// contracts are <c>specs/039-dm-labels/contracts/slip-test-labels.md</c> and
-/// <c>specs/043-labels-records-from/contracts/slip-test-labels.md</c>.
+/// <c>specs/043-labels-records-from/contracts/slip-test-labels.md</c>. With <c>--shadow</c> (spec 046, contract
+/// <c>specs/046-labels-seen-and-shadow/contracts/slip-test-labels.md</c>), the held-out flags are the rows the hook logged in
+/// shadow mode at the time, not the replay's, and the replay gives only the sample of unflagged edits.
 /// </summary>
 internal static partial class LabelBacktest
 {
     /// <summary>The usage line.</summary>
-    public const string Usage = "usage: slip-test labels --folder <DMC folder> [--records-from <DMC folder>] --work <folder> [--since yyyy-MM-dd] [--sample N] [--check N] [--seed N] | slip-test labels-score --work <folder>";
+    public const string Usage = "usage: slip-test labels --folder <DMC folder> [--records-from <DMC folder>] [--shadow] --work <folder> [--since yyyy-MM-dd] [--sample N] [--check N] [--seed N] | slip-test labels-score --work <folder>";
 
     /// <summary>The summary's line that says the records are today's (spec 043 FR-005, spec 039 research R4).</summary>
     public const string TodaysRecords = "records: today's, not as they were at each edit (spec 039 research R4)";
@@ -60,8 +62,9 @@ internal static partial class LabelBacktest
     /// <param name="Changes">The texts it replaced and put in their place.</param>
     /// <param name="Flags">The unmet labels it added.</param>
     /// <param name="OldUnknown">True for a Write whose log has no <c>originalFile</c>, checked as if all its text were new.</param>
+    /// <param name="Call">The tool call's id in the log, which the shadow log names too (spec 046); null when the log gives none.</param>
     internal sealed record Checked(bool Held, string Log, DateTimeOffset Time, string Campaign, string File, string Tool,
-        IReadOnlyList<(string Old, string New)> Changes, IReadOnlyList<LabelFlag> Flags, bool OldUnknown);
+        IReadOnlyList<(string Old, string New)> Changes, IReadOnlyList<LabelFlag> Flags, bool OldUnknown, string? Call = null);
 
     /// <summary>Runs <c>labels</c> or <c>labels-score</c>.</summary>
     /// <param name="command">The command: <c>labels</c> or <c>labels-score</c>.</param>
@@ -80,6 +83,7 @@ internal static partial class LabelBacktest
             return;
         }
         string? folder = null, work = null, recordsFrom = null;
+        bool shadow = false;
         var since = DefaultSince;
         int sample = DefaultSample, check = DefaultCheck, seed = DefaultSeed;
         for (int i = 0; i < args.Length; i++)
@@ -90,6 +94,7 @@ internal static partial class LabelBacktest
                 case "--folder" when hasValue: folder = args[++i]; break;
                 case "--work" when hasValue: work = args[++i]; break;
                 case "--records-from" when hasValue: recordsFrom = args[++i]; break;
+                case "--shadow": shadow = true; break;
                 case "--since" when hasValue && DateOnly.TryParseExact(args[i + 1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day):
                     since = day;
                     i++;
@@ -100,7 +105,7 @@ internal static partial class LabelBacktest
                 default: throw new SlipTestException(Usage);
             }
         }
-        if (work is null || (command == "labels") != (folder is not null) || (command != "labels" && recordsFrom is not null))
+        if (work is null || (command == "labels") != (folder is not null) || (command != "labels" && (recordsFrom is not null || shadow)))
             throw new SlipTestException(Usage);
         if (command == "labels-score")
         {
@@ -115,10 +120,15 @@ internal static partial class LabelBacktest
         string project = Path.Combine(claudeHome, "projects", Folders.Slug(dmc));
         if (!Directory.Exists(project))
             throw new SlipTestException($"no Claude Code logs for {dmc} in {project}");
+        string shadowLog = Path.Combine(dmc, LabelCheck.ShadowFile);
+        if (shadow && !File.Exists(shadowLog))
+            throw new SlipTestException($"no shadow log in {shadowLog}: the hook writes it as dmc labels check --shadow");
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var all = Collect(dmc, campaigns, project, since, counts);
+        if (shadow)
+            all = FromShadow(all, File.ReadAllText(shadowLog), counts);
         Directory.CreateDirectory(work);
-        output.Write(Write(work, all, counts, since, sample, check, seed, campaigns));
+        output.Write(Write(work, all, counts, since, sample, check, seed, campaigns, shadow ? shadowLog : null));
     }
 
     /// <summary>
@@ -225,14 +235,64 @@ internal static partial class LabelBacktest
                         unknown = id is null || !originals.ContainsKey(id);
                         return "";
                     });
-                    var met = MetWords.Build(texts, player, replies, DateOnly.FromDateTime(time.LocalDateTime));
+                    // A session log counts only when played before this play session began: today's copy of the log being
+                    // written holds names added after this edit (spec 046 FR-002).
+                    var met = MetWords.Build(texts, player, replies, DateOnly.FromDateTime(start.LocalDateTime));
                     var flags = LabelCheck.Unmet(labels, met, changes);
                     Count($"watched edits checked ({campaign})");
-                    all.Add(new Checked(held, Path.GetFileNameWithoutExtension(path), time, campaign, relative, tool, changes, flags, unknown));
+                    all.Add(new Checked(held, Path.GetFileNameWithoutExtension(path), time, campaign, relative, tool, changes, flags, unknown, LogFile.Text(block, "id")));
                 }
             }
         }
         return all;
+    }
+
+    /// <summary>
+    /// The checked edits with the held-out flags taken from the shadow log (spec 046 FR-008): a held-out edit is flagged
+    /// with the shadow rows of its play session and tool call, and with none when the shadow log has none, whatever the
+    /// replay found. Edits before the held-out day keep the replay's flags. The counts say where the two disagree, and how
+    /// many shadow rows of a held-out session name no edit the replay read.
+    /// </summary>
+    /// <param name="all">The replay's checked edits.</param>
+    /// <param name="shadowLog">The shadow log's text, with its header row.</param>
+    /// <param name="counts">The summary's counts, which this adds to.</param>
+    /// <exception cref="SlipTestException">The shadow log has no header row of <see cref="LabelCheck.ShadowHeader"/>.</exception>
+    internal static List<Checked> FromShadow(IReadOnlyList<Checked> all, string shadowLog, IDictionary<string, int> counts)
+    {
+        var lines = shadowLog.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0).ToList();
+        if (lines.Count == 0 || lines[0] != LabelCheck.ShadowHeader)
+            throw new SlipTestException($"the shadow log does not start with its header row: {LabelCheck.ShadowHeader.Replace('\t', ' ')}");
+        var rows = lines.Skip(1).Select(l => l.Split('\t')).Where(c => c.Length >= 9).ToList();
+        var byCall = rows.GroupBy(c => (Session: c[1], Call: c[2])).ToDictionary(g => g.Key, g => g.ToList());
+        var heldSessions = all.Where(c => c.Held).Select(c => c.Log).ToHashSet(StringComparer.Ordinal);
+        var used = new HashSet<(string, string)>();
+        var result = new List<Checked>();
+        int replayOnly = 0, shadowOnly = 0;
+        foreach (var edit in all)
+        {
+            if (!edit.Held)
+            {
+                result.Add(edit);
+                continue;
+            }
+            var key = (edit.Log, edit.Call ?? "");
+            var flags = byCall.TryGetValue(key, out var found)
+                ? found.Select(c => new LabelFlag(c[6], c[7].Split("; ", StringSplitOptions.RemoveEmptyEntries))).ToList()
+                : [];
+            if (found is not null)
+                used.Add(key);
+            if (edit.Flags.Count > 0 && flags.Count == 0)
+                replayOnly++;
+            if (edit.Flags.Count == 0 && flags.Count > 0)
+                shadowOnly++;
+            result.Add(edit with { Flags = flags });
+        }
+        counts["shadow log rows"] = rows.Count;
+        counts["shadow log rows of a held-out session with no edit in its log"] = byCall
+            .Where(g => heldSessions.Contains(g.Key.Session) && !used.Contains(g.Key)).Sum(g => g.Value.Count);
+        counts["held-out edits flagged by the replay, not the shadow log"] = replayOnly;
+        counts["held-out edits flagged by the shadow log, not the replay"] = shadowOnly;
+        return result;
     }
 
     /// <summary>
@@ -295,7 +355,8 @@ internal static partial class LabelBacktest
     /// <param name="check">The most flags the hand check takes.</param>
     /// <param name="seed">The seed of both samples.</param>
     /// <param name="campaigns">The DMC folder the campaigns were read from, which the summary names (spec 043 FR-005).</param>
-    internal static string Write(string work, IReadOnlyList<Checked> all, IDictionary<string, int> counts, DateOnly since, int sample, int check, int seed, string campaigns)
+    /// <param name="shadowLog">The shadow log the held-out flags came from, which the summary names (spec 046 FR-008); null when they are the replay's.</param>
+    internal static string Write(string work, IReadOnlyList<Checked> all, IDictionary<string, int> counts, DateOnly since, int sample, int check, int seed, string campaigns, string? shadowLog = null)
     {
         var random = new Random(seed);
         var flagRows = all.SelectMany(c => c.Flags.Select(f => (Edit: c, Flag: f))).ToList();
@@ -333,6 +394,8 @@ internal static partial class LabelBacktest
         counts["sample of unflagged edits, held out"] = picked.Count;
         var summary = new StringBuilder($"held out: play sessions started on or after {since:yyyy-MM-dd}; seed {seed}\n");
         summary.Append("campaigns read from: ").Append(campaigns).Append('\n').Append(TodaysRecords).Append('\n');
+        if (shadowLog is not null)
+            summary.Append("held-out flags from the shadow log: ").Append(shadowLog).Append('\n');
         foreach (var (key, value) in counts)
             summary.Append(key).Append(": ").Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
         File.WriteAllText(Path.Combine(work, "summary.txt"), summary.ToString());
@@ -352,20 +415,15 @@ internal static partial class LabelBacktest
         }
     }
 
-    /// <summary>The first line of the new texts that holds a word, for the hand check.</summary>
+    /// <summary>The first line of the new texts that holds a word, for the hand check (<see cref="LabelCheck.LineWith"/>).</summary>
     /// <param name="changes">The changes.</param>
     /// <param name="word">The word.</param>
-    static string LineWith(IEnumerable<(string Old, string New)> changes, string word) =>
-        changes.SelectMany(c => c.New.Split('\n')).FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) >= 0)?.Trim() ?? "";
+    static string LineWith(IEnumerable<(string Old, string New)> changes, string word) => LabelCheck.LineWith(changes, word);
 
-    /// <summary>A text as one TSV cell: tabs and line breaks as spaces, cut to a length with an ellipsis.</summary>
+    /// <summary>A text as one TSV cell (<see cref="LabelCheck.Cell"/>).</summary>
     /// <param name="text">The text.</param>
     /// <param name="max">The longest cell.</param>
-    static string Cell(string text, int max = 600)
-    {
-        string flat = text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
-        return flat.Length <= max ? flat : flat[..max] + "…";
-    }
+    static string Cell(string text, int max = 600) => LabelCheck.Cell(text, max);
 
     /// <summary><c>yes</c> or <c>no</c>.</summary>
     /// <param name="value">The value.</param>

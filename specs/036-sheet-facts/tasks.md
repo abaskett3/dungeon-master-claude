@@ -99,7 +99,7 @@ Nettlebone, Quenby Tolliver).
 - [X] T052 A warning, not a refusal, for `the` and an ordinal with no month next to it ("on the 14th"): a note after the edit asking for the month and year (`RecordDates.Warning`, `RecordRules.DayNotes`), with tests (the player, before the audit)
 - [X] T053 Sitting 1 (Hala) on the copy showed the review's join doubling the sheet's own punctuation ("child;; Tam"): an entry that ends in its own `;`, `,` or `.` is followed by a space, any other by `; `, and a `;` goes after the source mark
 - [X] T054 Sitting 2 (Kibil) on the copy printed "his flank. (setup); Mended": an entry's full stop goes after its source mark too, as `;` and `,` do ("flank (setup). Mended"); an ellipsis stays before it (`RecordSheet.EndsInSeparator`), with a test
-- [ ] T050 [F7, SC-004, SC-005] After the player's audit sittings migrate the copy whole: `dmc campaign verify` passes on it (SC-005), and the resume's tokens and an average turn's hook output are measured against before (SC-004)
+- [X] T050 [F7, SC-004, SC-005] After the player's audit sittings migrate the copy whole: `dmc campaign verify` passes on it (SC-005), and the resume's tokens and an average turn's hook output are measured against before (SC-004) (2026-11-30, on #291: verify passes at standard 11, 15 standing lines dropped; the resume 77.5k to 78.8k; the hook +782 tokens a turn over 4,126 turns, nearly all of it part A's rows, and −144 with the rows left out)
 
 ## Dependencies
 

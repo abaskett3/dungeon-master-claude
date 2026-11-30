@@ -262,7 +262,8 @@ internal static partial class LabelBacktest
         var lines = shadowLog.Replace("\r\n", "\n").Split('\n').Where(l => l.Length > 0).ToList();
         if (lines.Count == 0 || lines[0] != LabelCheck.ShadowHeader)
             throw new SlipTestException($"the shadow log does not start with its header row: {LabelCheck.ShadowHeader.Replace('\t', ' ')}");
-        var rows = lines.Skip(1).Select(l => l.Split('\t')).Where(c => c.Length >= 9).ToList();
+        // A header row past the first comes from two hooks that created the file at once: it is skipped, not a flag.
+        var rows = lines.Skip(1).Where(l => l != LabelCheck.ShadowHeader).Select(l => l.Split('\t')).Where(c => c.Length >= 9).ToList();
         var byCall = rows.GroupBy(c => (Session: c[1], Call: c[2])).ToDictionary(g => g.Key, g => g.ToList());
         var heldSessions = all.Where(c => c.Held).Select(c => c.Log).ToHashSet(StringComparer.Ordinal);
         var used = new HashSet<(string, string)>();
@@ -275,8 +276,10 @@ internal static partial class LabelBacktest
                 result.Add(edit);
                 continue;
             }
+            // An edit whose log gives no call id matches no shadow row, not the rows of every call with no id.
             var key = (edit.Log, edit.Call ?? "");
-            var flags = byCall.TryGetValue(key, out var found)
+            List<string[]>? found = null;
+            var flags = !string.IsNullOrEmpty(edit.Call) && byCall.TryGetValue(key, out found)
                 ? found.Select(c => new LabelFlag(c[6], c[7].Split("; ", StringSplitOptions.RemoveEmptyEntries))).ToList()
                 : [];
             if (found is not null)

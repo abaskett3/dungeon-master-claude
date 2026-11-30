@@ -88,6 +88,32 @@ internal sealed partial class MetWords
         return new MetWords(texts);
     }
 
+    /// <summary>
+    /// The local day a play session started: the time of the first record of its Claude Code log that has one. The hook
+    /// counts a session log only when it was played before that day, as the backtest does, so the log this session is
+    /// writing does not meet a name the session itself put there (spec 046 FR-002). Null when the log gives no time.
+    /// </summary>
+    /// <param name="log">The Claude Code log.</param>
+    public static DateOnly? SessionStart(string log)
+    {
+        foreach (string line in File.ReadLines(log))
+        {
+            if (!line.Contains("\"timestamp\"", StringComparison.Ordinal))
+                continue;
+            try
+            {
+                using var record = JsonDocument.Parse(line);
+                if (record.RootElement.TryGetProperty("timestamp", out var stamp) && stamp.ValueKind == JsonValueKind.String
+                    && DateTimeOffset.TryParse(stamp.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+                    return DateOnly.FromDateTime(time.LocalDateTime);
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        return null;
+    }
+
     /// <summary>The texts of a campaign folder's session logs, in file order.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     static IEnumerable<string> SessionLogs(string campaignFolder)

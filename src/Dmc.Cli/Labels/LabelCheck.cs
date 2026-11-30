@@ -146,7 +146,8 @@ internal static class LabelCheck
             return null;
         string? log = RecordFiles.String(root, "transcript_path") is { Length: > 0 } t ? Commands.ContextCheckCommand.ExpandUser(t, OperatingSystem.IsWindows()) : null;
         bool hasLog = log is not null && File.Exists(log);
-        var met = MetWords.Build(MetWords.Read(labels), hasLog ? RecordEdit.PlayerMessages(log!) : [], hasLog ? MetWords.Replies(log!) : []);
+        var met = MetWords.Build(MetWords.Read(labels), hasLog ? RecordEdit.PlayerMessages(log!) : [], hasLog ? MetWords.Replies(log!) : [],
+            hasLog ? MetWords.SessionStart(log!) : null);
         var flags = Unmet(labels, met, changes);
         return flags.Count > 0 ? new LabelDecision(folder, campaign, relative, toolName, flags, changes, labels.Pcs) : null;
     }
@@ -166,19 +167,40 @@ internal static class LabelCheck
         string path = Path.Combine(decision.Folder, ShadowFile);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var rows = new System.Text.StringBuilder();
-        if (!File.Exists(path))
-            rows.Append(ShadowHeader).Append('\n');
         foreach (var flag in decision.Flags)
             rows.Append(string.Join('\t', now.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture), Cell(session ?? ""), Cell(call ?? ""),
                 decision.Campaign, decision.File, decision.Tool, Cell(flag.Word), Cell(string.Join("; ", flag.Persons)), Cell(LineWith(decision.Changes, flag.Word)))).Append('\n');
-        File.AppendAllText(path, rows.ToString());
+        // Hooks of parallel tool calls run at once: the file is opened alone, retried while another hook holds it, and
+        // the header written only into an empty file.
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.None);
+                string text = (stream.Length == 0 ? ShadowHeader + "\n" : "") + rows;
+                byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
+                stream.Write(bytes, 0, bytes.Length);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
-    /// <summary>The first line of the new texts that holds a word, trimmed; empty when none does.</summary>
+    /// <summary>
+    /// The first line of the new texts that holds a word, trimmed, preferring one that holds it with its own capitals
+    /// ("Brook", not "the brook"); empty when none does.
+    /// </summary>
     /// <param name="changes">The changes.</param>
     /// <param name="word">The word.</param>
-    public static string LineWith(IEnumerable<(string Old, string New)> changes, string word) =>
-        changes.SelectMany(c => c.New.Split('\n')).FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) >= 0)?.Trim() ?? "";
+    public static string LineWith(IEnumerable<(string Old, string New)> changes, string word)
+    {
+        var lines = changes.SelectMany(c => c.New.Split('\n')).ToList();
+        return (lines.FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) is >= 0 and var at && string.CompareOrdinal(l, at, word, 0, word.Length) == 0)
+            ?? lines.FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) >= 0))?.Trim() ?? "";
+    }
 
     /// <summary>A text as one TSV cell: tabs and line breaks as spaces, cut to a length with an ellipsis.</summary>
     /// <param name="text">The text.</param>

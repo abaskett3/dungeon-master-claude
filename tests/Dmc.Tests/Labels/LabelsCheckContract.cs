@@ -292,13 +292,16 @@ public abstract class LabelsCheckContract
 
     /// <summary>
     /// A description is not a label, and an epithet in capitals still is (spec 046 User Story 3): minor-table rows named
-    /// "the miller's widow" and "The Brackley twins" never flag, while "the Grey Widow" does.
+    /// "the miller's widow" and "The Brackley twins" are no labels, while "the Grey Widow" is, and so is the surname in the
+    /// twins' row ("Brackley").
     /// </summary>
     [TestMethod]
     public void ADescriptionIsNotALabelButAnEpithetIs()
     {
         AddRecord("minor-npcs.json", """{ "notes": [], "minor": [ { "name": "Quill Harrow", "role": "ferryman", "source": "s1.3" }, { "name": "the miller's widow", "role": "weaver", "source": "s1.4" }, { "name": "The Brackley twins", "role": "runners", "source": "s1.4" } ] }""");
-        Stands(AddToGameState("- the miller's widow weaves; The Brackley twins run."));
+        Stands(AddToGameState("- the miller's widow weaves."));
+        // The description is no label, but the surname in it still is.
+        Refused(AddToGameState("- The Brackley twins run."), "dmc labels: game-state.md: \"Brackley\"");
         Refused(AddToGameState("- The Grey Widow waits."), "dmc labels: game-state.md: \"the Grey Widow\"");
     }
 

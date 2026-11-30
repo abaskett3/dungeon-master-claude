@@ -20,7 +20,8 @@ internal sealed record LabelMatch(Label Label, int At);
 /// continues give persons who are not the PC. A record's full name, each <c>name</c> row's word, and each part of the
 /// full name that starts with a capital, has three letters or more and is not a title or common word; the same for each
 /// row of the minor table. A <c>usage</c> row's word is a word someone uses ("Mama"), not a name, and is no label; nor is
-/// a description such as "the miller's widow", or any of its words (spec 046 FR-004). Each label carries its name without
+/// a description such as "the miller's widow", though a part of one that is a name ("Brackley" in "The Brackley twins") is
+/// (spec 046 FR-004). Each label carries its name without
 /// leading titles (<see cref="Label.Bare"/>, spec 046 FR-003).
 /// </summary>
 internal sealed partial class LabelSet
@@ -178,9 +179,8 @@ internal sealed partial class LabelSet
         }
         void AddPerson(string person)
         {
-            // A description ("The Brackley twins") is not a name, and neither are its capitalised words (spec 046 FR-004).
-            if (IsDescription(person.Trim()))
-                return;
+            // A description ("The Brackley twins") is no label, but a name among its parts ("Brackley") still is, so a
+            // surname the player has not seen is not let through (spec 046 FR-004). Add skips the description itself.
             Add(person, person, false);
             foreach (string part in Parts(person))
                 Add(part, person, true);
@@ -217,7 +217,8 @@ internal sealed partial class LabelSet
 
     /// <summary>
     /// A label without its leading title words (spec 046 FR-003): "Tull" for "Watchman Tull", "Dole" for "Private 1st
-    /// Class Dole". Null when it starts with none, or is nothing but titles.
+    /// Class Dole". Null when it starts with none, or is nothing but titles, or what is left is one title, common word or
+    /// word of under three letters ("King" in "The Old King"), which would let the label through on an ordinary word.
     /// </summary>
     /// <param name="word">The label's word.</param>
     internal static string? Bare(string word)
@@ -226,7 +227,15 @@ internal sealed partial class LabelSet
         int skip = 0;
         while (skip < words.Length - 1 && IsTitle(words[skip].TrimEnd('.')))
             skip++;
-        return skip == 0 ? null : string.Join(' ', words.Skip(skip));
+        if (skip == 0)
+            return null;
+        if (words.Length - skip == 1)
+        {
+            string last = words[^1].TrimEnd('.');
+            if (last.Length < 3 || IsTitle(last))
+                return null;
+        }
+        return string.Join(' ', words.Skip(skip));
     }
 
     /// <summary>Whether a word is a title that <see cref="Bare"/> strips.</summary>

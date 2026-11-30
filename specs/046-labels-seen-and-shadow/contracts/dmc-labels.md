@@ -10,10 +10,12 @@ Spec 039's contract (`specs/039-dm-labels/contracts/dmc-labels.md`) stands, with
 ## Seen, not met
 
 A label is let through when DMC's replies in this play session hold it (all their text, not only quoted speech), when a
-session log of the campaign or of a campaign it continues holds it (all its text), or when the name without its leading
-titles (`ReadSet.CommonWords` and recruit, ironmaster, mr, mrs, ms, lt, 1st, 2nd, 3rd, class) is held by any source. A
-name that starts with "the", "a" or "an" and has a later word that starts in lower case is not a label, and nor are its
-words.
+session log of the campaign or of a campaign it continues, played before the day this play session started or with no
+"Played on" day, holds it (all its text), or when the name without its leading titles (`ReadSet.CommonWords` and
+recruit, ironmaster, mr, mrs, ms, lt, 1st, 2nd, 3rd, class) is held by any source; a name whose rest is one title,
+common word or word under three letters ("The Old King") has no such bare name. A name that starts with "the", "a" or
+"an" and has a later word that starts in lower case is not a label, but a part of it that is a name ("Brackley") still
+is.
 
 ## Refusal line
 

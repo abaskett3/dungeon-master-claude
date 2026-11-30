@@ -55,7 +55,7 @@ change while the flags collect.
 - Q: Does narration count as met? → Yes: every word of DMC's replies in this play session (gap A). A name in narration
   before the PC learns it is a slip for a reply check, not for this one.
 - Q: Do session logs count in full? → Yes: every word of a session log the player has seen (gap B). In the live hook
-  that is the file as it is on disk. A name that leaked into a session log before the hook existed then counts as
+  that is the file as it is on disk, for a log played before the day this play session started. A name that leaked into a session log before the hook existed then counts as
   seen; the player has seen it in that diff, so a refusal would protect nothing.
 - Q: Read the campaign's earlier Claude Code logs instead of the session logs? → No. The hook would read every log of
   the project on each edit, and Claude Code deletes them after 30 days on a default install.
@@ -177,12 +177,14 @@ started.
 - **FR-001 (replies)**: A label is seen when any of DMC's replies of this play session, in full, holds it, before the
   edit.
 - **FR-002 (session logs)**: A label is seen when any session log of the campaign, or of a campaign it continues,
-  holds it, in full. In the hook the log is the file on disk; in the backtest only a log played before the play
-  session's first day counts, or one with no "Played on" day.
-- **FR-003 (ranks)**: A label that starts with title words is seen when the label without them is seen. The title
+  holds it, in full. The log is the file on disk, and only a log played before the play session's first day counts, or
+  one with no "Played on" day (the session's own log holds names written after the edit), in the hook and the backtest.
+- **FR-003 (ranks)**: A label that starts with title words is seen when the label without them is seen, unless what is
+  left is one title, common word or word under three letters ("King" in "The Old King"). The title
   words are `ReadSet.CommonWords` and the check's own list (Edge Cases).
 - **FR-004 (descriptions)**: A record's name, `name` row or minor-table name that starts with an article and has a
-  later word that starts in lower case is not a label.
+  later word that starts in lower case is not a label. A part of it that is a name ("Brackley" in "The Brackley twins")
+  still is.
 - **FR-005 (unchanged)**: Everything else in spec 039 stands: the watched files, only new labels, the PC's rows and
   sheet, the player's messages, the refusal line, and exit 0 with no output on any error.
 - **FR-006 (shadow)**: `dmc labels check --shadow` decides as without it, but never refuses: it appends one row a flag

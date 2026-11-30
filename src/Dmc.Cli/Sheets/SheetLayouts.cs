@@ -193,7 +193,7 @@ internal static class SheetLayouts
     ];
 
     /// <summary>The panel every layout ends its numbers with: the character's block under Party status.</summary>
-    static Panel Now => new("Now (from game-state.md)", [.. PartyLabels.Select(l => new Box(l, new PartySource(l)))]);
+    static Panel Now => new("Now (from the game state)", [.. PartyLabels.Select(l => new Box(l, new PartySource(l)))]);
 
     /// <summary>The layout of a player character's sheet, in its fixed order (spec 031 FR-008).</summary>
     public static IReadOnlyList<Panel> Pc { get; } =

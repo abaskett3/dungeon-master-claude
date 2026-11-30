@@ -225,7 +225,10 @@ internal static class StateFile
 /// </summary>
 internal static class GameStateText
 {
-    /// <summary>The lines of a campaign's game state; none when it has neither file or its JSON cannot be read.</summary>
+    /// <summary>
+    /// The lines of a campaign's game state; none when it has neither file. A <c>game-state.json</c> that does not read
+    /// gives its own lines, so <c>dmc size</c> still measures what the resume reads and no reader finds a scene in it.
+    /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <exception cref="DmcException">The Markdown file cannot be read.</exception>
     public static List<Line> Lines(string campaignFolder)
@@ -233,7 +236,7 @@ internal static class GameStateText
         if (StateFile.Has(campaignFolder))
             return StateFile.Read(campaignFolder, out _) is { } state
                 ? Measurement.Split(Encoding.UTF8.GetBytes(string.Join("\n", StatePrint.Print(state, sources: false)) + "\n"))
-                : [];
+                : Measurement.ReadLines(StateFile.PathIn(campaignFolder));
         string path = Path.Combine(campaignFolder, StateFile.MarkdownName);
         return File.Exists(path) ? Measurement.ReadLines(path) : [];
     }

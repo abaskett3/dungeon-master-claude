@@ -29,7 +29,7 @@ public sealed class LabelsCommand : ICommand
     static readonly string Help = """
 usage: dmc labels check [--shadow]   (the PreToolUse hook; reads the hook's JSON on stdin)
 
-Refuses an Edit, Write or MultiEdit of game-state.md, story/canon.md, story/summary.md or a session log that adds
+Refuses an Edit, Write or MultiEdit of game-state.json or game-state.md, story/canon.md, story/summary.md or a session log that adds
 a name from the records that the player has not seen: no row from the PC holds it, and no player message, reply
 or session log does. The refusal is one line on stderr with exit 2; anything else exits 0 with no output.
 With --shadow it refuses nothing: each flag is a row in .dmc/labels-shadow.tsv, and it always exits 0 silently.

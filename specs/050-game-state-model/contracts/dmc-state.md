@@ -62,7 +62,8 @@ No fight in progress.
 Order of the sections: the opening facts (no `section`), then Scene, Party status, Combat tracker, Plan and standing
 orders, Quests, Clocks, Reserved by the player, Pending, then any other section in file order. An empty section prints
 `- none`. Scene prints Location, In-world date and time and Conditions, then Present (each person whose place is the
-Location, in `places` order, with their sources), then What is happening, then its other facts and lists. A list that
+Location, in `places` order, with their sources; a place is there when its words are the Location's, ignoring
+case, or the Location followed by a comma and more), then What is happening, then its other facts and lists. A list that
 is not its section's own prints on one line, `- **List**: a; b`. Party status prints a `###` block for each person
 with facts there, opening with `- **Place**:`, then `### With the party, not companions`. Plan and standing orders
 prints only open orders. A done or dropped order prints nowhere.
@@ -109,6 +110,7 @@ Refused, in this order (the first problem only):
    - a date with no year;
    - a stored `Present` fact (it prints from `places`);
    - a second value for a key in one section and person;
+   - a fact with a `person` outside the Party status section;
    - a second place for one person;
    - a `person` no record, minor entry or sheet has;
    - an order id that is not `o` and a number, or used twice;
@@ -118,6 +120,8 @@ Refused, in this order (the first problem only):
 3. A fact or place whose value the edit changed, with a source that is not a scene of the session in play (`sN.M`
    where N is the latest session log's number), `player: "…"` or `inference`.
 4. A change of the in-world day that leaves a player character (a `pc-` sheet or record) with no place.
+5. A change of the scene's Location with nobody's place there (the same words, or the Location and a comma and
+   more), so Present never prints `none` because the places were left behind.
 
-Rules 3 and 4 compare with the file as it was: the hook input's `tool_response.originalFile`, or the Edit undone.
+Rules 3 to 5 compare with the file as it was: the hook input's `tool_response.originalFile`, or the Edit undone.
 A Write with neither is checked as a new file (rules 1 and 2 only).

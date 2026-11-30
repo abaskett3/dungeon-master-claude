@@ -16,7 +16,7 @@ internal static partial class SceneRead
     public const string SmallLine = "story/canon.md is small: read it whole";
 
     /// <summary>The line printed when <c>game-state.md</c> gives no word to search for.</summary>
-    public const string NothingToSearch = "nothing to search for: game-state.md names no scene, quest or pending line";
+    public const string NothingToSearch = "nothing to search for: the game state names no scene, quest or pending line";
 
     /// <summary>The line printed when no line of the searched sections holds a word of the scene.</summary>
     public const string NothingMatched = "nothing matched: the scene";

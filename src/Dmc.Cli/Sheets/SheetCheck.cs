@@ -15,7 +15,8 @@ internal static class SheetCheck
 {
     /// <summary>Checks every character of an export, in order.</summary>
     /// <param name="sheets">The characters, read.</param>
-    public static CheckResult Run(IEnumerable<CharacterSheet> sheets)
+    /// <param name="stateFile">The game state's file name the warnings name (<c>game-state.json</c> from spec 050).</param>
+    public static CheckResult Run(IEnumerable<CharacterSheet> sheets, string stateFile = States.StateFile.MarkdownName)
     {
         var findings = new List<string>();
         var warnings = new List<string>();
@@ -24,7 +25,7 @@ internal static class SheetCheck
             Structure(sheet, findings);
             if (sheet.Kind is SheetKind.Pc or SheetKind.CompanionPc)
                 Arithmetic(sheet, warnings);
-            Party(sheet, warnings);
+            Party(sheet, warnings, stateFile);
         }
         return new CheckResult(findings, warnings);
     }
@@ -304,17 +305,18 @@ internal static class SheetCheck
     /// <summary>The warnings of the character's Party status block (FR-013): none for them, or a line off its template, which is not printed.</summary>
     /// <param name="sheet">The character.</param>
     /// <param name="warnings">Receives the warnings.</param>
-    static void Party(CharacterSheet sheet, List<string> warnings)
+    /// <param name="stateFile">The game state's file name.</param>
+    static void Party(CharacterSheet sheet, List<string> warnings, string stateFile)
     {
         if (sheet.Party is null)
         {
-            warnings.Add($"warning: game-state.md: no Party status block for {sheet.Title}: the Now panel says not recorded");
+            warnings.Add($"warning: {stateFile}: no Party status block for {sheet.Title}: the Now panel says not recorded");
             return;
         }
         // The place a game-state.json prints in each block (spec 050) is where they are, not a number of the Now panel.
         foreach (var field in sheet.Party.Where(f => !SheetLayouts.PartyLabels.Contains(f.Label, StringComparer.OrdinalIgnoreCase) && !f.Label.Equals("Place", StringComparison.OrdinalIgnoreCase)))
-            warnings.Add($"warning: game-state.md: {sheet.Title}'s block: \"{Cut(field.Line)}\" is not a field of the template and is not printed");
+            warnings.Add($"warning: {stateFile}: {sheet.Title}'s block: \"{Cut(field.Line)}\" is not a field of the template and is not printed");
         foreach (string line in sheet.PartyOthers)
-            warnings.Add($"warning: game-state.md: {sheet.Title}'s block: \"{Cut(line)}\" is not a labelled field and is not printed");
+            warnings.Add($"warning: {stateFile}: {sheet.Title}'s block: \"{Cut(line)}\" is not a labelled field and is not printed");
     }
 }

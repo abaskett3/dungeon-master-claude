@@ -37,6 +37,8 @@ internal static class StateEdit
             return Refuse(stale);
         if (Unplaced(before, state!, persons) is { } unplaced)
             return Refuse(unplaced);
+        if (Moved(before, state!) is { } moved)
+            return Refuse(moved);
         return RecordEdit.Outcome.Pass;
     }
 
@@ -94,5 +96,19 @@ internal static class StateEdit
             if (!after.Places.Any(p => GameStateRecord.Same(p.Person, pc) && !string.IsNullOrWhiteSpace(p.Where)))
                 return $"{StateFile.Name}: the in-world day changed and {pc} has no place; set it in \"places\" in the same edit (a time jump moves the player character)";
         return null;
+    }
+
+    /// <summary>
+    /// When the edit changed the scene's Location and nobody's place is there (<see cref="StatePrint.AtLocation"/>), as a
+    /// line, so Present never prints "none" because the places were left behind; null otherwise (spec 050 FR-002).
+    /// </summary>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    internal static string? Moved(GameStateRecord before, GameStateRecord after)
+    {
+        string? from = before.SceneLocation, to = after.SceneLocation;
+        if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to) || after.Places.Any(p => StatePrint.AtLocation(p.Where, to)))
+            return null;
+        return $"{StateFile.Name}: the scene's Location changed to \"{to.Trim()}\" and nobody's place is there; move the persons present in \"places\" in the same edit";
     }
 }

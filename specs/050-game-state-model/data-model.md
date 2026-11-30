@@ -38,7 +38,7 @@ scene of a linked campaign, `player: "…"`, `setup` or `inference`. A date in a
 ## Fact
 
 `{ key, source, value, section?, person? }`. One value for a key within its section and person: a second is refused.
-`person` puts it in that person's Party status block. Keys are not a fixed list. The few `dmc` computes with
+`person` puts it in that person's Party status block, and is allowed only there. Keys are not a fixed list. The few `dmc` computes with
 (`Current session`, `In-world date and time`) have their values checked.
 
 ## List entry

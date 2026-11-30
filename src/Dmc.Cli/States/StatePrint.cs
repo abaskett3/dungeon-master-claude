@@ -65,7 +65,7 @@ internal static class StatePrint
                     lines.Add($"- **Present**: {Present(state, sources)}");
                     // What is happening comes before the other facts (The player was about to), in the template's order.
                     lines.AddRange(OneLineLists(entries.Where(e => GameStateRecord.Same(e.List, Happening)).ToList(), sources));
-                    lines.AddRange(facts.Where(f => !SceneOrder.Contains(f.Key!.Trim(), StringComparer.OrdinalIgnoreCase)).Select(Fact));
+                    lines.AddRange(facts.Where(f => !string.IsNullOrWhiteSpace(f.Key) && !SceneOrder.Contains(f.Key.Trim(), StringComparer.OrdinalIgnoreCase)).Select(Fact));
                     lines.AddRange(OneLineLists(entries.Where(e => !GameStateRecord.Same(e.List, Happening)).ToList(), sources));
                     break;
                 case "Party status":
@@ -84,7 +84,7 @@ internal static class StatePrint
                     break;
                 case "Quests":
                     lines.AddRange(facts.Select(Fact));
-                    var quests = entries.Select(e => e.List!.Trim()).Where(l => !QuestLists.Contains(l, StringComparer.OrdinalIgnoreCase))
+                    var quests = entries.Where(e => !string.IsNullOrWhiteSpace(e.List)).Select(e => e.List!.Trim()).Where(l => !QuestLists.Contains(l, StringComparer.OrdinalIgnoreCase))
                         .Distinct(StringComparer.OrdinalIgnoreCase);
                     bool first = true;
                     foreach (string list in QuestLists.Concat(quests))
@@ -110,13 +110,13 @@ internal static class StatePrint
         return lines;
     }
 
-    /// <summary>The Present line's text: each person whose place is the scene's location, then each other person in the tracker's rows.</summary>
+    /// <summary>The Present line's text: each person whose place is the scene's location (<see cref="AtLocation"/>), in <c>places</c> order, or <c>none</c>.</summary>
     /// <param name="state">The state.</param>
     /// <param name="sources">True to end the line with the places' sources.</param>
     static string Present(GameStateRecord state, bool sources)
     {
         string? location = state.SceneLocation;
-        var here = state.Places.Where(p => !string.IsNullOrWhiteSpace(p.Person) && location is not null && GameStateRecord.Same(p.Where, location)).ToList();
+        var here = state.Places.Where(p => !string.IsNullOrWhiteSpace(p.Person) && AtLocation(p.Where, location)).ToList();
         if (here.Count == 0)
             return "none";
         string names = string.Join(", ", here.Select(p => p.Person!.Trim()));
@@ -154,6 +154,21 @@ internal static class StatePrint
         var guests = entries.Where(e => GameStateRecord.Same(e.List, NotCompanions)).ToList();
         lines.AddRange(guests.Count == 0 ? ["- none"] : guests.Select(e => $"- {e.Text}{Src(e.Source)}"));
         lines.AddRange(OneLineLists(entries.Where(e => !GameStateRecord.Same(e.List, NotCompanions)).ToList(), sources));
+    }
+
+    /// <summary>
+    /// Whether a place is the scene's location: the same words, ignoring case and the spaces around them, or the
+    /// location followed by a comma and more (<c>the Marrow ford, east bank</c> at <c>the Marrow ford</c>).
+    /// </summary>
+    /// <param name="place">A person's place.</param>
+    /// <param name="location">The scene's Location, or null.</param>
+    internal static bool AtLocation(string? place, string? location)
+    {
+        if (string.IsNullOrWhiteSpace(place) || string.IsNullOrWhiteSpace(location))
+            return false;
+        string p = place.Trim(), l = location.Trim();
+        return p.Equals(l, StringComparison.OrdinalIgnoreCase)
+            || (p.Length > l.Length && p.StartsWith(l, StringComparison.OrdinalIgnoreCase) && p[l.Length] == ',');
     }
 
     /// <summary>The tracker as the template's comment lays it out, or its line when no fight is running.</summary>

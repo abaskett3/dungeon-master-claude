@@ -62,7 +62,7 @@ internal static class SheetExport
         var archives = new Lazy<List<OtherPrint>>(() => RecordArchives.Printed(root));
         var sheets = chosen.Select(f => Read(root, f, blocks, request.History, records, archives)).ToList();
 
-        var result = SheetCheck.Run(sheets);
+        var result = SheetCheck.Run(sheets, States.GameStateText.FileRead(root));
         var lines = Capped([.. result.Findings, .. result.Warnings]);
         if (request.Check)
             return new SheetOutcome(lines, null, null);
@@ -207,7 +207,7 @@ internal static class SheetExport
                     skipped.Add(block);
             }
             return chosen.Count > 0 ? chosen
-                : throw new DmcException($"no block under Party status in {campaign}/game-state.md names a sheet in character-sheets/");
+                : throw new DmcException($"no block under Party status in {campaign}'s game state names a sheet in character-sheets/");
         }
         if (request.Names.Count == 0)
         {

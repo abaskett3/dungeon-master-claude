@@ -37,7 +37,7 @@ public sealed class SheetCommand(Func<DateOnly>? today = null, Action<string>? o
 usage: dmc sheet [NAME ...] [--campaign NAME] [--party] [--history] [--open] [--folder PATH]
        dmc sheet --check [NAME ...] [--campaign NAME] [--party] [--folder PATH]
 
-Writes a printable character sheet, one per page, from the campaign's sheets and game-state.md, to
+Writes a printable character sheet, one per page, from the campaign's sheets and game state, to
 exports/sheets/<campaign>/ in the DMC folder: <sheet>.html for one character, party.html for --party,
 sheets.html for several. A new export replaces the old file. Only what the player character could know is
 printed: never Secrets, What they know, or a companion's motives or history. A character whose files are out
@@ -46,7 +46,7 @@ of shape is refused, with one line for each thing to fix.
   NAME        a sheet's title or file name: a player character or someone in the party
               (default: every player character, character-sheets/pc-*.md)
   --campaign  a campaign folder in adventures/ (default: the active campaign)
-  --party     every character with a block under Party status in game-state.md
+  --party     every character with a block under the game state's Party status
   --history   add a player character's History (and <sheet>-history.md)
   --open      open the page in the default browser
   --check     only check the files and print what to fix, writing nothing

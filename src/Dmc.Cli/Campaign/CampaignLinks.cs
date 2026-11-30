@@ -638,10 +638,19 @@ internal static partial class CampaignLinks
         }
     }
 
-    /// <summary>A campaign's game state as text, either shape (spec 050); empty when it has none.</summary>
+    /// <summary>A campaign's game state as text, either shape (spec 050); empty when it has none or it cannot be read, as a missing file was.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    static string StateText(string campaignFolder) =>
-        string.Join("\n", States.GameStateText.Lines(campaignFolder).Select(l => l.Text));
+    static string StateText(string campaignFolder)
+    {
+        try
+        {
+            return string.Join("\n", States.GameStateText.Lines(campaignFolder).Select(l => l.Text));
+        }
+        catch (Exception e) when (e is DmcException or IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
 
     /// <summary>A file's text, or null when it is missing or cannot be read (recall names an unreadable file when it reads it).</summary>
     /// <param name="path">The file.</param>

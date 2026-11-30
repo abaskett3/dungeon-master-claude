@@ -52,7 +52,8 @@ is short. Change the lines that changed and nothing else.
 
 Where each person is, once: one entry a person, at most. The Present line prints the persons whose place is the
 scene's Location, and a Party status block opens with its person's place. When someone moves, change their place, and
-never write where they are anywhere else in this file. Every player character has a place: `dmc` refuses a new
+never write where they are anywhere else in this file. When the scene moves, change the Location and the places of
+those who go with it in the same edit: `dmc` refuses a Location where nobody is. Every player character has a place: `dmc` refuses a new
 in-world day that leaves one without. A person away on an order names it (`the quay, selling eels (o1)`).
 
 ## Party status

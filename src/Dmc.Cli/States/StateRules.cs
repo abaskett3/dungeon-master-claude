@@ -75,6 +75,8 @@ internal static partial class StateRules
                 errors.Add($"{where} ({fact.Key}): {date}");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, "Present"))
                 errors.Add($"{where}: Present is not stored; it prints from \"places\" (one place a person)");
+            if (fact.Person is not null && !GameStateRecord.Same(fact.Section, GameStateRecord.Party))
+                errors.Add($"{where} ({fact.Key}): a fact with a \"person\" belongs in \"section\": \"{GameStateRecord.Party}\", where that person's block prints it");
             string slot = $"{fact.Section?.Trim()}\u0001{fact.Person?.Trim()}\u0001{fact.Key.Trim()}";
             if (keys.TryGetValue(slot, out int first))
                 errors.Add($"{where} ({fact.Key}): a second value for a key that fact {first} already holds; change fact {first} instead");

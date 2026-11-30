@@ -74,7 +74,10 @@ internal static class StateCheck
             yield break;
         var files = new List<string>();
         string sessions = Path.Combine(root, "story", "sessions");
-        if (Directory.Exists(sessions) && Directory.EnumerateFiles(sessions, "session-*.md").Order(StringComparer.Ordinal).LastOrDefault() is { } latest)
+        // The latest log by its number, as the scene book finds the session in play, not by the file name's text.
+        if (Directory.Exists(sessions) && Directory.EnumerateFiles(sessions, "session-*.md")
+                .Select(f => (File: f, Number: int.TryParse(Path.GetFileNameWithoutExtension(f)["session-".Length..], out int n) ? n : -1))
+                .Where(f => f.Number >= 0).OrderBy(f => f.Number).LastOrDefault() is { File: { } latest })
             files.Add(latest);
         string notes = Path.Combine(root, "story", "dm-notes.md");
         if (File.Exists(notes))

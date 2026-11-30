@@ -81,6 +81,38 @@ public sealed class StateRulesTests
             CollectionAssert.Contains(Errors(old, @new), expected, $"{@new}\n{string.Join("\n", Errors(old, @new))}");
     }
 
+    /// <summary>Review of PR 327: a fact with a person outside Party status is refused, since no block would print it.</summary>
+    [TestMethod]
+    public void AFactWithAPersonBelongsInPartyStatus()
+    {
+        string json = StateFixtures.Good.Replace("{ \"key\": \"HP\", \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"value\": \"14 / 22 (temp 0)\", \"section\": \"Party status\" }",
+            "{ \"key\": \"Mood\", \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"value\": \"sour\", \"section\": \"Scene\" }");
+        StateFile.Parse(json, out var state);
+        CollectionAssert.Contains(StateRules.Check(SceneBook.For(_folder, RecordFixtures.Campaign), state!, StateRules.PersonsOf(Root)),
+            "game-state.json fact 5 (Mood): a fact with a \"person\" belongs in \"section\": \"Party status\", where that person's block prints it");
+    }
+
+    /// <summary>Review of PR 327: a fact with no key or an entry with no list is refused by the rules and never stops the print.</summary>
+    [TestMethod]
+    public void ThePrintSkipsAFactWithNoKeyAndAnEntryWithNoList()
+    {
+        string json = StateFixtures.Good.Replace("\"list\": \"Active\", ", "").Replace("{ \"key\": \"In-world date and time\", ", "{ ");
+        Assert.IsNull(StateFile.Parse(json, out var state));
+        var print = string.Join("\n", StatePrint.Print(state!, sources: false));
+        StringAssert.Contains(print, "## Quests");
+        StringAssert.Contains(print, "- **Present**: Pim Kettering, Hessa Kettering");
+    }
+
+    [TestMethod]
+    public void APlaceWithMoreWordsAfterACommaIsAtTheLocation()
+    {
+        Assert.IsTrue(StatePrint.AtLocation("the Marrow ford, east bank", "the Marrow ford"));
+        Assert.IsTrue(StatePrint.AtLocation(" The Marrow Ford ", "the marrow ford"));
+        Assert.IsFalse(StatePrint.AtLocation("the Marrow fordway", "the Marrow ford"));
+        Assert.IsFalse(StatePrint.AtLocation("Yawning Portal", "The Yawning Portal, Waterdeep"));
+        Assert.IsFalse(StatePrint.AtLocation(null, "the ford"));
+    }
+
     [TestMethod]
     public void PresentIsNotStoredAsAFact()
     {

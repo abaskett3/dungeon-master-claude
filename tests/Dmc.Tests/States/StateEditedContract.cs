@@ -93,6 +93,19 @@ public abstract class StateEditedContract
     }
 
     [TestMethod]
+    public void ANewLocationWithNobodysPlaceThereIsRefusedAndPassesWithThePlacesMoved()
+    {
+        var alone = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
+        Assert.AreEqual(2, alone.ExitCode, alone.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json: the scene's Location changed to \"the mill\" and nobody's place is there; move the persons present in \"places\" in the same edit") }, alone.StderrLines);
+
+        // Put back: Benno's place "the quay, selling eels" is at "the quay", so the scene can move there.
+        StateFixtures.Put(_folder, StateFixtures.Good);
+        var moved = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the quay\"");
+        Assert.AreEqual(0, moved.ExitCode, moved.ToString());
+    }
+
+    [TestMethod]
     public void TheSameDayWithThePlayerCharacterUnplacedPasses()
     {
         var result = Edit("\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"source\": \"s6.7\", \"value\": \"the 3rd of Eleint, 1492 DR, night\"");

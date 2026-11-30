@@ -176,6 +176,17 @@ Measured read only on the maintainer's computer, over the long campaign's 103 st
 
 **Decision:** the mean is inside +8% on both counts, so `game-state.json` goes ahead (no R8 fallback). `source` moves before the value; T026 re-measures the carried count's p90 against the bound.
 
+## T026's result (2026-11-30): inside the bound after the build
+
+Repeated read only on the same 103 sessions, with the layout as built (a4eaadb) and the second live run's migrated file
+in place of the converter's estimate. Counts only; the table is on #326.
+
+- **Size:** the live file ×1.40 (17,281 to 24,116 bytes), +2,734 tokens, 3.5% of the 77.6k resume; over all 103 resume
+  reads ×1.51, mean +3,434 tokens (p90 +6,000).
+- **Edits:** ×2.18 their Markdown (×1.89 without R3; T001 ×2.78); in fights ×1.47 (T001 ×1.67).
+- **Share of a turn:** per turn mean 1.97%, p90 3.66%, no turn over 8%; carried mean 3.67%, p90 6.15% (T001 8.1%),
+  129 turns over 8%; fights carried mean 3.63%, p90 5.23%. The mean and the p90 are inside +8% on both counts.
+
 ## The slip test (SC-003)
 
 Spec 041's 20 full-save fork points (t02 to t21, listed on #262) in fork mode, 3 runs a point an arm, the control the

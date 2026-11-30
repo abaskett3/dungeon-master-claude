@@ -289,6 +289,12 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
     /// <summary>Called with the folder each call runs in, before the call does anything else: a test reads the copy's files there.</summary>
     public Action<string>? OnRun { get; set; }
 
+    /// <summary>
+    /// Called with the folder each call runs in and its message, after the call has recorded what it saw: a test changes
+    /// the copy's files there, as a run's tools would (spec 046).
+    /// </summary>
+    public Action<string, string>? Edit { get; set; }
+
     /// <summary>Text the fork records as a meta user message after the hook output, as Claude Code records a skill it loads; null for none.</summary>
     public Func<string, string?>? Load { get; set; }
 
@@ -335,6 +341,7 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
             : [];
         OnRun?.Invoke(cwd);
         Calls.Add((call, message, files));
+        Edit?.Invoke(cwd, message);
         string settings = ContextHook.SettingsPath(cwd);
         LocalSettings.Add(File.Exists(settings) ? File.ReadAllText(settings) : null);
         string project = Folders.Project(claudeHome, cwd);

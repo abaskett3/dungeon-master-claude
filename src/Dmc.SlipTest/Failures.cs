@@ -22,8 +22,11 @@ internal static class Failures
     public static string FilePath(string work) => Path.Combine(work, "failures.tsv");
 
     /// <summary>
-    /// Records a failed call: one row of <c>failures.tsv</c>, and its whole output, when it printed any, as
-    /// <c>&lt;stem&gt;.failed-&lt;n&gt;.json</c> (n counting from 1, so a repeated failure keeps every output).
+    /// Records a failed call: one row of <c>failures.tsv</c>, its whole output, when it printed any, as
+    /// <c>&lt;stem&gt;.failed-&lt;n&gt;.json</c>, and what a run changed in the copy's campaign files before it failed, as
+    /// <c>&lt;stem&gt;.failed-&lt;n&gt;.diff</c> (spec 046), so a partial run's changes are never taken for the next run's.
+    /// n counts from 1 and is the first that neither file has, so a repeated failure keeps every output and its diff
+    /// shares its number.
     /// </summary>
     /// <param name="work">The work folder.</param>
     /// <param name="stem">The call's files without extension: <c>runs/&lt;arm&gt;/&lt;point&gt;-&lt;n&gt;</c>, or <c>base/&lt;arm&gt;</c>.</param>
@@ -34,20 +37,24 @@ internal static class Failures
     /// <param name="error">What went wrong: Claude Code's error text or the runner's.</param>
     /// <param name="raw">Claude Code's whole output, or null when it printed none the runner read.</param>
     /// <param name="now">The time to record.</param>
-    public static void Record(string work, string stem, string point, string arm, int run, double? cost, string error, string? raw, DateTimeOffset now)
+    /// <param name="diff">What the run changed (<see cref="RunChanges.Diff"/>, empty for nothing), or null when it is not recorded (a base session).</param>
+    public static void Record(string work, string stem, string point, string arm, int run, double? cost, string error, string? raw, DateTimeOffset now, string? diff = null)
     {
         string path = FilePath(work);
         if (!File.Exists(path))
             File.WriteAllText(path, Header + "\n");
         File.AppendAllText(path, string.Join('\t', now.ToString("O", CultureInfo.InvariantCulture), point, arm,
             run.ToString(CultureInfo.InvariantCulture), cost?.ToString("0.######", CultureInfo.InvariantCulture) ?? "", OneLine(error)) + "\n");
-        if (string.IsNullOrEmpty(raw))
+        if (string.IsNullOrEmpty(raw) && diff is null)
             return;
         Directory.CreateDirectory(Path.GetDirectoryName(stem)!);
         int n = 1;
-        while (File.Exists($"{stem}.failed-{n}.json"))
+        while (File.Exists($"{stem}.failed-{n}.json") || File.Exists($"{stem}.failed-{n}.diff"))
             n++;
-        File.WriteAllText($"{stem}.failed-{n}.json", raw);
+        if (!string.IsNullOrEmpty(raw))
+            File.WriteAllText($"{stem}.failed-{n}.json", raw);
+        if (diff is not null)
+            File.WriteAllText($"{stem}.failed-{n}.diff", diff);
     }
 
     /// <summary>The number of failed calls and their known cost, from <c>failures.tsv</c>; none when it does not exist.</summary>

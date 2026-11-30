@@ -22,15 +22,17 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
 | `allow.tsv` | the maintainer, optional | documented pilot differences: `check<TAB>name<TAB>reason`, `check` one of `notice`, `hook`, `thinking` |
 | `lock.json` | `prepare` | the SHA-256 of `trial.json`, `points.tsv`, `key.tsv` and every context file (by its path in the work folder), and the resolved points |
 | `runs.tsv` | `run` | one row per finished run (below) |
-| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (UTC; the cost empty when no result was read; the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045) |
+| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (UTC; the cost empty when no result was read; the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045), and a run's changes to the campaign files as `runs/<arm>/<point>-<n>.failed-<k>.diff`, `k` the first number neither file has (spec 046) |
 | `runs/<arm>/<point>-<n>.jsonl` | `run` | the fork's log |
 | `runs/<arm>/<point>-<n>.json` | `run` | `claude`'s JSON output |
+| `runs/<arm>/<point>-<n>.diff` | `run` | what the run changed in the copy's `adventures/`, as a unified diff with paths relative to the copy (`a/adventures/...`, `b/adventures/...`, `/dev/null` for an added or deleted file; `Binary files ... differ` for a file that is not UTF-8 text); empty when it changed nothing, so a missing file means not recorded (spec 046) |
 | `runs/<arm>/<point>-<n>.dmc.txt`, `base/<arm>.dmc.txt` | `run`, an arm with its own `dmc` (the base's in fresh mode) | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
 | `base/<arm>.jsonl`, `base/<arm>-adventures/` | `run`, fresh mode | the arm's base session and the `adventures/` it left |
 | `pilot.md` | `pilot` | the checks, numbers and type names only |
 | `export/replies.md` | `export` | the replies, shuffled, each under `## <id>` with its point id and its row of the key; the arm and run are hidden |
 | `export/scores.tsv` | `export`, then the scorer | `id<TAB>slip<TAB>class<TAB>note`, slip `0` or `1` filled in by the scorer |
 | `export/.map.tsv` | `export` | `id<TAB>point<TAB>arm<TAB>run`; the scorer does not open it |
+| `export/diffs/<id>.diff` | `export` | the run's `.diff` under the reply's id, when it is not empty (spec 046) |
 | `result.md` | `score` | the result (below) |
 
 ### `trial.json`
@@ -119,13 +121,15 @@ of it (spec 040); fresh mode: the arm's base `adventures/`); writes the base log
 id; runs `claude -p --resume <that id>`, with no `--fork-session`, so the run continues that log in place and the
 hook's transcript exists when the hook runs (with a fork, Claude Code 2.1.317 names the fork's own log before writing it,
 and `dmc context-check` prints nothing: #289, spec 032); copies the run's log into `runs/`; deletes it from the project
-folder; appends to `runs.tsv`. The base log holds only the fork message's chain of `parentUuid`s (an abandoned branch after a rewind, or a subagent's records, is left out) and every record with no uuid, except the
+folder; keeps what the run changed in the copy's `adventures/` as `runs/<arm>/<point>-<n>.diff`, compared with the files
+read after the restore and just before the call, so the next restore cannot wipe it (spec 046; a fresh base session's
+files are kept whole in `base/<arm>-adventures/` instead); appends to `runs.tsv`. The base log holds only the fork message's chain of `parentUuid`s (an abandoned branch after a rewind, or a subagent's records, is left out) and every record with no uuid, except the
 fork turn's request records: each `api-request-blob` record after the player's previous message on the fork message's
 chain whose message is the user's and has a text, or a run of text blocks joined by a blank line, equal to the fork
 message. Claude Code writes one when it sends a request, after the hook ran,
 and it holds play's hook output for that turn (#289, spec 040). In each `instructions` record, the arm's rules replace
 play's in the recorded file and in the record's `rendered` text, which is what a resume sends to the model; a rendered
-text that does not hold play's rules whole is removed, so Claude Code renders the record again. A call that fails (Claude Code does not start, exits with an error and no output, prints no result, or reports an error result: `is_error`, a `subtype` other than `success`, or, with no output tokens, a result that starts `API Error` or `Claude AI usage limit reached`) is not a row of `runs.tsv`: the runner appends a row to `failures.tsv` and keeps the output as `<stem>.failed-<n>.json`, deletes every log in the copy's project folder and stops, and the next `run` repeats it (spec 045). A base session's failure is recorded the same way, under `base/<arm>`. `--pilot` stops after
+text that does not hold play's rules whole is removed, so Claude Code renders the record again. A call that fails (Claude Code does not start, exits with an error and no output, prints no result, or reports an error result: `is_error`, a `subtype` other than `success`, or, with no output tokens, a result that starts `API Error` or `Claude AI usage limit reached`) is not a row of `runs.tsv`: the runner appends a row to `failures.tsv` and keeps the output as `<stem>.failed-<n>.json` and, for a run, its changes so far as `<stem>.failed-<n>.diff` (spec 046), deletes every log in the copy's project folder and stops, and the next `run` repeats it (spec 045). A base session's failure is recorded the same way, under `base/<arm>`. `--pilot` stops after
 the first four point-and-arm pairs. Prints one line per run: `point arm run: <seconds>s $<cost>`, and in fork mode `, <n> request records left out`
 (a count, no text).
 
@@ -162,7 +166,9 @@ blank.
 
 Writes `export/replies.md`, `export/scores.tsv` and `export/.map.tsv` from every run in `runs.tsv`. Ids are 6
 random hexadecimal characters; the order is random. A reply is the text blocks of the assistant records after the
-replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused, and so is a row whose saved `.json` reports an error, or a fresh-mode base whose `base/<arm>.json` does, so a failed call is never scored (spec 045).
+replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused, and so is a row whose saved `.json` reports an error, or a fresh-mode base whose `base/<arm>.json` does, so a failed call is never scored (spec 045). Each run's `.diff` that is not empty is copied to `export/diffs/<id>.diff`
+under its reply's id, and the reply in `replies.md` ends `Files changed: diffs/<id>.diff`, or `Files changed: none` for
+an empty diff (a run with no `.diff`, from before spec 046, gets no line); the folder is made again on each export (spec 046).
 
 ### `score`
 

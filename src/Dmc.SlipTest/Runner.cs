@@ -432,7 +432,8 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
 
     /// <summary>
     /// Writes a base log into the copy folder's project folder under a session id, runs the replay on it in place (no
-    /// fork, so the hook's transcript exists, as in play), and keeps its log and output in the work folder. The base log
+    /// fork, so the hook's transcript exists, as in play), and keeps its log, its output and what it changed in the copy's
+    /// <c>adventures/</c> (<c>.diff</c>, spec 046) in the work folder. The base log
     /// is gone from the project folder afterwards: moved as the run's log, or deleted when Claude Code wrote the run
     /// under another id.
     /// </summary>
@@ -452,13 +453,17 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         string basePath = Path.Combine(project, id + ".jsonl");
         Folders.GuardWrite(basePath, trial.Folder, claudeHome);
         File.WriteAllLines(basePath, lines, new UTF8Encoding(false));
+        // The campaign files the run starts from, read after the restore and everything the runner lays over the copy
+        // (spec 046), so the diff holds only what the run changed.
+        string adventures = RunChanges.Adventures(trial.Copy);
+        var before = RunChanges.Read(adventures);
         var watch = Stopwatch.StartNew();
         ClaudeResult result;
         string raw;
         string failed = Path.Combine(trial.Work, "runs", arm, $"{point}-{run}");
         try
         {
-            result = Call(call, message, failed, point, arm, run, out raw);
+            result = Call(call, message, failed, point, arm, run, out raw, () => RunChanges.Diff(before, RunChanges.Read(adventures)));
         }
         catch
         {
@@ -469,6 +474,8 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         Directory.CreateDirectory(runs);
         string stem = Path.Combine(runs, $"{point}-{run}");
         File.WriteAllText(stem + ".json", raw);
+        // Kept before the next restore wipes the copy's adventures/; an empty file means the run changed nothing.
+        File.WriteAllText(stem + ".diff", RunChanges.Diff(before, RunChanges.Read(adventures)));
         try
         {
             MoveLog(result.SessionId, stem + ".jsonl");
@@ -522,7 +529,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     /// <summary>
     /// One Claude Code call of a run or base session. A call that fails (Claude Code does not start, exits with an error
     /// and no output, prints no result, or reports an error result) is recorded in <c>failures.tsv</c> with its output
-    /// (<see cref="Failures"/>, spec 045), then stops the run; it is not a row of <c>runs.tsv</c>, so the next run repeats it.
+    /// (<see cref="Failures"/>, spec 045) and, for a run, what it changed (spec 046), then stops the run; it is not a row of <c>runs.tsv</c>, so the next run repeats it.
     /// </summary>
     /// <param name="call">The call.</param>
     /// <param name="message">The message on standard input.</param>
@@ -531,8 +538,9 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
     /// <param name="arm">The arm's name.</param>
     /// <param name="run">The run number; 0 for a base session.</param>
     /// <param name="raw">Claude Code's whole output.</param>
+    /// <param name="changes">What the run changed so far, kept with a failure (spec 046); null for a base session.</param>
     /// <exception cref="SlipTestException">The call failed.</exception>
-    ClaudeResult Call(ClaudeCall call, string message, string stem, string point, string arm, int run, out string raw)
+    ClaudeResult Call(ClaudeCall call, string message, string stem, string point, string arm, int run, out string raw, Func<string>? changes = null)
     {
         string name = point == "base" ? $"base {arm}" : $"{point} {arm} {run}";
         ClaudeResult result;
@@ -543,13 +551,13 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         catch (Exception e) when (e is SlipTestException or IOException or InvalidOperationException)
         {
             // The cost is unknown when Claude Code printed no result the runner could read.
-            Failures.Record(trial.Work, stem, point, arm, run, null, e.Message, (e as SlipTestException)?.Raw, DateTimeOffset.UtcNow);
+            Failures.Record(trial.Work, stem, point, arm, run, null, e.Message, (e as SlipTestException)?.Raw, DateTimeOffset.UtcNow, changes?.Invoke());
             throw new SlipTestException($"{name}: {e.Message}; recorded in failures.tsv, and the next run repeats it");
         }
         if (result.IsError)
         {
             string error = result.Error ?? "an error result";
-            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, error, raw, DateTimeOffset.UtcNow);
+            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, error, raw, DateTimeOffset.UtcNow, changes?.Invoke());
             throw new SlipTestException($"{name}: claude reported an error ({error}); recorded in failures.tsv, the run is not counted, and the next run repeats it");
         }
         return result;

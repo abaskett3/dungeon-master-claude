@@ -1,6 +1,6 @@
 # Implementation Plan: Each slip-test run keeps its file changes
 
-**Branch**: `claude/project-thread-67xc9o` (spec 047) | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
+**Branch**: `claude/project-thread-67xc9o` (spec 048) | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 

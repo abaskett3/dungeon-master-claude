@@ -24,7 +24,7 @@ internal static class Failures
     /// <summary>
     /// Records a failed call: one row of <c>failures.tsv</c>, its whole output, when it printed any, as
     /// <c>&lt;stem&gt;.failed-&lt;n&gt;.json</c>, and what a run changed in the copy's campaign files before it failed, as
-    /// <c>&lt;stem&gt;.failed-&lt;n&gt;.diff</c> (spec 047), so a partial run's changes are never taken for the next run's.
+    /// <c>&lt;stem&gt;.failed-&lt;n&gt;.diff</c> (spec 048), so a partial run's changes are never taken for the next run's.
     /// n counts from 1 and is the first that neither file has, so a repeated failure keeps every output and its diff
     /// shares its number.
     /// </summary>

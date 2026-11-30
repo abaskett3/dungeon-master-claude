@@ -1,6 +1,6 @@
 # Feature Specification: Each slip-test run keeps its file changes
 
-**Feature Branch**: `claude/project-thread-67xc9o` (spec 047)
+**Feature Branch**: `claude/project-thread-67xc9o` (spec 048)
 
 **Created**: 2026-11-30
 

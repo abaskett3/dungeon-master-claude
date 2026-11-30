@@ -291,7 +291,7 @@ internal sealed class FakeClaude(string claudeHome) : IClaude
 
     /// <summary>
     /// Called with the folder each call runs in and its message, after the call has recorded what it saw: a test changes
-    /// the copy's files there, as a run's tools would (spec 047).
+    /// the copy's files there, as a run's tools would (spec 048).
     /// </summary>
     public Action<string, string>? Edit { get; set; }
 

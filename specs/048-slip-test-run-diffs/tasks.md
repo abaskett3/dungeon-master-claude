@@ -1,10 +1,10 @@
 ---
-description: "Task list for spec 047, each slip-test run keeps its file changes"
+description: "Task list for spec 048, each slip-test run keeps its file changes"
 ---
 
 # Tasks: Each slip-test run keeps its file changes
 
-**Input**: `specs/047-slip-test-run-diffs/spec.md`, `plan.md`
+**Input**: `specs/048-slip-test-run-diffs/spec.md`, `plan.md`
 
 - [X] T001 [US1] Tests, `tests/Dmc.Tests/SlipTest/RunChangesTests.cs`: a fork run and a fresh run that edit, add and
   delete a campaign file; a run that changes nothing; a failed call; the diff's format; then

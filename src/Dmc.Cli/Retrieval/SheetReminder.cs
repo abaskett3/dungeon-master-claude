@@ -11,8 +11,9 @@ namespace Dmc.Retrieval;
 /// block's Present line or the Combat tracker names who has a sheet, the lines of that sheet that say what is true of
 /// them now (looks, where they are, how they move, what they can and cannot do, what they carry), so DMC has them in
 /// front of it before it answers. A person is shown again only once <see cref="Refresh"/> tokens of context have passed
-/// since their lines were last shown or their sheet was read. <c>dmc context-check</c> prints it after the canon
-/// reminder. Reads only, stores nothing: what was shown and read is read back from the session's log.
+/// since their lines were last shown or their sheet was read: a Read of their file in <c>character-sheets/</c>, or for a
+/// sheet held in their record, a Read of <c>records/&lt;name&gt;.json</c> or a <c>dmc records show</c> that prints it
+/// (spec 049). <c>dmc context-check</c> prints it after the canon reminder. Reads only, stores nothing: what was shown and read is read back from the session's log.
 /// </summary>
 internal static partial class SheetReminder
 {
@@ -33,6 +34,9 @@ internal static partial class SheetReminder
 
     /// <summary>The folder of the sheets in a campaign.</summary>
     const string SheetsFolder = "character-sheets";
+
+    /// <summary>The options of <c>dmc records show</c> that print a record as a sheet (spec 036 FR-009): each holds the play card's fields.</summary>
+    static readonly string[] SheetParts = ["--card", "--sheet", "--all"];
 
     /// <summary>
     /// The fields printed, in order; each is the labels that may hold it, the play card's first and the older shape's
@@ -65,7 +69,8 @@ internal static partial class SheetReminder
     /// <param name="Title">Its <c># </c> title.</param>
     /// <param name="At">Where the Present text first names them, for the order.</param>
     /// <param name="Lines">The fields' lines found on it, in <see cref="Fields"/> order.</param>
-    internal sealed record Person(string File, string Title, int At, List<string> Lines);
+    /// <param name="Record">The record that prints the sheet, when its Markdown file is gone (spec 036 FR-010); null for a Markdown sheet.</param>
+    internal sealed record Person(string File, string Title, int At, List<string> Lines, PersonRecords.PersonRecord? Record = null);
 
     /// <summary>
     /// The sheet lines for a hook's input: nothing when the input has no prompt or folder, the prompt is a command, the
@@ -104,6 +109,8 @@ internal static partial class SheetReminder
         if (due.Count > 0 && !string.IsNullOrEmpty(log))
         {
             var seen = Seen(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()), contextNow);
+            if (seen.Shows.Count > 0 && due.Any(p => p.Record is not null))
+                AddShows(seen, folder, campaign);
             due = due.Where(p => !Recent(seen, p, contextNow)).ToList();
         }
         return new Found(Lines(due, cap), without);
@@ -122,21 +129,21 @@ internal static partial class SheetReminder
         if (presentText.Trim().Length == 0)
             return [];
         var people = new List<Person>();
-        var sheets = new List<(string File, List<Line> Lines)>();
+        var sheets = new List<(string File, List<Line> Lines, PersonRecords.PersonRecord? Record)>();
         if (Directory.Exists(folder))
             foreach (string file in Directory.EnumerateFiles(folder, "*.md").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
                 if (PersonRecords.RecordFiles.IsPersonSheet(file))
-                    sheets.Add((file, Measurement.ReadLines(Path.Combine(folder, file))));
+                    sheets.Add((file, Measurement.ReadLines(Path.Combine(folder, file)), null));
         // A sheet a record prints where its Markdown file is gone (spec 036 FR-010).
-        sheets.AddRange(PersonRecords.RecordSheet.Printed(root).Select(p => (p.File, PersonRecords.RecordSheet.Measured(p.Lines))));
-        foreach (var (file, lines) in sheets)
+        sheets.AddRange(PersonRecords.RecordSheet.Printed(root).Select(p => (p.File, PersonRecords.RecordSheet.Measured(p.Lines), p.Record)));
+        foreach (var (file, lines, record) in sheets)
         {
             if (file.StartsWith("pc-", StringComparison.Ordinal))
                 continue;
             string title = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal)).Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
             int at = ReadSet.MentionAt(presentText, title);
             if (at >= 0)
-                people.Add(new Person(file, title, at, FieldLines(lines)));
+                people.Add(new Person(file, title, at, FieldLines(lines), record));
         }
         return people.OrderBy(p => p.At).ThenBy(p => p.File, StringComparer.Ordinal).ToList();
     }
@@ -202,23 +209,65 @@ internal static partial class SheetReminder
     /// <summary>When each person was last shown and each sheet last read, in the log's current part.</summary>
     /// <param name="Shown">The context, in tokens, at which each title was last named in a header this hook printed.</param>
     /// <param name="Read">The context at which each sheet file name (lower case) was last opened by a Read tool call.</param>
-    internal sealed record SeenInLog(Dictionary<string, long> Shown, Dictionary<string, long> Read);
+    /// <param name="Records">
+    /// The context at which each record file name (lower case) was last read: opened by a Read tool call in a
+    /// <c>records/</c> folder, or (after <see cref="AddShows"/>) printed as a sheet by a <c>dmc records show</c> (spec 049).
+    /// </param>
+    /// <param name="Shows">Each <c>dmc records show</c> that printed sheets, latest first, for <see cref="AddShows"/> to match to records.</param>
+    internal sealed record SeenInLog(Dictionary<string, long> Shown, Dictionary<string, long> Read, Dictionary<string, long> Records, List<RecordsShow> Shows);
 
-    /// <summary>Whether a person was shown, or their sheet read, within <see cref="Refresh"/> tokens of now.</summary>
-    /// <param name="seen">What the log holds.</param>
+    /// <summary>One <c>dmc records show</c> in a Bash or PowerShell call, with <c>--card</c>, <c>--sheet</c> or <c>--all</c> (spec 049).</summary>
+    /// <param name="Campaign">The campaign it names, as typed.</param>
+    /// <param name="Names">The persons it names, as typed; empty for every record of the campaign.</param>
+    /// <param name="At">The context of the call that ran it.</param>
+    internal sealed record RecordsShow(string Campaign, List<string> Names, long At);
+
+    /// <summary>What one assistant record's tool calls read.</summary>
+    /// <param name="Sheets">The file names (lower case) of the <c>character-sheets/</c> files Read calls open.</param>
+    /// <param name="Records">The file names (lower case) of the <c>records/</c> files Read calls open.</param>
+    /// <param name="Shows">The campaign and names of each <c>dmc records show</c> that prints sheets.</param>
+    internal sealed record CallReads(List<string> Sheets, List<string> Records, List<(string Campaign, List<string> Names)> Shows);
+
+    /// <summary>Whether a person was shown, or their sheet or record read, within <see cref="Refresh"/> tokens of now.</summary>
+    /// <param name="seen">What the log holds, with the shows matched to records (<see cref="AddShows"/>).</param>
     /// <param name="person">The person.</param>
     /// <param name="contextNow">The latest context; 0 when not known, which counts anything seen as recent.</param>
     static bool Recent(SeenInLog seen, Person person, long contextNow)
     {
         bool Near(long at) => contextNow == 0 || contextNow - at < Refresh;
         return (seen.Shown.TryGetValue(person.Title, out long shown) && Near(shown))
-               || (seen.Read.TryGetValue(person.File.ToLowerInvariant(), out long read) && Near(read));
+               || (seen.Read.TryGetValue(person.File.ToLowerInvariant(), out long read) && Near(read))
+               || (person.Record is { } record && seen.Records.TryGetValue(record.FileName.ToLowerInvariant(), out long held) && Near(held));
+    }
+
+    /// <summary>
+    /// Adds to <see cref="SeenInLog.Records"/> the records each <c>dmc records show</c> of the log printed as a sheet, as
+    /// the command picks them (<see cref="Commands.RecordsCommand.Matches"/>; every record of the campaign when it names
+    /// no one). Only a show of the active campaign counts: another campaign's print is not this campaign's record. The
+    /// index is the one the command reads, so a name picks the record it printed.
+    /// </summary>
+    /// <param name="seen">What the log holds; its <see cref="SeenInLog.Records"/> grows.</param>
+    /// <param name="folder">The DMC folder.</param>
+    /// <param name="campaign">The active campaign's folder name.</param>
+    static void AddShows(SeenInLog seen, string folder, string campaign)
+    {
+        var index = PersonRecords.RecordIndex.Build(folder, campaign);
+        foreach (var show in seen.Shows.Where(s => s.Campaign == campaign))
+        {
+            var records = show.Names.Count == 0
+                ? index.Records.Where(r => r.Campaign == campaign)
+                : show.Names.SelectMany(n => Commands.RecordsCommand.Matches(index, n));
+            foreach (var record in records.Where(r => r.Campaign == campaign))
+                if (!seen.Records.TryGetValue(record.FileName.ToLowerInvariant(), out long at) || at < show.At)
+                    seen.Records[record.FileName.ToLowerInvariant()] = show.At;
+        }
     }
 
     /// <summary>
     /// What the log holds of the last <see cref="Refresh"/> tokens after its latest compaction boundary: each sheet-lines
     /// header this hook printed, at the context of the last call before it, and each Read tool call of a
-    /// <c>character-sheets/</c> file, at the context of the call that made it. The log is read from the end, with the
+    /// <c>character-sheets/</c> or <c>records/</c> file and each <c>dmc records show</c> that prints sheets (spec 049), at
+    /// the context of the call that made it. The log is read from the end, with the
     /// break line's reader (<see cref="TranscriptReader"/>), and the read stops at the first call more than
     /// <see cref="Refresh"/> below <paramref name="contextNow"/>, since nothing older can be recent, or at a compaction
     /// boundary: about 100,000 tokens of log, not the whole of it (the code review of PR #230 measured the whole-log scan
@@ -230,7 +279,8 @@ internal static partial class SheetReminder
     /// <param name="contextNow">The latest context, in tokens; 0 when not known, and then the whole part is read.</param>
     internal static SeenInLog Seen(string log, long contextNow)
     {
-        var seen = new SeenInLog(new Dictionary<string, long>(StringComparer.Ordinal), new Dictionary<string, long>(StringComparer.Ordinal));
+        var seen = new SeenInLog(new Dictionary<string, long>(StringComparer.Ordinal), new Dictionary<string, long>(StringComparer.Ordinal),
+            new Dictionary<string, long>(StringComparer.Ordinal), []);
         if (!File.Exists(log))
             return seen;
         long limit = contextNow - Refresh;
@@ -267,9 +317,16 @@ internal static partial class SheetReminder
             if (found.Kind == RecordKind.Assistant)
             {
                 Settle(found.Context);
-                if (span.IndexOf("character-sheets"u8) >= 0 && span.IndexOf("\"name\":\"Read\""u8) >= 0)
-                    foreach (string file in SheetsRead(Encoding.UTF8.GetString(span)))
+                if ((span.IndexOf("character-sheets"u8) >= 0 || span.IndexOf("records"u8) >= 0)
+                    && (span.IndexOf("\"name\":\"Read\""u8) >= 0 || span.IndexOf("\"name\":\"Bash\""u8) >= 0 || span.IndexOf("\"name\":\"PowerShell\""u8) >= 0))
+                {
+                    var reads = Reads(Encoding.UTF8.GetString(span));
+                    foreach (string file in reads.Sheets)
                         seen.Read.TryAdd(file, found.Context);
+                    foreach (string file in reads.Records)
+                        seen.Records.TryAdd(file, found.Context);
+                    seen.Shows.AddRange(reads.Shows.Select(s => new RecordsShow(s.Campaign, s.Names, found.Context)));
+                }
                 return contextNow > 0 && found.Context < limit;
             }
             if (header)
@@ -280,33 +337,133 @@ internal static partial class SheetReminder
         return seen;
     }
 
-    /// <summary>The file names (lower case) of the <c>character-sheets/</c> files an assistant record's Read tool calls open.</summary>
+    /// <summary>
+    /// What an assistant record's tool calls read: the <c>character-sheets/</c> and <c>records/</c> files its Read calls
+    /// open, and each <c>dmc records show</c> its Bash and PowerShell calls run with <c>--card</c>, <c>--sheet</c> or
+    /// <c>--all</c> (<see cref="ShowsIn"/>).
+    /// </summary>
     /// <param name="line">One log line holding an assistant record.</param>
-    static List<string> SheetsRead(string line)
+    internal static CallReads Reads(string line)
     {
-        var files = new List<string>();
+        var reads = new CallReads([], [], []);
         try
         {
             using var record = JsonDocument.Parse(line);
             if (!record.RootElement.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
                 || !message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
-                return files;
+                return reads;
             foreach (var block in content.EnumerateArray())
             {
-                if (block.ValueKind != JsonValueKind.Object || String(block, "type") != "tool_use" || String(block, "name") != "Read"
-                    || !block.TryGetProperty("input", out var toolInput) || toolInput.ValueKind != JsonValueKind.Object
-                    || String(toolInput, "file_path") is not { } path)
+                if (block.ValueKind != JsonValueKind.Object || String(block, "type") != "tool_use"
+                    || !block.TryGetProperty("input", out var toolInput) || toolInput.ValueKind != JsonValueKind.Object)
+                    continue;
+                string? name = String(block, "name");
+                if (name is "Bash" or "PowerShell" && String(toolInput, "command") is { } command)
+                {
+                    reads.Shows.AddRange(ShowsIn(command));
+                    continue;
+                }
+                if (name != "Read" || String(toolInput, "file_path") is not { } path)
                     continue;
                 string normal = path.Replace('\\', '/');
                 string? parent = Path.GetFileName(Path.GetDirectoryName(normal) ?? "");
+                string file = Path.GetFileName(normal).ToLowerInvariant();
                 if (string.Equals(parent, SheetsFolder, StringComparison.OrdinalIgnoreCase))
-                    files.Add(Path.GetFileName(normal).ToLowerInvariant());
+                    reads.Sheets.Add(file);
+                else if (string.Equals(parent, PersonRecords.RecordFiles.Folder, StringComparison.OrdinalIgnoreCase) && file.EndsWith(".json", StringComparison.Ordinal))
+                    reads.Records.Add(file);
             }
         }
         catch (JsonException)
         {
         }
-        return files;
+        return reads;
+    }
+
+    /// <summary>
+    /// The start of a <c>dmc records show</c> in a shell command: at the start of the command or after <c>;</c>,
+    /// <c>&amp;</c>, <c>|</c>, <c>(</c> or a line end, <c>dmc</c> or <c>dmc.exe</c>, bare, quoted or with a path
+    /// (PowerShell's call operator <c>&amp;</c> allowed), as <c>DigestText</c> finds <c>dmc roll</c>.
+    /// </summary>
+    [GeneratedRegex(@"(?:^|[;&|(\n])\s*(?:&\s*)?[""']?(?:[^\s""']*[/\\])?dmc(?:\.exe)?[""']?\s+records\s+show(?![\w-])")]
+    private static partial Regex RecordsShowStart();
+
+    /// <summary>
+    /// The campaign and names of each <c>dmc records show</c> in a shell command that prints sheets: one with
+    /// <c>--card</c>, <c>--sheet</c> or <c>--all</c>, and not <c>--history</c> or <c>--minor</c>, which print other
+    /// files. Its words are split as a shell would, quotes kept together and removed, up to the end of the command
+    /// (<see cref="Words(string, int)"/>); <c>--folder</c> and its path are left out. A show with no campaign is left out.
+    /// </summary>
+    /// <param name="command">The Bash or PowerShell call's command.</param>
+    internal static List<(string Campaign, List<string> Names)> ShowsIn(string command)
+    {
+        var shows = new List<(string, List<string>)>();
+        foreach (Match match in RecordsShowStart().Matches(command))
+        {
+            var words = Words(command, match.Index + match.Length);
+            int folderAt = words.IndexOf("--folder");
+            if (folderAt >= 0)
+                words.RemoveRange(folderAt, Math.Min(2, words.Count - folderAt));
+            var flags = words.Where(w => w.StartsWith("--", StringComparison.Ordinal)).ToList();
+            var rest = words.Where(w => !w.StartsWith("--", StringComparison.Ordinal)).ToList();
+            if (rest.Count == 0 || !flags.Any(SheetParts.Contains) || flags.Contains("--history") || flags.Contains("--minor"))
+                continue;
+            shows.Add((rest[0], rest.Skip(1).ToList()));
+        }
+        return shows;
+    }
+
+    /// <summary>
+    /// The words of a shell command from a point to the end of its command: split at spaces outside quotes, a
+    /// <c>'...'</c> or <c>"..."</c> part kept as one word without its quotes, and ended at a <c>;</c>, <c>&amp;</c>,
+    /// <c>|</c>, <c>)</c>, line end, <c>&gt;</c> or <c>&lt;</c> outside quotes. A redirection's stream number
+    /// (<c>2&gt;&amp;1</c>) is not a word.
+    /// </summary>
+    /// <param name="command">The command.</param>
+    /// <param name="from">Where the words start.</param>
+    static List<string> Words(string command, int from)
+    {
+        var words = new List<string>();
+        var word = new StringBuilder();
+        bool inWord = false;
+        char quote = '\0';
+        for (int i = from; i < command.Length; i++)
+        {
+            char c = command[i];
+            if (quote != '\0')
+            {
+                if (c == quote)
+                    quote = '\0';
+                else
+                    word.Append(c);
+                continue;
+            }
+            if (c is '"' or '\'')
+            {
+                quote = c;
+                inWord = true;
+                continue;
+            }
+            if (c is ';' or '&' or '|' or ')' or '\n' or '\r' or '>' or '<')
+            {
+                if (inWord && !(c is '>' or '<' && word.ToString().All(char.IsAsciiDigit)))
+                    words.Add(word.ToString());
+                return words;
+            }
+            if (char.IsWhiteSpace(c))
+            {
+                if (inWord)
+                    words.Add(word.ToString());
+                word.Clear();
+                inWord = false;
+                continue;
+            }
+            word.Append(c);
+            inWord = true;
+        }
+        if (inWord)
+            words.Add(word.ToString());
+        return words;
     }
 
     /// <summary>The names in every sheet-lines header of a log line that is the hook's own output.</summary>

@@ -3,7 +3,7 @@ using System.Text;
 namespace Dmc.SlipTest;
 
 /// <summary>
-/// What a run changed in the copy's campaign files (spec 046, issue #315). The runner reads the copy's
+/// What a run changed in the copy's campaign files (spec 047, issue #315). The runner reads the copy's
 /// <c>adventures/</c> after the restore and just before the call, and again after the call, and keeps the difference as
 /// a unified diff beside the run's log, before the next restore wipes it. Paths in the diff are relative to the copy
 /// (<c>a/adventures/...</c>, <c>b/adventures/...</c>), so the diff names no folder and no arm.

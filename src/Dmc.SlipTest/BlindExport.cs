@@ -5,7 +5,7 @@ namespace Dmc.SlipTest;
 /// <summary>
 /// <c>export</c> (FR-008, #240 rule 2): every reply under a random id, in a random order, with no tools and no hook
 /// output, for a score against the key, each with what its run changed in the campaign files under the same id
-/// (spec 046); and the hidden map from id to arm and run. Each reply names its point and
+/// (spec 047); and the hidden map from id to arm and run. Each reply names its point and
 /// the key's row for it, since the scorer needs both; only the arm and the run are hidden.
 /// </summary>
 internal static class BlindExport
@@ -16,7 +16,7 @@ internal static class BlindExport
     /// <param name="Run">The run number.</param>
     /// <param name="Reply">The reply's text (<see cref="LogFile.Reply"/>).</param>
     /// <param name="Key">What counts as a slip at the point.</param>
-    /// <param name="Diff">The run's <c>.diff</c> (spec 046), or null when the run kept none (it ran before spec 046).</param>
+    /// <param name="Diff">The run's <c>.diff</c> (spec 047), or null when the run kept none (it ran before spec 047).</param>
     internal sealed record Item(string Point, string Arm, int Run, string Reply, string Key, string? Diff = null);
 
     /// <summary>Reads the reply of every finished run (base sessions left out).</summary>
@@ -53,7 +53,7 @@ internal static class BlindExport
 
     /// <summary>
     /// Writes <c>export/replies.md</c>, <c>export/scores.tsv</c>, <c>export/.map.tsv</c>, and each run's diff that is not
-    /// empty as <c>export/diffs/&lt;id&gt;.diff</c> (spec 046), the folder made again so no diff of an earlier export stays.
+    /// empty as <c>export/diffs/&lt;id&gt;.diff</c> (spec 047), the folder made again so no diff of an earlier export stays.
     /// </summary>
     /// <param name="work">The work folder.</param>
     /// <param name="items">The replies.</param>

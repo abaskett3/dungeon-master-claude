@@ -5,7 +5,7 @@ using Dmc.SlipTest;
 namespace Dmc.Tests.SlipTest;
 
 /// <summary>
-/// Spec 046 (issue #315): each run's changes to the copy's campaign files are kept as a diff beside its log before the
+/// Spec 047 (issue #315): each run's changes to the copy's campaign files are kept as a diff beside its log before the
 /// next restore wipes them, a failed call keeps its partial changes, and <c>export</c> carries each diff under the
 /// reply's random id. Invented files only.
 /// </summary>

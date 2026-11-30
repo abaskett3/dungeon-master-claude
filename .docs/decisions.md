@@ -1052,7 +1052,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
 - **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
 
-## Each slip-test run keeps its file changes as a diff (spec 046)
+## Each slip-test run keeps its file changes as a diff (spec 047)
 
 - **Date:** 2026-11-30
 - **Decision:** The runner reads the copy's `adventures/` after each restore, just before the call, and again after it, and writes the difference as a unified diff beside the run's log (`runs/<arm>/<point>-<n>.diff`), or beside a failed call's output (`.failed-<k>.diff`). A run that changed nothing gets an empty file. `export` copies each diff that is not empty to `export/diffs/<id>.diff` under its reply's id. The diff is made in the runner's own code (common start and end kept, the middle compared line by line), not by `git` or a package.
@@ -1060,7 +1060,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** Copying the changed files whole into a folder per run (a scorer reads a diff faster, and an added file's diff already holds it whole); comparing the whole copy (the files the arm lays over it are the runner's, and the campaign files are what a pass line scores); `git diff --no-index` (one more program the maintainer's computer must have).
 - **Limits:** Only `adventures/` is compared. A fresh base session's files are kept whole in `base/<arm>-adventures/`, as before, with no diff. When the arms' campaign files differ (a fresh overlay with its own `adventures/`), the diffs' paths and context can tell the arms apart, so a blind score of such a trial leaves them out or states the limit. Every file under `adventures/` is read twice a run; campaign folders are text and small, so no hashing is done first.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
-- **Source:** Issue #315; #262; `specs/046-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`.
+- **Source:** Issue #315; #262; `specs/047-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`.
 
 ## A failed slip-test call is recorded and never scored (spec 045)
 

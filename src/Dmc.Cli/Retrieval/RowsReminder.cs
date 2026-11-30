@@ -218,7 +218,7 @@ internal static partial class RowsReminder
             lines.Add(SaysStart(person) + string.Join("; ", says.Concat(nevers)));
         if (index.Record(person) is not { } record)
             return lines;
-        var called = record.Rows.Where(r => r.Kind != RowKind.Relationship && !string.IsNullOrWhiteSpace(r.Word))
+        var called = record.Rows.Where(r => r.Kind != RowKind.Relationship && !string.IsNullOrWhiteSpace(r.Word) && !Pronouns.Is(r.Word))
             .Select(r => $"\"{r.Word}\" ({Speaker.Shown(r.From ?? "?")}{When(r)}{Never(r)})").ToList();
         if (called.Count > 0)
             lines.Add($"- {person}, called: {string.Join("; ", called)}");

@@ -37,6 +37,10 @@ internal static partial class RecordCheck
         var outcome = RecordRules.Check(scenes, loaded.Records);
         findings.AddRange(outcome.Errors.Select(e => (e.Contains(" never says ", StringComparison.Ordinal) ? "rows-disagree: " : "invalid: ") + e));
         findings.AddRange(OtherErrors(scenes, loaded).Select(e => "invalid: " + e));
+        // A pronoun row a record already holds (spec 047): nothing reads it, and the player removes it.
+        findings.AddRange(loaded.Records.SelectMany(r => r.Rows.Select((row, i) => (Record: r, Row: row, At: i)))
+            .Where(x => Pronouns.Is(x.Row.Word))
+            .Select(x => $"pronoun-row: {x.Record.Label} row {x.At + 1}: \"{x.Row.Word!.Trim()}\" is a pronoun, not a name: remove the row"));
         findings.AddRange(Samples(root, RecordIndex.Build(dmcFolder, campaign)));
         findings.AddRange(SheetAndRecord(root, loaded.Records));
         findings.AddRange(OtherAndRecord(root, loaded));
@@ -106,7 +110,7 @@ internal static partial class RecordCheck
         }
 
         // A word for two persons where a row lacks its speaker: it cannot be resolved without one.
-        foreach (var word in draft.Where(d => d.Row.Word is not null).GroupBy(d => d.Row.Word!.Trim().ToLowerInvariant()))
+        foreach (var word in draft.Where(d => d.Row.Word is not null && !Pronouns.Is(d.Row.Word)).GroupBy(d => d.Row.Word!.Trim().ToLowerInvariant()))
         {
             var persons = word.Select(d => d.To).Distinct(StringComparer.Ordinal).ToList();
             if (persons.Count > 1 && word.Any(d => string.IsNullOrWhiteSpace(d.Row.From)))
@@ -114,7 +118,7 @@ internal static partial class RecordCheck
         }
 
         // A never and a usage of the same word, speaker and person.
-        foreach (var d in draft.Where(d => d.Row.Never is { Count: > 0 }))
+        foreach (var d in draft.Where(d => d.Row.Never is { Count: > 0 } && !Pronouns.Is(d.Row.Word)))
             foreach (string speaker in d.Row.Never!)
                 foreach (var other in draft.Where(o => o.To == d.To && o.Row.From == speaker && Same(o.Row.Word, d.Row.Word) && o.Row.Kind == RowKind.Usage))
                     findings.Add($"rows-disagree: {other.Line} has {Speaker.Shown(speaker)} say \"{other.Row.Word}\" for {d.To}, and {d.Line} says {Speaker.Shown(speaker)} never does");

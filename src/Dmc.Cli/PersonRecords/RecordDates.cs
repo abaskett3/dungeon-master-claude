@@ -83,8 +83,8 @@ internal static partial class RecordDates
     /// <summary>
     /// The warning for a text, or null: the first <c>the</c> and ordinal with no month next to it (<c>ready on the
     /// 14th</c>), which may be a day with no month. Not a refusal: the ordinal may not be a date at all (the player's
-    /// ruling, T052). Words in quotation marks are not looked at, nor an ordinal outside 1 to 30, which is no day of a
-    /// month (<c>the 58th informant</c>, spec 047).
+    /// ruling, T052). Words in quotation marks are not looked at, nor a run of ordinals none of which is from 1 to 30,
+    /// as no day of a month is (<c>the 58th informant</c>, spec 047).
     /// </summary>
     /// <param name="text">The text of a value, entry, limit or <c>when</c> note.</param>
     public static string? Warning(string? text)
@@ -102,8 +102,9 @@ internal static partial class RecordDates
                    && last.Index + last.Length + joint.Length == days[i + 1].Index)
                 last = days[++i];
             string before = text[..first.Index];
-            // A month of the Harptos calendar has thirty days, so an ordinal above 30 is not a day ("the 58th informant", #303).
-            if (Enumerable.Range(start, i - start + 1).Any(k => !IsDay(days[k])))
+            // A month of the Harptos calendar has thirty days, so an ordinal above 30 is not a day ("the 58th informant",
+            // #303): a run with no day in it is no date.
+            if (!Enumerable.Range(start, i - start + 1).Any(k => IsDay(days[k])))
                 continue;
             if (MonthAfter().IsMatch(text[(last.Index + last.Length)..]) || MonthBefore().IsMatch(before) || !TheBefore().IsMatch(before))
                 continue;
@@ -116,7 +117,7 @@ internal static partial class RecordDates
     /// <summary>Whether an ordinal can be a day of a month: 1 to 30, as each Harptos month has thirty days.</summary>
     /// <param name="ordinal">The ordinal's match.</param>
     static bool IsDay(Match ordinal) =>
-        int.Parse(ordinal.Groups["day"].Value[..^2], System.Globalization.CultureInfo.InvariantCulture) is >= 1 and <= 30;
+        int.TryParse(ordinal.Groups["day"].Value[..^2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int day) && day is >= 1 and <= 30;
 
     /// <summary>The words of a date as the text has them, from its first day to its last, with <c>the</c> before it when there is one.</summary>
     /// <param name="first">The first day.</param>

@@ -21,9 +21,11 @@ outside 1 to 30. Migration 010 gets one Judgments bullet and `records-format.md`
   `Named`, `ByWord`), so the sample check (`RecordCheck.Samples`, `RecordCheck.cs:151`) and the reminder
   (`Retrieval/RowsReminder.cs`) both stop reading "she" as a name.
 - **No refusal in `RecordRules`.** A written record with a pronoun row is not refused (spec Assumptions): the draft
-  finding stops new ones, and the index makes old ones harmless.
-- **The day range.** `IsDay` parses the ordinal's digits; the run of joined days from `RangeJoint` is skipped when any
-  day is outside 1 to 30, as it is then no date.
+  finding stops new ones, `check` reports old ones (`RecordCheck.Records`), `RecordRules.Notes` gives the edit hook a
+  note for a new one (the hook shows only notes the edit brings), and the index, `RowsReminder.Block`'s "called" line
+  and `LabelSet` leave them out.
+- **The day range.** `IsDay` parses the ordinal's ASCII digits with `TryParse` (the `\d` of `Ordinal()` also matches
+  other scripts' digits); the run of joined days from `RangeJoint` is skipped when none of its days is from 1 to 30.
 
 ## Constitution Check
 

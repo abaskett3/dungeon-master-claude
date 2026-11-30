@@ -123,10 +123,29 @@ public sealed class RecordCheckTests
         string sheet = Path.Combine(root, "character-sheets", "npc-pim-kettering.md");
         File.WriteAllText(sheet, File.ReadAllText(sheet).Replace("\"Nan, look at the fish!\"", "\"Nan, she says look at the fish!\"", StringComparison.Ordinal));
         var findings = RecordCheck.Records(_folder, RecordFixtures.Campaign);
-        Assert.IsFalse(findings.Any(f => f.Contains("\"she\"", StringComparison.OrdinalIgnoreCase)), string.Join("\n", findings));
+        Assert.IsFalse(findings.Any(f => f.StartsWith("sample", StringComparison.Ordinal) && f.Contains("\"she\"", StringComparison.OrdinalIgnoreCase)), string.Join("\n", findings));
+        Assert.AreEqual(1, findings.Count(f => f.StartsWith("pronoun-row: records/hessa-kettering.json row ", StringComparison.Ordinal) && f.EndsWith(": \"she\" is a pronoun, not a name: remove the row", StringComparison.Ordinal)), string.Join("\n", findings));
         var index = RecordIndex.Build(_folder, RecordFixtures.Campaign);
         Assert.IsFalse(index.WordsIn("she says look").Any(f => f.Word.Equals("she", StringComparison.OrdinalIgnoreCase)));
         CollectionAssert.AreEqual(Array.Empty<string>(), index.Named("Is she here?"));
+        Assert.IsFalse(index.BySpeaker("Pim Kettering").Any(e => e.Row.Word == "she"));
+        var block = Dmc.Retrieval.RowsReminder.Block(index, "Hessa Kettering", ["Hessa Kettering", "Pim Kettering"]);
+        Assert.IsFalse(block.Any(l => l.Contains("\"she\"", StringComparison.Ordinal)), string.Join("\n", block));
+    }
+
+    /// <summary>
+    /// A pronoun row is not ambiguous with no speaker, nor a never against a usage: its one finding is <c>pronoun-row</c>,
+    /// so the player is never asked for a speaker of a row they are told to remove.
+    /// </summary>
+    [TestMethod]
+    public void APronounRowGivesNoOtherDraftFinding()
+    {
+        var findings = Draft(
+            """{ "to": "Hessa Kettering", "line": "character-sheets/npc-pim-kettering.md:6", "kind": "usage", "from": null, "word": "thee", "source": "s5.1" }""",
+            """{ "to": "Nettlebone", "line": "character-sheets/npc-pim-kettering.md:6", "kind": "usage", "from": "Pim Kettering", "word": "thee", "source": "s5.1" }""",
+            """{ "to": "Nettlebone", "line": "character-sheets/npc-nettlebone.md:4", "kind": "usage", "from": "Nettlebone", "word": "thee", "never": ["Pim Kettering"], "source": "s4.3" }""");
+        Assert.AreEqual(3, findings.Count(f => f.StartsWith("pronoun-row", StringComparison.Ordinal)), string.Join("\n", findings));
+        Assert.IsFalse(findings.Any(f => f.StartsWith("ambiguous-no-speaker", StringComparison.Ordinal) || f.StartsWith("rows-disagree", StringComparison.Ordinal)), string.Join("\n", findings));
     }
 
     /// <summary>A sample that says a longer word is not taken for a never-word inside it: "Nan Nettle" is not "Nan".</summary>

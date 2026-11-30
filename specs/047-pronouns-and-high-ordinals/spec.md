@@ -55,19 +55,26 @@ one, so the sample check gives no finding for it and the reminder names no one f
 **Acceptance Scenarios**:
 
 1. **Given** "wrote to the 58th informant" or "rode with the 31st", **Then** there is no warning.
-2. **Given** a run of days with one above 30 ("from the 14th to the 58th"), **Then** there is no warning.
+2. **Given** a run with no day in it ("the 31st or the 58th"), **Then** there is no warning; **given** "back on the
+   14th or the 31st", **Then** the warning stands.
 3. **Given** "ready on the 30th", **Then** the warning stands, as before.
 
 ## Requirements *(mandatory)*
 
 - **FR-001**: `dmc records check --draft` MUST report a row whose word, trimmed, is an English personal pronoun
-  (subject, object, possessive or reflexive, every person and number) as `pronoun-row: <line> ("<word>" for <person>):
+  (subject, object, possessive or reflexive, every person and number, and the old second person: "thee", "thou",
+  "thy", "thine", "thyself", "ye") as `pronoun-row: <line> ("<word>" for <person>):
   "<word>" is a pronoun, not a name: remove the row`.
 - **FR-002**: The draft's Names-line comparison MUST leave pronoun rows out.
-- **FR-003**: The record index MUST NOT hold a pronoun as a word, so no check or reminder reads one as a name.
+- **FR-003**: The record index MUST NOT hold a pronoun row, and the reminder's "called" line and the label check MUST
+  leave one out, so no check, reminder or label reads one as a name.
+- **FR-003a**: `dmc records check` MUST report a pronoun row of a written record as `pronoun-row`, and the edit hook
+  MUST give a note when one is added; neither refuses (spec Assumptions). A pronoun row is in no other finding or
+  note (`ambiguous-no-speaker`, `rows-disagree`, a word that means two persons).
 - **FR-004**: Migration 010 and `records-format.md` MUST say a pronoun is never a row.
-- **FR-005**: `RecordDates.Warning` MUST skip a run of days that holds an ordinal outside 1 to 30. The error rule (a
-  month date with no year) is unchanged.
+- **FR-005**: `RecordDates.Warning` MUST skip a run of ordinals none of which is from 1 to 30 (ASCII digits only; any
+  other digit is no day and never throws). A run with a day in it is warned of as before. The error rule (a month date
+  with no year) is unchanged.
 - **FR-006**: `.docs/dmc-reference.md`, `decisions.md` and `roadmap.md` say what changed.
 
 ## Success Criteria *(mandatory)*

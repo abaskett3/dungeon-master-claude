@@ -28,7 +28,7 @@ internal sealed class RecordIndex
     /// <summary>The records, the active campaign's first.</summary>
     public IReadOnlyList<PersonRecord> Records { get; }
 
-    /// <summary>Every row of every record, in record and row order.</summary>
+    /// <summary>Every row of every record with a word that is not a pronoun, in record and row order.</summary>
     public IReadOnlyList<Entry> Rows { get; }
 
     /// <summary>An index of some records.</summary>
@@ -36,11 +36,12 @@ internal sealed class RecordIndex
     public RecordIndex(IReadOnlyList<PersonRecord> records)
     {
         Records = records;
-        Rows = records.SelectMany(r => r.Rows.Where(row => !string.IsNullOrWhiteSpace(row.Word)).Select(row => new Entry(r.Person, row, r.Campaign))).ToList();
+        // A pronoun is no one's name (spec 047, #303 item 2): a row of one is left out, so "she" in a sample line or a
+        // message names no one, and no view of the index shows it, even where a record holds it.
+        Rows = records.SelectMany(r => r.Rows.Where(row => !string.IsNullOrWhiteSpace(row.Word) && !Pronouns.Is(row.Word)).Select(row => new Entry(r.Person, row, r.Campaign))).ToList();
         // A relationship's word ("mother") is what the person is to the speaker, not a word anyone calls them (FR-002),
-        // so only usages and names are words a text can hold. A pronoun is no one's name (#303 item 2): "she" in a
-        // sample line or a message names no one, even where a record holds it as a row.
-        foreach (var entry in Rows.Where(e => e.Row.Kind != RowKind.Relationship && !Pronouns.Is(e.Row.Word)))
+        // so only usages and names are words a text can hold.
+        foreach (var entry in Rows.Where(e => e.Row.Kind != RowKind.Relationship))
         {
             string key = entry.Row.Word!.Trim().ToLowerInvariant();
             if (!_byWord.TryGetValue(key, out var list))

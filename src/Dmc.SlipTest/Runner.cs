@@ -474,11 +474,12 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         Directory.CreateDirectory(runs);
         string stem = Path.Combine(runs, $"{point}-{run}");
         File.WriteAllText(stem + ".json", raw);
-        // Kept before the next restore wipes the copy's adventures/; an empty file means the run changed nothing.
-        File.WriteAllText(stem + ".diff", RunChanges.Diff(before, RunChanges.Read(adventures)));
         try
         {
             MoveLog(result.SessionId, stem + ".jsonl");
+            // Kept before the next restore wipes the copy's adventures/; an empty file means the run changed nothing.
+            // Inside the try, so a file that cannot be read still leaves no base log or file history behind.
+            File.WriteAllText(stem + ".diff", RunChanges.Diff(before, RunChanges.Read(adventures)));
         }
         finally
         {
@@ -551,16 +552,33 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
         catch (Exception e) when (e is SlipTestException or IOException or InvalidOperationException)
         {
             // The cost is unknown when Claude Code printed no result the runner could read.
-            Failures.Record(trial.Work, stem, point, arm, run, null, e.Message, (e as SlipTestException)?.Raw, DateTimeOffset.UtcNow, changes?.Invoke());
+            Failures.Record(trial.Work, stem, point, arm, run, null, e.Message, (e as SlipTestException)?.Raw, DateTimeOffset.UtcNow, Changes(changes));
             throw new SlipTestException($"{name}: {e.Message}; recorded in failures.tsv, and the next run repeats it");
         }
         if (result.IsError)
         {
             string error = result.Error ?? "an error result";
-            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, error, raw, DateTimeOffset.UtcNow, changes?.Invoke());
+            Failures.Record(trial.Work, stem, point, arm, run, result.CostUsd, error, raw, DateTimeOffset.UtcNow, Changes(changes));
             throw new SlipTestException($"{name}: claude reported an error ({error}); recorded in failures.tsv, the run is not counted, and the next run repeats it");
         }
         return result;
+    }
+
+    /// <summary>
+    /// A failed run's changes so far, or null (not recorded) when there is no function or a file cannot be read, so a
+    /// failure is always a row of <c>failures.tsv</c> with Claude Code's own error (spec 046).
+    /// </summary>
+    /// <param name="changes">What reads the changes, or null for a base session.</param>
+    static string? Changes(Func<string>? changes)
+    {
+        try
+        {
+            return changes?.Invoke();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Appends a row to <c>runs.tsv</c>, writing the header first when the file is new.</summary>

@@ -22,10 +22,10 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
 | `allow.tsv` | the maintainer, optional | documented pilot differences: `check<TAB>name<TAB>reason`, `check` one of `notice`, `hook`, `thinking` |
 | `lock.json` | `prepare` | the SHA-256 of `trial.json`, `points.tsv`, `key.tsv` and every context file (by its path in the work folder), and the resolved points |
 | `runs.tsv` | `run` | one row per finished run (below) |
-| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (UTC; the cost empty when no result was read; the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045), and a run's changes to the campaign files as `runs/<arm>/<point>-<n>.failed-<k>.diff`, `k` the first number neither file has (spec 046) |
+| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (UTC; the cost empty when no result was read; the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045), and a run's changes to the campaign files as `runs/<arm>/<point>-<n>.failed-<k>.diff`, `k` the first number neither file has, so the diff is there even when the call printed no output; no diff when a file could not be read, so the row is still written (spec 046) |
 | `runs/<arm>/<point>-<n>.jsonl` | `run` | the fork's log |
 | `runs/<arm>/<point>-<n>.json` | `run` | `claude`'s JSON output |
-| `runs/<arm>/<point>-<n>.diff` | `run` | what the run changed in the copy's `adventures/`, as a unified diff with paths relative to the copy (`a/adventures/...`, `b/adventures/...`, `/dev/null` for an added or deleted file; `Binary files ... differ` for a file that is not UTF-8 text); empty when it changed nothing, so a missing file means not recorded (spec 046) |
+| `runs/<arm>/<point>-<n>.diff` | `run` | what the run changed in the copy's `adventures/`, as a unified diff with paths relative to the copy (`a/adventures/...`, `b/adventures/...`, `/dev/null` for an added or deleted file; `Binary files ... differ` for a file that is not UTF-8 text; `Empty file ... added` or `deleted`); empty when it changed nothing, so a missing file means not recorded (spec 046) |
 | `runs/<arm>/<point>-<n>.dmc.txt`, `base/<arm>.dmc.txt` | `run`, an arm with its own `dmc` (the base's in fresh mode) | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
 | `base/<arm>.jsonl`, `base/<arm>-adventures/` | `run`, fresh mode | the arm's base session and the `adventures/` it left |
 | `pilot.md` | `pilot` | the checks, numbers and type names only |
@@ -169,6 +169,9 @@ random hexadecimal characters; the order is random. A reply is the text blocks o
 replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused, and so is a row whose saved `.json` reports an error, or a fresh-mode base whose `base/<arm>.json` does, so a failed call is never scored (spec 045). Each run's `.diff` that is not empty is copied to `export/diffs/<id>.diff`
 under its reply's id, and the reply in `replies.md` ends `Files changed: diffs/<id>.diff`, or `Files changed: none` for
 an empty diff (a run with no `.diff`, from before spec 046, gets no line); the folder is made again on each export (spec 046).
+A diff shows the paths and lines a run touched, so when the arms' campaign files differ (a fresh overlay with its own
+`adventures/`), the diffs can tell the arms apart: score such a trial's replies without `diffs/`, or score the diffs
+with that limit stated.
 
 ### `score`
 

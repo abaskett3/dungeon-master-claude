@@ -44,10 +44,11 @@ campaign files are in the work folder beside its log, with no watcher started by
   MUST read the copy's `adventures/`; after the call it MUST write the difference as `runs/<arm>/<point>-<n>.diff`
   before the next restore. A fresh base session keeps its files whole, as before, with no diff.
 - **FR-002**: The diff MUST be a unified diff with three lines of context, paths relative to the copy
-  (`a/adventures/...`, `b/adventures/...`, `/dev/null` for an added or deleted file), and one `Binary files ... differ`
-  line for a file that is not UTF-8 text. It MUST be empty when nothing changed.
+  (`a/adventures/...`, `b/adventures/...`, `/dev/null` for an added or deleted file), and one line for a file that is
+  not UTF-8 text (`Binary files ... differ`) or an empty file added or deleted (`Empty file ... added`). It MUST be
+  empty when nothing changed.
 - **FR-003**: A failed run's changes so far MUST be kept as `<stem>.failed-<k>.diff`, `k` shared with its
-  `.failed-<k>.json`.
+  `.failed-<k>.json`. A file that cannot be read MUST NOT stop the failure's row: the diff is then left out.
 - **FR-004**: `export` MUST copy each non-empty diff to `export/diffs/<id>.diff`, and each reply in `replies.md` MUST
   end `Files changed: diffs/<id>.diff` or `Files changed: none`; a run with no `.diff` (from before this spec) gets no
   line.
@@ -61,6 +62,8 @@ campaign files are in the work folder beside its log, with no watcher started by
 
 ## Assumptions
 
+- When the arms' campaign files differ (a fresh overlay with its own `adventures/`), the diffs can tell the arms apart;
+  the contract says so, and the trial's scorer decides whether to use them.
 - Only `adventures/` is compared: the files the arm lays over the copy are the runner's, and a pass line scores the
   campaign files.
 - Cost (Development 1): none in play, `kit/` and `dmc` do not change. No migration (Development 2).

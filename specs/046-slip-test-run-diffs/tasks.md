@@ -12,6 +12,8 @@ description: "Task list for spec 046, each slip-test run keeps its file changes"
 - [X] T002 [US2] Test `ExportCarriesEachDiffUnderItsId`; then `src/Dmc.SlipTest/BlindExport.cs` (FR-004).
 - [X] T003 Documents (FR-005).
 - [X] T004 `dotnet test` passes (SC-001).
-- [ ] T005 The code review's fixes.
+- [X] T005 The code review's fixes: a failure's row is written even when a file cannot be read; a successful run's
+  diff is written inside the cleanup's try; an empty file added or deleted gets its own line; the contract says a
+  failure's diff may stand alone and that diffs can tell arms apart when their campaign files differ.
 - [ ] T006 On the maintainer's computer: SC-002, with the next trial that scores file changes.
 - [ ] T007 `/speckit-converge` (the maintainer starts it).

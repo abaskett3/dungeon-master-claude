@@ -143,7 +143,7 @@ public sealed class RunChangesTests
         }
     }
 
-    /// <summary>The diff gives each run of changes three lines of context, joins runs closer than six kept lines, and says a binary file differs (FR-002).</summary>
+    /// <summary>The diff gives each run of changes three lines of context, joins runs closer than six kept lines, and gives a binary file and an empty file added or deleted one line each (FR-002).</summary>
     [TestMethod]
     public void TheDiffIsUnified()
     {
@@ -171,5 +171,8 @@ public sealed class RunChangesTests
             "--- a/adventures/x.md\n+++ b/adventures/x.md\n@@ -1,6 +1,5 @@\n l1\n l2\n-l3\n l4\n l5\n l6\n@@ -16,5 +15,6 @@\n l16\n l17\n l18\n+new\n l19\n l20\n",
             RunChanges.Diff(before, moved));
         Assert.AreEqual("", RunChanges.Diff(before, before));
+        var empty = new Dictionary<string, byte[]>(before) { ["adventures/e.md"] = [] };
+        Assert.AreEqual("Empty file b/adventures/e.md added\n", RunChanges.Diff(before, empty));
+        Assert.AreEqual("Empty file a/adventures/e.md deleted\n", RunChanges.Diff(empty, before));
     }
 }

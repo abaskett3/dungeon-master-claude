@@ -38,8 +38,8 @@ internal static class RunChanges
 
     /// <summary>
     /// The unified diff from one state of the files to another, file by file in path order: an added file from
-    /// <c>/dev/null</c>, a deleted one to it, and a file that is not UTF-8 text as one line saying it differs. Empty when
-    /// nothing changed.
+    /// <c>/dev/null</c>, a deleted one to it, an empty file added or deleted and a file that is not UTF-8 text each as
+    /// one line saying so. Empty when nothing changed.
     /// </summary>
     /// <param name="before">The files when the call started (<see cref="Read"/>).</param>
     /// <param name="after">The files when it ended.</param>
@@ -55,6 +55,12 @@ internal static class RunChanges
             if (Text(old) is not { } oldText || Text(now) is not { } newText)
             {
                 text.Append($"Binary files {from} and {to} differ\n");
+                continue;
+            }
+            // An empty file added or deleted has no line to show, so it gets a line of its own instead of a bare header.
+            if (oldText == newText)
+            {
+                text.Append(old is null ? $"Empty file {to} added\n" : $"Empty file {from} deleted\n");
                 continue;
             }
             text.Append($"--- {from}\n+++ {to}\n");

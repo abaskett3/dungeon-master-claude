@@ -4,9 +4,9 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft. The design choices under Clarifications are **PROPOSED**, awaiting the player's ruling.
+**Status**: Draft. The design choices under Clarifications were ruled by the player on 2026-11-30.
 
-**Input**: Issue #264 (Slips 3.4, part C of #263's model, part of #242, plan #238), its first group of files:
+**Input**: Issue #326, the first sub-issue of #264 (Slips 3.4, part C of #263's model, part of #242, plan #238), its first group of files:
 `game-state.md`. Its requirements are in #264's comments: one fact, one place, and temporary worn items (from #286's
 slip test, 2026-11-26); the PC's place after a time jump (moved from #263, 2026-11-26); and stale orders at the full
 save (moved from #262 when spec 041's slip test failed, 2026-11-30). The gate (#263 released and measured) is met:
@@ -52,28 +52,28 @@ Present line), `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc s
 - Q: Dates? → A: A fact with a date holds a full in-world date, with its year (#263; spec 036 FR-005). The calendar
   becomes Harptos in its own spec (#302).
 
-### Session 2026-11-30 (proposed to the player, awaiting a ruling)
+### Session 2026-11-30 (proposed to the player and accepted as a whole)
 
-- Q: Scope of this spec? → **PROPOSED**: `game-state.md` only, as #264's first group, with its own sub-issue and the
+- Q: Scope of this spec? → **Ruled by the player, 2026-11-30**: `game-state.md` only, as #264's first group, with its own sub-issue and the
   next free migration number at merge (012 if #302 has not taken it). Canon, `dm-notes.md`, the session logs and the
   summary are later groups. The expiry of a temporary worn item goes on the Looks entries of the person records,
   because part B holds what people wear there (`kit/templates/pc-sheet.md:14`, "Looks (worn now)").
-- Q: Format and write path? → **PROPOSED**: `game-state.md` becomes `state.json`, which `dmc` prints back as
+- Q: Format and write path? → **Ruled by the player, 2026-11-30**: `game-state.md` becomes `state.json`, which `dmc` prints back as
   `game-state.md`'s shape for every reader, as part B prints a record as its sheet. Fallback, if SC-004's turn cost is
   over its bound: keep Markdown, with a strict line format that the same hook checks.
-- Q: Which facts have one home? → **PROPOSED**: each person's place is held once (`places`), and the Present line and
+- Q: Which facts have one home? → **Ruled by the player, 2026-11-30**: each person's place is held once (`places`), and the Present line and
   the PC's place print from it; an item's place is held only on its owner's record (part B's Inventory and Wardrobe);
   "What is happening" holds events only. `dmc` does not check prose for contradictions (#237's prose check: 57% false
   findings).
-- Q: Orders and errands? → **PROPOSED**: one entry each, with who gave it, a source, an optional due (a full date or a
+- Q: Orders and errands? → **Ruled by the player, 2026-11-30**: one entry each, with who gave it, a source, an optional due (a full date or a
   condition) and a state (`open`, `done`, `dropped`). At the full save `dmc` lists each open order; DMC closes it or
   keeps it with a reason and a source. A session log's loose ends and `dm-notes.md` name an order by its id, never
   restate it.
-- Q: Temporary worn items? → **PROPOSED**: a Looks entry may carry `until`: a full date, a scene, or a condition.
+- Q: Temporary worn items? → **Ruled by the player, 2026-11-30**: a Looks entry may carry `until`: a full date, a scene, or a condition.
   `dmc` lists one whose date has passed; at each full save it lists every entry marked temporary with no date.
-- Q: The PC's place after a time jump? → **PROPOSED**: `dmc` refuses an edit that changes the in-world day and leaves
+- Q: The PC's place after a time jump? → **Ruled by the player, 2026-11-30**: `dmc` refuses an edit that changes the in-world day and leaves
   the PC's place unset. Not "rewritten on every change of time": the time moves on most turns.
-- Q: Slip test? → **PROPOSED**: spec 041's 20 full-save fork points (t02 to t21), 3 runs a point an arm, scored blind
+- Q: Slip test? → **Ruled by the player, 2026-11-30**: spec 041's 20 full-save fork points (t02 to t21), 3 runs a point an arm, scored blind
   for stale orders and pairs of game-state lines that contradict each other, plus a turn-cost check. The runner gains
   a step that converts each restored copy for the treatment arm, because fork mode restores the Markdown file. The pass
   line goes on the sub-issue before any run.
@@ -162,7 +162,7 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 - **A person away from the party** (a companion sent on an errand) has a place that is not the scene's; the Present
   line leaves them out.
 - **A time jump with no PC** (a scene that cuts to the villains) is out of this rule only if the player rules so;
-  PROPOSED: the rule still holds, since the PC is somewhere.
+  the rule still holds, since the PC is somewhere (part of the ruling of 2026-11-30).
 - **The in-world date with no year** before #302: the date check of spec 036 FR-005 applies as it does to records.
 
 ## Requirements *(mandatory)*

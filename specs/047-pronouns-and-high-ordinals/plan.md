@@ -1,6 +1,6 @@
 # Implementation Plan: A pronoun is never a row, and an ordinal above 30 is never a day
 
-**Branch**: `claude/project-thread-se92c5` (spec 046) | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
+**Branch**: `claude/project-thread-se92c5` (spec 047) | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 

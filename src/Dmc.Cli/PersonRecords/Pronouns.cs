@@ -1,7 +1,7 @@
 namespace Dmc.PersonRecords;
 
 /// <summary>
-/// The English personal pronouns (spec 046, #303 item 2). A pronoun stands for whoever the sentence is about, so it is
+/// The English personal pronouns (spec 047, #303 item 2). A pronoun stands for whoever the sentence is about, so it is
 /// never a name: migration 010's draft reports a row whose word is one (<c>pronoun-row</c>), and the index does not
 /// read one as naming anyone, so "she" in a sample line or a message is no one's name even where a record holds such a row.
 /// </summary>

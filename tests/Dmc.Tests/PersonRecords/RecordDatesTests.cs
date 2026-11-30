@@ -57,7 +57,7 @@ public sealed class RecordDatesTests
         Assert.IsNull(RecordDates.Warning("she said \"back by the 14th\""));
     }
 
-    /// <summary>An ordinal above 30 is no day of a Harptos month, so "the" before it is no warning (spec 046, #303).</summary>
+    /// <summary>An ordinal above 30 is no day of a Harptos month, so "the" before it is no warning (spec 047, #303).</summary>
     [TestMethod]
     public void AnOrdinalAbove30IsNoDayAndNoWarning()
     {

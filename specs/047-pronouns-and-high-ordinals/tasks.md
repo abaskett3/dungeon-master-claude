@@ -1,10 +1,10 @@
 ---
-description: "Task list for spec 046, a pronoun is never a row, and an ordinal above 30 is never a day"
+description: "Task list for spec 047, a pronoun is never a row, and an ordinal above 30 is never a day"
 ---
 
 # Tasks: A pronoun is never a row, and an ordinal above 30 is never a day
 
-**Input**: `specs/046-pronouns-and-high-ordinals/spec.md`, `plan.md`
+**Input**: `specs/047-pronouns-and-high-ordinals/spec.md`, `plan.md`
 
 - [X] T001 [US1, US2] Tests first, `tests/Dmc.Tests/PersonRecords/RecordCheckTests.cs`:
   `APronounRowIsAFindingAndNotAWordTheNamesLinesDifferOn`, `APronounInASampleIsNoOnesName`; then

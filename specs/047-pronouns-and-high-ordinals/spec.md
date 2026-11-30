@@ -1,6 +1,6 @@
 # Feature Specification: A pronoun is never a row, and an ordinal above 30 is never a day
 
-**Feature Branch**: `claude/project-thread-se92c5` (spec 046)
+**Feature Branch**: `claude/project-thread-se92c5` (spec 047)
 
 **Created**: 2026-11-30
 

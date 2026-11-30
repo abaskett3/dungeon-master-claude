@@ -84,7 +84,7 @@ internal static partial class RecordDates
     /// The warning for a text, or null: the first <c>the</c> and ordinal with no month next to it (<c>ready on the
     /// 14th</c>), which may be a day with no month. Not a refusal: the ordinal may not be a date at all (the player's
     /// ruling, T052). Words in quotation marks are not looked at, nor an ordinal outside 1 to 30, which is no day of a
-    /// month (<c>the 58th informant</c>, spec 046).
+    /// month (<c>the 58th informant</c>, spec 047).
     /// </summary>
     /// <param name="text">The text of a value, entry, limit or <c>when</c> note.</param>
     public static string? Warning(string? text)

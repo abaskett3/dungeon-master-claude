@@ -91,7 +91,7 @@ public sealed class RecordCheckTests
     }
 
     /// <summary>
-    /// A pronoun is never a row (spec 046, #303 item 2): a draft row whose word is one is a finding of its own, and it is
+    /// A pronoun is never a row (spec 047, #303 item 2): a draft row whose word is one is a finding of its own, and it is
     /// not a word the Names lines are compared on, so Callan's "Kole is 'she'" is not also a difference between his lines.
     /// </summary>
     [TestMethod]

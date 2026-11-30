@@ -31,14 +31,16 @@ checks whether it is needed, so a campaign already in shape is left as it is.
 1. **Already done?** If the campaign has `game-state.json` and no `game-state.md`, the migration has run: go to step 8.
 2. **The draft.** Run `dmc state draft <campaign>`. It writes one entry for each line of `game-state.md` beside the
    backup the migration just made, with the line it came from, its section, its person (a Party status block) and a
-   source only where the line cites one scene. If it says the draft exists, use it.
+   source where the line cites a scene (the latest, when it cites several). If it says the draft exists, use it.
 3. **Facts and lists.** Each labelled line (`- **Key**: value`) is a fact: its label the key, the `## ` heading its
    `section`, the `### ` block under Party status its `person`. Each other bullet is a list entry: the `### ` heading
    above it, or the section's name, as its `list`. Copy the words; never add, merge away or improve a fact. A line
-   that holds several facts (a What is happening line of three events) becomes one list entry for each.
+   that holds several facts (a What is happening line of three events) becomes one list entry for each, and a label
+   that comes twice in one section and person (two Just now lines) is a list of that name, not two facts.
 4. **Places.** The Present line is not stored: write one place for each person it names, with the scene's Location as
    the place, under the name their record has (`Mara Quill`, not `Mara`). A Party status block's location line is
-   that person's place, not a fact. Every player character gets a place; ask the player where one is when nothing
+   that person's place, not a fact, and so is a location written inside another line (`HP 20 / 31, at the forge` in
+   a block): the place takes it and the line keeps the rest. Every player character gets a place; ask the player where one is when nothing
    says it.
 5. **Orders.** Each line under Plan and standing orders, and each line under Pending that tells someone to do
    something (an errand, a watch, a sale) and can be carried out, becomes an order: `id` `o1`, `o2` and on, `by` who gave it (the player
@@ -48,7 +50,8 @@ checks whether it is needed, so a campaign already in shape is left as it is.
    rota, a signal code, camp rules) is not an order: it becomes an entry of the list `Standing orders`, `"section":
    "Plan and standing orders"`, so the full save does not ask to close it. The combat tracker, when a fight is running, becomes
    `combat`: one row object for each table row, and the enemy stat blocks as its `blocks`.
-6. **Sources and dates.** Each fact, entry, place and order gets the scene its line cites (`s12.1`), `setup` for what
+6. **Sources and dates.** Each fact, entry, place and order gets the scene its line cites (`s12.1`; the latest
+   when it cites several), `setup` for what
    the campaign began with, or the player's words. When a line cites no scene, put it to the player with the line:
    they name the scene, keep it on their own words (`player: "…"`, quoting their answer), or drop it. Never write
    `inference` for a line that came from the file. Every date gets its month and year (`the 17th of Flamerule, 1492

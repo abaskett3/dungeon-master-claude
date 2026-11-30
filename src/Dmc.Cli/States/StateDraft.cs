@@ -133,12 +133,22 @@ internal static partial class StateDraft
     [GeneratedRegex(@"<!--.*?-->", RegexOptions.CultureInvariant)]
     private static partial Regex InlineComment();
 
-    /// <summary>A text's one scene mark, or null when it has none or several.</summary>
+    /// <summary>
+    /// A text's scene mark, the latest by session and then scene when it cites several (both live runs of 2026-11-30
+    /// ruled a line citing several scenes to its latest), or null when it has none.
+    /// </summary>
     /// <param name="text">The text.</param>
-    static string? Mark(string text)
+    static string? Mark(string text) =>
+        SceneMark().Matches(text).Select(m => m.Value)
+            .OrderByDescending(Order).ThenByDescending(m => m.Length).FirstOrDefault();
+
+    /// <summary>A scene mark's session and scene numbers, for <see cref="Mark"/>'s order; a mark with no scene (<c>s6</c>) sorts first in its session.</summary>
+    /// <param name="mark">The mark, <c>s6</c> or <c>s6.2</c>.</param>
+    static (long Session, long Scene) Order(string mark)
     {
-        var marks = SceneMark().Matches(text).Select(m => m.Value).Distinct(StringComparer.Ordinal).ToList();
-        return marks.Count == 1 ? marks[0] : null;
+        string[] parts = mark[1..].Split('.');
+        return (long.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture),
+            parts.Length > 1 ? long.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) : -1);
     }
 
     /// <summary>Writes the draft; refuses when it exists, so the model's work on it is never overwritten.</summary>

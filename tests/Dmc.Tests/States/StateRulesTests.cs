@@ -290,7 +290,7 @@ public sealed class StateRulesTests
             "fact|||Current session|6|s6.1",
             "fact|Scene||Location|the barge (s6.2)|s6.2",
             "present|Scene||Present|Pim Kettering, Hessa Kettering|",
-            "fact|Party status|Benno Kettering|HP|14 / 22 (s6.1, s5.2)|",
+            "fact|Party status|Benno Kettering|HP|14 / 22 (s6.1, s5.2)|s6.1",
             "list|Quests||Active|Find the lost bell (s1.3)|s1.3",
         }, shown, string.Join("\n", shown));
     }

@@ -91,7 +91,7 @@ Exit 1 when the campaign has no `game-state.json`.
 
 Migration 012's draft. Writes `backups/<backup>.state-draft.json` beside the marked backup (else the latest): one
 entry for each line of `game-state.md` that holds content, `{ kind, line, section, person, key, text, source }`, its
-kind `fact`, `list`, `present` or `combat`, its source the one scene mark of its value, or of the brackets after its label (`**Location** (s5.2):`), else null. Prints
+kind `fact`, `list`, `present` or `combat`, its source the scene mark of the brackets after its label (`**Location** (s5.2):`), else of its value, the latest when it has several, else null. Prints
 `draft: <path>, N entries (M with a source)` and exits 0. Writes nothing in the campaign. Exit 1, one line, when the
 campaign has no `game-state.md` or the draft exists.
 

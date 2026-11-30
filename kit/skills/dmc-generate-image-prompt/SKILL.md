@@ -12,13 +12,13 @@ An image prompt is text the player pastes into an image-generation model outside
 
 ## Change nothing in the game
 
-A prompt is out of character. No time passes, nothing is rolled, and `game-state.md`, `story/canon.md` and the maps do not change. Write nothing to the session log: it keeps out what the player says out of character, and it never holds a prompt. The only writes are the saved styles (§ Saved styles, § The last used style) and an appearance fact the player gives (§ Never assume).
+A prompt is out of character. No time passes, nothing is rolled, and `game-state.json`, `story/canon.md` and the maps do not change. Write nothing to the session log: it keeps out what the player says out of character, and it never holds a prompt. The only writes are the saved styles (§ Saved styles, § The last used style) and an appearance fact the player gives (§ Never assume).
 
 With no campaign loaded, ask which campaign the picture is from, or write the prompt from the player's description alone and say in a line that it is not checked against any campaign.
 
 ## The scene
 
-- **When**: the current moment, from `game-state.md` (place, time, light, weather, who is present) and the end of the latest session log. For a past moment the player names ("the reunion at the Landing"), find it under `story/sessions/` by the place or the people, read that scene, and take who was there, their injuries and the time from it. Where a figure looked different then, the sheet's History says how, or `character-sheets/<sheet name>-history.md`, where the full save moves older history. Show nothing the character learned only later.
+- **When**: the current moment, from `game-state.json` (place, time, light, weather, who is present) and the end of the latest session log. For a past moment the player names ("the reunion at the Landing"), find it under `story/sessions/` by the place or the people, read that scene, and take who was there, their injuries and the time from it. Where a figure looked different then, the sheet's History says how, or `character-sheets/<sheet name>-history.md`, where the full save moves older history. Show nothing the character learned only later.
 - **Who and how wide**: unless the request says otherwise, everyone present, in a wide shot of the whole scene. The player may ask for fewer figures, a closer shot, a pose or another subject.
 - **Content the player supplies** ("Shale riding Kibil over the river") is kept. Every figure is still as the files describe them. Where the scene contradicts the story, say so in one line and offer the closest version that agrees ("Kibil can't carry Shale yet: he's hound-sized. Shale running beside him?").
 
@@ -26,7 +26,7 @@ With no campaign loaded, ask which campaign the picture is from, or write the pr
 
 Describe every named figure from their sheet in `character-sheets/` (or, for a sheet held in their record, `dmc records show <campaign> <name> --all`), or their entry in the minor table (`dmc records show <campaign> --minor`):
 
-- **Species**, exactly as the files give it, with no trait of another species: a human gets no pointed ears, and a half-elf is a half-elf only if the sheet says so. Then sex where the files give it, age, build, colouring, clothing, gear, and marks and injuries at that moment (for the current moment from `game-state.md`, for a past one from its scene, with the sheet's Wardrobe and keepsakes to describe an item the scene names).
+- **Species**, exactly as the files give it, with no trait of another species: a human gets no pointed ears, and a half-elf is a half-elf only if the sheet says so. Then sex where the files give it, age, build, colouring, clothing, gear, and marks and injuries at that moment (for the current moment from `game-state.json`, for a past one from its scene, with the sheet's Wardrobe and keepsakes to describe an item the scene names).
 - **Size** as a comparison with someone or something in the picture: "a stocky dwarf, about chest-high to the humans beside him", "the size of a big hound". Use the comparison the files give, in the same words each time, so a size holds from picture to picture. Where the files give none, compare the figures' size categories from the campaign's rules: figures of the same size are drawn the same size (a human and an elf, both Medium; a gnome and a halfling, both Small), and one of a smaller or larger size is drawn smaller or bigger than them ("a gnome, smaller than the humans beside her", "a dragon towering over the humans"). Never give a bare category or a height in the prompt. With no other figure in the picture, compare with something in the scene (a doorway, a cart). That follows from the rules and is not a choice.
 - **A creature** is named by its kind (a cat, a dog, a wyrmling) with its row's details, never only as "her pet".
 - **A crowd** is described as a crowd of the place's people, with no species the setting's files do not put there.

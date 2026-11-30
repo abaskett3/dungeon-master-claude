@@ -11,7 +11,7 @@ The campaign folder is `adventures/<name>/`, where `<name>` is in `adventures/.a
 
 ## 1. Game state
 
-Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line.
+Follow the `dmc-update-game-state` skill so `game-state.json` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded fact. Then run `dmc state check <campaign>` and settle each line it lists: close an order that play finished or called off (`done` or `dropped`, with the scene), or keep it open with a reason; take off a worn item whose time has passed, or set a new end; and name an order a log or note restates by its id.
 
 ## 2. Character sheets
 
@@ -46,7 +46,7 @@ Then check the arc, in a few lines of `dm-notes.md` and not out loud:
 - **Pace.** In those campaigns, compare the sessions since the current stage began with its budget. Over it, write in the stage how its next scenes tighten toward the next one, or revise. Never cut an open exchange or a choice short for it.
 - **Clocks.** In every campaign (in a module campaign, the next move comes from the module), each antagonist's next move names the session by which it happens (`by s14`); restate one timed only by an in-world date. When its session has come, the move happens in the world: on their line, write what changed and `Show next session:` the sign of it where the party is (news, a consequence, a changed place, an NPC's reaction), and give them a next move. Delete a sign once it has been shown.
 - **Mix.** Look over this session's scenes as you logged them in step 3, and the previous log's Session end. If they held no fight, no check that mattered or no exploration, or one companion's strengths never came up, make the next scene in the Arc plan bring them in. Record the check as one line at the end of the Arc plan, overwritten each save (`Last played (as of s12): fight s10.3, check s12.1, puzzle s9.2`), never as a log of sessions; it is not the stages' planned mix.
-- **Progression.** Under milestone leveling, if a milestone's achievement, or a victory of the same weight, was reached and not yet awarded, add a Pending line in `game-state.md` (`Milestone: level N at the next rest`) and mark it awarded in the Arc plan; the level-up follows `dmc-character-sheet-update` at that rest. If the party has had no way to earn money this arc, put one in the next stage.
+- **Progression.** Under milestone leveling, if a milestone's achievement, or a victory of the same weight, was reached and not yet awarded, add a Pending entry in `game-state.json` (`Milestone: level N at the next rest`) and mark it awarded in the Arc plan; the level-up follows `dmc-character-sheet-update` at that rest. If the party has had no way to earn money this arc, put one in the next stage.
 - **Promises.** Every Foreshadowing line has a consequence and roughly when it comes due; give one to any that lacks it.
 
 Then run `dmc size <campaign> --arc` and fix each line it prints in `dm-notes.md` by the check it names; run it again until it prints nothing. A dead person who still acts (a ghost) stays, with `dead` and why on the line that names them. Never mention these lines to the player, in play or in the report.
@@ -65,20 +65,20 @@ Rewrite `story/summary.md` to include this session. Keep it within the budget `d
 
 Check the facts this save changed against each other with targeted reads: Grep each changed file for the values you are comparing (HP, slots, items, gold, location, time, the names you added) in one message of parallel calls, and Read only the lines or sections the Grep points at. Re-read a whole file only if an edit to it failed or you rewrote it. Do not check from memory: the point of this step is to catch what you think you wrote but did not. Confirm:
 
-- HP, resources, inventory and gold agree between `game-state.md` and the sheets of the PCs and companions (a companion's on its play card).
-- Location and time agree between `game-state.md` and the end of the session log.
-- Every quest in `game-state.md` appears in the summary or session log, and none is marked both active and complete.
+- HP, resources, inventory and gold agree between `game-state.json` and the sheets of the PCs and companions (a companion's on its play card).
+- Location and time agree between `game-state.json` and the end of the session log.
+- Every quest in `game-state.json` appears in the summary or session log, and none is marked both active and complete.
 - No name is spelled two ways. No new canon line contradicts an older one (search for the subject).
 - Records: run `dmc records check <campaign>` and fix each finding (a `sheet-and-record` finding: the Markdown sheet's lines go into the record, then the sheet goes) as the `records-format.md` of the `dmc-character-sheet-update` skill says, or ask the player when only they can settle it (who says a word, a sample line they wrote).
 - `canon.md` is under its limit (step 4's check, after both the split and the archive), or every subject left in it is live and you have said so in the step 8 report.
-- Sizes: run `dmc size <campaign> --check`. First, fold each `legacy:` line's file into canon as world knowledge unless the characters saw it, adding the record the line gives to `game-state.md`'s `- **Legacies folded**:` line; on `legacy due:`, update `legacy.md` as `templates/legacy.md` says. A line ending `(not the full save's to trim)` names a file the save never trims (a session log): leave it. For each other line, trim dead text from the file it names, as steps 1 to 6 say (history out of `game-state.md`, finished fights and plans out of `dm-notes.md`, paid debts and kept promises out of canon, long lines split), and run it again. The save is complete when it prints no other line, or when the step 8 report names each one still printed and why it stays: every subject left in the file is live, or the flagged text is still needed (an enemy that fled and may return).
+- Sizes: run `dmc size <campaign> --check`. First, fold each `legacy:` line's file into canon as world knowledge unless the characters saw it, adding the record the line gives to `game-state.json`'s `Legacies folded` fact; on `legacy due:`, update `legacy.md` as `templates/legacy.md` says. A line ending `(not the full save's to trim)` names a file the save never trims (a session log): leave it. For each other line, trim dead text from the file it names, as steps 1 to 6 say (history out of `game-state.json`, finished fights and plans out of `dm-notes.md`, paid debts and kept promises out of canon, long lines split), and run it again. The save is complete when it prints no other line, or when the step 8 report names each one still printed and why it stays: every subject left in the file is live, or the flagged text is still needed (an enemy that fled and may return).
 
 Fix what you find. If two sources disagree and you cannot tell which is right, ask the player.
 
 ## 8. Stamp and report
 
-Set the "Last full save" line in `game-state.md` to the real-world date and time, the session number and the last scene of the session log this save covers, for example `2026-10-17 18:40, session 8, through scene 33`. Resume uses the scene to tell whether the log has scenes that were never saved.
+Set the "Last full save" fact in `game-state.json` to the real-world date and time, the session number and the last scene of the session log this save covers, for example `2026-10-17 18:40, session 8, through scene 33`. Resume uses the scene to tell whether the log has scenes that were never saved.
 
-If this save is a planned break (the player accepted a break offer and will start a fresh session), also add this line under Pending in `game-state.md`: `Planned break: restate the immediate situation only.`
+If this save is a planned break (the player accepted a break offer and will start a fresh session), also add this entry to Pending in `game-state.json`: `Planned break: restate the immediate situation only.`
 
 Tell the player, briefly and out of character, that the save is complete and what it covers: session number, where the story stands in one sentence (in the names the character knows, never a label from `dm-notes.md`), and any discrepancy you corrected. Name any line `dmc size` still prints and why it stays (step 7). Do not list every file. For a planned break, end by telling them it is safe to type `/clear` and then `/dmc-resume-campaign`.

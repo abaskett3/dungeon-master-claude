@@ -62,7 +62,11 @@ public static class SizeFixtures
     /// <param name="text">The file's text.</param>
     public static void Write(string root, string relative, string text) => WriteAt(CampaignFolder(root), relative, text);
 
-    /// <summary>Writes a file under a folder as UTF-8 without a byte-order mark, making its folders.</summary>
+    /// <summary>
+    /// Writes a file under a folder as UTF-8 without a byte-order mark, making its folders. Writing <c>game-state.md</c>
+    /// makes the campaign one from before the game-state migration (spec 050): its <c>game-state.json</c>, from the
+    /// template, is deleted, so the readers read the Markdown.
+    /// </summary>
     /// <param name="folder">The folder.</param>
     /// <param name="relative">The path under it, with <c>/</c>.</param>
     /// <param name="text">The file's text.</param>
@@ -71,6 +75,8 @@ public static class SizeFixtures
         string path = Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(text));
+        if (relative == Dmc.States.StateFile.MarkdownName)
+            File.Delete(Path.Combine(folder, Dmc.States.StateFile.Name));
     }
 
     /// <summary>

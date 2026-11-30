@@ -40,7 +40,7 @@
 
 ## Combat
 
-- **Max HP**: <!-- current HP is tracked in game-state.md -->
+- **Max HP**: <!-- current HP is tracked in game-state.json -->
 - **Hit dice**:
 - **Armor Class** (and what it comes from):
 - **Initiative**:
@@ -71,7 +71,7 @@
 - **Carried**:
 - **Magic items** (note attunement):
 - **Stored elsewhere** (tools and property; clothes and keepsakes go in Wardrobe and keepsakes):
-<!-- Current gold and consumables are tracked in game-state.md. -->
+<!-- Current gold and consumables are tracked in game-state.json. -->
 
 ## Story
 

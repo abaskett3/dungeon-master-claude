@@ -11,11 +11,12 @@
 
 ## Phase 0: The cost gate (blocks everything after it)
 
-- [ ] T001 Measure the cost on the long campaign, read only, with a throwaway script outside the repository: convert
+- [X] T001 Measure the cost on the long campaign, read only, with a throwaway script outside the repository: convert
   `game-state.md` at several points of play to the shape of data-model.md; replay the logged Edits of `game-state.md`
   as JSON Edits; report the file's bytes and tokens, the resume's change (plan R1), the mean old and new text of a
   turn's edit, the tracker edit in fights (R5), and the share of a turn's tokens it adds. Counts only on #326. Over
-  +8% a turn: stop, and the plan's R8 fallback replaces Phases 1 to 5.
+  +8% a turn: stop, and the plan's R8 fallback replaces Phases 1 to 5. **Done 2026-11-30**: inside the bound; the
+  numbers are in plan.md § T001's result and on #326.
 - [ ] T002 A toolkit test that fails on a literal `game-state.md` in `src/Dmc.Cli` outside `GameState/` and the
   allowed readers' one call each
 

@@ -164,6 +164,18 @@ files (`Commands/LabelsCommand.cs:32`). T002 confirms the list is complete with 
 
 T001 replaces each estimate with a count before T003 starts.
 
+## T001's result (2026-11-30): inside the bound; JSON goes ahead
+
+Measured read only on the maintainer's computer, over the long campaign's 103 story sessions (3,932 typed player messages, 4,144 Edits of `game-state.md`; 0 Writes, 0 MultiEdits; 5 Edits could not be replayed). Tokens at 2 for 5 characters; `claude -p` on two files came within 3% of that. Counts only.
+
+- **Converter, live file:** 138 lines, 78 with content: 46 facts, 19 lists, 10 places, 9 orders, no fight. 1 line unplaced (the template's intro line). 3 of 50 Pending bullets over six dates were orders.
+- **Size (R1):** live file 17,281 to 23,566 bytes (×1.36), +2,514 tokens, 3.2% of the 77.6k resume (`dmc size`). Over all 103 resume reads: ×1.51, mean +3,431 tokens (median +3,052, p90 +6,006), 4.4% at the mean.
+- **Edits (R5):** with `source` last and the changed-fact rule (R3), a JSON edit is ×2.78 its Markdown (×1.84 without R3); in fights ×1.67 (×1.31 without). R3's cost is the tail of a long value between a change and a `source` at the end, so data-model.md now puts `source` before the value.
+- **Share of a player turn (SC-004, bound +8%):** turns average 473k tokens (median 332k), 2.4 requests a turn. All 3,884 turns: mean 1.99%, median 1.58%, p90 3.74%, max 8.96% (2 turns over 8%). Fights (899): mean 1.77%, p90 3.28%. Nearly all of it is the larger file in context (1.94%).
+- **Carried count,** each edit's extra text kept in every later request of the session, as Claude Code keeps tool calls in the conversation: mean 4.76%, p90 8.1%, 400 turns over 8%; fights mean 4.33%, p90 6.03%; without R3, mean 3.11%, p90 5.21%. This is the closer model of a real session. With `source` before the value, the R3 cost falls toward the without-R3 numbers; T026 measures it after the build.
+
+**Decision:** the mean is inside +8% on both counts, so `game-state.json` goes ahead (no R8 fallback). `source` moves before the value; T026 re-measures the carried count's p90 against the bound.
+
 ## The slip test (SC-003)
 
 Spec 041's 20 full-save fork points (t02 to t21, listed on #262) in fork mode, 3 runs a point an arm, the control the

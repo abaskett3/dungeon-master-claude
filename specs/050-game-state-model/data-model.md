@@ -1,5 +1,9 @@
 # Data model: the game state (spec 050)
 
+Field order: `source` comes right after the field that names the entry (`key`, `list`, `person`, `id`) and before
+the value or text, so an Edit that changes the start of a value and its source carries no long tail between them
+(T001: with `source` last, the changed-fact rule made a JSON edit 2.78 times its Markdown; without the rule, 1.84).
+
 One file a campaign, `adventures/<campaign>/game-state.json` (plan R2), in place of `game-state.md`. Every entry has a
 `source` in the records' shapes (`RecordSource`, `src/Dmc.Cli/PersonRecords/RecordModel.cs`): a scene (`s97.3`), a
 scene of a linked campaign, `player: "…"`, `setup` or `inference`. A date in any value or text is a full date
@@ -8,23 +12,23 @@ scene of a linked campaign, `player: "…"`, `setup` or `inference`. A date in a
 ```json
 {
   "facts": [
-    { "key": "Campaign", "value": "Rope and Lantern", "source": "setup" },
-    { "key": "Current session", "value": "4", "source": "s4" },
-    { "key": "Last full save", "value": "…, session 3 through scene 5", "source": "s3.5" },
-    { "key": "In-world date and time", "value": "the 3rd of Eleint, 1492 DR, dusk", "section": "Scene", "source": "s4.2" },
-    { "key": "Location", "value": "The Gull's Rest, common room", "section": "Scene", "source": "s4.2" },
-    { "key": "HP", "person": "Pim", "value": "14 / 22 (temp 0)", "section": "Party status", "source": "s4.1" }
+    { "key": "Campaign", "source": "setup", "value": "Rope and Lantern" },
+    { "key": "Current session", "source": "s4", "value": "4" },
+    { "key": "Last full save", "source": "s3.5", "value": "…, session 3 through scene 5" },
+    { "key": "In-world date and time", "source": "s4.2", "value": "the 3rd of Eleint, 1492 DR, dusk", "section": "Scene" },
+    { "key": "Location", "source": "s4.2", "value": "The Gull's Rest, common room", "section": "Scene" },
+    { "key": "HP", "person": "Pim", "source": "s4.1", "value": "14 / 22 (temp 0)", "section": "Party status" }
   ],
   "lists": [
-    { "list": "What is happening", "text": "The harbourmaster is late.", "section": "Scene", "source": "s4.2" },
-    { "list": "Active", "text": "Find the lost bell", "section": "Quests", "source": "s1.3" }
+    { "list": "What is happening", "source": "s4.2", "text": "The harbourmaster is late.", "section": "Scene" },
+    { "list": "Active", "source": "s1.3", "text": "Find the lost bell", "section": "Quests" }
   ],
   "places": [
-    { "person": "Pim", "place": "The Gull's Rest, common room", "source": "s4.2" },
-    { "person": "Benno", "place": "the harbour, on an errand (o2)", "source": "s4.1" }
+    { "person": "Pim", "source": "s4.2", "place": "The Gull's Rest, common room" },
+    { "person": "Benno", "source": "s4.1", "place": "the harbour, on an errand (o2)" }
   ],
   "orders": [
-    { "id": "o2", "by": "Pim", "to": "Benno", "text": "Sell the garnets and split the money", "source": "s3.4",
+    { "id": "o2", "by": "Pim", "to": "Benno", "source": "s3.4", "text": "Sell the garnets and split the money",
       "due": "the 5th of Eleint, 1492 DR", "state": "open", "kept": [] }
   ],
   "combat": null
@@ -33,25 +37,25 @@ scene of a linked campaign, `player: "…"`, `setup` or `inference`. A date in a
 
 ## Fact
 
-`{ key, value, source, section?, person? }`. One value for a key within its section and person: a second is refused.
+`{ key, source, value, section?, person? }`. One value for a key within its section and person: a second is refused.
 `person` puts it in that person's Party status block. Keys are not a fixed list. The few `dmc` computes with
 (`Current session`, `In-world date and time`) have their values checked.
 
 ## List entry
 
-`{ list, text, source, section? }`. One fact an entry. `dmc` checks the source and dates, never the text.
+`{ list, source, text, section? }`. One fact an entry. `dmc` checks the source and dates, never the text.
 "What is happening" holds events; the location and who is present are not restated there (the rule lives in
 `state-format.md`; `dmc` does not check prose).
 
 ## Place
 
-`{ person, place, source }`. One for each person in the records, `minor-npcs.json` or a party block, at most. The
+`{ person, source, place }`. One for each person in the records, `minor-npcs.json` or a party block, at most. The
 Present line prints the persons whose place is the scene's `Location`, and a party block prints its person's place.
 A PC with no place after a change of day is refused (FR-003).
 
 ## Order
 
-`{ id, by, to, text, source, due?, state, closed?, kept[] }`. `id` is `o` and a number, unique in the file. `state` is
+`{ id, source, by, to, text, due?, state, closed?, kept[] }`. `id` is `o` and a number, unique in the file. `state` is
 `open`, `done` or `dropped`; `done` and `dropped` need `closed` (a source). `kept` holds `{ reason, source }`, one a
 full save that kept it open. A session log's loose end or a `dm-notes.md` line names it by id.
 

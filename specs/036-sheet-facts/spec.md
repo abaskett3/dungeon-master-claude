@@ -269,7 +269,10 @@ reads JSON to check a sheet.
   **Result** (T050, 2026-11-30, on #291): the resume reads 77.5k before and 78.8k after (+1.7%). The hook prints
   +782 tokens a turn on average over 4,126 turns of 117 sessions, within #241's 1,000. Nearly all of that is part A's
   rows part, which the copy before the migrations does not print; with the rows left out, the sheet move is −144 a
-  turn (median 0). One companion's sheet lines grew in 624 turns, which is not yet explained.
+  turn (median 0). Two persons' sheet lines differ between the arms, neither through the migration. One companion's
+  are 24 tokens longer in every turn that prints them, from the corrections of her audit sitting. One NPC's are
+  printed in 72 turns where the copy before did not count her present: in 48 of them that copy's output was at its
+  cap, which drops whole persons.
 - **SC-005**: Migration 011 on a copy of the long campaign passes `dmc campaign verify`, every line accounted for and
   every entry with no source put to the player.
   **Result** (T050, 2026-11-30): met. 7,008 units, 5,865 matched, 1,128 accounted, 15 dropped, all of them standing

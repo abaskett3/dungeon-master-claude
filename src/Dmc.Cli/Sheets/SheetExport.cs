@@ -50,8 +50,9 @@ internal static class SheetExport
         string campaign = SizeReport.Target(dmcFolder, request.Campaign, "dmc sheet --campaign NAME");
         string root = Path.Combine(dmcFolder, "adventures", campaign);
         var files = SheetFiles(root);
-        var state = File.Exists(Path.Combine(root, "game-state.md"))
-            ? SheetText.Sections(SheetText.LinesWithoutComments(ReadText(Path.Combine(root, "game-state.md"))))
+        var stateLines = States.GameStateText.Lines(root);
+        var state = stateLines.Count > 0
+            ? SheetText.Sections(SheetText.LinesWithoutComments(string.Join("\n", stateLines.Select(l => l.Text))))
             : [];
         var blocks = PartyBlocks(state);
 

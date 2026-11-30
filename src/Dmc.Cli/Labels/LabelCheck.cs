@@ -38,11 +38,12 @@ internal static class LabelCheck
 
     /// <summary>
     /// Whether a file, by its path relative to the campaign folder with forward slashes, is one the check watches
-    /// (FR-001): <c>game-state.md</c>, <c>story/canon.md</c>, <c>story/summary.md</c> or a file in <c>story/sessions/</c>.
+    /// (FR-001): <c>game-state.md</c> or <c>game-state.json</c> (spec 050), <c>story/canon.md</c>, <c>story/summary.md</c>
+    /// or a file in <c>story/sessions/</c>.
     /// </summary>
     /// <param name="relative">The path relative to the campaign folder.</param>
     public static bool Watched(string relative) =>
-        relative is "game-state.md" or "story/canon.md" or "story/summary.md"
+        relative is "game-state.md" or "game-state.json" or "story/canon.md" or "story/summary.md"
         || (relative.StartsWith("story/sessions/", StringComparison.Ordinal) && relative.EndsWith(".md", StringComparison.Ordinal)
             && relative.IndexOf('/', "story/sessions/".Length) < 0);
 

@@ -47,6 +47,7 @@ internal static partial class MigrationChecks
         ["wardrobe-sections-in-place"] = WardrobeSectionsInPlace,
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
+        ["state-in-json"] = StateInJson,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -289,6 +290,30 @@ internal static partial class MigrationChecks
         if (input.New.TryGetValue(Canon, out string? canon) && Section(canon, Retrieval.Register.PeopleHeading) is { } people)
             foreach (string line in people.Where(l => l.Contains("(also:", StringComparison.OrdinalIgnoreCase)))
                 yield return $"{Canon} People: an entry still has (also: …): {(line.Length > 80 ? line[..80] + "..." : line.Trim())}";
+    }
+
+    /// <summary>
+    /// <c>state-in-json</c> (the game-state migration, spec 050 FR-009): <c>game-state.md</c> is gone, and
+    /// <c>game-state.json</c> is there and passes the rules of its shape (<see cref="States.StateRules"/>, with every
+    /// scene taken as found and no person check, as <see cref="RecordsInPlace"/> checks records).
+    /// </summary>
+    /// <param name="input">The campaign before and after.</param>
+    static IEnumerable<string> StateInJson(CheckInput input)
+    {
+        if (input.New.ContainsKey(GameState))
+            yield return $"{GameState} is still Markdown: move its lines into {Dmc.States.StateFile.Name}";
+        if (!input.New.TryGetValue(Dmc.States.StateFile.Name, out var text))
+        {
+            yield return $"no {Dmc.States.StateFile.Name}";
+            yield break;
+        }
+        if (Dmc.States.StateFile.Parse(text, out var state) is { } error)
+        {
+            yield return error;
+            yield break;
+        }
+        foreach (string line in Dmc.States.StateRules.Check(PersonRecords.SceneBook.Lenient(), state!, Dmc.States.StateRules.Persons.None))
+            yield return line;
     }
 
     /// <summary>

@@ -1,0 +1,98 @@
+using System.Text.Json;
+using Dmc.PersonRecords;
+
+namespace Dmc.States;
+
+/// <summary>
+/// The check after each edit of <c>game-state.json</c> (spec 050 FR-007), reached from <c>dmc records edited</c>
+/// (<see cref="RecordEdit.Decide"/>) so the hook stays one command. It refuses, in one line: a file that is not the
+/// state's JSON or breaks <see cref="StateRules"/>; a fact or place whose value the edit changed while its source is not
+/// the session in play, the player's words or <c>inference</c> (plan R3); and a change of the in-world day that leaves a
+/// player character with no place (FR-003, plan R4).
+/// </summary>
+internal static class StateEdit
+{
+    /// <summary>Decides one edit of the state.</summary>
+    /// <param name="folder">The DMC folder.</param>
+    /// <param name="campaign">The campaign's folder name.</param>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    /// <param name="tool">The hook's <c>tool_input</c>.</param>
+    /// <param name="toolName">The tool's name.</param>
+    /// <param name="response">The hook's <c>tool_response</c>, or null.</param>
+    public static RecordEdit.Outcome Decide(string folder, string campaign, string campaignFolder, JsonElement tool, string toolName, JsonElement? response)
+    {
+        string path = StateFile.PathIn(campaignFolder);
+        string now = File.Exists(path) ? File.ReadAllText(path) : "";
+        if (StateFile.Parse(now, out var state) is { } bad)
+            return Refuse(bad);
+        var scenes = SceneBook.For(folder, campaign);
+        var persons = StateRules.PersonsOf(campaignFolder);
+        if (StateRules.Check(scenes, state!, persons) is { Count: > 0 } errors)
+            return Refuse(errors[0]);
+
+        string was = RecordEdit.OriginalFile(response) ?? RecordEdit.Undone(now, tool, toolName);
+        if (was.Length == 0 || StateFile.Parse(was, out var before) is not null || before is null)
+            return RecordEdit.Outcome.Pass;
+        if (Stale(scenes, before, state!) is { } stale)
+            return Refuse(stale);
+        if (Unplaced(before, state!, persons) is { } unplaced)
+            return Refuse(unplaced);
+        return RecordEdit.Outcome.Pass;
+    }
+
+    /// <summary>The refusal's one line.</summary>
+    /// <param name="error">What is wrong.</param>
+    static RecordEdit.Outcome Refuse(string error) =>
+        new($"dmc records: {error}. Fix {StateFile.Name} now, or put it back as it was.", null);
+
+    /// <summary>
+    /// The first fact or place whose value changed while its source is not fresh (plan R3), as a line; null when there is
+    /// none, or when the campaign has no session log to tell the session in play.
+    /// </summary>
+    /// <param name="scenes">The campaign's scene book.</param>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    internal static string? Stale(SceneBook scenes, GameStateRecord before, GameStateRecord after)
+    {
+        int session = scenes.LatestSession;
+        if (session == 0)
+            return null;
+        bool Fresh(string? source) => source is not null && (source == RecordSource.Inference || RecordSource.PlayerWords(source) is not null
+            || RecordSource.Scene(source) is { Campaign: null } scene && scene.Session == session);
+        string Why(string what, string? source) =>
+            $"{StateFile.Name} {what}: its value changed, so its source must be a scene of the session in play (s{session}.N), player: \"…\" or inference, not \"{source}\"";
+
+        for (int i = 0; i < after.Facts.Count; i++)
+        {
+            var fact = after.Facts[i];
+            var old = before.Facts.FirstOrDefault(f => GameStateRecord.Same(f.Key, fact.Key) && GameStateRecord.Same(f.Section, fact.Section) && GameStateRecord.Same(f.Person, fact.Person));
+            if (old is not null && old.Value != fact.Value && !Fresh(fact.Source))
+                return Why($"fact {i + 1} ({fact.Key})", fact.Source);
+        }
+        for (int i = 0; i < after.Places.Count; i++)
+        {
+            var place = after.Places[i];
+            var old = before.Places.FirstOrDefault(p => GameStateRecord.Same(p.Person, place.Person));
+            if (old is not null && !GameStateRecord.Same(old.Where, place.Where) && !Fresh(place.Source))
+                return Why($"place {i + 1} ({place.Person})", place.Source);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// When the edit changed the in-world day, the first player character with no place, as a line; null when the day is
+    /// the same, either date cannot be read, or every player character has one (FR-003).
+    /// </summary>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    /// <param name="persons">The campaign's persons and player characters.</param>
+    internal static string? Unplaced(GameStateRecord before, GameStateRecord after, StateRules.Persons persons)
+    {
+        if (InWorldDate.Of(before.Date) is not { } from || InWorldDate.Of(after.Date) is not { } to || from == to)
+            return null;
+        foreach (string pc in persons.Pcs.Order(StringComparer.Ordinal))
+            if (!after.Places.Any(p => GameStateRecord.Same(p.Person, pc) && !string.IsNullOrWhiteSpace(p.Where)))
+                return $"{StateFile.Name}: the in-world day changed and {pc} has no place; set it in \"places\" in the same edit (a time jump moves the player character)";
+        return null;
+    }
+}

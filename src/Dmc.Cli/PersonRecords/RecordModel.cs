@@ -112,7 +112,14 @@ internal sealed record Fact(string? Key, string? Value, string? Section, bool Ca
 /// <param name="Card">True when it prints on the play card instead of its section.</param>
 /// <param name="Source">Where it comes from.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record ListEntry(string? List, string? Text, string? Section, bool Card, string? Source, IReadOnlyList<string> Problems);
+internal sealed record ListEntry(string? List, string? Text, string? Section, bool Card, string? Source, IReadOnlyList<string> Problems)
+{
+    /// <summary>
+    /// When a temporary worn item comes off (spec 050 FR-006): a full date, a scene id or a condition's text; null for an
+    /// entry that is not temporary. Only a <c>Looks</c> entry may have one.
+    /// </summary>
+    public string? Until { get; init; }
+}
 
 /// <summary>One row of the migration's draft (data-model.md § Draft): a row with the person it names and the line it came from.</summary>
 /// <param name="To">The person the row names (the record it will be on).</param>

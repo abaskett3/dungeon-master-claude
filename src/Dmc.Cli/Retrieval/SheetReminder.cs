@@ -98,11 +98,10 @@ internal static partial class SheetReminder
         if (folder is null || CanonReminder.ActiveCampaign(folder) is not { } campaign)
             return Found.None;
         string root = Path.Combine(folder, "adventures", campaign);
-        string gameState = Path.Combine(root, "game-state.md");
-        if (Campaign.ClosedCampaign.IsClosed(root) || !File.Exists(gameState))
+        if (Campaign.ClosedCampaign.IsClosed(root) || !States.GameStateText.Exists(root))
             return Found.None;
 
-        var present = Present(root, ReadSet.PresentText(Measurement.ReadLines(gameState)));
+        var present = Present(root, ReadSet.PresentText(States.GameStateText.Lines(root)));
         if (present.Count == 0)
             return Found.None;
         var without = present.Where(p => p.Lines.Count == 0).Select(p => p.Title).ToList();

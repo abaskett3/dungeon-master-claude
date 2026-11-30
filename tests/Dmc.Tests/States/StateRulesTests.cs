@@ -1,0 +1,226 @@
+using Dmc.States;
+using Dmc.PersonRecords;
+using Dmc.Tests.PersonRecords;
+using Dmc.Tests.Support;
+
+namespace Dmc.Tests.States;
+
+/// <summary>
+/// The rules of the game state's shape (spec 050 FR-001 to FR-004, task T006), its print (T012), the full save's check
+/// (T015), the migration's draft (T016) and its shape check (T017), on the invented campaign of <see cref="StateFixtures"/>.
+/// </summary>
+[TestClass]
+public sealed class StateRulesTests
+{
+    /// <summary>The temporary DMC folder of the test.</summary>
+    string _folder = "";
+
+    /// <summary>The campaign folder in it.</summary>
+    string Root => StateFixtures.Root(_folder);
+
+    /// <summary>A fresh copy of the fixture for each test.</summary>
+    [TestInitialize]
+    public void Start() => _folder = StateFixtures.NewFolder();
+
+    /// <summary>Deletes the copy.</summary>
+    [TestCleanup]
+    public void End() => DmcFolders.Delete(_folder);
+
+    /// <summary>The breaks of the state with one change to <see cref="StateFixtures.Good"/>.</summary>
+    /// <param name="old">The text replaced; null for the state as it is.</param>
+    /// <param name="new">The text it becomes.</param>
+    List<string> Errors(string? old = null, string @new = "")
+    {
+        string text = StateFixtures.Good.Replace("\r\n", "\n");
+        if (old is not null)
+        {
+            Assert.Contains(old, text);
+            text = text.Replace(old, @new);
+        }
+        if (StateFile.Parse(text, out var state) is { } error)
+            return [error];
+        return StateRules.Check(SceneBook.For(_folder, RecordFixtures.Campaign), state!, StateRules.PersonsOf(Root));
+    }
+
+    [TestMethod]
+    public void TheGoodStatePasses()
+    {
+        var errors = Errors();
+        Assert.HasCount(0, errors, string.Join("\n", errors));
+    }
+
+    [TestMethod]
+    public void EachBreakIsOneLineNamingTheEntry()
+    {
+        var cases = new (string Old, string New, string Expected)[]
+        {
+            ("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }""", """{ "key": "Campaign", "value": "Kettle Run" }""",
+                "game-state.json fact 1 (Campaign): no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
+            ("\"source\": \"s6.1\", \"value\": \"14", "\"source\": \"s9.1\", \"value\": \"14", "game-state.json fact 5 (HP): scene s9.1 is not in the session logs"),
+            ("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }""",
+                """{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }, { "key": "campaign ", "source": "setup", "value": "Other" }""",
+                "game-state.json fact 2 (campaign ): a second value for a key that fact 1 already holds; change fact 1 instead"),
+            ("\"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"value\": \"the 3rd of Eleint, dusk\"",
+                "game-state.json fact 4 (In-world date and time): \"the 3rd of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
+            ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" },""",
+                """{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
+                "game-state.json place 2 (pim kettering): a second place for a person that place 1 already holds; change place 1 instead"),
+            ("\"person\": \"Pim Kettering\", \"source\": \"s6.2\"", "\"person\": \"Pim Ketterin\", \"source\": \"s6.2\"",
+                "game-state.json place 1: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
+            ("\"id\": \"o1\"", "\"id\": \"order1\"", "game-state.json order 1: \"id\" must be o and a number (o1)"),
+            ("\"state\": \"open\"", "\"state\": \"done\"",
+                "game-state.json order 1 (o1): a done order needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
+            ("\"state\": \"open\"", "\"state\": \"finished\"", "game-state.json order 1 (o1): \"state\" must be one of open, done, dropped"),
+            ("\"kept\": []", "\"kept\": [ { \"reason\": \"still at the quay\" } ]",
+                "game-state.json order 1 (o1): kept 1: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
+            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
+                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" },""",
+                "game-state.json list entry 2: unknown key \"key\" (a list entry has list, source, text, section)"),
+        };
+        foreach (var (old, @new, expected) in cases)
+            CollectionAssert.Contains(Errors(old, @new), expected, $"{@new}\n{string.Join("\n", Errors(old, @new))}");
+    }
+
+    [TestMethod]
+    public void PresentIsNotStoredAsAFact()
+    {
+        var errors = Errors("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" },""",
+            """{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" },""");
+        CollectionAssert.Contains(errors, "game-state.json fact 2: Present is not stored; it prints from \"places\" (one place a person)");
+    }
+
+    [TestMethod]
+    public void ThePrintHasTheTemplatesShapeWithPresentAndOrdersFromTheirOneHome()
+    {
+        StateFile.Parse(StateFixtures.Good, out var state);
+        var print = StatePrint.Print(state!, sources: false);
+        string text = string.Join("\n", print);
+        StringAssert.StartsWith(text, "# Game state\n\n- **Campaign**: Kettle Run\n- **Current session**: 6\n\n## Scene\n\n- **Location**: the barge, galley\n- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk\n- **Present**: Pim Kettering, Hessa Kettering\n- **What is happening**: Hessa is boiling eels.");
+        StringAssert.Contains(text, "### Benno Kettering\n\n- **Place**: the quay, selling eels\n- **HP**: 14 / 22 (temp 0)");
+        StringAssert.Contains(text, "## Combat tracker\n\nNo fight in progress.");
+        StringAssert.Contains(text, "## Plan and standing orders\n\n- o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR");
+        StringAssert.Contains(text, "### Active\n\n- Find the lost bell\n\n### Completed\n\n- none");
+        StringAssert.Contains(string.Join("\n", StatePrint.Print(state!, sources: true)), "- **Present**: Pim Kettering, Hessa Kettering (s6.2)");
+    }
+
+    [TestMethod]
+    public void TheReadersReadThePrintWhereTheJsonIsAndTheMarkdownElsewhere()
+    {
+        var lines = GameStateText.Lines(Root);
+        Assert.AreEqual("# Game state", lines[0].Text);
+        Assert.AreEqual("game-state.json", GameStateText.FileRead(Root));
+        StringAssert.StartsWith(Dmc.Size.ReadSet.PresentText(lines), "- **Present**: Pim Kettering, Hessa Kettering\n");
+
+        File.Delete(StateFixtures.StatePath(_folder));
+        File.WriteAllText(Path.Combine(Root, "game-state.md"), "# Game state\n\n## Scene\n\n- **Present**: Pim Kettering\n");
+        Assert.AreEqual("game-state.md", GameStateText.FileRead(Root));
+        Assert.AreEqual("- **Present**: Pim Kettering", Dmc.Size.ReadSet.PresentText(GameStateText.Lines(Root)));
+    }
+
+    [TestMethod]
+    public void TheFullSavesCheckListsOpenOrdersOrdersPastDueWornItemsAndRestatements()
+    {
+        string state = StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk", "the 5th of Eleint, 1492 DR, dusk");
+        StateFixtures.Put(_folder, state);
+        File.AppendAllText(Path.Combine(Root, "story", "sessions", "session-006.md"), "\n- **Loose ends from this session**: sell the eels at the quay and bring back the coin\n");
+        string records = Path.Combine(Root, "records");
+        File.WriteAllText(Path.Combine(records, "pim-kettering.json"), """
+            {
+              "person": "Pim Kettering",
+              "sheet": "npc-pim-kettering.md",
+              "rows": [ { "kind": "name", "from": "anyone", "word": "Pim", "source": "setup" } ],
+              "lists": [
+                { "list": "Looks", "text": "a borrowed oilskin", "source": "s6.1", "until": "the 4th of Eleint, 1492 DR" },
+                { "list": "Looks", "text": "a paper crown", "source": "s6.1", "until": "the end of the fair" }
+              ]
+            }
+            """);
+        var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign);
+        CollectionAssert.AreEqual(new[]
+        {
+            "open order o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR (s5.4): close it (done or dropped, with the scene) or keep it with a reason",
+            "order o1 is past its due date (the 4th of Eleint, 1492 DR)",
+            "records/pim-kettering.json list 1 (Pim Kettering's Looks, until the 4th of Eleint, 1492 DR): its date has passed: take it off, or set a new end",
+            "records/pim-kettering.json list 2 (Pim Kettering's Looks, until the end of the fair): temporary: keep it on, or take it off",
+            $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates order o1: name it by its id instead",
+        }, findings, string.Join("\n", findings));
+    }
+
+    [TestMethod]
+    public void UntilIsOnlyForALooksEntry()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "pim-kettering.json"), """
+            {
+              "person": "Pim Kettering",
+              "sheet": "npc-pim-kettering.md",
+              "rows": [ { "kind": "name", "from": "anyone", "word": "Pim", "source": "setup" } ],
+              "lists": [ { "list": "History", "text": "fell in the river", "source": "s2.5", "until": "the 4th of Eleint" } ]
+            }
+            """);
+        var loaded = RecordFiles.Read(Root);
+        var errors = RecordRules.Check(SceneBook.For(_folder, RecordFixtures.Campaign), loaded.Records).Errors;
+        CollectionAssert.Contains(errors, "records/pim-kettering.json list 1 (\"History\"): \"until\" is only for a Looks entry, a temporary worn item");
+    }
+
+    [TestMethod]
+    public void TheDraftHasOneEntryForEachLineOfContent()
+    {
+        File.WriteAllText(Path.Combine(Root, "game-state.md"), """
+            # Game state
+
+            The present moment only. <!-- a comment -->
+
+            - **Campaign**: Kettle Run
+            - **Current session**: 6
+
+            ## Scene
+
+            - **Location**: the barge (s6.2)
+            - **Present**: Pim Kettering, Hessa Kettering
+
+            ## Party status
+
+            ### Benno Kettering
+
+            - **HP**: 14 / 22 (s6.1, s5.2)
+
+            ### With the party, not companions
+
+            - none
+
+            ## Combat tracker
+
+            No fight in progress.
+
+            ## Quests
+
+            ### Active
+
+            - Find the lost bell (s1.3)
+            """.Replace("\r\n", "\n"));
+        var entries = StateDraft.FromMarkdown(Root);
+        var shown = entries.Select(e => $"{e.Kind}|{e.Section}|{e.Person}|{e.Key}|{e.Text}|{e.Source}").ToList();
+        CollectionAssert.AreEqual(new[]
+        {
+            "list||||The present moment only.|",
+            "fact|||Campaign|Kettle Run|",
+            "fact|||Current session|6|",
+            "fact|Scene||Location|the barge (s6.2)|s6.2",
+            "present|Scene||Present|Pim Kettering, Hessa Kettering|",
+            "fact|Party status|Benno Kettering|HP|14 / 22 (s6.1, s5.2)|",
+            "list|Quests||Active|Find the lost bell (s1.3)|s1.3",
+        }, shown, string.Join("\n", shown));
+    }
+
+    [TestMethod]
+    public void TheShapeCheckFailsOnMarkdownLeftAndPassesOnAGoodState()
+    {
+        var accounting = Dmc.Campaign.AccountingFile.Parse("", "accounting.tsv");
+        var old = new Dictionary<string, string> { ["game-state.md"] = "# Game state\n" };
+        var left = new Dictionary<string, string> { ["game-state.md"] = "# Game state\n" };
+        CollectionAssert.AreEqual(new[] { "state-in-json: game-state.md is still Markdown: move its lines into game-state.json", "state-in-json: no game-state.json" },
+            Dmc.Campaign.MigrationChecks.Run("state-in-json", new(old, left, accounting)).ToList());
+        var done = new Dictionary<string, string> { ["game-state.json"] = StateFixtures.Good };
+        Assert.HasCount(0, Dmc.Campaign.MigrationChecks.Run("state-in-json", new(old, done, accounting)).ToList());
+    }
+}

@@ -59,8 +59,14 @@ internal static partial class BackupFolder
     /// </summary>
     public const string SheetsDraftSuffix = ".sheets-draft.json";
 
+    /// <summary>
+    /// The companion <c>dmc state draft</c> writes for the game-state migration (spec 050 T016): one entry for each line
+    /// of <c>game-state.md</c>, before the model completes them. It is never a campaign file, and goes with its backup.
+    /// </summary>
+    public const string StateDraftSuffix = ".state-draft.json";
+
     /// <summary>Every companion suffix, in the order they are removed.</summary>
-    public static readonly string[] CompanionSuffixes = [AccountingSuffix, VerifiedSuffix, MigratingSuffix, RecordsDraftSuffix, SheetsDraftSuffix];
+    public static readonly string[] CompanionSuffixes = [AccountingSuffix, VerifiedSuffix, MigratingSuffix, RecordsDraftSuffix, SheetsDraftSuffix, StateDraftSuffix];
 
     /// <summary>A counted backup's name, after the campaign's name: <c>_backup_</c>, 14 digits, an optional <c>-N</c>, <c>.zip</c>.</summary>
     [GeneratedRegex(@"^_backup_(\d{14})(?:-(\d+))?\.zip$", RegexOptions.CultureInvariant)]

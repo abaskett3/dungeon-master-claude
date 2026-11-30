@@ -311,7 +311,8 @@ internal static class SheetCheck
             warnings.Add($"warning: game-state.md: no Party status block for {sheet.Title}: the Now panel says not recorded");
             return;
         }
-        foreach (var field in sheet.Party.Where(f => !SheetLayouts.PartyLabels.Contains(f.Label, StringComparer.OrdinalIgnoreCase)))
+        // The place a game-state.json prints in each block (spec 050) is where they are, not a number of the Now panel.
+        foreach (var field in sheet.Party.Where(f => !SheetLayouts.PartyLabels.Contains(f.Label, StringComparer.OrdinalIgnoreCase) && !f.Label.Equals("Place", StringComparison.OrdinalIgnoreCase)))
             warnings.Add($"warning: game-state.md: {sheet.Title}'s block: \"{Cut(field.Line)}\" is not a field of the template and is not printed");
         foreach (string line in sheet.PartyOthers)
             warnings.Add($"warning: game-state.md: {sheet.Title}'s block: \"{Cut(line)}\" is not a labelled field and is not printed");

@@ -127,8 +127,21 @@ internal static partial class RecordRules
                 yield return $"{where}: {source}";
             if (RecordDates.Error(entry.Text) is { } date)
                 yield return $"{where}: {date}";
+            if (entry.Until is { } until)
+            {
+                // A temporary worn item (spec 050 FR-006): only what is worn now has an end.
+                if (!string.Equals(entry.List?.Trim(), LooksList, StringComparison.OrdinalIgnoreCase))
+                    yield return $"{where}: \"until\" is only for a Looks entry, a temporary worn item";
+                else if (string.IsNullOrWhiteSpace(until))
+                    yield return $"{where}: \"until\" is empty: a full date, a scene, or a condition";
+                else if (RecordDates.Error(until) is { } untilDate)
+                    yield return $"{where}: until: {untilDate}";
+            }
         }
     }
+
+    /// <summary>The list of what a person wears now, the only one whose entries may carry <c>until</c> (spec 050 FR-006).</summary>
+    public const string LooksList = "Looks";
 
     /// <summary>
     /// The warnings for a record that holds a sheet (T052): each fact, entry, limit and <c>when</c> whose text has
@@ -377,6 +390,9 @@ internal sealed partial class SceneBook(string campaignFolder, IReadOnlyDictiona
         }
         return _scenes[log] = numbers;
     }
+
+    /// <summary>The number of this campaign's latest session log, the session in play; 0 when it has none (spec 050 R3).</summary>
+    public int LatestSession => Latest();
 
     /// <summary>The number of this campaign's latest session log; 0 when it has none. A number that overflows counts as none (T081).</summary>
     int Latest()

@@ -47,8 +47,7 @@ internal static partial class SceneRead
         if (Measurement.TokensOf(lines) < Budgets.CanonWholeBelow)
             return [SmallLine];
 
-        string gameStatePath = Path.Combine(root, "game-state.md");
-        var gameState = File.Exists(gameStatePath) ? Measurement.ReadLines(gameStatePath) : [];
+        var gameState = States.GameStateText.Lines(root);
         var wanted = Words.Stems(Text(gameState)).ToHashSet(StringComparer.Ordinal);
         if (wanted.Count == 0)
             return [NothingToSearch];

@@ -127,11 +127,22 @@ internal static partial class ReadSet
             Whole(Path.Combine(root, "player-options.md"), "player-options.md", BudgetKind.None),
         };
 
-        string gameStatePath = Path.Combine(root, "game-state.md");
-        var gameState = File.Exists(gameStatePath) ? Measurement.ReadLines(gameStatePath) : [];
-        parts.Add(File.Exists(gameStatePath)
-            ? new Part("game-state.md", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState)
-            : Part.Absent("game-state.md", EntryState.Missing, BudgetKind.GameState, "missing"));
+        // The state: game-state.md, or from the game-state migration game-state.json, which the resume reads whole (spec 050
+        // R1). The JSON's own marks (keys, quotes, braces) are paid for but, like a printed sheet's source marks, do not
+        // count against the budget: what is measured against it is the print's text.
+        var gameState = States.GameStateText.Lines(root);
+        string gameStateFile = States.GameStateText.FileRead(root);
+        string gameStatePath = Path.Combine(root, gameStateFile);
+        if (!File.Exists(gameStatePath))
+            parts.Add(Part.Absent(gameStateFile, EntryState.Missing, BudgetKind.GameState, "missing"));
+        else if (gameStateFile == States.StateFile.Name)
+        {
+            var json = Measurement.ReadLines(gameStatePath);
+            long marks = Math.Max(0, json.Sum(l => (long)l.Characters) - gameState.Sum(l => (long)l.Characters));
+            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, json, null, json, MarkCharacters: marks));
+        }
+        else
+            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState));
         parts.Add(Whole(Path.Combine(root, "story", "summary.md"), "story/summary.md", BudgetKind.Summary));
         parts.Add(Whole(Path.Combine(root, "story", "dm-notes.md"), "story/dm-notes.md", BudgetKind.DmNotes));
         parts.AddRange(Sheets(root, gameState));
@@ -236,7 +247,7 @@ internal static partial class ReadSet
         result.AddRange(parts);
         if (gameState.Count > 0 && (!hasParty || !gameState.Any(l => l.Text.Contains("**Present**", StringComparison.Ordinal))))
             result.Add(Part.Absent("character-sheets: companions and NPCs present", EntryState.NotFound, BudgetKind.None,
-                "could not be told: game-state.md has no Party status or Present line"));
+                "could not be told: the game state has no Party status or Present line"));
         return result;
     }
 

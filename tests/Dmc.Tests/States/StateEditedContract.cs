@@ -1,0 +1,117 @@
+using Dmc.Tests.PersonRecords;
+using Dmc.Tests.Support;
+
+namespace Dmc.Tests.States;
+
+/// <summary>
+/// <c>dmc records edited</c> on an edit of <c>game-state.json</c> (spec 050 FR-007, task T008), in this process and
+/// through the published binary: a state that breaks a rule is refused with one line and exit code 2; a fact or place whose
+/// value changed must carry a source of the session in play (plan R3); a change of the in-world day leaves no player
+/// character without a place (FR-003); anything else passes silently.
+/// </summary>
+public abstract class StateEditedContract
+{
+    /// <summary>Run <c>dmc records edited</c> with this on stdin.</summary>
+    protected abstract ProcessResult Edited(string stdin);
+
+    /// <summary>The temporary DMC folder of the test.</summary>
+    string _folder = "";
+
+    /// <summary>A fresh copy of the fixture for each test.</summary>
+    [TestInitialize]
+    public void Start() => _folder = StateFixtures.NewFolder();
+
+    /// <summary>Deletes the copy.</summary>
+    [TestCleanup]
+    public void End() => DmcFolders.Delete(_folder);
+
+    /// <summary>Edits the state on disk as the Edit tool would, and runs the hook on that edit.</summary>
+    /// <param name="oldText">The text replaced.</param>
+    /// <param name="newText">The text it becomes.</param>
+    ProcessResult Edit(string oldText, string newText)
+    {
+        string path = StateFixtures.StatePath(_folder);
+        string text = File.ReadAllText(path);
+        Assert.Contains(oldText, text);
+        File.WriteAllText(path, text.Replace(oldText, newText));
+        return Edited(RecordFixtures.Edited(_folder, "Edit", path, oldText, newText));
+    }
+
+    /// <summary>The refusal's whole line for an error.</summary>
+    /// <param name="error">What is wrong.</param>
+    static string Refused(string error) => $"dmc records: {error}. Fix game-state.json now, or put it back as it was.";
+
+    [TestMethod]
+    public void AChangedValueWithTheSceneInPlayPassesSilently()
+    {
+        var result = Edit("\"source\": \"s6.1\", \"value\": \"14 / 22", "\"source\": \"s6.7\", \"value\": \"9 / 22");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual("", result.Stdout + result.Stderr);
+    }
+
+    [TestMethod]
+    public void ABrokenRuleIsRefusedInOneLineWithExitCode2()
+    {
+        var result = Edit("\"id\": \"o1\"", "\"id\": \"one\"");
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json order 1: \"id\" must be o and a number (o1)") }, result.StderrLines);
+    }
+
+    [TestMethod]
+    public void AChangedValueWithAnOldSourceIsRefused()
+    {
+        var result = Edit("\"source\": \"s6.1\", \"value\": \"14 / 22", "\"source\": \"s5.2\", \"value\": \"9 / 22");
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json fact 5 (HP): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.2\"") }, result.StderrLines);
+
+    }
+
+    [TestMethod]
+    public void AMovedPlaceWithAnOldSourceIsRefused()
+    {
+        var result = Edit("\"source\": \"s6.1\", \"place\": \"the quay, selling eels\"", "\"source\": \"s5.1\", \"place\": \"the barge, galley\"");
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json place 3 (Benno Kettering): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.1\"") }, result.StderrLines);
+    }
+
+    [TestMethod]
+    public void ANewDayWithThePlayerCharacterUnplacedIsRefused()
+    {
+        string old = "\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk\"";
+        var result = Edit(old + "", "\"source\": \"s6.7\", \"value\": \"the 4th of Eleint, 1492 DR, dawn\"");
+        Assert.AreEqual(0, result.ExitCode, "Benno has a place: " + result);
+
+        // Benno's place gone, then the next day: refused.
+        string path = StateFixtures.StatePath(_folder);
+        string text = File.ReadAllText(path);
+        const string place = ",\n    { \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"place\": \"the quay, selling eels\" }";
+        Assert.Contains(place, text);
+        File.WriteAllText(path, text.Replace(place, ""));
+        var jump = Edit("\"value\": \"the 4th of Eleint, 1492 DR, dawn\"", "\"value\": \"the 5th of Eleint, 1492 DR, dawn\"");
+        Assert.AreEqual(2, jump.ExitCode, jump.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json: the in-world day changed and Benno Kettering has no place; set it in \"places\" in the same edit (a time jump moves the player character)") }, jump.StderrLines);
+    }
+
+    [TestMethod]
+    public void TheSameDayWithThePlayerCharacterUnplacedPasses()
+    {
+        var result = Edit("\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"source\": \"s6.7\", \"value\": \"the 3rd of Eleint, 1492 DR, night\"");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+    }
+}
+
+/// <summary>The check after an edit of the state, in this process.</summary>
+[TestClass]
+public sealed class StateEditedInProcessTests : StateEditedContract
+{
+    /// <summary>Runs <c>dmc records edited</c> in this process.</summary>
+    protected override ProcessResult Edited(string stdin) => DmcRunner.InProcess(["records", "edited"], stdin);
+}
+
+/// <summary>The check after an edit of the state, against the published <c>dmc</c> binary, in a subprocess.</summary>
+[TestClass]
+public sealed class StateEditedBlackBoxTests : StateEditedContract
+{
+    /// <summary>Runs <c>dmc records edited</c> as the published binary, in a subprocess.</summary>
+    protected override ProcessResult Edited(string stdin) => DmcRunner.BlackBox(["records", "edited"], stdin);
+}

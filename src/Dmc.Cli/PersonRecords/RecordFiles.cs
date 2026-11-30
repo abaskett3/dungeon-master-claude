@@ -20,7 +20,7 @@ internal static partial class RecordFiles
     static readonly string[] FactKeys = ["key", "value", "section", "card", "source"];
 
     /// <summary>The keys a list entry may have (spec 036).</summary>
-    static readonly string[] EntryKeys = ["list", "text", "section", "card", "source"];
+    static readonly string[] EntryKeys = ["list", "text", "section", "card", "source", "until"];
 
     /// <summary>The keys a row may have.</summary>
     internal static readonly string[] RowKeys = ["kind", "from", "word", "when", "never", "source"];
@@ -262,9 +262,12 @@ internal static partial class RecordFiles
     {
         if (element.ValueKind != JsonValueKind.Object)
             return new ListEntry(null, null, null, false, null, ["must be an object"]);
-        var problems = UnknownKeys(element, EntryKeys, "a list entry has list, text, section, card, source");
-        TextFields(element, ["list", "text", "section", "source"], problems);
-        return new ListEntry(String(element, "list"), String(element, "text"), String(element, "section"), Card(element, problems), String(element, "source"), problems);
+        var problems = UnknownKeys(element, EntryKeys, "a list entry has list, text, section, card, source, until");
+        TextFields(element, ["list", "text", "section", "source", "until"], problems);
+        return new ListEntry(String(element, "list"), String(element, "text"), String(element, "section"), Card(element, problems), String(element, "source"), problems)
+        {
+            Until = String(element, "until"),
+        };
     }
 
     /// <summary>One problem for each of some fields that is there and is neither text nor null.</summary>

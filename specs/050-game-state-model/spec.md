@@ -58,7 +58,7 @@ Present line), `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc s
   next free migration number at merge (012 if #302 has not taken it). Canon, `dm-notes.md`, the session logs and the
   summary are later groups. The expiry of a temporary worn item goes on the Looks entries of the person records,
   because part B holds what people wear there (`kit/templates/pc-sheet.md:14`, "Looks (worn now)").
-- Q: Format and write path? → **Ruled by the player, 2026-11-30**: `game-state.md` becomes `state.json`, which `dmc` prints back as
+- Q: Format and write path? → **Ruled by the player, 2026-11-30**: `game-state.md` becomes `state.json` (named `game-state.json` by the ruling on the plan, below), which `dmc` prints back as
   `game-state.md`'s shape for every reader, as part B prints a record as its sheet. Fallback, if SC-004's turn cost is
   over its bound: keep Markdown, with a strict line format that the same hook checks.
 - Q: Which facts have one home? → **Ruled by the player, 2026-11-30**: each person's place is held once (`places`), and the Present line and
@@ -77,6 +77,16 @@ Present line), `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc s
   for stale orders and pairs of game-state lines that contradict each other, plus a turn-cost check. The runner gains
   a step that converts each restored copy for the treatment arm, because fork mode restores the Markdown file. The pass
   line goes on the sub-issue before any run.
+
+### Session 2026-11-30, the plan (proposed in plan.md and accepted as a whole)
+
+- Q: The file's name? → **Ruled by the player, 2026-11-30**: `game-state.json` (plan R2), not `state.json`.
+- Q: What the resume reads? → **Ruled by the player, 2026-11-30**: `game-state.json` itself, Read whole, so the first
+  Edit needs no second read; the print is for `dmc`'s readers and the player (plan R1).
+- Q: A changed value's source? → **Ruled by the player, 2026-11-30**: a fact whose value an edit changes carries the
+  scene in play, the player's words or `inference` (plan R3).
+- Q: The slip test's treatment state? → **Ruled by the player, 2026-11-30**: an overlay of each fork point's migrated
+  state, laid over the restored copy; an agent rules the conflicts and the player spot-checks them (plan R7).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -143,7 +153,7 @@ it.
 After the migration, the resume prints the state with `dmc state show` and reads the same facts it read from
 `game-state.md`. The prompt hook's Present line, `dmc recall --scene` and `dmc sheet`'s Now panel read the print.
 
-**Independent Test**: a fixture `game-state.md` and its migrated `state.json` give the same output from each reader.
+**Independent Test**: a fixture `game-state.md` and its migrated `game-state.json` give the same output from each reader.
 
 ---
 
@@ -169,7 +179,7 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 
 ### Functional Requirements
 
-- **FR-001 (state file)**: A campaign at the new standard holds `state.json` in place of `game-state.md`: the fields
+- **FR-001 (state file)**: A campaign at the new standard holds `game-state.json` in place of `game-state.md`: the fields
   of the template's opening, scene, party status, combat tracker, plan and standing orders, quests, clocks, reserved
   items and pending, as facts (`{ key, value, source }`) and lists (`{ list, text, source }`) in the records' shapes.
 - **FR-002 (places)**: `places` holds one entry a person: `{ person, place, source }`. `dmc` refuses a second entry for
@@ -185,11 +195,11 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 - **FR-006 (temporary worn items)**: a Looks entry in a person record may carry `until`: a full date, a scene id or a
   condition's text. Only a date is compared with the in-world date.
 - **FR-007 (the check after each edit)**: the existing `PostToolUse` hook (`dmc records edited`, `kit/settings.json`)
-  checks `state.json` too, and refuses a bad edit in one line, exit 2, as for records.
+  checks `game-state.json` too, and refuses a bad edit in one line, exit 2, as for records.
 - **FR-008 (the print)**: `dmc state show <campaign>` prints the state in the template's shape, with the Present line
   and each party member's place from `places`. Every reader listed under Background reads the print where
   `game-state.md` is gone.
-- **FR-009 (migration)**: a new migration converts `game-state.md` to `state.json`: `dmc` drafts the labelled lines; the
+- **FR-009 (migration)**: a new migration converts `game-state.md` to `game-state.json`: `dmc` drafts the labelled lines; the
   model splits the free text one fact an entry; the player rules each order and place with no source; `dmc campaign
   verify` accounts for each line. Not while the campaign is in play.
 - **FR-010 (kit)**: `dmc-update-game-state`, `dmc-campaign-full-save` and `dmc-resume-campaign` read and write the

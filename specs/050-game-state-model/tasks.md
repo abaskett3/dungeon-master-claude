@@ -1,0 +1,84 @@
+# Tasks: The game state as facts with one home, open orders that close, and the PC's place
+
+**Input**: `specs/050-game-state-model/` (spec.md, plan.md, data-model.md)
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: the user story of spec.md (US1 to US6)
+
+---
+
+## Phase 0: The cost gate (blocks everything after it)
+
+- [ ] T001 Measure the cost on the long campaign, read only, with a throwaway script outside the repository: convert
+  `game-state.md` at several points of play to the shape of data-model.md; replay the logged Edits of `game-state.md`
+  as JSON Edits; report the file's bytes and tokens, the resume's change (plan R1), the mean old and new text of a
+  turn's edit, the tracker edit in fights (R5), and the share of a turn's tokens it adds. Counts only on #326. Over
+  +8% a turn: stop, and the plan's R8 fallback replaces Phases 1 to 5.
+- [ ] T002 A toolkit test that fails on a literal `game-state.md` in `src/Dmc.Cli` outside `GameState/` and the
+  allowed readers' one call each
+
+## Phase 1: Foundational
+
+- [ ] T003 `src/Dmc.Cli/GameState/StateModel.cs`: fact, list entry, place, order, combat (data-model.md)
+- [ ] T004 `src/Dmc.Cli/GameState/StateFile.cs`: read `game-state.json` (problems for unknown keys and wrong types);
+  `GameStateText.Lines(root)`: the print without sources, or `game-state.md`'s lines in a campaign before the new
+  standard
+- [ ] T005 `src/Dmc.Cli/GameState/StateRules.cs`: one value a key, sources (reusing `RecordSource` and the scene book of
+  `RecordRules`), full dates (`RecordDates`), one place a person and a known person, order ids and states
+- [ ] T006 [P] Tests `tests/Dmc.Tests/GameState/StateRulesTests.cs`
+
+## Phase 2: US1 and US3 (the check after each edit) (P1)
+
+- [ ] T007 [US1] [US3] `src/Dmc.Cli/GameState/StateEdit.cs`: a changed fact carries the scene in play (R3); a change of
+  the in-world day leaves no PC without a place (FR-003, R4); routed from `RecordEdit.Decide`
+- [ ] T008 [US1] [US3] Rows in `tests/Dmc.Tests/PersonRecords/RecordsEditedContract.cs` for `game-state.json`: each
+  refusal one line, exit 2; the good edit passes
+
+## Phase 3: US5 (the print and the readers) (P1)
+
+- [ ] T009 [US5] `src/Dmc.Cli/GameState/StatePrint.cs`: the template's shape, Present and party places from `places`
+- [ ] T010 [US5] `dmc state show <campaign>` in `src/Dmc.Cli/Commands/StateCommand.cs` and `CommandTable.cs`
+- [ ] T011 [US5] The readers through `GameStateText.Lines`: `Size/ReadSet.cs` (Read whole: the JSON is what the resume
+  reads, R1), `Size/ArcFlags.cs`, `Retrieval/SceneRead.cs`, `Retrieval/RowsReminder.cs`, `Retrieval/SheetReminder.cs`,
+  `Sheets/SheetExport.cs`, `Sheets/SheetCheck.cs`, the label check's watched files
+- [ ] T012 [P] [US5] Tests: a fixture `game-state.md` and its `game-state.json` give the same output from each reader
+
+## Phase 4: US2 and US4 (the full save's check) (P1, P2)
+
+- [ ] T013 [US2] [US4] `src/Dmc.Cli/GameState/StateCheck.cs` and `dmc state check <campaign>` (FR-005, R6)
+- [ ] T014 [US4] `until` on a `Looks` entry in `src/Dmc.Cli/PersonRecords/RecordModel.cs`, `RecordFiles.cs`,
+  `RecordRules.cs` (a date in it is a full date)
+- [ ] T015 [P] [US2] [US4] Tests and contract rows for `dmc state check`
+
+## Phase 5: US6 (the migration) (P1)
+
+- [ ] T016 [US6] `dmc state draft <campaign>` in `src/Dmc.Cli/GameState/StateDraft.cs`: the labelled lines as facts,
+  each with its scene mark as source or null; never writes in the campaign
+- [ ] T017 [US6] The shape check in `src/Dmc.Cli/Campaign/MigrationChecks.cs`, with tests
+- [ ] T018 [US6] `kit/migrations/NNN-game-state-json.md`, the next free number at merge
+- [ ] T019 [US6] Golden fixture `tests/Dmc.Tests/Fixtures/migrations/NNN/`
+
+## Phase 6: The kit and the documents
+
+- [ ] T020 `kit/templates/campaign/game-state.json`; `kit/templates/session-log.md` (loose ends name an order's id)
+- [ ] T021 `kit/skills/dmc-update-game-state/` (SKILL.md and `state-format.md`), `dmc-campaign-full-save`,
+  `dmc-resume-campaign`, `dmc-new-campaign`, and the other skills' mentions (R2); `kit/dm-rules.md` net 0 bytes
+- [ ] T022 `.docs/campaign-files.md`, `architecture.md`, `dmc-reference.md`, `user-guide.md`, `roadmap.md`,
+  `decisions.md`
+
+## Phase 7: The slip test runner (R7)
+
+- [ ] T023 `src/Dmc.SlipTest/`: an arm's `overlay` folder of `<point>/` trees laid over the copy after the restore,
+  checked by the pilot; tests in `tests/Dmc.Tests/SlipTest/`
+
+## Polish
+
+- [ ] T024 Run the migration live once in a scratch DMC folder on the golden fixture's `before/` (development.md
+  § Changing a campaign-file standard, step 5)
+- [ ] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
+- [ ] T026 SC-004: the resume's tokens and a turn's tokens after the migration against before
+- [ ] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
+  hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR
+- [ ] T028 The code review once on the PR; `/speckit-converge` until it adds no tasks

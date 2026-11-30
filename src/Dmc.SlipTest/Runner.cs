@@ -190,7 +190,7 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
             var p = points[point.Id];
             if (trial.Mode == "fork")
             {
-                RestoreFork(arm, states[point.Id], p.Time);
+                RestoreFork(arm, states[point.Id], p.Time, point.Id);
                 SetContext(arm, point);
             }
             else
@@ -297,17 +297,21 @@ internal sealed class Runner(Trial trial, string claudeHome, IClaude? claude, Te
 
     /// <summary>
     /// Fork mode: the copy's <c>adventures/</c> as at the fork message, with no campaign closed after it
-    /// (<see cref="ClosedMarks"/>); its generated files as the DMC folder has them, then the arm's kit laid over them
-    /// (spec 044) or its <c>CLAUDE.md</c> the arm's rules.
+    /// (<see cref="ClosedMarks"/>), and the arm's overlay tree for the point laid over it (spec 050 plan R7); its
+    /// generated files as the DMC folder has them, then the arm's kit laid over them (spec 044) or its <c>CLAUDE.md</c>
+    /// the arm's rules.
     /// </summary>
     /// <param name="arm">The arm.</param>
     /// <param name="state">The point's state (<see cref="States"/>).</param>
     /// <param name="at">When the player wrote the fork message.</param>
-    void RestoreFork(Arm arm, Dictionary<string, string?> state, DateTimeOffset at)
+    /// <param name="point">The point's id, for the arm's overlay.</param>
+    void RestoreFork(Arm arm, Dictionary<string, string?> state, DateTimeOffset at, string point)
     {
         Folders.Replace(Path.Combine(trial.Folder, "adventures"), Path.Combine(trial.Copy, "adventures"));
         FileHistory.Apply(state, trial.Copy);
         ClosedMarks.UndoAfter(Path.Combine(trial.Copy, "adventures"), Path.Combine(trial.Folder, "adventures"), at);
+        if (trial.OverlayTree(arm.Name, point) is { } tree)
+            PointOverlay.Lay(tree, trial.Copy);
         ArmKit.Reset(trial.Folder, trial.Copy);
         if (arm.IsKit)
             ArmKit.Lay(arm.Source, trial.Copy);

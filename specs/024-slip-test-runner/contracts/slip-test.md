@@ -22,9 +22,10 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
 | `allow.tsv` | the maintainer, optional | documented pilot differences: `check<TAB>name<TAB>reason`, `check` one of `notice`, `hook`, `thinking` |
 | `lock.json` | `prepare` | the SHA-256 of `trial.json`, `points.tsv`, `key.tsv` and every context file (by its path in the work folder), and the resolved points |
 | `runs.tsv` | `run` | one row per finished run (below) |
+| `failures.tsv` | `run` | one row per failed call: `time  point  arm  run  cost_usd  error` (UTC; the cost empty when no result was read; the error's first line, at most 200 characters); its output is kept as `runs/<arm>/<point>-<n>.failed-<k>.json` or `base/<arm>.failed-<k>.json` (spec 045) |
 | `runs/<arm>/<point>-<n>.jsonl` | `run` | the fork's log |
 | `runs/<arm>/<point>-<n>.json` | `run` | `claude`'s JSON output |
-| `runs/<arm>/<point>-<n>.dmc.txt` | `run`, an arm with its own `dmc` | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
+| `runs/<arm>/<point>-<n>.dmc.txt`, `base/<arm>.dmc.txt` | `run`, an arm with its own `dmc` (the base's in fresh mode) | the trace: `arm <version>` and `in <folder>` from the runner, then `at <path>` and `ran <version>` from the trace hook (spec 044) |
 | `base/<arm>.jsonl`, `base/<arm>-adventures/` | `run`, fresh mode | the arm's base session and the `adventures/` it left |
 | `pilot.md` | `pilot` | the checks, numbers and type names only |
 | `export/replies.md` | `export` | the replies, shuffled, each under `## <id>` with its point id and its row of the key; the arm and run are hidden |
@@ -68,14 +69,17 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   `below`. Without it, `score` reports and gives no verdict.
 - `resume`, fresh mode: the message that starts each base session.
 - `effort`, optional: the effort to use when the log does not record one.
-- `dmc`, optional, fork mode only (spec 044): arm name to a folder, relative to the work folder, that holds a `dmc`
+- `dmc`, optional, either mode (spec 044; fresh mode, spec 045): arm name to a folder, relative to the work folder, that holds a `dmc`
   program (`dmc.exe` on Windows). Before the first run, `run` runs each one's `dmc --version` and stops if one does
   not run. Each run of that arm starts Claude Code with the folder first on its `PATH`, so the kit's hooks and the
   replayed turn's commands find that `dmc`, and adds one `UserPromptSubmit` hook to the copy's
   `.claude/settings.local.json` that appends `at <command -v dmc>` and `ran <dmc --version>` (standard output, first
   line) to the run's trace file and prints nothing; the hook check then leaves out blank hook records on both sides.
   The program is locked with the other files. The run's line adds `, <version>`. An arm left out uses the `dmc` on the
-  PATH.
+  PATH. In fresh mode the arm's base session gets the same `PATH` and trace hook (trace `base/<arm>.dmc.txt`, the base
+  line adds `, <version>`). Before each fresh call the copy's local settings are the DMC folder's with the arm's
+  overlay laid over them, and after it they are put back as they were; `prepare` refuses such an overlay's
+  `.claude/settings.local.json` that is not a JSON object.
 - `context`, optional, fork mode only (spec 029): arm name to a folder, relative to the work folder, that holds
   `<point id>.md` for every point. Before each run of that arm, `run` adds one `UserPromptSubmit` hook to the copy's
   `.claude/settings.local.json` that runs `slip-test context <file>`, which prints the file as the hook's `additionalContext`
@@ -121,7 +125,7 @@ chain whose message is the user's and has a text, or a run of text blocks joined
 message. Claude Code writes one when it sends a request, after the hook ran,
 and it holds play's hook output for that turn (#289, spec 040). In each `instructions` record, the arm's rules replace
 play's in the recorded file and in the record's `rendered` text, which is what a resume sends to the model; a rendered
-text that does not hold play's rules whole is removed, so Claude Code renders the record again. A run that Claude Code reports as an error (`is_error`) is not recorded: the runner deletes every log in the copy's project folder and stops, and the next `run` repeats it. `--pilot` stops after
+text that does not hold play's rules whole is removed, so Claude Code renders the record again. A call that fails (Claude Code does not start, exits with an error and no output, prints no result, or reports an error result: `is_error`, a `subtype` other than `success`, or, with no output tokens, a result that starts `API Error` or `Claude AI usage limit reached`) is not a row of `runs.tsv`: the runner appends a row to `failures.tsv` and keeps the output as `<stem>.failed-<n>.json`, deletes every log in the copy's project folder and stops, and the next `run` repeats it (spec 045). A base session's failure is recorded the same way, under `base/<arm>`. `--pilot` stops after
 the first four point-and-arm pairs. Prints one line per run: `point arm run: <seconds>s $<cost>`, and in fork mode `, <n> request records left out`
 (a count, no text).
 
@@ -147,7 +151,8 @@ fresh mode each arm resumes its own base session, so the counts differ by design
 When an arm has its own `dmc`, a `dmc` row follows `rules`: a run passes when its trace has at least one `ran` line,
 every one is the arm's version, and every `at` path is in the arm's folder (a Git Bash `/c/` drive read as `C:`); a
 failure names `no dmc trace`, `no hook ran dmc`, `a hook found dmc outside the arm's folder`, or `a hook ran <version>,
-not <version>`. It traces the shell of the `UserPromptSubmit` hooks, where `dmc context-check` runs.
+not <version>`. It traces the shell of the `UserPromptSubmit` hooks, where `dmc context-check` runs. In fresh mode the row also holds one
+`base` line per such arm whose base session `runs.tsv` records.
 
 When an arm has a context folder, the hook check leaves out every hook output whose text is that arm's text at the
 point, and a `context` row follows `hook`: a run passes when that text is one of its hook outputs, or the file is
@@ -157,7 +162,7 @@ blank.
 
 Writes `export/replies.md`, `export/scores.tsv` and `export/.map.tsv` from every run in `runs.tsv`. Ids are 6
 random hexadecimal characters; the order is random. A reply is the text blocks of the assistant records after the
-replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused.
+replayed message, joined by a blank line; tool calls, tool results, thinking and attachments are left out. A fork log that does not hold the replayed message is refused, and so is a row whose saved `.json` reports an error, or a fresh-mode base whose `base/<arm>.json` does, so a failed call is never scored (spec 045).
 
 ### `score`
 
@@ -170,4 +175,7 @@ treatment  100   50      9      0.090  0.040 to 0.150
 treatment - control: -0.120, 95% interval -0.210 to -0.030
 pass line: treatment - control below 0: pass
 cost: 200 runs, $4.12, 1,234,567 input tokens (98% from the cache), 45,678 output tokens
+failed calls: 2, $0.03 (failures.tsv), not scored
 ```
+
+The `failed calls` line is there only when `failures.tsv` has rows.

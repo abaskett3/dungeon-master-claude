@@ -18,16 +18,27 @@ internal static class BlindExport
     internal sealed record Item(string Point, string Arm, int Run, string Reply, string Key);
 
     /// <summary>Reads the reply of every finished run (base sessions left out).</summary>
-    /// <exception cref="SlipTestException">A fork log does not hold its replayed message.</exception>
+    /// <exception cref="SlipTestException">A run's output reports an error, or a fork log does not hold its replayed message.</exception>
     /// <param name="trial">The trial.</param>
     /// <param name="points">The resolved points.</param>
     /// <param name="runs">The finished runs.</param>
     public static List<Item> Collect(Trial trial, IReadOnlyList<ResolvedPoint> points, IReadOnlyList<RunRow> runs)
     {
         var items = new List<Item>();
+        // A fresh-mode base session whose output reports an error would make every run resumed from it unscorable too.
+        foreach (var base_ in runs.Where(r => r.Point == "base"))
+        {
+            string baseOutput = Path.Combine(trial.Work, "base", base_.Arm + ".json");
+            if (File.Exists(baseOutput) && Failures.ErrorIn(File.ReadAllText(baseOutput)) is { } baseFailure)
+                throw new SlipTestException($"base {base_.Arm}: its output reports an error ({baseFailure}), so the runs resumed from it cannot be scored: start a new work folder");
+        }
         foreach (var run in runs.Where(r => r.Point != "base"))
         {
             var point = points.First(p => p.Point.Id == run.Point);
+            // A failed call is never scored (spec 045): a row whose saved output reports an error is refused.
+            string output = Path.Combine(trial.Work, "runs", run.Arm, $"{run.Point}-{run.Run}.json");
+            if (File.Exists(output) && Failures.ErrorIn(File.ReadAllText(output)) is { } failure)
+                throw new SlipTestException($"{run.Point} {run.Arm} {run.Run}: its output reports an error ({failure}), so it cannot be scored: remove its row from runs.tsv and run again");
             var fork = LogFile.Read(Path.Combine(trial.Work, "runs", run.Arm, $"{run.Point}-{run.Run}.jsonl"));
             int at = fork.LastTyped(point.Text);
             if (at < 0)

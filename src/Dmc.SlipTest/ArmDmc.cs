@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Dmc.SlipTest;
 
 /// <summary>
-/// A fork-mode arm's own <c>dmc</c> (spec 044): a folder holding the program, put first on the <c>PATH</c> of that arm's
+/// An arm's own <c>dmc</c>, in either mode (spec 044; fresh mode, spec 045): a folder holding the program, put first on the <c>PATH</c> of that arm's
 /// runs, so the kit's hooks and the replayed turn's commands run it in place of the one installed. A hook added to the
 /// copy's local settings for the run writes which <c>dmc</c> the shell of the run's <c>UserPromptSubmit</c> hooks (where
 /// <c>dmc context-check</c> runs) found to a trace file, which the pilot reads; the hook prints nothing, so the model
@@ -43,6 +43,11 @@ internal static class ArmDmc
     /// <param name="point">The point's id.</param>
     /// <param name="run">The run's number.</param>
     public static string TraceFile(string work, string arm, string point, int run) => Path.Combine(work, "runs", arm, $"{point}-{run}.dmc.txt");
+
+    /// <summary>A fresh-mode base session's trace file (spec 045): beside its log under <c>base/</c>.</summary>
+    /// <param name="work">The work folder.</param>
+    /// <param name="arm">The arm's name.</param>
+    public static string BaseTraceFile(string work, string arm) => Path.Combine(work, "base", $"{arm}.dmc.txt");
 
     /// <summary>
     /// The first line an arm's <c>dmc --version</c> prints on standard output, run from its folder, or null when it does

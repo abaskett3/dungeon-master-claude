@@ -1052,6 +1052,23 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
 - **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
 
+## A failed slip-test call is recorded and never scored (spec 045)
+
+- **Date:** 2026-11-29
+- **Decision:** A Claude Code call of a run or base session that fails (no start, an error exit with no output, no result, or an error result: `is_error`, a `subtype` other than `success`, or a result starting `API Error` or `Claude AI usage limit reached`) is a row of `failures.tsv`, with its output kept beside the run's files. It is not a row of `runs.tsv`, so the next `run` repeats it. `export` refuses a `runs.tsv` row whose saved output reports an error, and `score` reports the failed calls and their cost.
+- **Reason:** In the #307 kit pilot on the maintainer's computer, a run failed with what looked like a usage limit; the runner stopped and kept nothing of it, and a rerun went through. A trial's cost and its failures should be on record, and a usage-limit result Claude Code may not mark as an error must never be scored as a reply.
+- **Rejected:** Recording a failure as a `runs.tsv` row with a flag (every reader of `runs.tsv` would have to leave it out, and the repeat would need a second row).
+- **Source:** `specs/045-slip-test-fresh-dmc/` (user story 2); `src/Dmc.SlipTest/Failures.cs`, `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs`.
+
+## A dmc per arm works in fresh mode too (spec 045)
+
+- **Date:** 2026-11-29
+- **Decision:** `trial.json`'s `dmc` map (spec 044) is accepted in fresh mode. Each fresh arm's base session and its runs start with the arm's `dmc` folder first on their `PATH` and carry the trace hook; the copy's local settings, an overlay's file among them, are put back as they were after each call; the pilot's `dmc` row checks each base session as well as the runs.
+- **Reason:** T029, the slip test of spec 036 (#291), compares the released `dmc` 0.4.3 on a standard-8 campaign with spec 036's `dmc` on the migrated campaign (standard 11, with records). Fork mode restores both arms' campaign files to play's moment, before any record existed, so only fresh mode's overlays can give the treatment its files. The maintainer approved fresh mode for T029.
+- **Rejected:** Fork mode as it is (the treatment's `dmc` would find no records); fresh mode with one `dmc` (the control would not be the released program, and main's `dmc` would see the control's campaign as behind).
+- **Limits:** As in fork mode, the trace shows the `UserPromptSubmit` hooks' shell only; the maintainer's check of spec 044 (SC-003) found the turn's own commands get the same `dmc`.
+- **Source:** `specs/045-slip-test-fresh-dmc/`; `src/Dmc.SlipTest/Trial.cs`, `Runner.cs`, `PilotCheck.cs`, `ArmDmc.cs`.
+
 ## A fork-mode arm may be a whole kit (spec 044)
 
 - **Date:** 2026-11-29

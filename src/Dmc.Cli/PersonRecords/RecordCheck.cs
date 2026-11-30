@@ -37,6 +37,10 @@ internal static partial class RecordCheck
         var outcome = RecordRules.Check(scenes, loaded.Records);
         findings.AddRange(outcome.Errors.Select(e => (e.Contains(" never says ", StringComparison.Ordinal) ? "rows-disagree: " : "invalid: ") + e));
         findings.AddRange(OtherErrors(scenes, loaded).Select(e => "invalid: " + e));
+        // A pronoun row a record already holds (spec 047): nothing reads it, and the player removes it.
+        findings.AddRange(loaded.Records.SelectMany(r => r.Rows.Select((row, i) => (Record: r, Row: row, At: i)))
+            .Where(x => Pronouns.Is(x.Row.Word))
+            .Select(x => $"pronoun-row: {x.Record.Label} row {x.At + 1}: \"{x.Row.Word!.Trim()}\" is a pronoun, not a name: remove the row"));
         findings.AddRange(Samples(root, RecordIndex.Build(dmcFolder, campaign)));
         findings.AddRange(SheetAndRecord(root, loaded.Records));
         findings.AddRange(OtherAndRecord(root, loaded));
@@ -100,10 +104,13 @@ internal static partial class RecordCheck
                 findings.Add($"invalid: {where}: {source}");
             if (row.Kind is { } kind && !RowKind.All.Contains(kind, StringComparer.Ordinal))
                 findings.Add($"invalid: {where}: kind \"{kind}\" is not usage, name or relationship");
+            // A pronoun stands for whoever the sentence is about, never a name (#303 item 2): the row goes, with no ruling.
+            if (Pronouns.Is(row.Word))
+                findings.Add($"pronoun-row: {where}: \"{row.Word!.Trim()}\" is a pronoun, not a name: remove the row");
         }
 
         // A word for two persons where a row lacks its speaker: it cannot be resolved without one.
-        foreach (var word in draft.Where(d => d.Row.Word is not null).GroupBy(d => d.Row.Word!.Trim().ToLowerInvariant()))
+        foreach (var word in draft.Where(d => d.Row.Word is not null && !Pronouns.Is(d.Row.Word)).GroupBy(d => d.Row.Word!.Trim().ToLowerInvariant()))
         {
             var persons = word.Select(d => d.To).Distinct(StringComparer.Ordinal).ToList();
             if (persons.Count > 1 && word.Any(d => string.IsNullOrWhiteSpace(d.Row.From)))
@@ -111,13 +118,13 @@ internal static partial class RecordCheck
         }
 
         // A never and a usage of the same word, speaker and person.
-        foreach (var d in draft.Where(d => d.Row.Never is { Count: > 0 }))
+        foreach (var d in draft.Where(d => d.Row.Never is { Count: > 0 } && !Pronouns.Is(d.Row.Word)))
             foreach (string speaker in d.Row.Never!)
                 foreach (var other in draft.Where(o => o.To == d.To && o.Row.From == speaker && Same(o.Row.Word, d.Row.Word) && o.Row.Kind == RowKind.Usage))
                     findings.Add($"rows-disagree: {other.Line} has {Speaker.Shown(speaker)} say \"{other.Row.Word}\" for {d.To}, and {d.Line} says {Speaker.Shown(speaker)} never does");
 
         // Two Names lines of one sheet that give one speaker different words for one person, a speaker and person one
-        // line has and the other lacks among them (#237's five sheets).
+        // line has and the other lacks among them (#237's five sheets). A pronoun row is its own finding above, not a word.
         foreach (var file in draft.Where(d => !string.IsNullOrWhiteSpace(d.Row.From)).GroupBy(d => FileOf(d.Line)))
         {
             var namesLines = file.Select(d => d.Line).Distinct(StringComparer.Ordinal).Where(l => IsNamesLine(root, l)).OrderBy(l => l.Length).ThenBy(l => l, StringComparer.Ordinal).ToList();
@@ -125,7 +132,7 @@ internal static partial class RecordCheck
                 continue;
             foreach (var pair in file.Where(d => namesLines.Contains(d.Line)).GroupBy(d => (Speaker: d.Row.From!, d.To)))
             {
-                var byLine = namesLines.Select(l => (Line: l, Words: pair.Where(d => d.Line == l).Select(d => d.Row.Word?.Trim().ToLowerInvariant()).OfType<string>().ToHashSet(StringComparer.Ordinal))).ToList();
+                var byLine = namesLines.Select(l => (Line: l, Words: pair.Where(d => d.Line == l && !Pronouns.Is(d.Row.Word)).Select(d => d.Row.Word?.Trim().ToLowerInvariant()).OfType<string>().ToHashSet(StringComparer.Ordinal))).ToList();
                 for (int i = 0; i < byLine.Count; i++)
                     for (int j = i + 1; j < byLine.Count; j++)
                         if (!byLine[i].Words.SetEquals(byLine[j].Words))

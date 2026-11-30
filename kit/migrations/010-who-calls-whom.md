@@ -66,6 +66,8 @@ record's shape. Every step first checks whether it is needed, so a campaign alre
   the records are for.
 - **A title or kin word** is a word like any other: write its row with its speaker; never leave one out because it is
   a title.
+- **A pronoun is never a row** ("Kole is 'she'"): it stands for whoever the sentence is about. `dmc` reports one as
+  `pronoun-row`; remove it, with no ruling.
 - **A sheet too unlike the templates** to find its Names lines: give the person a record with what canon says, name
   the sheet to the player, and let the next full save finish it.
 

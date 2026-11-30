@@ -166,7 +166,8 @@ internal sealed partial class LabelSet
         void Add(string word, string person, bool part)
         {
             word = word.Trim();
-            if (word.Length == 0 || pcNames.Contains(word) || Size.ReadSet.IsCommonNameWord(word) || IsDescription(word))
+            // A pronoun row is no one's name (spec 047), so it is never a label.
+            if (word.Length == 0 || pcNames.Contains(word) || Size.ReadSet.IsCommonNameWord(word) || IsDescription(word) || Pronouns.Is(word))
                 return;
             if (byWord.TryGetValue(word, out var entry))
             {

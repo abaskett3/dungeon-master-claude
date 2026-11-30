@@ -185,4 +185,23 @@ public sealed class RecordRulesTests
         File.WriteAllText(Path.Combine(Root, "character-sheets", "npc-pim-kettering-history.md"), "# Pim Kettering history\n");
         CollectionAssert.AreEquivalent(new[] { "Pim Kettering", "Ilvane Vell" }, RecordCheck.SheetTitles(Root).ToList());
     }
+
+    /// <summary>
+    /// A pronoun row in a written record is a note, never a refusal (spec 047), and it is no word that means two persons
+    /// to its speaker: "she" for Hessa and for Nettlebone from Pim gives two pronoun notes and no "now means" note.
+    /// </summary>
+    [TestMethod]
+    public void APronounRowIsANoteAndNeverMeansTwoPersons()
+    {
+        var hessa = new PersonRecord(RecordFixtures.Campaign, "hessa-kettering.json", "Hessa Kettering", null,
+            [new Row("usage", "Pim Kettering", "She", null, null, "s5.1", [])], [], []);
+        var nettle = new PersonRecord(RecordFixtures.Campaign, "nettlebone.json", "Nettlebone", null,
+            [new Row("usage", "Pim Kettering", "she", null, null, "s5.1", [])], [], []);
+        var notes = RecordRules.Notes([hessa, nettle]);
+        CollectionAssert.AreEqual(new[]
+        {
+            "records/hessa-kettering.json row 1: \"She\" is a pronoun, not a name, and nothing reads it: remove the row",
+            "records/nettlebone.json row 1: \"she\" is a pronoun, not a name, and nothing reads it: remove the row",
+        }, notes, string.Join("\n", notes));
+    }
 }

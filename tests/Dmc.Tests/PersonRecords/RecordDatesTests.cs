@@ -57,6 +57,19 @@ public sealed class RecordDatesTests
         Assert.IsNull(RecordDates.Warning("she said \"back by the 14th\""));
     }
 
+    /// <summary>An ordinal above 30 is no day of a Harptos month, so "the" before it is no warning (spec 047, #303).</summary>
+    [TestMethod]
+    public void AnOrdinalAbove30IsNoDayAndNoWarning()
+    {
+        Assert.IsNull(RecordDates.Warning("wrote to the 58th informant"));
+        Assert.IsNull(RecordDates.Warning("rode with the 31st"));
+        Assert.IsNull(RecordDates.Warning("the 31st or the 58th"), "a run with no day in it is no date");
+        Assert.AreEqual("\"the 14th or the 31st\" has no month: if it is a date, write its month and year (the 31st of <month>, <year> DR)", RecordDates.Warning("back on the 14th or the 31st"), "a run with a day in it is warned of");
+        Assert.IsNull(RecordDates.Warning("the ١٤th of nothing"), "digits that are not ASCII are no day, and never throw");
+        Assert.AreEqual("\"the 30th\" has no month: if it is a date, write its month and year (the 30th of <month>, <year> DR)", RecordDates.Warning("ready on the 30th"));
+        Assert.AreEqual("\"the 1st\" has no month: if it is a date, write its month and year (the 1st of <month>, <year> DR)", RecordDates.Warning("the 58th informant, back on the 1st"));
+    }
+
     [TestMethod]
     public void ARangeSharesTheYearAtItsEnd()
     {

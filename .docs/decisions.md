@@ -1271,3 +1271,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` 0 bytes; no skill. One `dmc` start before each Edit, Write and MultiEdit, with no output in any turn, so the model's context does not change.
 - **Slip test:** none run. In shadow mode the hook's command prints nothing and exits 0 on every edit, so the model's input is the same as without it; there is nothing for a fork to compare.
 - **Source:** Issue #318; #258 (the trial's result comment); `specs/046-labels-seen-and-shadow/`.
+
+## A pronoun is never a row, and an ordinal above 30 is never a day
+
+- **Date:** 2026-11-30
+- **Decision:** Migration 010 never turns a pronoun into a row (spec 047, issue #303 item 2): `dmc records check --draft` reports a row whose word is an English personal pronoun as `pronoun-row`, the migration removes it with no ruling, and the record index, the reminder and the label check read no pronoun as anyone's name, so a row already written is ignored; `dmc records check` reports one as `pronoun-row` and the edit hook notes a new one, never refusing it. The date warning (spec 036 T052) skips a run of ordinals none of which is from 1 to 30, since a Harptos month has thirty days.
+- **Reason:**
+  - On Rorn's Landing (spec 036's live run, 2026-11-28) Callan Ashgrove's Names line, "Kole is 'she'", became a row, and the sample check then read "she" in his sample line to Shale as a word for someone else: a finding that was not a break. A pronoun stands for whoever the sentence is about, so it never says who someone is called.
+  - Ignoring pronouns in the index, not only reporting them in the draft, covers records the migration has already written (the audited copy in `D:\Claude\dm-036`); a note and a finding, not a refusal, so an edit of such a record is never blocked.
+  - The list holds the old second person ("thee", "thou", "ye"), which fantasy speech uses as a pronoun, as the code review of the PR found.
+  - "the 58th informant" got the warning that asks for a month. No ordinal above 30 is a day of a Harptos month; the festival days have names, not ordinals. Spec 036's SC-002 sample had found this ordinal as its one false hit.
+- **Cost:** about 40 bytes in `records-format.md`, read when a record is written, and about 150 in migration 010, read once per migration; nothing in `kit/dm-rules.md`.
+- **Source:** Issue #303; `specs/047-pronouns-and-high-ordinals/`.

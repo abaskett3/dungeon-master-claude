@@ -249,16 +249,22 @@ internal static partial class RecordRules
         return null;
     }
 
-    /// <summary>One note per person speaker whose usage rows give one word for two persons or more.</summary>
+    /// <summary>
+    /// One note per person speaker whose usage rows give one word for two persons or more, not a pronoun; and one per
+    /// pronoun row, which no check or reminder reads (spec 047): a note, not a refusal, so a record written before it can
+    /// still be edited.
+    /// </summary>
     /// <param name="records">The records.</param>
     internal static List<string> Notes(IReadOnlyList<PersonRecord> records) =>
-        records.SelectMany(r => r.Rows.Where(row => row.Kind == RowKind.Usage && row.From is { } f && f != Speaker.Anyone && !Speaker.IsGroup(f) && row.Word is not null)
+        [.. records.SelectMany(r => r.Rows.Select((row, i) => (Record: r, Row: row, At: i)))
+            .Where(x => Pronouns.Is(x.Row.Word))
+            .Select(x => $"{x.Record.Label} row {x.At + 1}: \"{x.Row.Word!.Trim()}\" is a pronoun, not a name, and nothing reads it: remove the row"),
+         .. records.SelectMany(r => r.Rows.Where(row => row.Kind == RowKind.Usage && row.From is { } f && f != Speaker.Anyone && !Speaker.IsGroup(f) && row.Word is not null && !Pronouns.Is(row.Word))
                 .Select(row => (Record: r, Row: row)))
             .GroupBy(x => (x.Row.From!, x.Row.Word!.ToLowerInvariant()))
             .Select(g => (g.First().Row, Persons: g.Select(x => x.Record.Person).Distinct(StringComparer.Ordinal).ToList()))
             .Where(x => x.Persons.Count > 1)
-            .Select(x => $"to {x.Row.From}, \"{x.Row.Word}\" now means {string.Join(" and ", x.Persons)}; the hook prints both.")
-            .ToList();
+            .Select(x => $"to {x.Row.From}, \"{x.Row.Word}\" now means {string.Join(" and ", x.Persons)}; the hook prints both.")];
 
     /// <summary>Whether two optional strings are equal, ignoring case.</summary>
     /// <param name="a">One.</param>

@@ -88,8 +88,10 @@ public sealed class ContextCheckCommand : ICommand
         left -= Bytes(reminder);
         if (Bytes(sheets.Lines) > left)
         {
+            // The same people at the smaller cap, without reading the log and the records again (code review of PR #324).
             int sheetCap = Math.Max(0, left);
-            sheets = Quietly(() => SheetReminder.For(input, project, reading.Size, fresh, sheetCap), SheetReminder.Found.None);
+            var due = sheets.Due;
+            sheets = sheets with { Lines = Quietly(() => SheetReminder.Lines(due, sheetCap), new List<string>()) };
         }
         if (line.Length > 0)
             io.Out.WriteLine(line);

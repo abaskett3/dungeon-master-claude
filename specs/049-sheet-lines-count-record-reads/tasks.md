@@ -14,6 +14,9 @@ description: "Task list for spec 049, the hook's sheet lines count a sheet read 
 - [X] T003 [US2] Test `AReadOfTheRecordFileCountsAsARead`; then the `records/` branch of `Reads` (FR-003).
 - [X] T004 Documents (FR-005).
 - [X] T005 `dotnet test` passes (SC-001).
+- [X] T009 The code review's fixes: a show the command refuses does not count; a Read of another campaign's record does
+  not count; a quoted path to `dmc` with spaces is found; the capped second pass reuses the people found; doc comments
+  on the parser's tests (FR-001, FR-003, FR-006).
 - [ ] T006 On the maintainer's computer: SC-002, a resume of Rorn's Landing's audited copy, then one message.
 - [ ] T007 The slip test: not run (see the PR); the maintainer decides whether to run one.
 - [ ] T008 `/speckit-converge` (the maintainer starts it).

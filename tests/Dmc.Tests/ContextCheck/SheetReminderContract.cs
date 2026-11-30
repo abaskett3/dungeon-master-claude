@@ -277,7 +277,7 @@ public abstract class SheetReminderContract
         }
     }
 
-    /// <summary>Spec 049: a Read of a person's record file counts as reading the sheet it holds.</summary>
+    /// <summary>Spec 049: a Read of a person's record file counts as reading the sheet it holds; another record, or one of another campaign, does not.</summary>
     [TestMethod]
     public void AReadOfTheRecordFileCountsAsARead()
     {
@@ -285,8 +285,11 @@ public abstract class SheetReminderContract
         string record = Path.Combine(CampaignFolder(_root), "records", "hessa-kettering.json");
         string log = Log(Call(60_000, reads: record), Call(120_000));
         CollectionAssert.AreEqual(new[] { Header("Tam Birch", "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
-        log = Log(Call(60_000, reads: Path.Combine(CampaignFolder(_root), "records", "tam-birch.json")), Call(120_000));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
+        foreach (string other in new[] { Path.Combine(CampaignFolder(_root), "records", "tam-birch.json"), Path.Combine(CampaignFolder(_root, "old-campaign"), "records", "hessa-kettering.json") })
+        {
+            log = Log(Call(60_000, reads: other), Call(120_000));
+            Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0], other);
+        }
     }
 
     /// <summary>After a compaction boundary, nothing shown or read before it counts.</summary>

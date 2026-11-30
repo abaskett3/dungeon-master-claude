@@ -45,12 +45,16 @@ every compaction.
 
 - **FR-001**: `SheetReminder.Seen` MUST record each Bash or PowerShell call of `dmc records show` (bare, quoted, with a
   path, or after PowerShell's `&`; at the start of the command or after `;`, `&`, `|`, `(` or a line end) that has
-  `--card`, `--sheet` or `--all` and neither `--history` nor `--minor`, with its campaign and names: the words up to
+  exactly one option, `--card`, `--sheet` or `--all`, after its campaign (a show the command refuses is left out), with
+  its campaign and names: the words up to
   the end of its command, split as a shell splits them, quotes removed, `--folder` and its path left out.
 - **FR-002**: The hook MUST match a show's names to records as `dmc records show` does (`RecordsCommand.Matches`, over
   the same record index), and every record of the campaign when it names no one. Only a show of the active campaign
   counts.
-- **FR-003**: `Seen` MUST record each Read call of a `.json` file in a `records/` folder by its file name.
+- **FR-003**: `Seen` MUST record each Read call of a `.json` file in a `records/` folder by its campaign folder and
+  file name, so another campaign's record of the same name does not count.
+- **FR-006**: When the hook's other parts leave less room, the sheet lines MUST be cut again from the people already
+  found, without reading the log and records a second time.
 - **FR-004**: A present person whose sheet is printed from their record MUST be skipped while one of these reads of
   their record is less than `Refresh` (100,000) tokens old, as a Read of a Markdown sheet is. A person with a Markdown
   sheet is unchanged.
@@ -70,7 +74,9 @@ every compaction.
   and `Matches` finds no record for it either, so it counts for no one. A show that errored on its campaign counts as
   if it had printed; the next 100,000 tokens then go without that person's lines, as a failed Read of a Markdown
   sheet does today.
-- `--card` prints the play card, which holds every field the hook prints, so all three options count alike.
+- `--card` prints the play card, which holds every field the hook prints when the card is filled in, so all three
+  options count alike. A card that lacks a field whose older label (`Speed`, `Traits`) sits later in the sheet is not
+  told apart: the hook then skips that line for 100,000 tokens too (the code review of PR #324; not seen in play).
 - Cost (Development 1): the hook prints fewer lines, never more; nothing in `kit/`. The log scan parses a call only
   when it names `records` or `character-sheets` and a Read, Bash or PowerShell tool, and builds the record index only
   when the log holds a show and someone due has a record. No migration (Development 2): no campaign file changes shape.

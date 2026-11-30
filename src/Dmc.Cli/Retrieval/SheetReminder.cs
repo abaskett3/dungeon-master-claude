@@ -58,10 +58,11 @@ internal static partial class SheetReminder
     /// <summary>What the sheet part found: the lines to print, and the people present whose sheets hold none of the fields.</summary>
     /// <param name="Lines">The header and the lines; empty for none.</param>
     /// <param name="WithoutFields">The titles of the present people whose sheets hold none of the fields, for the canon reminder to cover.</param>
-    internal readonly record struct Found(List<string> Lines, List<string> WithoutFields)
+    /// <param name="Due">The people due, in order, so a caller with less room can print them again with <see cref="Lines"/> and a smaller cap, without reading the log and the records again (spec 049).</param>
+    internal readonly record struct Found(List<string> Lines, List<string> WithoutFields, List<Person> Due)
     {
         /// <summary>Nothing to print and no one to hand on.</summary>
-        public static Found None => new([], []);
+        public static Found None => new([], [], []);
     }
 
     /// <summary>One present person's sheet.</summary>
@@ -113,7 +114,7 @@ internal static partial class SheetReminder
                 AddShows(seen, folder, campaign);
             due = due.Where(p => !Recent(seen, p, contextNow)).ToList();
         }
-        return new Found(Lines(due, cap), without);
+        return new Found(Lines(due, cap), without, due);
     }
 
     /// <summary>
@@ -210,8 +211,9 @@ internal static partial class SheetReminder
     /// <param name="Shown">The context, in tokens, at which each title was last named in a header this hook printed.</param>
     /// <param name="Read">The context at which each sheet file name (lower case) was last opened by a Read tool call.</param>
     /// <param name="Records">
-    /// The context at which each record file name (lower case) was last read: opened by a Read tool call in a
-    /// <c>records/</c> folder, or (after <see cref="AddShows"/>) printed as a sheet by a <c>dmc records show</c> (spec 049).
+    /// The context at which each record (<see cref="RecordKey"/>: its campaign and file name, so another campaign's
+    /// record of the same name is not this one) was last read: opened by a Read tool call in a <c>records/</c> folder,
+    /// or (after <see cref="AddShows"/>) printed as a sheet by a <c>dmc records show</c> (spec 049).
     /// </param>
     /// <param name="Shows">Each <c>dmc records show</c> that printed sheets, latest first, for <see cref="AddShows"/> to match to records.</param>
     internal sealed record SeenInLog(Dictionary<string, long> Shown, Dictionary<string, long> Read, Dictionary<string, long> Records, List<RecordsShow> Shows);
@@ -224,7 +226,7 @@ internal static partial class SheetReminder
 
     /// <summary>What one assistant record's tool calls read.</summary>
     /// <param name="Sheets">The file names (lower case) of the <c>character-sheets/</c> files Read calls open.</param>
-    /// <param name="Records">The file names (lower case) of the <c>records/</c> files Read calls open.</param>
+    /// <param name="Records">The <c>records/</c> files Read calls open, each as its campaign's folder and file name (<see cref="RecordKey"/>).</param>
     /// <param name="Shows">The campaign and names of each <c>dmc records show</c> that prints sheets.</param>
     internal sealed record CallReads(List<string> Sheets, List<string> Records, List<(string Campaign, List<string> Names)> Shows);
 
@@ -237,8 +239,13 @@ internal static partial class SheetReminder
         bool Near(long at) => contextNow == 0 || contextNow - at < Refresh;
         return (seen.Shown.TryGetValue(person.Title, out long shown) && Near(shown))
                || (seen.Read.TryGetValue(person.File.ToLowerInvariant(), out long read) && Near(read))
-               || (person.Record is { } record && seen.Records.TryGetValue(record.FileName.ToLowerInvariant(), out long held) && Near(held));
+               || (person.Record is { } record && seen.Records.TryGetValue(RecordKey(record.Campaign, record.FileName), out long held) && Near(held));
     }
+
+    /// <summary>The key of a record in <see cref="SeenInLog.Records"/>: its campaign's folder name and its file name, lower case.</summary>
+    /// <param name="campaign">The campaign's folder name.</param>
+    /// <param name="file">The record's file name in <c>records/</c>.</param>
+    static string RecordKey(string campaign, string file) => $"{campaign}/{file}".ToLowerInvariant();
 
     /// <summary>
     /// Adds to <see cref="SeenInLog.Records"/> the records each <c>dmc records show</c> of the log printed as a sheet, as
@@ -258,8 +265,8 @@ internal static partial class SheetReminder
                 ? index.Records.Where(r => r.Campaign == campaign)
                 : show.Names.SelectMany(n => Commands.RecordsCommand.Matches(index, n));
             foreach (var record in records.Where(r => r.Campaign == campaign))
-                if (!seen.Records.TryGetValue(record.FileName.ToLowerInvariant(), out long at) || at < show.At)
-                    seen.Records[record.FileName.ToLowerInvariant()] = show.At;
+                if (!seen.Records.TryGetValue(RecordKey(campaign, record.FileName), out long at) || at < show.At)
+                    seen.Records[RecordKey(campaign, record.FileName)] = show.At;
         }
     }
 
@@ -371,7 +378,7 @@ internal static partial class SheetReminder
                 if (string.Equals(parent, SheetsFolder, StringComparison.OrdinalIgnoreCase))
                     reads.Sheets.Add(file);
                 else if (string.Equals(parent, PersonRecords.RecordFiles.Folder, StringComparison.OrdinalIgnoreCase) && file.EndsWith(".json", StringComparison.Ordinal))
-                    reads.Records.Add(file);
+                    reads.Records.Add(RecordKey(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(normal)) ?? "") ?? "", file));
             }
         }
         catch (JsonException)
@@ -382,17 +389,19 @@ internal static partial class SheetReminder
 
     /// <summary>
     /// The start of a <c>dmc records show</c> in a shell command: at the start of the command or after <c>;</c>,
-    /// <c>&amp;</c>, <c>|</c>, <c>(</c> or a line end, <c>dmc</c> or <c>dmc.exe</c>, bare, quoted or with a path
-    /// (PowerShell's call operator <c>&amp;</c> allowed), as <c>DigestText</c> finds <c>dmc roll</c>.
+    /// <c>&amp;</c>, <c>|</c>, <c>(</c> or a line end, <c>dmc</c> or <c>dmc.exe</c>, bare, quoted or with a path, a
+    /// quoted path with spaces included (PowerShell's call operator <c>&amp;</c> allowed), as <c>DigestText</c> finds
+    /// <c>dmc roll</c>.
     /// </summary>
-    [GeneratedRegex(@"(?:^|[;&|(\n])\s*(?:&\s*)?[""']?(?:[^\s""']*[/\\])?dmc(?:\.exe)?[""']?\s+records\s+show(?![\w-])")]
+    [GeneratedRegex(@"(?:^|[;&|(\n])\s*(?:&\s*)?(?:""[^""\n]*[/\\]|'[^'\n]*[/\\]|[""']|[^\s""']*[/\\])?dmc(?:\.exe)?[""']?\s+records\s+show(?![\w-])")]
     private static partial Regex RecordsShowStart();
 
     /// <summary>
-    /// The campaign and names of each <c>dmc records show</c> in a shell command that prints sheets: one with
-    /// <c>--card</c>, <c>--sheet</c> or <c>--all</c>, and not <c>--history</c> or <c>--minor</c>, which print other
-    /// files. Its words are split as a shell would, quotes kept together and removed, up to the end of the command
-    /// (<see cref="Words(string, int)"/>); <c>--folder</c> and its path are left out. A show with no campaign is left out.
+    /// The campaign and names of each <c>dmc records show</c> in a shell command that prints sheets: one whose only
+    /// option is <c>--card</c>, <c>--sheet</c> or <c>--all</c>; <c>--history</c> and <c>--minor</c> print other files.
+    /// Its words are split as a shell would, quotes kept together and removed, up to the end of the command
+    /// (<see cref="Words(string, int)"/>); <c>--folder</c> and its path are left out. A show the command refuses (no
+    /// campaign first, two print options, another option) printed nothing and is left out (the code review of PR #324).
     /// </summary>
     /// <param name="command">The Bash or PowerShell call's command.</param>
     internal static List<(string Campaign, List<string> Names)> ShowsIn(string command)
@@ -403,12 +412,18 @@ internal static partial class SheetReminder
             var words = Words(command, match.Index + match.Length);
             int folderAt = words.IndexOf("--folder");
             if (folderAt >= 0)
-                words.RemoveRange(folderAt, Math.Min(2, words.Count - folderAt));
-            var flags = words.Where(w => w.StartsWith("--", StringComparison.Ordinal)).ToList();
-            var rest = words.Where(w => !w.StartsWith("--", StringComparison.Ordinal)).ToList();
-            if (rest.Count == 0 || !flags.Any(SheetParts.Contains) || flags.Contains("--history") || flags.Contains("--minor"))
+            {
+                if (folderAt + 1 >= words.Count)
+                    continue;
+                words.RemoveRange(folderAt, 2);
+            }
+            // The command's own rules (RecordsCommand.Run and ShowPart): the campaign first, then one print option.
+            if (words.Count == 0 || words[0].StartsWith("--", StringComparison.Ordinal))
                 continue;
-            shows.Add((rest[0], rest.Skip(1).ToList()));
+            var flags = words.Skip(1).Where(w => w.StartsWith("--", StringComparison.Ordinal)).ToList();
+            if (flags.Count != 1 || !SheetParts.Contains(flags[0]))
+                continue;
+            shows.Add((words[0], words.Skip(1).Where(w => !w.StartsWith("--", StringComparison.Ordinal)).ToList()));
         }
         return shows;
     }

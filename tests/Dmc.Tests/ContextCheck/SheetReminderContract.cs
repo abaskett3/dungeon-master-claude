@@ -66,12 +66,14 @@ public abstract class SheetReminderContract
         return path;
     }
 
-    /// <summary>An assistant call at this context, optionally reading a file.</summary>
-    static JsonObject Call(long context, string? reads = null)
+    /// <summary>An assistant call at this context, optionally reading a file or running a shell command.</summary>
+    static JsonObject Call(long context, string? reads = null, string? runs = null, string shell = "Bash")
     {
         var content = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = "ok" } };
         if (reads is not null)
             content.Add(new JsonObject { ["type"] = "tool_use", ["id"] = "t1", ["name"] = "Read", ["input"] = new JsonObject { ["file_path"] = reads } });
+        if (runs is not null)
+            content.Add(new JsonObject { ["type"] = "tool_use", ["id"] = "t2", ["name"] = shell, ["input"] = new JsonObject { ["command"] = runs } });
         return new JsonObject
         {
             ["type"] = "assistant",
@@ -220,6 +222,74 @@ public abstract class SheetReminderContract
         CollectionAssert.AreEqual(new[] { Header("Tam Birch") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
         log = Log(Call(60_000, reads: sheet), Call(160_000));
         Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
+    }
+
+    /// <summary>Adds Hessa Kettering, whose sheet is held in her record (spec 036), to the scene.</summary>
+    void HessaInARecord()
+    {
+        Write(_root, "records/hessa-kettering.json", Dmc.Tests.PersonRecords.SheetFixtures.Hessa);
+        Present("Shale, Tam, Hala, Hessa");
+    }
+
+    /// <summary>
+    /// Spec 049: a <c>dmc records show</c> that prints a record's sheet (<c>--card</c>, <c>--sheet</c>, <c>--all</c>)
+    /// counts as reading it, by a name or a word of it, in Bash or PowerShell, and for 100,000 tokens only.
+    /// </summary>
+    [TestMethod]
+    public void ARecordsShowThatPrintsTheSheetCountsAsARead()
+    {
+        HessaInARecord();
+        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around")))[0]);
+        foreach (var (command, shell) in new[]
+        {
+            ("dmc records show test-campaign \"Hessa Kettering\" --card", "Bash"),
+            ("cd /x && dmc records show test-campaign Hessa --sheet 2>&1 | head -80", "Bash"),
+            ("& 'C:\\Tools\\dmc.exe' records show test-campaign --all Hessa", "PowerShell"),
+            ("dmc records show test-campaign --sheet", "Bash"),
+        })
+        {
+            string log = Log(Call(60_000, runs: command, shell: shell), Call(120_000));
+            CollectionAssert.AreEqual(new[] { Header("Tam Birch", "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList(), command);
+        }
+        string later = Log(Call(60_000, runs: "dmc records show test-campaign Hessa --card"), Call(160_000));
+        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", later)))[0]);
+    }
+
+    /// <summary>
+    /// Spec 049: a show that does not print the sheet (the text view, <c>--history</c>), names someone else, or is of
+    /// another campaign is not a read of it.
+    /// </summary>
+    [TestMethod]
+    public void ARecordsShowThatDoesNotPrintTheSheetIsNotARead()
+    {
+        HessaInARecord();
+        foreach (string command in new[]
+        {
+            "dmc records show test-campaign Hessa",
+            "dmc records show test-campaign Hessa --history",
+            "dmc records show test-campaign Tam --card",
+            "dmc records show other-campaign Hessa --card",
+            "echo dmc records show-me test-campaign Hessa --card",
+        })
+        {
+            string log = Log(Call(60_000, runs: command), Call(120_000));
+            Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0], command);
+        }
+    }
+
+    /// <summary>Spec 049: a Read of a person's record file counts as reading the sheet it holds; another record, or one of another campaign, does not.</summary>
+    [TestMethod]
+    public void AReadOfTheRecordFileCountsAsARead()
+    {
+        HessaInARecord();
+        string record = Path.Combine(CampaignFolder(_root), "records", "hessa-kettering.json");
+        string log = Log(Call(60_000, reads: record), Call(120_000));
+        CollectionAssert.AreEqual(new[] { Header("Tam Birch", "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
+        foreach (string other in new[] { Path.Combine(CampaignFolder(_root), "records", "tam-birch.json"), Path.Combine(CampaignFolder(_root, "old-campaign"), "records", "hessa-kettering.json") })
+        {
+            log = Log(Call(60_000, reads: other), Call(120_000));
+            Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0], other);
+        }
     }
 
     /// <summary>After a compaction boundary, nothing shown or read before it counts.</summary>

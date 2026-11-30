@@ -1293,3 +1293,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - "the 58th informant" got the warning that asks for a month. No ordinal above 30 is a day of a Harptos month; the festival days have names, not ordinals. Spec 036's SC-002 sample had found this ordinal as its one false hit.
 - **Cost:** about 40 bytes in `records-format.md`, read when a record is written, and about 150 in migration 010, read once per migration; nothing in `kit/dm-rules.md`.
 - **Source:** Issue #303; `specs/047-pronouns-and-high-ordinals/`.
+
+## The hook's sheet lines count a sheet read from a record
+
+- **Date:** 2026-11-30
+- **Decision:** The hook's sheet lines (spec 016) count three more reads of a sheet held in a record (spec 049, issue #323): a Read of the active campaign's `records/<name>.json`, and a Bash or PowerShell call of `dmc records show <campaign> [PERSON ...]` with one of `--card`, `--sheet` or `--all`, read by the command's own argument rules (a call it refuses counts for no one), whose names are matched to records by the command's own matcher (`RecordsCommand.Matches`, every record when it names no one) and which counts for the active campaign only. A person whose sheet is a Markdown file is unchanged.
+- **Reason:**
+  - Since spec 036 the resume reads such a sheet with `dmc records show` (resume step 5), which `Seen` did not count, so the first message after a resume printed each present person's sheet lines again: a few hundred tokens per person after every resume and compaction. T050 did not see it because its logs were recorded before the migration, when the resume still read Markdown files.
+  - The show's names are matched with the command's matcher and index, not a copy of its rules, so the hook counts exactly the records the call printed.
+  - The call's output is not read. A failed show of a name that fits no record counts for no one, as `Matches` finds none; a show that failed on its campaign counts as if it had printed, as a failed Read of a Markdown sheet already does. Reading the tool result would cost a second pass over the log for a case not seen in play.
+- **Cost:** 0 bytes in the kit; the hook prints fewer lines, never more.
+- **Source:** Issue #323; `specs/049-sheet-lines-count-record-reads/`.

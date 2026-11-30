@@ -224,11 +224,12 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
     /// <summary>
     /// The records a name gives: the one whose full name it is (ignoring case); else the one whose file it names
     /// (<c>kibil-rornson</c>, or a sheet's <c>npc-kibil-rornson.md</c>); else every record whose name holds each of its
-    /// words, ignoring case, quotes and punctuation (<c>Shale</c>, <c>Emmajeen Kole</c>). None when nothing fits.
+    /// words, ignoring case, quotes and punctuation (<c>Shale</c>, <c>Emmajeen Kole</c>). None when nothing fits. The
+    /// hook's sheet lines use it too, to tell whose sheet a <c>show</c> in the session's log printed (spec 049).
     /// </summary>
     /// <param name="index">The index.</param>
     /// <param name="name">The name as typed.</param>
-    static List<PersonRecord> Matches(RecordIndex index, string name)
+    internal static List<PersonRecord> Matches(RecordIndex index, string name)
     {
         string wanted = name.Trim();
         if (index.Records.FirstOrDefault(r => r.Person.Equals(wanted, StringComparison.OrdinalIgnoreCase)) is { } exact)

@@ -8,14 +8,31 @@ namespace Dmc.Labels;
 /// <param name="Persons">The persons it names.</param>
 internal sealed record LabelFlag(string Word, IReadOnlyList<string> Persons);
 
+/// <summary>What the check decided for an edit that adds unmet labels (spec 046 FR-006): enough to refuse it or to log it.</summary>
+/// <param name="Folder">The DMC folder.</param>
+/// <param name="Campaign">The campaign's folder name.</param>
+/// <param name="File">The file, relative to the campaign folder, with forward slashes.</param>
+/// <param name="Tool">The tool: Edit, Write or MultiEdit.</param>
+/// <param name="Flags">The unmet labels, at least one.</param>
+/// <param name="Changes">The edit's old and new texts.</param>
+/// <param name="Pcs">The campaign's PCs.</param>
+internal sealed record LabelDecision(string Folder, string Campaign, string File, string Tool, IReadOnlyList<LabelFlag> Flags,
+    IReadOnlyList<(string Old, string New)> Changes, IReadOnlyList<string> Pcs);
+
 /// <summary>
 /// The check for DM labels in changes the player can see (spec 039, issue #258): what <c>dmc labels check</c> decides for
 /// one <c>PreToolUse</c> hook input, and the parts the backtest (<c>slip-test labels</c>) runs on past edits. An Edit,
 /// Write or MultiEdit of a watched file that adds a label the player has not met is refused in one line. Anything else
-/// is let through.
+/// is let through. With <c>--shadow</c> (spec 046) it refuses nothing and logs each flag to <see cref="ShadowFile"/>.
 /// </summary>
 internal static class LabelCheck
 {
+    /// <summary>The shadow log, relative to the DMC folder (spec 046 FR-006).</summary>
+    public static readonly string ShadowFile = Path.Combine(".dmc", "labels-shadow.tsv");
+
+    /// <summary>The shadow log's header row; the trial reads its columns by these names (spec 046 FR-008).</summary>
+    public const string ShadowHeader = "time\tsession\ttool_use_id\tcampaign\tfile\ttool\tword\tpersons\tline";
+
     /// <summary>The tools whose calls the check reads.</summary>
     public static readonly string[] Tools = ["Edit", "Write", "MultiEdit"];
 
@@ -95,16 +112,16 @@ internal static class LabelCheck
         string who = first.Persons.Count == 1 ? first.Persons[0] : "any of " + string.Join(", ", first.Persons);
         string more = flags.Count > 1 ? $" (also: {string.Join(", ", flags.Skip(1).Select(f => $"\"{f.Word}\""))})" : "";
         return $"dmc labels: {file}: \"{first.Word}\" is your label for {who}{more}, and the player has not met that name: no row from {pc} has it, "
-            + $"and no player message or quoted line does. Describe the person as {pc} knows them; if {pc} has learned the name in play, first add the row from {pc} with its source.";
+            + $"and no player message, reply or session log does. Describe the person as {pc} knows them; if {pc} has learned the name in play, first add the row from {pc} with its source.";
     }
 
     /// <summary>
-    /// Decides one <c>PreToolUse</c> hook input (FR-001 to FR-006): the refusal's line, or null when the edit stands.
+    /// Decides one <c>PreToolUse</c> hook input (FR-001 to FR-006): what the check found, or null when the edit stands.
     /// Only an edit of a watched file of the active campaign, open and with records, is checked.
     /// </summary>
     /// <param name="input">The hook's JSON.</param>
     /// <param name="projectFolder">The <c>CLAUDE_PROJECT_DIR</c> the hook runs with; null for none.</param>
-    public static string? Decide(string input, string? projectFolder)
+    public static LabelDecision? Decide(string input, string? projectFolder)
     {
         var (_, cwd) = HookInput.Field(input, "cwd");
         string? folder = new[] { cwd, projectFolder }.FirstOrDefault(f => !string.IsNullOrEmpty(f) && DmcFolder.IsDmcFolder(f));
@@ -129,8 +146,68 @@ internal static class LabelCheck
             return null;
         string? log = RecordFiles.String(root, "transcript_path") is { Length: > 0 } t ? Commands.ContextCheckCommand.ExpandUser(t, OperatingSystem.IsWindows()) : null;
         bool hasLog = log is not null && File.Exists(log);
-        var met = MetWords.Build(MetWords.Read(labels), hasLog ? RecordEdit.PlayerMessages(log!) : [], hasLog ? MetWords.Replies(log!) : []);
+        var met = MetWords.Build(MetWords.Read(labels), hasLog ? RecordEdit.PlayerMessages(log!) : [], hasLog ? MetWords.Replies(log!) : [],
+            hasLog ? MetWords.SessionStart(log!) : null);
         var flags = Unmet(labels, met, changes);
-        return flags.Count > 0 ? Refusal(relative, flags, labels.Pcs) : null;
+        return flags.Count > 0 ? new LabelDecision(folder, campaign, relative, toolName, flags, changes, labels.Pcs) : null;
+    }
+
+    /// <summary>
+    /// Appends a decision's flags to the shadow log, one row a flag, with the header row when it creates the file (spec
+    /// 046 FR-006): the time in UTC, the play session, the tool call's id, the campaign, the file, the tool, the word,
+    /// its persons and the line that holds it.
+    /// </summary>
+    /// <param name="decision">The decision.</param>
+    /// <param name="input">The hook's JSON, for the session's and the call's ids.</param>
+    /// <param name="now">The time to log.</param>
+    public static void Shadow(LabelDecision decision, string input, DateTimeOffset now)
+    {
+        var (_, session) = HookInput.Field(input, "session_id");
+        var (_, call) = HookInput.Field(input, "tool_use_id");
+        string path = Path.Combine(decision.Folder, ShadowFile);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var rows = new System.Text.StringBuilder();
+        foreach (var flag in decision.Flags)
+            rows.Append(string.Join('\t', now.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture), Cell(session ?? ""), Cell(call ?? ""),
+                decision.Campaign, decision.File, decision.Tool, Cell(flag.Word), Cell(string.Join("; ", flag.Persons)), Cell(LineWith(decision.Changes, flag.Word)))).Append('\n');
+        // Hooks of parallel tool calls run at once: the file is opened alone, retried while another hook holds it, and
+        // the header written only into an empty file.
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.None);
+                string text = (stream.Length == 0 ? ShadowHeader + "\n" : "") + rows;
+                byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
+                stream.Write(bytes, 0, bytes.Length);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The first line of the new texts that holds a word, trimmed, preferring one that holds it with its own capitals
+    /// ("Brook", not "the brook"); empty when none does.
+    /// </summary>
+    /// <param name="changes">The changes.</param>
+    /// <param name="word">The word.</param>
+    public static string LineWith(IEnumerable<(string Old, string New)> changes, string word)
+    {
+        var lines = changes.SelectMany(c => c.New.Split('\n')).ToList();
+        return (lines.FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) is >= 0 and var at && string.CompareOrdinal(l, at, word, 0, word.Length) == 0)
+            ?? lines.FirstOrDefault(l => Size.ReadSet.WholeWordAt(l, word) >= 0))?.Trim() ?? "";
+    }
+
+    /// <summary>A text as one TSV cell: tabs and line breaks as spaces, cut to a length with an ellipsis.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="max">The longest cell.</param>
+    public static string Cell(string text, int max = 600)
+    {
+        string flat = text.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+        return flat.Length <= max ? flat : flat[..max] + "…";
     }
 }

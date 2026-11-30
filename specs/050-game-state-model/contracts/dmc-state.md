@@ -91,7 +91,7 @@ Exit 1 when the campaign has no `game-state.json`.
 
 Migration 012's draft. Writes `backups/<backup>.state-draft.json` beside the marked backup (else the latest): one
 entry for each line of `game-state.md` that holds content, `{ kind, line, section, person, key, text, source }`, its
-kind `fact`, `list`, `present` or `combat`, its source the one scene mark the line ends with, else null. Prints
+kind `fact`, `list`, `present` or `combat`, its source the one scene mark of its value, or of the brackets after its label (`**Location** (s5.2):`), else null. Prints
 `draft: <path>, N entries (M with a source)` and exits 0. Writes nothing in the campaign. Exit 1, one line, when the
 campaign has no `game-state.md` or the draft exists.
 
@@ -107,7 +107,7 @@ Refused, in this order (the first problem only):
 2. A rule of the file, each named by its entry (`game-state.json fact 4 (Location): …`):
    - no key, no value, no list, no text, no person, no place;
    - no source, a source in no shape, or a scene the session logs lack (a scene in play counts);
-   - a date with no year;
+   - a date with no year, in a fact's value, an entry's text or a place;
    - a stored `Present` fact (it prints from `places`);
    - a second value for a key in one section and person;
    - a fact with a `person` outside the Party status section;

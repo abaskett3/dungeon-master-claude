@@ -240,7 +240,8 @@ internal static partial class ReadSet
         }
 
         string scene = PresentText(gameState);
-        foreach (var npc in sheets.Where(s => !s.Pc && !chosen.Contains(s) && Mentions(scene, s.Title)))
+        string masked = WithoutTitles(scene, sheets.Select(s => s.Title));
+        foreach (var npc in sheets.Where(s => !s.Pc && !chosen.Contains(s) && MentionAt(scene, s.Title, masked) >= 0))
             chosen.Add(npc);
 
         var result = chosen.Select(s => SheetPart(s, companions.Contains(s))).ToList();
@@ -348,7 +349,10 @@ internal static partial class ReadSet
     /// </summary>
     /// <param name="text">The text to search.</param>
     /// <param name="title">The sheet's title.</param>
-    internal static int MentionAt(string text, string title)
+    /// <param name="masked">The text with every sheet's whole title blanked (<see cref="WithoutTitles"/>), searched for the
+    /// first and last words, so a surname inside another person's full name does not count; null searches
+    /// <paramref name="text"/> for them too.</param>
+    internal static int MentionAt(string text, string title, string? masked = null)
     {
         if (text.Length == 0 || title.Length == 0)
             return -1;
@@ -360,13 +364,29 @@ internal static partial class ReadSet
                 .Where(w => w.Length >= 3 && !CommonWords.Contains(w)));
         }
         int first = -1;
-        foreach (string word in tries)
+        for (int i = 0; i < tries.Count; i++)
         {
-            int at = WholeWordAt(text, word);
+            int at = WholeWordAt(i == 0 ? text : masked ?? text, tries[i]);
             if (at >= 0 && (first < 0 || at < first))
                 first = at;
         }
         return first;
+    }
+
+    /// <summary>
+    /// A text with each whole-word match of each title replaced by spaces of the same length, so its indexes still hold.
+    /// The live run of migration 012 (2026-11-30) found "Vance" in the PC "Pip Vance" choosing the sheet of "Ironmaster
+    /// Dorrick Vance", who was not there; a first or last word is tried only outside every named person's full name.
+    /// </summary>
+    /// <param name="text">The text, a Present line and Combat tracker.</param>
+    /// <param name="titles">Every sheet's title, the PCs' included.</param>
+    internal static string WithoutTitles(string text, IEnumerable<string> titles)
+    {
+        var chars = text.ToCharArray();
+        foreach (string title in titles.Where(t => t.Length > 0))
+            foreach (Match match in Regex.Matches(text, $@"(?<!\w){Regex.Escape(title)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                Array.Fill(chars, ' ', match.Index, match.Length);
+        return new string(chars);
     }
 
     /// <summary>Whether a text holds a word or phrase as a whole word (not inside a longer one), ignoring case.</summary>

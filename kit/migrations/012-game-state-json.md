@@ -16,7 +16,7 @@ person is held once (the Present line prints from it), and each order or errand 
 it is done or dropped. `dmc` then refuses a second value for one fact, a changed fact with no scene of the session in
 play, a date with no year, and a new day that leaves a player character with no place. You rule on every line that
 cites no scene. The state reads the same as before: `dmc state show` prints it. The file is a little larger to read at
-resume (about 2 tokens in 100 of a long campaign's resume).
+resume (about 4 tokens in 100 of a long campaign's resume).
 
 ## Before the backup
 
@@ -41,10 +41,12 @@ checks whether it is needed, so a campaign already in shape is left as it is.
    that person's place, not a fact. Every player character gets a place; ask the player where one is when nothing
    says it.
 5. **Orders.** Each line under Plan and standing orders, and each line under Pending that tells someone to do
-   something (an errand, a watch, a sale), becomes an order: `id` `o1`, `o2` and on, `by` who gave it (the player
+   something (an errand, a watch, a sale) and can be carried out, becomes an order: `id` `o1`, `o2` and on, `by` who gave it (the player
    character for the party's own plan), `to` who carries it out, its `text`, `due` when the line gives a date,
    `"state": "open"` and an empty `kept`. A loose end in the latest session log or in `dm-notes.md` that is the same
-   order now names it by its id (`o2`) instead of its words. The combat tracker, when a fight is running, becomes
+   order now names it by its id (`o2`) instead of its words. A standing rule with nothing to carry out (a watch
+   rota, a signal code, camp rules) is not an order: it becomes an entry of the list `Standing orders`, `"section":
+   "Plan and standing orders"`, so the full save does not ask to close it. The combat tracker, when a fight is running, becomes
    `combat`: one row object for each table row, and the enemy stat blocks as its `blocks`.
 6. **Sources and dates.** Each fact, entry, place and order gets the scene its line cites (`s12.1`), `setup` for what
    the campaign began with, or the player's words. When a line cites no scene, put it to the player with the line:
@@ -68,7 +70,8 @@ checks whether it is needed, so a campaign already in shape is left as it is.
 - **One home.** A person's place is held once, in `places`; an order once, in `orders`. When two lines disagree (the
   Present line and a block's location), the player rules which is right.
 - **An order or a fact?** A line that asks someone to do something later is an order; one that says how things are
-  (a roll waiting, a choice in front of the player) stays a Pending entry. When in doubt, keep it an entry and ask.
+  (a roll waiting, a choice in front of the player) stays a Pending entry, and one that holds with no end to reach (a
+  rota, a signal) is a `Standing orders` entry. When in doubt, keep it an entry and ask.
 - **A temporary look.** A worn item that is meant to come off (a disguise, a borrowed cloak) is on the person's record,
   not here; when the state names it, add `until` to its Looks entry in the record only if the player agrees.
 

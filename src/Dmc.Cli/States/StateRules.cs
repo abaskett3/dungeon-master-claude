@@ -115,6 +115,8 @@ internal static partial class StateRules
             string person = place.Person.Trim();
             if (string.IsNullOrWhiteSpace(place.Where))
                 errors.Add($"{where} ({person}): no place");
+            else if (RecordDates.Error(place.Where) is { } date)
+                errors.Add($"{where} ({person}): {date}");
             if (Source(scenes, place.Source) is { } bad)
                 errors.Add($"{where} ({person}): {bad}");
             if (placed.TryGetValue(person, out int first))

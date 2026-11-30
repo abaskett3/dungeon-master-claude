@@ -41,8 +41,8 @@ internal static partial class StateDraft
     /// <param name="Source">The line's one scene mark; null when it has none or several.</param>
     internal sealed record Entry(string Kind, string Line, string? Section, string? Person, string? Key, string Text, string? Source);
 
-    /// <summary>A labelled bullet: the bold label, an optional bracketed hint, a colon, the value.</summary>
-    [GeneratedRegex(@"^\s*[-*]\s+\*\*(?<label>[^*]+?)\*\*\s*(?:\([^)]*\))?\s*:\s*(?<value>.*)$", RegexOptions.CultureInvariant)]
+    /// <summary>A labelled bullet: the bold label, an optional bracketed hint (a template's, or a source: <c>**Location** (s5.2):</c>), a colon, the value.</summary>
+    [GeneratedRegex(@"^\s*[-*]\s+\*\*(?<label>[^*]+?)\*\*\s*(?:\((?<hint>[^)]*)\))?\s*:\s*(?<value>.*)$", RegexOptions.CultureInvariant)]
     private static partial Regex Labelled();
 
     /// <summary>A bullet with no label: its text.</summary>
@@ -117,7 +117,9 @@ internal static partial class StateDraft
                 string label = labelled.Groups["label"].Value.Trim();
                 string value = labelled.Groups["value"].Value.Trim();
                 string kind = section == GameStateRecord.Scene && label == "Present" ? Kind.Present : Kind.Fact;
-                entries.Add(new Entry(kind, where, section, person, label, value, Mark(value)));
+                // A source written after the label (the live run of 2026-11-30 found play writing them there) counts first.
+                string? source = Mark(labelled.Groups["hint"].Value) ?? Mark(value);
+                entries.Add(new Entry(kind, where, section, person, label, value, source));
                 continue;
             }
             string body = Bullet().Match(text) is { Success: true } bullet ? bullet.Groups["value"].Value.Trim() : trimmed;

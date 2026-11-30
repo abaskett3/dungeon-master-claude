@@ -27,7 +27,7 @@ description: Bring the active campaign's game-state.json in line with the presen
 - **Quests**: active, completed and failed, each with a one-line status.
 - **Clocks**: anything counting down (a ritual in three days, a ship leaving at dawn, a spell that lasts an hour).
 - **Pending**: an unresolved roll, a question the player has not answered, a choice in front of them.
-- **Orders** (printed as Plan and standing orders): each agreed plan, errand or watch not yet carried out, one order per person, trigger → action, with who stands where and who holds what. A plan that lives only in the conversation is lost at a break or a compaction. When it is carried out or called off, close it (`done` or `dropped`, with the scene); never restate it elsewhere, name it by its id. A standing order that still holds but is not in play (camp rules, a signal code, a bounty) is a fact: move it to `story/canon.md`, where it is found when its subject returns, and drop the order.
+- **Orders** (printed as Plan and standing orders): each agreed plan, errand or watch not yet carried out, one order per person, trigger → action, with who stands where and who holds what. A plan that lives only in the conversation is lost at a break or a compaction. When it is carried out or called off, close it (`done` or `dropped`, with the scene); never restate it elsewhere, name it by its id. A standing rule with nothing to carry out (a watch rota, a signal code, camp rules) is a `Standing orders` entry while the party is where it holds; once it is not in play it is a fact: move it to `story/canon.md`, where it is found when its subject returns, and drop the entry.
 
 ## Rests
 

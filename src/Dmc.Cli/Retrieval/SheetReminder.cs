@@ -119,7 +119,8 @@ internal static partial class SheetReminder
     /// <summary>
     /// The sheets of the people a Present text names, in the order it names them: every <c>character-sheets/*.md</c>
     /// except <c>minor-npcs.md</c>, the <c>*-history.md</c> files and a PC's, matched by <see cref="ReadSet.MentionAt"/>
-    /// as the resume matches them. A crowd or a name with no sheet matches nothing.
+    /// as the resume matches them, a first or last word only outside every sheet's full title (<see cref="ReadSet.WithoutTitles"/>).
+    /// A crowd or a name with no sheet matches nothing.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="presentText">The Present line and Combat tracker (<see cref="ReadSet.PresentText"/>).</param>
@@ -136,12 +137,16 @@ internal static partial class SheetReminder
                     sheets.Add((file, Measurement.ReadLines(Path.Combine(folder, file)), null));
         // A sheet a record prints where its Markdown file is gone (spec 036 FR-010).
         sheets.AddRange(PersonRecords.RecordSheet.Printed(root).Select(p => (p.File, PersonRecords.RecordSheet.Measured(p.Lines), p.Record)));
+        // A sheet's title: its first "# " heading, else its file name.
+        static string Title(string file, List<Line> lines) =>
+            lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal)).Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
+        string masked = ReadSet.WithoutTitles(presentText, sheets.Select(s => Title(s.File, s.Lines)));
         foreach (var (file, lines, record) in sheets)
         {
             if (file.StartsWith("pc-", StringComparison.Ordinal))
                 continue;
-            string title = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal)).Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
-            int at = ReadSet.MentionAt(presentText, title);
+            string title = Title(file, lines);
+            int at = ReadSet.MentionAt(presentText, title, masked);
             if (at >= 0)
                 people.Add(new Person(file, title, at, FieldLines(lines), record));
         }

@@ -42,7 +42,8 @@ is short. Change the lines that changed and nothing else.
   second value for a key in the same section and person: change that fact instead.
 - **A list entry** is one fact in free text: one event, one quest, one clock, one reserved item, one pending roll or
   question. Several facts are several entries. `list` is its heading (`What is happening`, `Active`, `Completed`,
-  `Failed or abandoned`, `With the party, not companions`, `Clocks`, `Reserved by the player`, `Pending`).
+  `Failed or abandoned`, `With the party, not companions`, `Clocks`, `Standing orders`, `Reserved by the player`,
+  `Pending`).
 - **The scene**: `Location` (specific enough to resume from), `In-world date and time` (a full date: the day, the
   month and the year, `the 3rd of Eleint, 1492 DR, dusk`), `Conditions` (weather, light) when they matter, `The player
   was about to`, and What is happening: the present situation, events only. Who is there and where it is are not
@@ -72,8 +73,9 @@ one. An open order prints under Plan and standing orders. When it is carried out
 called off, `"dropped"`; either with `"closed"`, the scene it ended in. Never delete an order, and never write it
 again in other words: a session log's loose end or a `dm-notes.md` line names it by its id (`o3`). At a full save,
 `dmc state check` lists each open order: close it, or keep it open with `{ "reason": "…", "source": "s7.4" }` in its
-`kept`. A standing order that still holds but is not in play (camp rules, a signal code) is a fact of
-`story/canon.md`, not an order.
+`kept`. A standing rule with nothing to carry out (a watch rota, a signal code, camp rules) is not an order: while
+the party is where it holds, it is an entry of the list `Standing orders` with `"section": "Plan and standing
+orders"`; once it is not in play, it is a fact of `story/canon.md`.
 
 ## Combat
 

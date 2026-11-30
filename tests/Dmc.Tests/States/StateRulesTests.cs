@@ -65,6 +65,8 @@ public sealed class StateRulesTests
             ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" },""",
                 """{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
                 "game-state.json place 2 (pim kettering): a second place for a person that place 1 already holds; change place 1 instead"),
+            ("\"place\": \"the barge, galley\"", "\"place\": \"the barge, galley, until the 4th of Eleint\"",
+                "game-state.json place 1 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
             ("\"person\": \"Pim Kettering\", \"source\": \"s6.2\"", "\"person\": \"Pim Ketterin\", \"source\": \"s6.2\"",
                 "game-state.json place 1: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
             ("\"id\": \"o1\"", "\"id\": \"order1\"", "game-state.json order 1: \"id\" must be o and a number (o1)"),
@@ -252,7 +254,7 @@ public sealed class StateRulesTests
             The present moment only. <!-- a comment -->
 
             - **Campaign**: Kettle Run
-            - **Current session**: 6
+            - **Current session** (s6.1): 6
 
             ## Scene
 
@@ -285,7 +287,7 @@ public sealed class StateRulesTests
         {
             "list||||The present moment only.|",
             "fact|||Campaign|Kettle Run|",
-            "fact|||Current session|6|",
+            "fact|||Current session|6|s6.1",
             "fact|Scene||Location|the barge (s6.2)|s6.2",
             "present|Scene||Present|Pim Kettering, Hessa Kettering|",
             "fact|Party status|Benno Kettering|HP|14 / 22 (s6.1, s5.2)|",

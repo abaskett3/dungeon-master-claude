@@ -121,6 +121,15 @@ public sealed class RecordSheetTests
     }
 
     [TestMethod]
+    public void AnOverBudgetFlagWithMarksLeftOutNamesBothSizes()
+    {
+        var lines = new List<Line> { new(new string('x', 20_000), 20_000, 20_000) };
+        var part = new Part("game-state.json", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, lines, null, lines, MarkCharacters: 2_000);
+        string flag = Flags.Find([part]).Single(f => f.Kind == FlagKind.OverBudget).Line;
+        Assert.AreEqual($"game-state.json {Measurement.FormatTokens(part.BudgetTokens)} as printed ({Measurement.FormatTokens(part.Tokens)} read) is over its {Measurement.FormatTokens(Budgets.GameState)} budget", flag);
+    }
+
+    [TestMethod]
     public void TheReadSetCountsTheSourceMarksButNotAgainstTheBudget()
     {
         var parts = ReadSet.Build(_folder, RecordFixtures.Campaign);
@@ -180,7 +189,7 @@ public sealed class RecordSheetTests
     public void TheHooksSheetLinesComeFromThePrint()
     {
         var people = Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Hessa Kettering");
-        // "Kettering" also names Pim's Markdown sheet, as the resume would match it.
+        // "Kettering" inside Hessa's full name does not name Pim's Markdown sheet (the resume matches the same way).
         var hessa = people.Single(p => p.File == "npc-hessa-kettering.md");
         Assert.IsTrue(hessa.Lines.Any(l => l.Contains("Grey shawl", StringComparison.Ordinal)), string.Join("\n", hessa.Lines));
     }

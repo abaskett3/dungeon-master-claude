@@ -34,7 +34,7 @@ A row sits on the record of the person it names, and says who uses the word:
 
 `from` and `never` name persons in full, as their records do. Each form of a name is its own row, with a short `when`
 when it is used at some times only; choosing a form in a scene is yours, so the record holds no rule for it. `never`
-lists who never says the word for this person.
+lists who never says the word for this person. A pronoun ("she") is never a row's word.
 
 ## Sources
 

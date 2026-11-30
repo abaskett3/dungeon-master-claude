@@ -90,6 +90,45 @@ public sealed class RecordCheckTests
         Assert.IsFalse(findings.Any(f => f.Contains("\"Pa\"", StringComparison.Ordinal) && !f.StartsWith("sample", StringComparison.Ordinal)), string.Join("\n", findings));
     }
 
+    /// <summary>
+    /// A pronoun is never a row (spec 046, #303 item 2): a draft row whose word is one is a finding of its own, and it is
+    /// not a word the Names lines are compared on, so Callan's "Kole is 'she'" is not also a difference between his lines.
+    /// </summary>
+    [TestMethod]
+    public void APronounRowIsAFindingAndNotAWordTheNamesLinesDifferOn()
+    {
+        SecondNamesLine();
+        var findings = Draft(
+            """{ "to": "Hessa Kettering", "line": "character-sheets/npc-pim-kettering.md:6", "kind": "usage", "from": "Pim Kettering", "word": "Ma", "source": "s5.1" }""",
+            """{ "to": "Hessa Kettering", "line": "character-sheets/npc-pim-kettering.md:6", "kind": "usage", "from": "Pim Kettering", "word": " She ", "source": "s5.1" }""",
+            """{ "to": "Hessa Kettering", "line": "character-sheets/npc-pim-kettering.md:10", "kind": "usage", "from": "Pim Kettering", "word": "Ma", "source": "s5.1" }""");
+        CollectionAssert.Contains(findings, "pronoun-row: character-sheets/npc-pim-kettering.md:6 (\" She \" for Hessa Kettering): \"She\" is a pronoun, not a name: remove the row", string.Join("\n", findings));
+        Assert.IsFalse(findings.Any(f => f.StartsWith("names-lines-differ", StringComparison.Ordinal)), string.Join("\n", findings));
+        Assert.IsFalse(Draft("""{ "to": "Hessa Kettering", "line": "character-sheets/npc-pim-kettering.md:6", "kind": "usage", "from": "Pim Kettering", "word": "Shelly", "source": "s5.1" }""")
+            .Any(f => f.StartsWith("pronoun-row", StringComparison.Ordinal)), "a word that starts like a pronoun is a word");
+    }
+
+    /// <summary>
+    /// A pronoun row already in a record names no one in a sample (#303 item 2: Callan's "she", to Shale, was read as a
+    /// word for Kole): a sample to Nettlebone that says "she" is no finding.
+    /// </summary>
+    [TestMethod]
+    public void APronounInASampleIsNoOnesName()
+    {
+        string root = Path.Combine(_folder, "adventures", RecordFixtures.Campaign);
+        string record = Path.Combine(root, "records", "hessa-kettering.json");
+        const string mam = "{ \"kind\": \"usage\", \"from\": \"Pim Kettering\", \"word\": \"Mam\", \"when\": \"when she is frightened\", \"source\": \"s5.1\" },";
+        Assert.IsTrue(File.ReadAllText(record).Contains(mam, StringComparison.Ordinal));
+        File.WriteAllText(record, File.ReadAllText(record).Replace(mam, mam + "\n    { \"kind\": \"usage\", \"from\": \"Pim Kettering\", \"word\": \"she\", \"source\": \"s5.1\" },", StringComparison.Ordinal));
+        string sheet = Path.Combine(root, "character-sheets", "npc-pim-kettering.md");
+        File.WriteAllText(sheet, File.ReadAllText(sheet).Replace("\"Nan, look at the fish!\"", "\"Nan, she says look at the fish!\"", StringComparison.Ordinal));
+        var findings = RecordCheck.Records(_folder, RecordFixtures.Campaign);
+        Assert.IsFalse(findings.Any(f => f.Contains("\"she\"", StringComparison.OrdinalIgnoreCase)), string.Join("\n", findings));
+        var index = RecordIndex.Build(_folder, RecordFixtures.Campaign);
+        Assert.IsFalse(index.WordsIn("she says look").Any(f => f.Word.Equals("she", StringComparison.OrdinalIgnoreCase)));
+        CollectionAssert.AreEqual(Array.Empty<string>(), index.Named("Is she here?"));
+    }
+
     /// <summary>A sample that says a longer word is not taken for a never-word inside it: "Nan Nettle" is not "Nan".</summary>
     [TestMethod]
     public void ANeverWordInsideALongerWordOfTheSampleIsNoFinding()

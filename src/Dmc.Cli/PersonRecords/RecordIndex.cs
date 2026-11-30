@@ -38,8 +38,9 @@ internal sealed class RecordIndex
         Records = records;
         Rows = records.SelectMany(r => r.Rows.Where(row => !string.IsNullOrWhiteSpace(row.Word)).Select(row => new Entry(r.Person, row, r.Campaign))).ToList();
         // A relationship's word ("mother") is what the person is to the speaker, not a word anyone calls them (FR-002),
-        // so only usages and names are words a text can hold.
-        foreach (var entry in Rows.Where(e => e.Row.Kind != RowKind.Relationship))
+        // so only usages and names are words a text can hold. A pronoun is no one's name (#303 item 2): "she" in a
+        // sample line or a message names no one, even where a record holds it as a row.
+        foreach (var entry in Rows.Where(e => e.Row.Kind != RowKind.Relationship && !Pronouns.Is(e.Row.Word)))
         {
             string key = entry.Row.Word!.Trim().ToLowerInvariant();
             if (!_byWord.TryGetValue(key, out var list))

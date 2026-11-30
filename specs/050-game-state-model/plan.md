@@ -78,7 +78,7 @@ specs/050-game-state-model/
 ### Source Code (repository root)
 
 ```text
-src/Dmc.Cli/GameState/
+src/Dmc.Cli/States/
 ├── StateModel.cs        # the records of data-model.md
 ├── StateFile.cs         # read game-state.json; GameStateText.Lines(root): the print or game-state.md's lines
 ├── StateRules.cs        # FR-002 to FR-004 and the shapes; reuses RecordSource and RecordDates
@@ -100,11 +100,11 @@ kit/skills/dmc-update-game-state/          # SKILL.md and state-format.md (the o
 kit/skills/dmc-campaign-full-save/SKILL.md # run dmc state check, close or keep each line
 kit/skills/dmc-resume-campaign/SKILL.md    # Read game-state.json (R1)
 kit/skills/dmc-new-campaign/SKILL.md       # copy the JSON template
-kit/migrations/NNN-game-state-json.md
-tests/Dmc.Tests/GameState/ and Fixtures/migrations/NNN/
+kit/migrations/012-game-state-json.md
+tests/Dmc.Tests/States/ and Fixtures/migrations/012/
 ```
 
-**Structure Decision**: a `GameState` folder beside `PersonRecords`, sharing its source and date rules rather than
+**Structure Decision**: a `States` folder (namespace `Dmc.States`, since a `GameState` namespace clashed with test variables of that name) beside `PersonRecords`, sharing its source and date rules rather than
 copying them (Development 6). One hook command, as now: `dmc records edited` routes the new file, so
 `kit/settings.json` does not change.
 
@@ -115,7 +115,7 @@ From `grep -rn "game-state.md" src/Dmc.Cli`: `Size/ReadSet.cs:130` (the resume's
 `Retrieval/RowsReminder.cs:59` and `Retrieval/SheetReminder.cs:101` (the Present line for the prompt hook),
 `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc sheet`'s Now panel), and the label check's watched
 files (`Commands/LabelsCommand.cs:32`). T002 confirms the list is complete with a test that fails on a new literal
-`game-state.md` outside `GameState/`.
+`game-state.md` outside `States/`.
 
 ## Research decisions (research.md has the reasons)
 

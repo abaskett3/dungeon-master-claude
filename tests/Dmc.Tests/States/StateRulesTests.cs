@@ -103,6 +103,55 @@ public sealed class StateRulesTests
         StringAssert.Contains(string.Join("\n", StatePrint.Print(state!, sources: true)), "- **Present**: Pim Kettering, Hessa Kettering (s6.2)");
     }
 
+    /// <summary>
+    /// T012: the Markdown the Good state stands for, written in the template's shape as a campaign before the migration
+    /// holds it, and the JSON give the readers the same scene words and Present line.
+    /// </summary>
+    [TestMethod]
+    public void TheJsonAndItsMarkdownGiveTheReadersTheSameScene()
+    {
+        var fromJson = GameStateText.Lines(Root);
+        File.Delete(StateFixtures.StatePath(_folder));
+        File.WriteAllText(Path.Combine(Root, "game-state.md"), """
+            # Game state
+
+            The present moment only. History goes in `story/sessions/`.
+
+            - **Campaign**: Kettle Run
+            - **Current session**: 6
+
+            ## Scene
+
+            - **Location**: the barge, galley
+            - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk
+            - **Present**: Pim Kettering, Hessa Kettering
+            - **What is happening**: Hessa is boiling eels.
+
+            ## Party status
+
+            ### Benno Kettering
+
+            - **HP**: 14 / 22 (temp 0)
+
+            ## Plan and standing orders
+
+            - Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR
+
+            ## Quests
+
+            ### Active
+
+            - Find the lost bell
+
+            ## Pending
+
+            - none
+            """.Replace("\r\n", "\n"));
+        var fromMarkdown = GameStateText.Lines(Root);
+        Assert.AreEqual(Dmc.Size.ReadSet.PresentText(fromMarkdown).Split('\n')[0], Dmc.Size.ReadSet.PresentText(fromJson).Split('\n')[0]);
+        Assert.AreEqual(Dmc.Retrieval.SceneRead.Text(fromMarkdown), Dmc.Retrieval.SceneRead.Text(fromJson));
+    }
+
     [TestMethod]
     public void TheReadersReadThePrintWhereTheJsonIsAndTheMarkdownElsewhere()
     {

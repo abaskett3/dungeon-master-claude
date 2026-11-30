@@ -18,6 +18,9 @@ internal static class StatePrint
     /// <summary>The block under Party status for persons with the party who are not companions.</summary>
     public const string NotCompanions = "With the party, not companions";
 
+    /// <summary>The scene's list of events, printed right after Present as the template orders it.</summary>
+    const string Happening = "What is happening";
+
     /// <summary>The template's fields of the scene, in its order; Present comes after Conditions and prints from <c>places</c>.</summary>
     static readonly string[] SceneOrder = ["Location", "In-world date and time", "Conditions"];
 
@@ -60,8 +63,10 @@ internal static class StatePrint
                         if (facts.FirstOrDefault(f => GameStateRecord.Same(f.Key, key)) is { } known)
                             lines.Add(Fact(known));
                     lines.Add($"- **Present**: {Present(state, sources)}");
+                    // What is happening comes before the other facts (The player was about to), in the template's order.
+                    lines.AddRange(OneLineLists(entries.Where(e => GameStateRecord.Same(e.List, Happening)).ToList(), sources));
                     lines.AddRange(facts.Where(f => !SceneOrder.Contains(f.Key!.Trim(), StringComparer.OrdinalIgnoreCase)).Select(Fact));
-                    lines.AddRange(OneLineLists(entries, sources));
+                    lines.AddRange(OneLineLists(entries.Where(e => !GameStateRecord.Same(e.List, Happening)).ToList(), sources));
                     break;
                 case "Party status":
                     Party(state, lines, facts, entries, sources);

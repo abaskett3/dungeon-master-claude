@@ -17,61 +17,61 @@
   turn's edit, the tracker edit in fights (R5), and the share of a turn's tokens it adds. Counts only on #326. Over
   +8% a turn: stop, and the plan's R8 fallback replaces Phases 1 to 5. **Done 2026-11-30**: inside the bound; the
   numbers are in plan.md § T001's result and on #326.
-- [ ] T002 A toolkit test that fails on a literal `game-state.md` in `src/Dmc.Cli` outside `GameState/` and the
+- [X] T002 A toolkit test that fails on a literal `game-state.md` in `src/Dmc.Cli` outside `States/` and the
   allowed readers' one call each
 
 ## Phase 1: Foundational
 
-- [ ] T003 `src/Dmc.Cli/GameState/StateModel.cs`: fact, list entry, place, order, combat (data-model.md)
-- [ ] T004 `src/Dmc.Cli/GameState/StateFile.cs`: read `game-state.json` (problems for unknown keys and wrong types);
+- [X] T003 `src/Dmc.Cli/States/StateModel.cs`: fact, list entry, place, order, combat (data-model.md)
+- [X] T004 `src/Dmc.Cli/States/StateFile.cs`: read `game-state.json` (problems for unknown keys and wrong types);
   `GameStateText.Lines(root)`: the print without sources, or `game-state.md`'s lines in a campaign before the new
   standard
-- [ ] T005 `src/Dmc.Cli/GameState/StateRules.cs`: one value a key, sources (reusing `RecordSource` and the scene book of
+- [X] T005 `src/Dmc.Cli/States/StateRules.cs`: one value a key, sources (reusing `RecordSource` and the scene book of
   `RecordRules`), full dates (`RecordDates`), one place a person and a known person, order ids and states
-- [ ] T006 [P] Tests `tests/Dmc.Tests/GameState/StateRulesTests.cs`
+- [X] T006 [P] Tests `tests/Dmc.Tests/States/StateRulesTests.cs`
 
 ## Phase 2: US1 and US3 (the check after each edit) (P1)
 
-- [ ] T007 [US1] [US3] `src/Dmc.Cli/GameState/StateEdit.cs`: a changed fact carries the scene in play (R3); a change of
+- [X] T007 [US1] [US3] `src/Dmc.Cli/States/StateEdit.cs`: a changed fact carries the scene in play (R3); a change of
   the in-world day leaves no PC without a place (FR-003, R4); routed from `RecordEdit.Decide`
-- [ ] T008 [US1] [US3] Rows in `tests/Dmc.Tests/PersonRecords/RecordsEditedContract.cs` for `game-state.json`: each
+- [X] T008 [US1] [US3] Rows for `game-state.json` in `tests/Dmc.Tests/States/StateEditedContract.cs` (in-process and on the binary): each
   refusal one line, exit 2; the good edit passes
 
 ## Phase 3: US5 (the print and the readers) (P1)
 
-- [ ] T009 [US5] `src/Dmc.Cli/GameState/StatePrint.cs`: the template's shape, Present and party places from `places`
-- [ ] T010 [US5] `dmc state show <campaign>` in `src/Dmc.Cli/Commands/StateCommand.cs` and `CommandTable.cs`
-- [ ] T011 [US5] The readers through `GameStateText.Lines`: `Size/ReadSet.cs` (Read whole: the JSON is what the resume
+- [X] T009 [US5] `src/Dmc.Cli/States/StatePrint.cs`: the template's shape, Present and party places from `places`
+- [X] T010 [US5] `dmc state show <campaign>` in `src/Dmc.Cli/Commands/StateCommand.cs` and `CommandTable.cs`
+- [X] T011 [US5] The readers through `GameStateText.Lines`: `Size/ReadSet.cs` (Read whole: the JSON is what the resume
   reads, R1), `Size/ArcFlags.cs`, `Retrieval/SceneRead.cs`, `Retrieval/RowsReminder.cs`, `Retrieval/SheetReminder.cs`,
   `Sheets/SheetExport.cs`, `Sheets/SheetCheck.cs`, the label check's watched files
-- [ ] T012 [P] [US5] Tests: a fixture `game-state.md` and its `game-state.json` give the same output from each reader
+- [X] T012 [P] [US5] Tests: a fixture `game-state.md` and its `game-state.json` give the same output from each reader
 
 ## Phase 4: US2 and US4 (the full save's check) (P1, P2)
 
-- [ ] T013 [US2] [US4] `src/Dmc.Cli/GameState/StateCheck.cs` and `dmc state check <campaign>` (FR-005, R6)
-- [ ] T014 [US4] `until` on a `Looks` entry in `src/Dmc.Cli/PersonRecords/RecordModel.cs`, `RecordFiles.cs`,
+- [X] T013 [US2] [US4] `src/Dmc.Cli/States/StateCheck.cs` and `dmc state check <campaign>` (FR-005, R6)
+- [X] T014 [US4] `until` on a `Looks` entry in `src/Dmc.Cli/PersonRecords/RecordModel.cs`, `RecordFiles.cs`,
   `RecordRules.cs` (a date in it is a full date)
-- [ ] T015 [P] [US2] [US4] Tests and contract rows for `dmc state check`
+- [X] T015 [P] [US2] [US4] Tests and contract rows for `dmc state check`
 
 ## Phase 5: US6 (the migration) (P1)
 
-- [ ] T016 [US6] `dmc state draft <campaign>` in `src/Dmc.Cli/GameState/StateDraft.cs`: the labelled lines as facts,
+- [X] T016 [US6] `dmc state draft <campaign>` in `src/Dmc.Cli/States/StateDraft.cs`: the labelled lines as facts,
   each with its scene mark as source or null; never writes in the campaign
-- [ ] T017 [US6] The shape check in `src/Dmc.Cli/Campaign/MigrationChecks.cs`, with tests
-- [ ] T018 [US6] `kit/migrations/NNN-game-state-json.md`, the next free number at merge
-- [ ] T019 [US6] Golden fixture `tests/Dmc.Tests/Fixtures/migrations/NNN/`
+- [X] T017 [US6] The shape check in `src/Dmc.Cli/Campaign/MigrationChecks.cs`, with tests
+- [X] T018 [US6] `kit/migrations/012-game-state-json.md` (renumber if another migration merges first)
+- [X] T019 [US6] Golden fixture `tests/Dmc.Tests/Fixtures/migrations/012/`
 
 ## Phase 6: The kit and the documents
 
-- [ ] T020 `kit/templates/campaign/game-state.json`; `kit/templates/session-log.md` (loose ends name an order's id)
-- [ ] T021 `kit/skills/dmc-update-game-state/` (SKILL.md and `state-format.md`), `dmc-campaign-full-save`,
+- [X] T020 `kit/templates/campaign/game-state.json`; `kit/templates/session-log.md` (loose ends name an order's id)
+- [X] T021 `kit/skills/dmc-update-game-state/` (SKILL.md and `state-format.md`), `dmc-campaign-full-save`,
   `dmc-resume-campaign`, `dmc-new-campaign`, and the other skills' mentions (R2); `kit/dm-rules.md` net 0 bytes
-- [ ] T022 `.docs/campaign-files.md`, `architecture.md`, `dmc-reference.md`, `user-guide.md`, `roadmap.md`,
+- [X] T022 `.docs/campaign-files.md`, `architecture.md`, `dmc-reference.md`, `user-guide.md`, `roadmap.md`,
   `decisions.md`
 
 ## Phase 7: The slip test runner (R7)
 
-- [ ] T023 `src/Dmc.SlipTest/`: an arm's `overlay` folder of `<point>/` trees laid over the copy after the restore,
+- [X] T023 `src/Dmc.SlipTest/`: an arm's `overlay` folder of `<point>/` trees laid over the copy after the restore,
   checked by the pilot; tests in `tests/Dmc.Tests/SlipTest/`
 
 ## Polish

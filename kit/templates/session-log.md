@@ -27,4 +27,4 @@ Every resume starts a new session, so a log covers one sitting. Scenes are numbe
 - **In-world end**: (date, time, place)
 - **Where we stopped**:
 - **The player intends to**:
-- **Loose ends from this session**: <!-- an open order of game-state.json by its id (o3), not in its words -->
+- **Loose ends from this session**: <!-- an open order by its id (o3) -->

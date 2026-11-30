@@ -66,9 +66,9 @@ Nettlebone, Quenby Tolliver).
 
 - [X] T025 The token cost (constitution Core 3): the resume's `dmc size` and an average play turn's hook output for the fixture before and after, and the bytes each skill and `records-format.md` changed
 - [X] T026 SC-002: the date rule's hits on a read-only copy of the long campaign's sheets, 50 checked by hand (390 hits; 4 of 50 false, 8%: a spell slot's "1st", two ranges with a word before "to", "the 5th of the second month")
-- [ ] T027 Publish, `dotnet test` (passed locally on the branch), CI (no PR yet)
+- [X] T027 Publish, `dotnet test` (passed locally on the branch), CI (PR #304, merged 2026-11-29; T053 in PR #305)
 - [X] T028 Run migration 011 live once in a scratch DMC folder (2026-11-28: a copy of Rorn's Landing in `D:\Claude\dm-036`, migrations 009 and 010 whole and one sitting of 011, headless, $10.85; findings in T043) (`.docs/development.md` § Changing a campaign-file standard, step 5)
-- [ ] T029 If the change alters how DMC plays (CLAUDE.md § Git and GitHub, "Slip test", says what counts), run the slip test against the pass line in the issue and put the result in the PR
+- [X] T029 If the change alters how DMC plays (CLAUDE.md § Git and GitHub, "Slip test", says what counts), run the slip test against the pass line in the issue and put the result in the PR (2026-11-30: stopped at 10 points by the pass line's stopping rule, the control's share 0.100 below 0.15, so underpowered, no pass or fail; both arms 3 slip replies of 30, Hala's scenes 1 of 18 each; result on #291 and in PR #304's description. The player chose to keep part B on that result, 2026-11-30)
 - [X] T030 `/speckit-converge` until a pass adds no tasks (2026-11-28: the first pass added T044 to T050; the second, after them, added none. T050 waits for the player's audit sittings)
 
 ## Phase 8: Found in the build, open

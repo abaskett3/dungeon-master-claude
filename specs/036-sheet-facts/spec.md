@@ -261,8 +261,9 @@ reads JSON to check a sheet.
   hits before the migration, are 10% or fewer.
 - **SC-003 (the outcome)**: With the slip test, on migrated and audited data against the present files, fact slips
   about people per reply decrease by 1/3 or more with a one-sided permutation p below 0.05. The pass line, fork
-  points and runs are fixed on #291 before any run (draft in the overnight notes). Not run in this spec's first
-  session.
+  points and runs are fixed on #291 before any run (draft in the overnight notes). Run as T029 on 2026-11-30: stopped
+  at 10 points as underpowered (the control's share 0.100, below the stopping rule's 0.15), both arms 3 of 30, so
+  neither met nor missed; the player kept part B on that result.
 - **SC-004**: The resume's tokens for the long campaign, and an average play turn's hook output, after the migration
   against before (constitution Core 3), measured with `dmc size` and the hook's output over the play logs.
 - **SC-005**: Migration 011 on a copy of the long campaign passes `dmc campaign verify`, every line accounted for and

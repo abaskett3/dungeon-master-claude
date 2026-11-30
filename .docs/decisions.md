@@ -1211,6 +1211,18 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` 0 bytes. Skills: resume +273 bytes, character-sheet update +532, full save +99, new campaign +219; `records-format.md` +2,127 (loaded only by the skills that write records). On migration 011's fixture the resume's read set fell from 2,602 to 2,428 tokens without the print's source marks (the print has no template comments), and the marks add 74 back; `dmc size` counts them, and leaves them out of the budget (#262); the hook's sheet lines are the same bytes. A record is larger than the sheet it replaces (+16% and +49% on the fixture), which an Edit reads.
 - **Source:** Issue #291; #263; `specs/036-sheet-facts/`.
 
+## Part B stands on an underpowered slip test (issue #291, spec 036)
+
+- **Date:** 2026-11-30
+- **Decision:** Part B (spec 036, PR #304 and PR #305, merged 2026-11-29) stays on main and ships with the next release, although its slip test (T029, SC-003) neither passed nor failed. The test stopped at 10 of its 60 points, by the stopping rule the player fixed before any run: the control's slip share was 0.100, below 0.15. Each arm had 3 slip replies of 30 (Hala's scenes 1 of 18 each), one slip each. #291 stays open for T050.
+- **Reason:**
+  - The test found no harm: the treatment slipped no more than the control, at the same points.
+  - Delivery worked: the pilot's `dmc` row passed 6 of 6, and each arm ran its own `dmc` (spec 045).
+  - Part B's other aims do not rest on the slip rate: one home for each fact, a source on each entry, the date rule that the slip of 2026-11-25 asked for, and the sheet audit, which needs the records.
+  - Running the other 50 points would cost about $250 at T029's rate for a trial the pass line already calls too weak to decide (a power of about 0.54 for a decrease of 1/3 at the control rate it assumed, 0.40; less at 0.10).
+- **Rejected:** Reverting part B until a slip test passes (the control rate this campaign now gives would need far more runs to show a decrease of 1/3); running the rest of the trial after the look (the pass line says it is never resized after a look).
+- **Source:** #291 (the pass line, comment 7249293311; the result, comment 7266007345); `specs/036-sheet-facts/` (T029).
+
 ## An inference is a guess, not a fact (issue #261, spec 038)
 
 - **Date:** 2026-11-29

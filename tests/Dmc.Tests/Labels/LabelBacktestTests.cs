@@ -197,8 +197,79 @@ public sealed class LabelBacktestTests
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--since", "yesterday").Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels", "--folder", _folder, "--work", _work, "--records-from").Err);
         Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--records-from", _folder).Err);
+        Assert.AreEqual($"slip-test: {LabelBacktest.Usage}\n", SlipTest("labels-score", "--work", _work, "--shadow").Err);
         var help = SlipTest("labels", "--help");
         Assert.AreEqual((0, LabelBacktest.Usage + "\n"), (help.Code, help.Out));
+    }
+
+    /// <summary>
+    /// Spec 046 User Story 6: a session log counts as seen only when it was played before the play session began. The
+    /// held-out session starts on 2026-11-20; a log of that day naming Ash Brook in narration does not meet the name, and
+    /// one of the day before does.
+    /// </summary>
+    [TestMethod]
+    public void ASessionLogOfThePlaySessionsOwnDayDoesNotMeetAName()
+    {
+        ThreeLogs();
+        string log = Path.Combine(LabelFixtures.Root(_folder), "story", "sessions", "session-002.md");
+        File.WriteAllText(log, "# Session 2\n\n- **Played on**: 2026-11-20\n\n- Ash Brook came in at dusk.\n");
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work).Code);
+        StringAssert.Contains(File.ReadAllText(Path.Combine(_work, "flags.tsv")), "\tAsh Brook\t");
+        File.WriteAllText(log, "# Session 2\n\n- **Played on**: 2026-11-19\n\n- Ash Brook came in at dusk.\n");
+        Assert.AreEqual(0, SlipTest("labels", "--folder", _folder, "--work", _work).Code);
+        Assert.DoesNotContain("\tAsh Brook\t", File.ReadAllText(Path.Combine(_work, "flags.tsv")));
+    }
+
+    /// <summary>Writes the DMC folder's shadow log with its header and these rows.</summary>
+    /// <param name="rows">Each row: session, tool call id, word, line.</param>
+    void ShadowLog(params (string Session, string Call, string Word, string Line)[] rows)
+    {
+        string path = Path.Combine(_folder, ".dmc", "labels-shadow.tsv");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllLines(path, new[] { Dmc.Labels.LabelCheck.ShadowHeader }
+            .Concat(rows.Select(r => string.Join('\t', "2026-11-20T12:00:05.0000000Z", r.Session, r.Call, "salt-hollow", "game-state.md", "Edit", r.Word, r.Word, r.Line))));
+    }
+
+    /// <summary>
+    /// Spec 046 User Story 5: with <c>--shadow</c> the held-out flags are the shadow log's. The log flags Ash Brook (as the
+    /// replay does) and Quill Harrow (which the replay meets), and names a call the logs lack; the edit the shadow log
+    /// flagged leaves the sample, and the summary counts where they disagree.
+    /// </summary>
+    [TestMethod]
+    public void ShadowFlagsReplaceTheReplaysForHeldOutSessions()
+    {
+        ThreeLogs();
+        ShadowLog(("b-held", "e3", "Ash Brook", "- Ash Brook arrives at dusk."), ("b-held", "e2", "Quill Harrow", "- Quill Harrow poles the ferry."),
+            ("b-held", "e9", "Mossa Venn", "- Mossa Venn."));
+        var (code, output, error) = SlipTest("labels", "--folder", _folder, "--shadow", "--work", _work);
+        Assert.AreEqual(0, code, error);
+        var flags = File.ReadAllLines(Path.Combine(_work, "flags.tsv"));
+        Assert.HasCount(4, flags);
+        StringAssert.StartsWith(flags[1], "F001\tno\tno\ta-before\t");
+        StringAssert.Contains(flags[2], "\tb-held\t2026-11-20T12:00:05.0000000+00:00\tsalt-hollow\tgame-state.md\tEdit\tQuill Harrow\tQuill Harrow\t- Quill Harrow poles the ferry.\t");
+        StringAssert.Contains(flags[3], "\tAsh Brook\tAsh Brook\t- Ash Brook arrives at dusk.\t");
+        var sample = File.ReadAllLines(Path.Combine(_work, "sample.tsv"));
+        Assert.HasCount(3, sample);
+        Assert.IsFalse(sample.Any(l => l.Contains("Quill Harrow", StringComparison.Ordinal)));
+        foreach (string line in new[]
+        {
+            "held-out flags from the shadow log: " + Path.Combine(Folders.Full(_folder), ".dmc", "labels-shadow.tsv"),
+            "shadow log rows: 3", "shadow log rows of a held-out session with no edit in its log: 1",
+            "held-out edits flagged by the replay, not the shadow log: 0", "held-out edits flagged by the shadow log, not the replay: 1",
+            "flags, held out: 2", "flags, before: 1",
+        })
+            StringAssert.Contains(output, line + "\n");
+    }
+
+    /// <summary>Spec 046 User Story 5, scenario 4: <c>--shadow</c> with no shadow log stops in one line and writes nothing.</summary>
+    [TestMethod]
+    public void ShadowWithNoShadowLogStops()
+    {
+        ThreeLogs();
+        var (code, _, error) = SlipTest("labels", "--folder", _folder, "--shadow", "--work", _work);
+        Assert.AreEqual(1, code);
+        StringAssert.StartsWith(error, "slip-test: no shadow log in ");
+        Assert.IsFalse(File.Exists(Path.Combine(_work, "flags.tsv")));
     }
 
     /// <summary>

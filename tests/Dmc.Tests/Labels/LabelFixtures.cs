@@ -6,7 +6,7 @@ namespace Dmc.Tests.Labels;
 /// <summary>
 /// The invented campaign the label check's tests run on (spec 039 tasks T005, T006), never play text: the PC Wren
 /// Talloway; Tobin Reed, whom Wren calls "Tobin" (a row from the PC); Mossa Venn, whom Wren has not met; Pella Drum, who
-/// gave her name in quoted speech in session 1; Ash Brook, whose surname is an ordinary word; and Quill Harrow in the minor
+/// gave her name in quoted speech in session 1 (where Mossa is only "a woman in grey", so no session log names her); Ash Brook, whose surname is an ordinary word; and Quill Harrow in the minor
 /// table; Sedge Marrow, who calls Wren "girl" on her record but has not given his name. Each test gets its own copy in a temporary DMC folder.
 /// </summary>
 internal static class LabelFixtures
@@ -41,7 +41,7 @@ internal static class LabelFixtures
         File.WriteAllText(Path.Combine(root, "story", "dm-notes.md"), "# DM notes\n");
         File.WriteAllText(Path.Combine(root, "character-sheets", "pc-wren-talloway.md"), "# Wren Talloway\n\n- **Backstory**: raised by her uncle Dobbin on the salt flats.\n");
         File.WriteAllText(Path.Combine(root, "story", "sessions", "session-001.md"),
-            "# Session 1\n\n- **Played on**: 2026-11-01\n\n### Scene 1: The quay\n\n- Present: Wren, Tobin, the cook.\n- The cook: \"I'm Pella Drum, and you're late.\"\n- Mossa Venn watched from the tower.\n");
+            "# Session 1\n\n- **Played on**: 2026-11-01\n\n### Scene 1: The quay\n\n- Present: Wren, Tobin, the cook.\n- The cook: \"I'm Pella Drum, and you're late.\"\n- A woman in grey watched from the tower.\n");
         if (withRecords)
         {
             Directory.CreateDirectory(Path.Combine(root, "records"));

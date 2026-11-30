@@ -6,22 +6,20 @@ using Dmc.PersonRecords;
 namespace Dmc.Labels;
 
 /// <summary>
-/// What the player has met (spec 039 FR-004, research R3): the texts a label is looked for in. A label is met when one
-/// of them holds it as a whole word, ignoring case:
+/// What the player has seen (spec 039 FR-004, as spec 046 FR-001 to FR-003 changed it): the texts a label is looked
+/// for in. A label is seen when one of them holds it as a whole word, ignoring case, or holds it without its leading
+/// titles (<see cref="Label.Bare"/>):
 /// <list type="number">
 /// <item>a row whose speaker is a PC, and the PCs' own records and sheets (<see cref="LabelSet.PcTexts"/>);</item>
 /// <item>the player's typed messages in this play session's log;</item>
-/// <item>quoted speech in DMC's replies in this play session's log;</item>
-/// <item>quoted speech in the session logs of the campaign and of the campaigns it continues.</item>
+/// <item>DMC's replies in this play session's log, narration included;</item>
+/// <item>the session logs of the campaign and of the campaigns it continues, in full.</item>
 /// </list>
-/// Narration outside quotes is not one: naming someone in narration before the PC learns the name is the same slip.
+/// Spec 039 counted only quoted speech in 3 and 4. Narration is on the player's screen too, so a later edit that repeats
+/// a name from it shows the player nothing new (spec 046 § Background).
 /// </summary>
 internal sealed partial class MetWords
 {
-    /// <summary>Speech in straight or curly double quotes, on one line.</summary>
-    [GeneratedRegex("\"([^\"\\n]{1,600})\"|“([^”\\n]{1,600})”", RegexOptions.CultureInvariant)]
-    private static partial Regex Quoted();
-
     /// <summary>A session log's date line: <c>- **Played on**: 2026-11-26</c>.</summary>
     [GeneratedRegex(@"^\s*-\s*\*\*Played on\*\*:\s*(\d{4}-\d{2}-\d{2})", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex PlayedOn();
@@ -34,24 +32,31 @@ internal sealed partial class MetWords
     internal MetWords(IEnumerable<string> texts) => _texts = texts.Where(t => t.Length > 0).ToList();
 
     /// <summary>
-    /// Whether the player has met a label: one of the texts holds it as a whole word, with its capital when the label
-    /// matches only so (<see cref="Label.CaseSensitive"/>: "the brook" does not meet "Brook"), else in any case.
+    /// Whether the player has seen a label: one of the texts holds it, or its <see cref="Label.Bare"/> name, as a whole
+    /// word, with its capital when the label matches only so (<see cref="Label.CaseSensitive"/>: "the brook" does not
+    /// meet "Brook"), else in any case. A bare name is matched with its capital when it is one word.
     /// </summary>
     /// <param name="label">The label.</param>
-    public bool Has(Label label)
+    public bool Has(Label label) =>
+        Holds(label.Word, label.CaseSensitive) || (label.Bare is { } bare && Holds(bare, !bare.Contains(' ')));
+
+    /// <summary>Whether one of the texts holds a word as a whole word.</summary>
+    /// <param name="word">The word, of one or more words.</param>
+    /// <param name="caseSensitive">True to match only with its capital.</param>
+    bool Holds(string word, bool caseSensitive)
     {
-        var options = RegexOptions.CultureInvariant | (label.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase);
-        var pattern = new Regex($@"(?<![\w'’-]){Regex.Escape(label.Word)}(?!\w|-\w)", options);
+        var options = RegexOptions.CultureInvariant | (caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase);
+        var pattern = new Regex($@"(?<![\w'’-]){Regex.Escape(word)}(?!\w|-\w)", options);
         return _texts.Any(t => pattern.IsMatch(t));
     }
 
     /// <summary>
     /// The texts of the campaign's files that the four sources use, read once: the PCs' words, names and files (source 1)
-    /// and each session log's quoted speech with the day it was played (source 4).
+    /// and each session log's text with the day it was played (source 4).
     /// </summary>
     /// <param name="Pc">The texts of source 1.</param>
-    /// <param name="Logs">Each session log's quoted speech, with its "Played on" day, or null when it gives none.</param>
-    internal sealed record CampaignTexts(IReadOnlyList<string> Pc, IReadOnlyList<(DateOnly? Played, string Quoted)> Logs);
+    /// <param name="Logs">Each session log's text, with its "Played on" day, or null when it gives none.</param>
+    internal sealed record CampaignTexts(IReadOnlyList<string> Pc, IReadOnlyList<(DateOnly? Played, string Text)> Logs);
 
     /// <summary>Reads the campaign's texts for <see cref="Build"/> (sources 1 and 4).</summary>
     /// <param name="labels">The campaign's labels, with its PCs, their words and its folders.</param>
@@ -61,28 +66,53 @@ internal sealed partial class MetWords
         pc.AddRange(labels.PcTexts);
         var logs = new List<(DateOnly?, string)>();
         foreach (string folder in labels.Folders)
-            logs.AddRange(SessionLogs(folder).Select(text => (Played(text), QuotedIn(text))));
+            logs.AddRange(SessionLogs(folder).Select(text => (Played(text), text)));
         return new CampaignTexts(pc, logs);
     }
 
-    /// <summary>What the player has met, from the four sources.</summary>
+    /// <summary>What the player has seen, from the four sources.</summary>
     /// <param name="campaign">The campaign's texts (<see cref="Read"/>).</param>
-    /// <param name="playerMessages">The player's typed messages in this play session.</param>
-    /// <param name="replies">DMC's reply texts in this play session.</param>
-    /// <param name="playedBefore">For the backtest, only session logs played before this day count, and those that give no day; null for all.</param>
+    /// <param name="playerMessages">The player's typed messages in this play session, before the edit.</param>
+    /// <param name="replies">DMC's reply texts in this play session, before the edit, in full.</param>
+    /// <param name="playedBefore">
+    /// For the backtest, only session logs played before this day count, and those that give no day; null for all. The
+    /// backtest passes the day the play session started, so today's copy of the log being written does not count (spec
+    /// 046 FR-002).
+    /// </param>
     public static MetWords Build(CampaignTexts campaign, IEnumerable<string> playerMessages, IEnumerable<string> replies, DateOnly? playedBefore = null)
     {
         var texts = new List<string>(campaign.Pc);
         texts.AddRange(playerMessages);
-        texts.AddRange(replies.Select(QuotedIn));
-        texts.AddRange(campaign.Logs.Where(l => playedBefore is not { } day || l.Played is not { } played || played < day).Select(l => l.Quoted));
+        texts.AddRange(replies);
+        texts.AddRange(campaign.Logs.Where(l => playedBefore is not { } day || l.Played is not { } played || played < day).Select(l => l.Text));
         return new MetWords(texts);
     }
 
-    /// <summary>The quoted speech of a text, one quotation a line.</summary>
-    /// <param name="text">The text.</param>
-    internal static string QuotedIn(string text) =>
-        string.Join("\n", Quoted().Matches(text).Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
+    /// <summary>
+    /// The local day a play session started: the time of the first record of its Claude Code log that has one. The hook
+    /// counts a session log only when it was played before that day, as the backtest does, so the log this session is
+    /// writing does not meet a name the session itself put there (spec 046 FR-002). Null when the log gives no time.
+    /// </summary>
+    /// <param name="log">The Claude Code log.</param>
+    public static DateOnly? SessionStart(string log)
+    {
+        foreach (string line in File.ReadLines(log))
+        {
+            if (!line.Contains("\"timestamp\"", StringComparison.Ordinal))
+                continue;
+            try
+            {
+                using var record = JsonDocument.Parse(line);
+                if (record.RootElement.TryGetProperty("timestamp", out var stamp) && stamp.ValueKind == JsonValueKind.String
+                    && DateTimeOffset.TryParse(stamp.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+                    return DateOnly.FromDateTime(time.LocalDateTime);
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        return null;
+    }
 
     /// <summary>The texts of a campaign folder's session logs, in file order.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>

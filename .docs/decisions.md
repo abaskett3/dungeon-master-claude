@@ -1257,3 +1257,17 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - The records are today's, not each day's (spec 039 research R4); the summary says so, so the result on #258 says so too.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
 - **Source:** Issue #310; #258; `specs/043-labels-records-from/`.
+
+## The label check counts what the player has seen, and runs in shadow mode
+
+- **Date:** 2026-11-30
+- **Decision:** `dmc labels check` counts a name as seen when DMC's replies of the play session (narration too) or any session log holds it, when the name without its leading titles is seen, and never treats a description ("the miller's widow") as a label (spec 046, issue #318, part of #258). `kit/settings.json` runs it as `dmc labels check --shadow`, a `PreToolUse` hook that logs each flag to `.dmc/labels-shadow.tsv` and refuses nothing. `slip-test labels --shadow` scores the shadow log on fresh play. The backtest counts a session log only when it was played before the play session's first day.
+- **Reason:**
+  - #258's trial (2026-11-29) found 4 real flags in 26. Every one of the 22 false flags had one of three causes: the name was in DMC's narration earlier that session (8), in an earlier session log (11), or behind a rank (3). The unscored flags before 2026-11-18 add descriptions (23).
+  - Spec 039 left narration out because naming someone in narration early is the same slip. It is, but this check cannot prevent it: the narration is on the screen before the edit. What a `PreToolUse` refusal can prevent is a diff showing a name the player has not seen.
+  - Projected on the trial's 26 flags, the change keeps the 4 real ones and drops the 22 false ones. That leaves too few flags for the pass line's floor of 20, and the held-out sessions were used to design the change. The maintainer chose shadow mode in live play as the fair test (decision card, 2026-11-30).
+  - Shadow mode logs what the hook decides with the files as they are at the time, which the backtest can only approximate (spec 039 research R4).
+- **Rejected:** reading the campaign's earlier Claude Code logs to find names said in earlier sessions: the hook would read every log on each edit, and Claude Code deletes them after 30 days on a default install. Rerunning on all past logs with a lower floor: half of them are now design data. Waiting for 20 flags without the hook: about 9,000 more edits.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no skill. One `dmc` start before each Edit, Write and MultiEdit, with no output in any turn, so the model's context does not change.
+- **Slip test:** none run. In shadow mode the hook's command prints nothing and exits 0 on every edit, so the model's input is the same as without it; there is nothing for a fork to compare.
+- **Source:** Issue #318; #258 (the trial's result comment); `specs/046-labels-seen-and-shadow/`.

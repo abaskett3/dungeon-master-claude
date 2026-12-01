@@ -4,7 +4,7 @@ using Dmc.Retrieval;
 namespace Dmc.Tests.Retrieval;
 
 /// <summary>
-/// Spec 051: how the hook's sheet lines take a person's "What they know" lines (<see cref="SheetReminder.KnowsLines"/>)
+/// Spec 052: how the hook's sheet lines take a person's "What they know" lines (<see cref="SheetReminder.KnowsLines"/>)
 /// and fit them after everyone's field lines (<see cref="SheetReminder.Lines"/>). Invented text only.
 /// </summary>
 [TestClass]

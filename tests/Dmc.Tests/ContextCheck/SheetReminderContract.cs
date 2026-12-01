@@ -9,7 +9,7 @@ namespace Dmc.Tests.ContextCheck;
 /// The sheet lines <c>dmc context-check</c> prints after the canon reminder (spec 016 FR-008,
 /// contracts/context-check-sheets.md), in this process and through the published binary: the people the Present line or
 /// the Combat tracker names who have a sheet, in that order, the field lines of either sheet shape and what they know
-/// (spec 051), within the cap, once in each scene and again only after 100,000 tokens, and silent whenever it should be.
+/// (spec 052), within the cap, once in each scene and again only after 100,000 tokens, and silent whenever it should be.
 /// </summary>
 public abstract class SheetReminderContract
 {
@@ -19,7 +19,7 @@ public abstract class SheetReminderContract
     /// <summary>Run <c>dmc context-check</c> with this on stdin.</summary>
     protected abstract ProcessResult ContextCheck(string stdin);
 
-    /// <summary>The key of the scene in which these people are present (spec 051).</summary>
+    /// <summary>The key of the scene in which these people are present (spec 052).</summary>
     static string Key(params string[] present) => Dmc.Retrieval.SheetReminder.SceneKey(present);
 
     /// <summary>The key of the fixture's scene: Tam and Hala present.</summary>
@@ -226,7 +226,7 @@ public abstract class SheetReminderContract
         Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
     }
 
-    /// <summary>Spec 051: a change in who is present starts a new scene, and its people are shown again at once.</summary>
+    /// <summary>Spec 052: a change in who is present starts a new scene, and its people are shown again at once.</summary>
     [TestMethod]
     public void ANewSceneShowsItsPeopleAgain()
     {
@@ -239,7 +239,7 @@ public abstract class SheetReminderContract
     }
 
     /// <summary>
-    /// Spec 051 (issue #253: to read a fact is not to use it): a Read of a sheet or a record, or a <c>dmc records show</c>
+    /// Spec 052 (issue #253: to read a fact is not to use it): a Read of a sheet or a record, or a <c>dmc records show</c>
     /// that prints it, does not stand in for the lines, as it did under spec 049.
     /// </summary>
     [TestMethod]
@@ -265,7 +265,7 @@ public abstract class SheetReminderContract
         Present("Shale, Tam, Hala, Hessa");
     }
 
-    /// <summary>Spec 051: a sheet held in a record prints its card's Voice and what they know, as a Markdown sheet does.</summary>
+    /// <summary>Spec 052: a sheet held in a record prints its card's Voice and what they know, as a Markdown sheet does.</summary>
     [TestMethod]
     public void ARecordsVoiceAndKnowledgePrint()
     {

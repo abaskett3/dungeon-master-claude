@@ -1,10 +1,10 @@
 ---
-description: "Task list for spec 051, Voice and what a person knows in the hook's sheet lines"
+description: "Task list for spec 052, Voice and what a person knows in the hook's sheet lines"
 ---
 
 # Tasks: Voice and what a person knows in the hook's sheet lines
 
-**Input**: `specs/051-sheet-lines-voice-and-knowledge/spec.md`, `plan.md`
+**Input**: `specs/052-sheet-lines-voice-and-knowledge/spec.md`, `plan.md`
 
 - [X] T001 [US1] Tests in `SheetReminderKnowsTests.cs`: the section up to the next section, a deeper heading kept,
   comments left out, no section, the latest kept over the cap, field lines before knowledge, a person with only

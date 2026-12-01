@@ -7,12 +7,12 @@ using Dmc.Size;
 namespace Dmc.Retrieval;
 
 /// <summary>
-/// The hook's sheet lines (spec 016 FR-008, spec 051, contracts/context-check-sheets.md): for each person the Scene
+/// The hook's sheet lines (spec 016 FR-008, spec 052, contracts/context-check-sheets.md): for each person the Scene
 /// block's Present line or the Combat tracker names who has a sheet, the lines of that sheet that say what is true of
 /// them now (looks, how they speak, where they are, how they move, what they can and cannot do, what they carry) and
 /// what they know, so DMC has them in front of it before it answers. A person is shown once in each scene (who is
 /// present, <see cref="SceneKey"/>), and again within a scene once <see cref="Refresh"/> tokens of context have passed.
-/// A Read of their sheet does not count (spec 051, issue #253: to read a fact is not to use it). <c>dmc context-check</c>
+/// A Read of their sheet does not count (spec 052, issue #253: to read a fact is not to use it). <c>dmc context-check</c>
 /// prints it after the canon reminder. Reads only, stores nothing: what was shown is read back from the session's log.
 /// </summary>
 internal static partial class SheetReminder
@@ -185,7 +185,7 @@ internal static partial class SheetReminder
     }
 
     /// <summary>
-    /// The lines of a sheet's <c>## What they know</c> section (spec 051): every line with text, outside HTML comments, up
+    /// The lines of a sheet's <c>## What they know</c> section (spec 052): every line with text, outside HTML comments, up
     /// to the next <c>#</c> or <c>##</c> heading. When they take more than <see cref="KnowsCapBytes"/> as printed, the latest are kept (a sheet
     /// adds what a person learns at the end), in the sheet's order, and the rest are counted.
     /// </summary>
@@ -239,7 +239,7 @@ internal static partial class SheetReminder
     /// <summary>
     /// The header and the lines for some people, in the order given, while the whole fits in the cap, in two passes: first
     /// each person's field lines, whole; then each shown person's "What they know" lines, whole, while they fit (spec
-    /// 051), so one person's long knowledge never keeps out another's looks and voice. A person whose field lines do not
+    /// 052), so one person's long knowledge never keeps out another's looks and voice. A person whose field lines do not
     /// all fit is left out, header and lines, so a later message tries again; one with no field lines is shown when their
     /// knowledge fits. A person named in the header whose knowledge did not fit is not shown it again in this scene.
     /// </summary>

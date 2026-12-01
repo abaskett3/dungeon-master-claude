@@ -1,6 +1,6 @@
 # Implementation Plan: Voice and what a person knows in the hook's sheet lines
 
-**Branch**: `claude/project-thread-v8la4f` (spec 051) | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
+**Branch**: `claude/project-thread-v8la4f` (spec 052) | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 

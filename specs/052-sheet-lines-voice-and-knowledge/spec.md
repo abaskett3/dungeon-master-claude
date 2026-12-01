@@ -1,6 +1,6 @@
 # Feature Specification: Voice and what a person knows in the hook's sheet lines
 
-**Feature Branch**: `claude/project-thread-v8la4f` (spec 051)
+**Feature Branch**: `claude/project-thread-v8la4f` (spec 052)
 
 **Created**: 2026-12-01
 

@@ -117,6 +117,10 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
   order due "the 1st of Marpenoth" would never be past due, and spec 036's year check (an ordinal next to a month)
   would not refuse a festival day with no year. FR-007 and FR-008 close this.
 
+- Q: "The 29th of Nightal's reckoning" (s46; The Silver Egg `story/canon.md:234` and Rorn's Landing
+  `digests/the-silver-egg/factions.md:13`), a day the old 28-day Nightal never had? → A (the player, 2026-12-01): the 1st
+  of Hammer, 1493 DR. The change list writes the phrase "the 29th of Nightal's reckoning" as "the 1st of Hammer, 1493 DR".
+
 The design choices put to the player, and the rulings:
 
 - **D1, what this spec builds, and in what order** → A (the player, 2026-12-01): one PR. The question was: one PR as planned

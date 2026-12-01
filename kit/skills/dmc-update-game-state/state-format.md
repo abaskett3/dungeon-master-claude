@@ -45,7 +45,9 @@ is short. Change the lines that changed and nothing else.
   `Failed or abandoned`, `With the party, not companions`, `Clocks`, `Standing orders`, `Reserved by the player`,
   `Pending`).
 - **The scene**: `Location` (specific enough to resume from), `In-world date and time` (a full date: the day, the
-  month and the year, `the 3rd of Eleint, 1492 DR, dusk`), `Conditions` (weather, light) when they matter, `The player
+  month and the year in the Harptos calendar, `the 3rd of Eleint, 1492 DR, dusk`, or a festival day, `Highharvestide,
+  1493 DR, noon`; no weekday: `dmc` prints it, and `dmc calendar day <campaign> "<date>"` gives it, see
+  `templates/calendar.md`), `Conditions` (weather, light) when they matter, `The player
   was about to`, and What is happening: the present situation, events only. Who is there and where it is are not
   restated there: they print from `places`.
 

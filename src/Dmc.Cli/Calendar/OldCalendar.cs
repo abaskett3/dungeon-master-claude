@@ -100,9 +100,13 @@ internal sealed record OldCalendar(
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <exception cref="DmcException">The file does not read, or a span, rule or name in it is wrong.</exception>
-    public static OldCalendar? Read(string campaignFolder)
+    public static OldCalendar? Read(string campaignFolder) => ReadFile(CalendarFile.PathIn(campaignFolder));
+
+    /// <summary>Reads the old calendar from a <c>calendar.json</c> anywhere; null when it is missing or has no <c>old</c> section.</summary>
+    /// <param name="path">The file.</param>
+    /// <exception cref="DmcException">The file does not read, or a span, rule or name in it is wrong.</exception>
+    public static OldCalendar? ReadFile(string path)
     {
-        string path = CalendarFile.PathIn(campaignFolder);
         if (!File.Exists(path))
             return null;
         try

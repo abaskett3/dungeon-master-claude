@@ -96,7 +96,8 @@ Before the first scene, write down enough that you will stay consistent later:
 - `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Sizing fights" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
 - `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
-- `game-state.json`: starting location, the full in-world date and time, the PC's place, current HP and resources, the opening quest hook if there is one, as `state-format.md` of `dmc-update-game-state` lays it out, each with the source `setup`.
+- `calendar.json`: the weekday reference, `{ "weekday": { "date": "<the first in-world date>", "is": "<its weekday>" } }`, so `dmc` gives every date its weekday (`templates/calendar.md`). A sequel copies its Continues campaign's `weekday` line, so the weeks run on; otherwise ask the player the first day's weekday.
+- `game-state.json`: starting location, the full in-world date and time (Harptos, with its year, no weekday), the PC's place, current HP and resources, the opening quest hook if there is one, as `state-format.md` of `dmc-update-game-state` lays it out, each with the source `setup`.
 - `story/summary.md`: a two or three sentence premise.
 - `story/sessions/session-001.md` from `templates/session-log.md`.
 

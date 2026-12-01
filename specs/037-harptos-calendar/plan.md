@@ -74,6 +74,8 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 ### The run (`dmc calendar apply <campaign> --yes`)
 
+- `draft --calendar FILE` keeps a calendar from outside the campaign beside the draft (`backups/<campaign>.calendar.json`); the run installs it as `calendar.json`, so in a closed campaign nothing but the run writes. The run's check against the closing backup allows `calendar.json` only.
+
 - Refuses unless the draft has no `?` left and its header says `approved: <date>` (the player's word, written by the
   migration step that asked).
 - A closed campaign: `verify` against its closing backup first (it must match); then a backup,

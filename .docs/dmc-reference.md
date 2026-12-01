@@ -844,6 +844,48 @@ The present moment, from the campaign's `game-state.json` ([campaign-files.md](c
 
 **The check after each edit.** `dmc records edited`, the `PostToolUse` hook, routes an edit of `game-state.json` here and refuses, with one line on stderr and exit 2 (`dmc records: <what>. Fix game-state.json now, or put it back as it was.`): a file that is not the shape (an unknown key, a wrong type); a second value for a key in one section and person; a fact, entry, place or order with no source or a scene the logs lack; a date with no year (in a value, an entry's text, a place or an order); a stored Present fact (it prints from `places`); a second place for one person, or a place for a name no record, minor entry or party block has; an order id that is not `o` and a number, or used twice; a state that is not `open`, `done` or `dropped`, or a closed order with no `closed`; a fact or place whose value changed and whose source is not a scene of the session in play, `player: "…"` or `inference`; a change of the in-world day that leaves a player character with no place; a fact with a `person` outside Party status; and a change of the scene's Location with nobody's place there (the same words, or the Location and a comma and more), so Present never prints `none`. The full contract: `specs/050-game-state-model/contracts/dmc-state.md`.
 
+## calendar
+
+Added by spec 037 (issue #302).
+
+```
+dmc calendar today <campaign> [--folder PATH]
+dmc calendar day <campaign> DATE [--folder PATH]
+dmc calendar draft <campaign> [--calendar FILE] [--folder PATH]
+dmc calendar apply <campaign> --yes [--folder PATH]
+```
+
+The Harptos calendar (`templates/calendar.md`): twelve months of 30 days, five festival days and Shieldmeet (every
+fourth year), seven-day weeks that run through festival days, years in DR. `dmc` holds the arithmetic and returns dates;
+it decides nothing (the player's ruling, 2026-12-01).
+
+- `today` prints the game state's in-world date with its weekday (`Sunday the 30th of Eleint, 1493 DR`).
+- `day` prints any date with its weekday (`dmc calendar day rorns-landing "Highharvestide, 1493 DR"` prints `Monday,
+  Highharvestide, 1493 DR`), and refuses a date with no year or a day Harptos does not have (a 31st). The weekday is
+  counted from the campaign's weekday reference in `calendar.json`; without one, the date prints with a note and no
+  weekday.
+- `draft` writes the change list of the campaign's old-calendar dates to `backups/<campaign>.calendar-draft.md` and
+  changes nothing else, closed campaign or not. It reads every `.md` and `.json` file but `import/`, `backups/`,
+  `exports/`, `maps/` and `calendar.json`; places each old date with no year after it by the spans of `calendar.json`
+  (or of `--calendar FILE`, kept as `backups/<campaign>.calendar.json` for the run to install); lists each line with a
+  holiday word as `keep`; and marks `?` a date no span holds. Each line is `` `file:line:column`: old → new ``; DMC
+  writes the player's rulings into it, and `approved:` takes the date of the player's approval.
+- `apply --yes` rewrites the lines of the approved list. It refuses a list not approved, one with a `?` left, and one
+  whose old words are not at their line and column (then nothing is written). A change that covers another (a holiday
+  line rewritten, holding a date) wins. In a closed campaign, the one writer allowed there, on the player's word: the
+  campaign must match its closing backup (`calendar.json` aside), then a backup, the changes, `calendar.json`, and a
+  new closing backup pair with the mark naming it; the old closing backups stay. In an open campaign it accounts for
+  each changed line as `reworded` in the latest backup's accounting file. It prints the counts.
+
+**Full dates on the way out (FR-010).** `dmc state show`, `dmc records show`, `dmc recall` (and `--scene`) and `dmc
+lookup` on a campaign give each date that has its year its weekday, counted from the campaign's reference. A date
+that already has a weekday, or no year, is printed as written. Files are never changed by a read.
+
+**The date rule.** The check after each edit (spec 036's full-date rule, and the game state's) also refuses a day
+Harptos does not have: a day above 30 next to a month (`every month has thirty days`), or a day number on a festival
+(`the 2nd of Midsummer`). A festival's name alone is the holiday, not a date. The game state's dates order by their
+day of the year, so an order due the 1st of Marpenoth is not past due on Highharvestide.
+
 ## labels
 
 Added in release 0.5.0 (spec 039, issue #258). The play settings run it in shadow mode, `check --shadow`, as a `PreToolUse` hook on Edit, Write and MultiEdit (spec 046): it refuses nothing until its trial passes.

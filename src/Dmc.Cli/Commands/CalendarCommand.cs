@@ -24,7 +24,7 @@ public sealed class CalendarCommand : ICommand
     static readonly string Help = """
 usage: dmc calendar today <campaign> [--folder PATH]
        dmc calendar day <campaign> DATE [--folder PATH]
-       dmc calendar draft <campaign> [--folder PATH]
+       dmc calendar draft <campaign> [--calendar FILE] [--folder PATH]
        dmc calendar apply <campaign> --yes [--folder PATH]
 
 The Harptos calendar: twelve months of 30 days, five festival days and Shieldmeet, seven-day weeks that run
@@ -32,8 +32,9 @@ through festival days, years in DR.
   today   the in-world date of the game state, with its weekday: "Sunday the 30th of Eleint, 1493 DR"
   day     a date with its weekday ("the 30th of Eleint, 1493 DR", "Highharvestide, 1493 DR"), counted from the
           weekday reference in the campaign's calendar.json
-  draft   the change list of the campaign's old-calendar dates, by the spans in its calendar.json, written to
-          backups/<campaign>.calendar-draft.md; changes nothing else
+  draft   the change list of the campaign's old-calendar dates, by the spans in its calendar.json (or in FILE,
+          kept beside the list for the run to install), written to backups/<campaign>.calendar-draft.md;
+          changes nothing else
   apply   rewrites the lines of the approved change list; in a closed campaign, checks it against its closing
           backup, backs it up, and closes it again with a new closing backup
 """.Replace("\r\n", "\n");
@@ -64,6 +65,15 @@ through festival days, years in DR.
             given.RemoveRange(at, 2);
         }
         bool yes = given.Remove("--yes");
+        string? calendarOption = null;
+        int c = given.IndexOf("--calendar");
+        if (c >= 0)
+        {
+            if (c + 1 >= given.Count || sub != "draft")
+                throw new DmcException(sub != "draft" ? "--calendar is for draft" : "--calendar needs a file", 2);
+            calendarOption = given[c + 1];
+            given.RemoveRange(c, 2);
+        }
         if (given.Count == 0 || given[0].StartsWith("--", StringComparison.Ordinal))
             throw new DmcException($"{sub} needs a campaign: dmc calendar {sub} <campaign>", 2);
         string folder = DmcFolder.FromOption(folderOption);
@@ -99,7 +109,20 @@ through festival days, years in DR.
             case "draft":
             {
                 Only(given, 1, "draft <campaign>");
-                var old = OldCalendar.Read(root) ?? throw new DmcException($"{campaign}'s {CalendarFile.Name} has no old calendar to convert from");
+                string kept = CalendarDraft.CalendarPathFor(root, campaign);
+                if (calendarOption is not null)
+                {
+                    if (!File.Exists(calendarOption))
+                        throw new DmcException($"no file {calendarOption}");
+                    string given2 = File.ReadAllText(calendarOption);
+                    using (var doc = System.Text.Json.JsonDocument.Parse(given2))
+                        if (CalendarFile.ReferenceOf(doc.RootElement, out string? refError) is null)
+                            throw new DmcException($"{calendarOption}: {refError ?? "no \"weekday\" reference"}");
+                    Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+                    File.WriteAllText(kept, given2);
+                }
+                var old = (File.Exists(kept) ? OldCalendar.ReadFile(kept) : OldCalendar.Read(root))
+                    ?? throw new DmcException($"{campaign}'s {CalendarFile.Name} has no old calendar to convert from");
                 var changes = CalendarDraft.Scan(root, old);
                 string path = CalendarDraft.PathFor(root, campaign);
                 CalendarDraft.Write(path, campaign, changes);

@@ -49,6 +49,22 @@ internal static class CalendarDraft
     public static string PathFor(string campaignFolder, string campaign) =>
         Path.Combine(BackupFolder.Of(campaignFolder), campaign + ".calendar-draft.md");
 
+    /// <summary>Whether a draft reads a campaign path: a <c>.md</c> or <c>.json</c> file outside the skipped folders, not <c>calendar.json</c>.</summary>
+    /// <param name="rel">The campaign path, with <c>/</c>.</param>
+    public static bool Reads(string rel) =>
+        !Skipped.Contains(rel.Split('/')[0], StringComparer.Ordinal) && !rel.Split('/').Any(p => p.StartsWith('.')) && rel != CalendarFile.Name
+        && (rel.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The calendar a draft was made with when it came from outside the campaign (<c>dmc calendar draft --calendar
+    /// FILE</c>): kept beside the draft, and installed as the campaign's <c>calendar.json</c> by the run, so nothing but
+    /// the run writes in a closed campaign.
+    /// </summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    /// <param name="campaign">The campaign's name.</param>
+    public static string CalendarPathFor(string campaignFolder, string campaign) =>
+        Path.Combine(BackupFolder.Of(campaignFolder), campaign + ".calendar.json");
+
     /// <summary>The files a draft reads, by campaign path, in order.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static List<string> Files(string campaignFolder)
@@ -57,14 +73,8 @@ internal static class CalendarDraft
         foreach (string path in Directory.EnumerateFiles(campaignFolder, "*", SearchOption.AllDirectories))
         {
             string rel = Path.GetRelativePath(campaignFolder, path).Replace('\\', '/');
-            if (Skipped.Contains(rel.Split('/')[0], StringComparer.Ordinal) || rel.Split('/').Any(p => p.StartsWith('.')))
-                continue;
-            if (rel.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || rel.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-            {
-                if (rel == CalendarFile.Name)
-                    continue;
+            if (Reads(rel))
                 files.Add(rel);
-            }
         }
         files.Sort(StringComparer.Ordinal);
         return files;
@@ -73,16 +83,22 @@ internal static class CalendarDraft
     /// <summary>Every change of a campaign, in file and line order, holiday lines included.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="old">The campaign's old calendar.</param>
-    public static List<CalendarChange> Scan(string campaignFolder, OldCalendar old)
+    public static List<CalendarChange> Scan(string campaignFolder, OldCalendar old) =>
+        Scan(Files(campaignFolder).Select(rel => (rel, File.ReadAllText(Path.Combine(campaignFolder, rel)))), old);
+
+    /// <summary>Every change of a campaign's files given as text, in the given order, holiday lines included.</summary>
+    /// <param name="files">Each file's campaign path, with <c>/</c>, and its text.</param>
+    /// <param name="old">The campaign's old calendar.</param>
+    public static List<CalendarChange> Scan(IEnumerable<(string Rel, string Text)> files, OldCalendar old)
     {
         var changes = new List<CalendarChange>();
         var dateRx = DateRegex(old);
         var newYearRx = new Regex(@"\bthe (?<n>" + string.Join('|', NewYearWords) + @") day of the new year\b", RegexOptions.CultureInvariant);
         var holidayRx = old.Holidays.Count == 0 ? null
             : new Regex(@"\b(?<w>" + string.Join('|', old.Holidays.OrderByDescending(h => h.Length).Select(Regex.Escape)) + @")\b", RegexOptions.CultureInvariant);
-        foreach (string rel in Files(campaignFolder))
+        foreach (var (rel, text) in files)
         {
-            string[] lines = File.ReadAllText(Path.Combine(campaignFolder, rel)).TrimStart('﻿').Split('\n');
+            string[] lines = text.TrimStart('\uFEFF').Split('\n');
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i].TrimEnd('\r');

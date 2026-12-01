@@ -67,10 +67,18 @@ internal static class CalendarApply
                 .Where(l => !l.EndsWith(" " + CalendarFile.Name, StringComparison.Ordinal)).ToList();
             if (other.Count > 0)
                 throw new DmcException($"{campaign} does not match its closing backup, so the calendar run stops: {other[0]}");
+            // A closing backup's name holds the second: a close in the same second as this run takes the next free one.
+            while (File.Exists(Path.Combine(BackupFolder.Of(folder), BackupFolder.ClosedName(campaign, moment)))
+                   || File.Exists(Path.Combine(root, "exports", BackupFolder.ClosedName(campaign, moment))))
+                moment = moment.AddSeconds(1);
             backup = CampaignExporter.Backup(root, campaign, moment).Archive;
         }
         foreach (var (rel, plan) in plans)
             WriteAtomic(Path.Combine(folder, rel.Replace('/', Path.DirectorySeparatorChar)), plan.After);
+        // A calendar the draft took from outside the campaign becomes its calendar.json now.
+        string keptCalendar = CalendarDraft.CalendarPathFor(folder, campaign);
+        if (File.Exists(keptCalendar))
+            WriteAtomic(CalendarFile.PathIn(folder), File.ReadAllBytes(keptCalendar));
 
         string? closing = null;
         if (closed)

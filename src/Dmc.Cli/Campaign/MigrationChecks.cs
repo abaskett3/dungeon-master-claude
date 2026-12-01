@@ -48,6 +48,7 @@ internal static partial class MigrationChecks
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
         ["state-in-json"] = StateInJson,
+        ["calendar-in-place"] = CalendarInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -314,6 +315,46 @@ internal static partial class MigrationChecks
         }
         foreach (string line in Dmc.States.StateRules.Check(PersonRecords.SceneBook.Lenient(), state!, Dmc.States.StateRules.Persons.None))
             yield return line;
+    }
+
+    /// <summary>
+    /// <c>calendar-in-place</c> (the calendar migration, spec 037 FR-010 and FR-002): <c>calendar.json</c> is there with a
+    /// weekday reference that reads, and when it records an old calendar, no date of that calendar is left without its
+    /// year in the files a draft reads (a holiday word is the player's to rule, and not checked).
+    /// </summary>
+    /// <param name="input">The campaign before and after.</param>
+    static IEnumerable<string> CalendarInPlace(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
+        {
+            yield return $"no {Calendar.CalendarFile.Name}: write it with the campaign's weekday reference";
+            yield break;
+        }
+        Calendar.OldCalendar? old;
+        string? problem;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(text);
+            problem = Calendar.CalendarFile.ReferenceOf(doc.RootElement, out string? error) is null
+                ? error ?? "no \"weekday\" reference"
+                : null;
+            old = Calendar.OldCalendar.Parse(doc.RootElement);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or DmcException)
+        {
+            problem = e.Message;
+            old = null;
+        }
+        if (problem is not null)
+        {
+            yield return $"{Calendar.CalendarFile.Name}: {problem}";
+            yield break;
+        }
+        if (old is null)
+            yield break;
+        var files = input.New.Where(f => Calendar.CalendarDraft.Reads(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => (f.Key, f.Value));
+        foreach (var change in Calendar.CalendarDraft.Scan(files, old).Where(c => c.New != Calendar.CalendarDraft.Keep).Take(10))
+            yield return $"{change.File}:{change.Line}: an old date is left: {change.Old}";
     }
 
     /// <summary>

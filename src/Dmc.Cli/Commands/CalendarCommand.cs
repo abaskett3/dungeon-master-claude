@@ -100,8 +100,8 @@ through festival days, years in DR.
                 if (found.Length == 0)
                     throw new DmcException($"\"{text}\" is not a Harptos date (the 30th of Eleint, 1493 DR; Highharvestide, 1493 DR)");
                 if (found.Date is not { } date)
-                    throw new DmcException(found.Festival is null && found.Day > 30
-                        ? $"\"{text}\" is not a Harptos date: every month has thirty days"
+                    throw new DmcException(found.HasYear || (found.Festival is null && found.Day > 30)
+                        ? $"\"{text}\" is not a day of the Harptos calendar (a month has thirty days; Shieldmeet comes only in a year divisible by four)"
                         : $"\"{text}\" has no year: write it with its year (<year> DR)");
                 io.Out.WriteLine(Full(root, campaign, date));
                 return 0;
@@ -121,7 +121,8 @@ through festival days, years in DR.
                     Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
                     File.WriteAllText(kept, given2);
                 }
-                var old = (File.Exists(kept) ? OldCalendar.ReadFile(kept) : OldCalendar.Read(root))
+                // A calendar given now, or kept from an earlier --calendar not yet installed; else the campaign's own.
+                var old = (calendarOption is not null || (File.Exists(kept) && !File.Exists(CalendarFile.PathIn(root))) ? OldCalendar.ReadFile(kept) : OldCalendar.Read(root))
                     ?? throw new DmcException($"{campaign}'s {CalendarFile.Name} has no old calendar to convert from");
                 var changes = CalendarDraft.Scan(root, old);
                 string path = CalendarDraft.PathFor(root, campaign);

@@ -92,4 +92,27 @@ public sealed class HarptosTests
         Assert.IsTrue(InWorldDate.Of("the 30th of Eleint, 1493 DR")!.Value.IsBefore(festival));
         Assert.AreEqual(festival, InWorldDate.Of("Highharvestide, 1493 DR"));
     }
+
+    [TestMethod]
+    public void ARangeGetsNoWeekdayInItsMiddle()
+    {
+        // The code review of PR 330: the range's end is no date of its own.
+        Assert.AreEqual("the 8th to the 10th of Flamerule, 1493 DR", Harptos.Full("the 8th to the 10th of Flamerule, 1493 DR", Reference));
+        Assert.AreEqual("the 5th of Flamerule to the 9th of Eleasis, 1493 DR", Harptos.Full("the 5th of Flamerule to the 9th of Eleasis, 1493 DR", Reference));
+    }
+
+    [TestMethod]
+    public void ACountAfterADateIsNoYear()
+    {
+        Assert.AreEqual("On the 3rd of Ches, 120 orcs attacked", Harptos.Full("On the 3rd of Ches, 120 orcs attacked", Reference));
+        Assert.IsNull(Harptos.First("the 5th of Kythorn, 300 gold paid"));
+        Assert.AreEqual(new HarptosDate(1492, Harptos.FromMonth(1492, 9, 3)!.Value.DayOfYear), Harptos.First("the 3rd of Eleint, dusk, 1492 DR"));
+        Assert.IsNotNull(Harptos.First("hatched on the 12th Nightal 1492, at dusk"));
+    }
+
+    [TestMethod]
+    public void AFestivalNameWithNoYearDoesNotHideTheDateAfterIt()
+    {
+        Assert.AreEqual(new InWorldDate(1492, Harptos.FromMonth(1492, 7, 30)!.Value.DayOfYear), InWorldDate.Of("the eve of Midsummer, the 30th of Flamerule, 1492 DR"));
+    }
 }

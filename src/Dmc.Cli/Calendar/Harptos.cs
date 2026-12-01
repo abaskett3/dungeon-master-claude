@@ -230,6 +230,13 @@ internal static partial class Harptos
         return -1;
     }
 
+    /// <summary>
+    /// The end of a range's first part right before a date (<c>the 8th to </c>, <c>the 5th of Flamerule – </c>): the
+    /// date is the range's end, and gets no weekday of its own (code review of PR 330).
+    /// </summary>
+    [GeneratedRegex(@"(?:\d{1,2}(?:st|nd|rd|th)|\b(?:" + MonthNames + "|" + FestivalNames + @"))(?:,?\s+\d{3,4}(?:\s*DR)?)?\s*(?:\bto|\bthrough|\band|\bor|-|–|—)\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex RangeBefore();
+
     /// <summary>The month names, as a regular expression's alternation.</summary>
     private const string MonthNames = "Hammer|Alturiak|Ches|Tarsakh|Mirtul|Kythorn|Flamerule|Eleasis|Eleint|Marpenoth|Uktar|Nightal";
 
@@ -238,6 +245,13 @@ internal static partial class Harptos
 
     /// <summary>The weekday names, as a regular expression's alternation.</summary>
     private const string WeekdayNames = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday";
+
+    /// <summary>
+    /// A date's year after it (code review of PR 330): a number with <c>DR</c> right after the date or up to three words
+    /// on (<c>, 1493 DR</c>, <c>, dusk, 1492 DR</c>), or four digits right after it and before punctuation or the end
+    /// (<c> 1492, at dusk</c>). A bare count is no year (<c>the 3rd of Ches, 120 orcs</c>).
+    /// </summary>
+    internal const string YearForm = @"(?:[,\s]+[\p{L}'’]+){0,3}?,?\s+(?<y>\d{3,4})\s*DR\b|,?\s+(?<y>\d{4})(?=\s*(?:$|[,.;:)\]]))";
 
     /// <summary>
     /// A date in a text: an optional weekday, then a day and its month (<c>the 12th of Eleint</c>, <c>12th Eleint</c>),
@@ -249,7 +263,7 @@ internal static partial class Harptos
         @"(?:(?<the>\bthe\s+)?(?<day>(?<![\w.])\d{1,2})(?:st|nd|rd|th),?\s+(?:of\s+)?(?<month>" + MonthNames + @")\b" +
         @"|\b(?<month2>" + MonthNames + @")\s+(?:the\s+)?(?<day2>\d{1,2})(?:st|nd|rd|th)\b" +
         @"|\b(?<festival>" + FestivalNames + @")\b)" +
-        @"(?<year>,?\s+(?<y>\d{3,4})(?:\s*DR\b)?(?!\d))?",
+        @"(?<year>" + YearForm + ")?",
         RegexOptions.CultureInvariant)]
     private static partial Regex DateInText();
 
@@ -262,7 +276,8 @@ internal static partial class Harptos
     /// <param name="Festival">The festival's name, or null.</param>
     /// <param name="HasWeekday">Whether a weekday is written before it.</param>
     /// <param name="DateStart">Where the date's words start after any weekday.</param>
-    internal readonly record struct Found(int Index, int Length, HarptosDate? Date, int Month, int Day, string? Festival, bool HasWeekday, int DateStart);
+    /// <param name="HasYear">Whether a year follows it, whether or not the day exists in that year.</param>
+    internal readonly record struct Found(int Index, int Length, HarptosDate? Date, int Month, int Day, string? Festival, bool HasWeekday, int DateStart, bool HasYear = false);
 
     /// <summary>
     /// The dates in a text, in order. A day outside 1 to 30 is found but has no date. A festival name with no year is
@@ -295,7 +310,7 @@ internal static partial class Harptos
             }
             bool weekday = m.Groups["weekday"].Success;
             int start = weekday ? m.Groups["weekday"].Index + m.Groups["weekday"].Length : m.Index;
-            found.Add(new Found(m.Index, m.Length, date, month, day, festival, weekday, start));
+            found.Add(new Found(m.Index, m.Length, date, month, day, festival, weekday, start, year is not null));
         }
         return found;
     }
@@ -333,7 +348,7 @@ internal static partial class Harptos
         int at = 0;
         foreach (var f in dates)
         {
-            if (f.HasWeekday || f.Date is not { } date)
+            if (f.HasWeekday || f.Date is not { } date || RangeBefore().IsMatch(text.AsSpan(0, f.DateStart)))
                 continue;
             sb.Append(text, at, f.DateStart - at);
             string weekday = Weekday(date, r);

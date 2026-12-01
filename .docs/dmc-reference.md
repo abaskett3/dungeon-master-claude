@@ -927,7 +927,7 @@ Added in release 0.4.0 (spec 009, issue #179).
 dmc lookup SOURCE HEADING... [--folder PATH]
 ```
 
-Prints one section of a markdown file exactly as written, found by its heading: from the heading down to the line before the next heading of the same or a higher level, sub-sections included. It never writes, moves or deletes anything. DMC runs it in play for a module's area, NPC or stat block and for a rules entry (`kit/dm-rules.md`); the resume and the full save do not use it.
+Prints one section of a markdown file as written (in a campaign, each date with its year gains its weekday, spec 037 FR-010), found by its heading: from the heading down to the line before the next heading of the same or a higher level, sub-sections included. It never writes, moves or deletes anything. DMC runs it in play for a module's area, NPC or stat block and for a rules entry (`kit/dm-rules.md`); the resume and the full save do not use it.
 
 | Argument | Meaning |
 |---|---|

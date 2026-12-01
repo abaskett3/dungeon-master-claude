@@ -56,7 +56,7 @@ public sealed class CalendarConversionTests
         var root = new MigrationRoot();
         root.WriteCampaign();
         root.Write("story/sessions/session-001.md", "# Session 1\n\n- **In-world start**: Saturday the 28th of Kythorn, about dawn\n- The harvest festival is in Harvestmoon.\n- Then the 8th to the 10th of Flamerule.\n");
-        root.Write("digests/the-silver-egg/people.md", "- Kibil hatched on the 10th of Nightal; the first day of the new year with the Birches.\n");
+        root.Write("digests/the-silver-egg/people.md", "- Kibil hatched on the 10th of Nightal; the first day of the new year with the Birches.\n- s46 (the 27th to the 5th of the second month): ran on the water meadows.\n");
         root.SetStandard("1\n");
         Assert.AreEqual(0, MigrationRoot.Run("close", MigrationRoot.Name, "--yes").ExitCode);
         root.Write("calendar.json", Json);
@@ -92,6 +92,9 @@ public sealed class CalendarConversionTests
         var result = Calendar("apply", MigrationRoot.Name, "--yes");
         Assert.AreEqual(1, result.ExitCode);
         StringAssert.Contains(result.Stderr, "not approved");
+        File.WriteAllText(DraftPath(root), File.ReadAllText(DraftPath(root)).Replace("approved: no", "approved: not yet"));
+        Assert.AreEqual(1, Calendar("apply", MigrationRoot.Name, "--yes").ExitCode, "only a date is an approval");
+        File.WriteAllText(DraftPath(root), File.ReadAllText(DraftPath(root)).Replace("approved: not yet", "approved: no"));
         File.WriteAllText(DraftPath(root), File.ReadAllText(DraftPath(root)).Replace("approved: no", "approved: 2026-12-01")
             + "\n## a ruling\n\n- `story/canon.md:1:1`: # Canon → ?\n");
         result = Calendar("apply", MigrationRoot.Name, "--yes");
@@ -128,6 +131,7 @@ public sealed class CalendarConversionTests
         Assert.AreEqual("- **In-world start**: Saturday the 27th of Flamerule, 1493 DR, about dawn", root.Read("story/sessions/session-001.md").Split('\n')[2]);
         StringAssert.Contains(root.Read("story/sessions/session-001.md"), "The Highharvestide is in Harvestmoon.");
         StringAssert.Contains(root.Read("digests/the-silver-egg/people.md"), "the 12th of Nightal, 1492 DR; the 1st of Hammer, 1493 DR with the Birches");
+        StringAssert.Contains(root.Read("digests/the-silver-egg/people.md"), "s46 (the 27th of Hammer, 1493 DR to the 2nd of Alturiak, 1493 DR)", "each half of a range across a month's end has its year");
         Assert.IsTrue(ClosedCampaign.IsClosed(root.Campaign()));
         string newClosing = ClosedCampaign.Read(root.Campaign())!.Backup;
         Assert.AreNotEqual(oldClosing, newClosing);
@@ -137,6 +141,8 @@ public sealed class CalendarConversionTests
         Assert.AreEqual(0, MigrationRoot.Run("verify", MigrationRoot.Name).ExitCode);
         Assert.AreEqual("Sunday the 30th of Eleint, 1493 DR", Calendar("day", MigrationRoot.Name, "the 30th of Eleint, 1493 DR").StdoutLines[0]);
 
+        Assert.IsTrue(File.Exists(root.Campaign() + "/calendar.json"));
+        Assert.IsFalse(File.Exists(root.InBackups(MigrationRoot.Name + ".calendar.json")), "no kept copy is left to go stale");
         // Drafted again, the campaign has no old date left: only the holiday words to review.
         Calendar("draft", MigrationRoot.Name);
         Assert.IsFalse(File.ReadAllLines(DraftPath(root)).Any(l => l.StartsWith("- `", StringComparison.Ordinal) && !l.EndsWith("→ keep", StringComparison.Ordinal)));

@@ -17,10 +17,12 @@ internal readonly record struct InWorldDate(int? Year, int DayOfYear)
     /// <param name="text">The text.</param>
     public static InWorldDate? Of(string? text)
     {
-        foreach (var found in Harptos.Find(text))
+        var all = Harptos.Find(text);
+        // A date with its year wins over an earlier festival's name with none ("the eve of Midsummer, the 30th of Flamerule, 1492 DR").
+        if (all.FirstOrDefault(f => f.Date is not null).Date is { } dated)
+            return new InWorldDate(dated.Year, dated.DayOfYear);
+        foreach (var found in all)
         {
-            if (found.Date is { } date)
-                return new InWorldDate(date.Year, date.DayOfYear);
             // No year: place the day in a year with Shieldmeet, so two such dates still order.
             var undated = found.Festival is { } festival ? Harptos.FromFestival(0, festival) : Harptos.FromMonth(0, found.Month, found.Day);
             if (undated is { } d)

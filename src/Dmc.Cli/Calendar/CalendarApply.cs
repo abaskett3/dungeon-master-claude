@@ -78,7 +78,11 @@ internal static class CalendarApply
         // A calendar the draft took from outside the campaign becomes its calendar.json now.
         string keptCalendar = CalendarDraft.CalendarPathFor(folder, campaign);
         if (File.Exists(keptCalendar))
+        {
+            // Installed once, then removed, so a later run never puts a stale copy over the campaign's own file.
             WriteAtomic(CalendarFile.PathIn(folder), File.ReadAllBytes(keptCalendar));
+            File.Delete(keptCalendar);
+        }
 
         string? closing = null;
         if (closed)

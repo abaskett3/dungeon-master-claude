@@ -133,7 +133,7 @@ internal static class CalendarDraft
         return new Regex(
             @"(?:(?<wd>\b(?:" + Weekdays + @"))(?<wdsep>,?\s+))?(?<the>\bthe\s+)?(?<d1>(?<![\w.])\d{1,2})(?:st|nd|rd|th)" +
             @"(?:(?<j>\s+(?:to|and|or|through)\s+|\s*[-–]\s*)(?<the2>the\s+)?(?<d2>\d{1,2})(?:st|nd|rd|th))?" +
-            @"(?:\s+of)?\s+(?<m>" + months + @")\b(?<yr>,?\s+\d{3,4}\b)?",
+            @"(?:\s+of)?\s+(?<m>" + months + @")\b(?<yr>" + Harptos.YearForm.Replace("(?<y>", "(?:") + ")?",
             RegexOptions.CultureInvariant);
     }
 
@@ -175,9 +175,7 @@ internal static class CalendarDraft
             var (bm, bd, bf) = Harptos.Parts(b);
             text = af is null && bf is null && am == bm && a.Year == b.Year
                 ? $"{(m.Groups["the"].Success ? "the " : "")}{Harptos.Ordinal(ad)}{m.Groups["j"].Value}{(m.Groups["the2"].Success ? "the " : "")}{Harptos.Ordinal(bd)} of {Harptos.Months[am - 1]}, {a.Year.ToString(CultureInfo.InvariantCulture)} DR"
-                : a.Year == b.Year
-                    ? $"{Written(a, m.Groups["the"].Success)[..^$", {a.Year.ToString(CultureInfo.InvariantCulture)} DR".Length]} to {Harptos.Text(b)}"
-                    : $"{Written(a, m.Groups["the"].Success)} to {Harptos.Text(b)}";
+                : $"{Written(a, m.Groups["the"].Success)} to {Harptos.Text(b)}";
         }
         else
         {
@@ -212,7 +210,7 @@ internal static class CalendarDraft
         sb.Append("Nothing in the campaign has changed. Each line: `file:line:column`, the old words → the new. `keep` leaves the\n");
         sb.Append("words as they are; `?` needs a ruling, and the run refuses the list while one is left. To change a holiday\n");
         sb.Append("line, write its new words in place of `keep`; a date inside them is then not changed on its own. The player\n");
-        sb.Append("approves the list by setting `approved:` to the date.\n\n## Counts\n\n");
+        sb.Append("approves the list by setting `approved:` to the date (yyyy-MM-dd) and their words.\n\n## Counts\n\n");
         var groups = changes.GroupBy(c => c.Group).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
         foreach (var g in groups)
             sb.Append("- ").Append(g.Key).Append(": ").Append(g.Count().ToString(CultureInfo.InvariantCulture)).Append('\n');
@@ -247,7 +245,8 @@ internal static class CalendarDraft
             if (line.StartsWith(ApprovedPrefix, StringComparison.Ordinal))
             {
                 string value = line[ApprovedPrefix.Length..].Trim();
-                approved = value.Length == 0 || value.Equals("no", StringComparison.OrdinalIgnoreCase) ? null : value;
+                // Only a date is an approval (migration 013 step 6): "no", "not yet" or "pending" are not (code review of PR 330).
+                approved = Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}\b", RegexOptions.CultureInvariant) ? value : null;
             }
             else if (line.StartsWith("## ", StringComparison.Ordinal))
             {

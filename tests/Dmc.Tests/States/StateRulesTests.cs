@@ -117,6 +117,19 @@ public sealed class StateRulesTests
         Assert.IsFalse(StatePrint.AtLocation(null, "the ford"));
     }
 
+    /// <summary>The quick check of 2026-12-01: "here (on the perch)" dropped people off Present; the rules refuse it (research R15).</summary>
+    [TestMethod]
+    public void AHerePlaceWithoutItsCommaIsRefused()
+    {
+        Assert.IsTrue(StatePrint.LooksHere("here (on the perch)"));
+        Assert.IsTrue(StatePrint.LooksHere("Here: asleep"));
+        Assert.IsFalse(StatePrint.LooksHere("here, on the perch"));
+        Assert.IsFalse(StatePrint.LooksHere("here"));
+        Assert.IsFalse(StatePrint.LooksHere("Hereford market"));
+        var errors = Errors("\"place\": \"here, by the stove\"", "\"place\": \"here (by the stove)\"");
+        CollectionAssert.Contains(errors, "game-state.json place 2 (Hessa Kettering): write \"here\" alone or \"here, <spot>\", with a comma, so the person is in the scene");
+    }
+
     [TestMethod]
     public void PresentIsNotStoredAsAFact()
     {
@@ -223,7 +236,7 @@ public sealed class StateRulesTests
         var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign);
         CollectionAssert.AreEqual(new[]
         {
-            "open order o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR (s5.4): close it (done or dropped, with the scene) or keep it with a reason",
+            "open order o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR (s5.4): did this session carry it out or call it off? Then close it (done or dropped, with the scene); if not, keep it with a reason",
             "order o1 is past its due date (the 4th of Eleint, 1492 DR)",
             "records/pim-kettering.json list 1 (Pim Kettering's Looks, until the 4th of Eleint, 1492 DR): its date has passed: take it off, or set a new end",
             "records/pim-kettering.json list 2 (Pim Kettering's Looks, until the end of the fair): temporary: keep it on, or take it off",
@@ -253,7 +266,7 @@ public sealed class StateRulesTests
     {
         string state = StateFixtures.Good
             .Replace("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
-                """{ "list": "What is happening", "source": "s5.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Pending", "source": "s6.1", "text": "Benno's haggling roll", "section": "Pending" }, { "list": "Active", "source": "s1.3", "text": "Mend the net", "section": "Quests" },""")
+                """{ "list": "What is happening", "source": "s5.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Pending", "source": "s6.1", "text": "Benno's haggling roll", "section": "Pending" }, { "list": "Active", "source": "s1.3", "text": "Mend the net", "section": "Quests" }, { "list": "Standing orders", "source": "s5.3", "text": "Lamps out by the second bell", "section": "Plan and standing orders" },""")
             .Replace("""{ "key": "Current session", "source": "s6", "value": "6" },""",
                 """{ "key": "Current session", "source": "s6", "value": "6" }, { "key": "The player was about to", "source": "s4.1", "value": "ask about the bell", "section": "Scene" },""");
         StateFixtures.Put(_folder, state);
@@ -262,6 +275,7 @@ public sealed class StateRulesTests
         {
             "game-state.json fact 3 (The player was about to): from s4.1, before this session: still so now? Write it again with a scene of this session, or take it off",
             "game-state.json list entry 1 (What is happening): from s5.2, before this session: still so now? Write it again with a scene of this session, or take it off",
+            "game-state.json list entry 4 (Standing orders): from s5.3, before this session: still a rule in force here? A plan or errand is an order (oN); a rule no longer in play goes; one that holds, write it again with a scene of this session",
         }, findings, "the session in play's Pending entry and an old quest are not listed");
     }
 

@@ -79,7 +79,7 @@ The full save's list. One line a finding, then `N findings` (`no findings` when 
 |---|---|
 | A rule the file breaks | as the hook's refusal, without `dmc records:` and the closing sentence |
 | A What is happening or Pending entry, or The player was about to, whose source is a scene of an earlier session | `game-state.json list entry 3 (What is happening): from s5.2, before this session: still so now? Write it again with a scene of this session, or take it off` |
-| An open order | `open order o2: Wren → Tobin: Fetch his cousin's boat; due … (s5.1): close it (done or dropped, with the scene) or keep it with a reason` |
+| An open order | `open order o2: Wren → Tobin: Fetch his cousin's boat; due … (s5.1): did this session carry it out or call it off? Then close it (done or dropped, with the scene); if not, keep it with a reason` |
 | An order past its due date (the state's in-world date is after `due`) | `order o2 is past its due date (the 17th of Flamerule, 1492 DR)` |
 | An order kept open at more than two full saves | `order o2 has been kept open at 3 full saves: settle it in play, or drop it` |
 | A `Looks` entry whose `until` is a date before the state's in-world date | `<record> list N (<person>'s Looks, until <until>): its date has passed: take it off, or set a new end` |

@@ -26,6 +26,12 @@ internal static class StateCheck
     /// <summary>The facts that hold the present moment only, asked about as <see cref="MomentLists"/> are.</summary>
     static readonly string[] MomentFacts = ["The player was about to"];
 
+    /// <summary>
+    /// The lists of standing rules, asked about as <see cref="MomentLists"/> are but with their own question (research
+    /// R15): an earlier session's plan filed as a rule went stale at every full save of the quick check of 2026-12-01.
+    /// </summary>
+    static readonly string[] StandingLists = ["Standing orders"];
+
     /// <summary>The findings for a campaign, in this order: rules, present-moment lines from earlier sessions, orders, worn items, restatements.</summary>
     /// <param name="folder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
@@ -45,7 +51,7 @@ internal static class StateCheck
 
         foreach (var order in state.Orders.Where(o => o.State == OrderState.Open))
         {
-            findings.Add($"open order{StatePrint.Order(order, sources: true)[1..]}: close it (done or dropped, with the scene) or keep it with a reason");
+            findings.Add($"open order{StatePrint.Order(order, sources: true)[1..]}: did this session carry it out or call it off? Then close it (done or dropped, with the scene); if not, keep it with a reason");
             if (today is { } now && InWorldDate.Of(order.Due) is { } due && due.IsBefore(now) == true)
                 findings.Add($"order {order.Id} is past its due date ({order.Due})");
             if (order.KeptOpen.Count > KeptAtMost)
@@ -74,7 +80,7 @@ internal static class StateCheck
     }
 
     /// <summary>
-    /// Each present-moment line (<see cref="MomentLists"/>, <see cref="MomentFacts"/>) whose source is a scene of this
+    /// Each present-moment line (<see cref="MomentLists"/>, <see cref="MomentFacts"/>) and standing rule (<see cref="StandingLists"/>) whose source is a scene of this
     /// campaign from before the session in play, to confirm with this session's scene or take off; none when the campaign
     /// has no session log.
     /// </summary>
@@ -86,6 +92,7 @@ internal static class StateCheck
             yield break;
         bool Old(string? source) => source is not null && RecordSource.Scene(source) is { Campaign: null } scene && scene.Session < session;
         const string Ask = "still so now? Write it again with a scene of this session, or take it off";
+        const string AskStanding = "still a rule in force here? A plan or errand is an order (oN); a rule no longer in play goes; one that holds, write it again with a scene of this session";
         for (int i = 0; i < state.Facts.Count; i++)
         {
             var fact = state.Facts[i];
@@ -97,6 +104,8 @@ internal static class StateCheck
             var entry = state.Lists[i];
             if (MomentLists.Any(l => GameStateRecord.Same(entry.List, l)) && Old(entry.Source))
                 yield return $"{StateFile.Name} list entry {i + 1} ({entry.List}): from {entry.Source}, before this session: {Ask}";
+            else if (StandingLists.Any(l => GameStateRecord.Same(entry.List, l)) && Old(entry.Source))
+                yield return $"{StateFile.Name} list entry {i + 1} ({entry.List}): from {entry.Source}, before this session: {AskStanding}";
         }
     }
 

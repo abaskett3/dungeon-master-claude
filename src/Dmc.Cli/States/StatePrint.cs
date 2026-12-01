@@ -172,6 +172,18 @@ internal static class StatePrint
             || (p.Length > Here.Length && p.StartsWith(Here, StringComparison.OrdinalIgnoreCase) && p[Here.Length] == ',');
     }
 
+    /// <summary>
+    /// Whether a place starts with the word <see cref="Here"/> but is not <see cref="IsHere"/> (<c>here (by the door)</c>,
+    /// <c>here: asleep</c>), so the rules refuse it instead of printing the person away from the scene (research R15).
+    /// </summary>
+    /// <param name="place">A person's place.</param>
+    internal static bool LooksHere(string? place)
+    {
+        string p = place?.Trim() ?? "";
+        return !IsHere(p) && p.StartsWith(Here, StringComparison.OrdinalIgnoreCase)
+            && (p.Length == Here.Length || !char.IsLetterOrDigit(p[Here.Length]));
+    }
+
     /// <summary>Whether a person with this place is in the scene: <see cref="Here"/>, or the Location in its words (<see cref="AtLocation"/>).</summary>
     /// <param name="place">A person's place.</param>
     /// <param name="location">The scene's Location, or null.</param>

@@ -118,6 +118,9 @@ internal static partial class StateRules
             else if (RecordDates.Error(place.Where) is { } date)
                 errors.Add($"{where} ({person}): {date}");
             // A place in the Location's own words stays behind when the scene moves (the slip test of 2026-11-30): "here" follows it.
+            // "here (by the door)" or "here:" is not "here": it would drop off Present unseen (the quick check of 2026-12-01).
+            else if (StatePrint.LooksHere(place.Where))
+                errors.Add($"{where} ({person}): write \"here\" alone or \"here, <spot>\", with a comma, so the person is in the scene");
             else if (!StatePrint.IsHere(place.Where) && StatePrint.AtLocation(place.Where, state.SceneLocation))
                 errors.Add($"{where} ({person}): the place is the scene's Location in its words; write \"here\" (or \"here, <spot>\"), so the place moves with the scene");
             if (Source(scenes, place.Source) is { } bad)

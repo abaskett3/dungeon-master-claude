@@ -126,8 +126,8 @@ Open design choices for the player (each marked where it applies; the recommenda
 - **D2, the weekday** → A (the player, 2026-12-01): `dmc` computes it, so the model never counts or guesses: "I want
   the computation to exist on the `dmc` so that the model doesn't guess." `dmc` reads and returns; it decides nothing,
   so it refuses no weekday. Then (the player, 2026-12-01): "I mean the whole date, not just the weekday": `dmc` does
-  all date arithmetic, so the model never works out a date. Proposed shape (FR-010) [NEEDS CLARIFICATION: the time of
-  day in `dmc`'s arithmetic, or the date only].
+  all date arithmetic. Then, withdrawing that (the player, 2026-12-01): "The DMC should be able to tell the `dmc` the
+  date when it writes but whenever it reads historical files or data the `dmc` should return a full date." FR-010.
 - **D3, which lands first, spec 050 or this one**: [NEEDS CLARIFICATION] Recommended: spec 050 first (it is further
   along, with its trial planned), this spec rebased on it as migration 013, converting `game-state.json` where a
   campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
@@ -213,14 +213,14 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
   dates are ordered by their day of the year (the 30th of Eleint, then Highharvestide, then the 1st of Marpenoth), so
   an order's due date and the state's date compare across a festival day. One calendar type serves both
   (`RecordDates` and `InWorldDate`).
-- **FR-010 (dates from `dmc`)**: The model never computes a date. The game state holds the in-world date as a
-  structured field (in spec 050's `game-state.json`: year and day of the year), and a campaign's `calendar.json` holds
-  one weekday reference ("the 1st of Hammer, 1494 DR" is a Tuesday; a sequel copies its predecessor's, a new campaign
-  gets one at creation). `dmc` reads and returns; it decides nothing: the model says how much time passes, `dmc`
-  returns the date that results (`dmc calendar add <campaign> <days>`, and a date's text, weekday included, from
-  `dmc calendar day "<date>"`), and the model writes what `dmc` returned. `dmc` prints the full date with its weekday
-  wherever it prints the game state. Weeks run through festival days and Shieldmeet. The stored date holds no weekday,
-  so nothing written can disagree with the count. The kit tells the model to take every date from `dmc`.
+- **FR-010 (full dates from `dmc`)**: The model writes a date as the day, the month or festival, and the year, with no
+  weekday ("the 30th of Eleint, 1493 DR"); the check after each edit refuses a date that is not a Harptos date (a 31st,
+  a "29th of Midsummer") or has no year, and a weekday written beside a date that disagrees with the count. Whenever
+  `dmc` returns a date from the campaign's files or data (the game state, records, `dmc recall`, `dmc lookup`, the
+  hook's rows), it returns it full, weekday included ("Sunday the 30th of Eleint, 1493 DR"), counted from the one
+  weekday reference in the campaign's `calendar.json` ("the 1st of Hammer, 1494 DR" is a Tuesday; a sequel copies its
+  predecessor's, a new campaign gets one at creation). Weeks run through festival days and Shieldmeet. The model never
+  works out a weekday or a year from a file; how much time passes in play stays the model's to say.
 - **FR-008 (the game state, after spec 050)**: The conversion covers `game-state.json` where a campaign has one, as it
   covers `game-state.md`. The two closed campaigns are below spec 050's standard and keep `game-state.md`.
 - **FR-009 (before the sequel)**: Rorn's Landing is converted before the Highharvestide sequel is made, so the

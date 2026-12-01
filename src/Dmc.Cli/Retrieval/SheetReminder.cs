@@ -269,11 +269,14 @@ internal static partial class SheetReminder
     }
 
     /// <summary>
-    /// The header and the lines for some people, in the order given, while the whole fits in the cap, in two passes: first
-    /// each person's field lines, whole; then each shown person's "What they know" lines, whole, while they fit (spec
-    /// 052), so one person's long knowledge never keeps out another's looks and voice. A person whose field lines do not
-    /// all fit is left out, header and lines, so a later message tries again; one with no field lines is shown when their
-    /// knowledge fits. A person named in the header whose knowledge did not fit is not shown it again in this scene.
+    /// The header and the lines for some people, in the order given, while the whole fits in the cap, in three passes
+    /// (spec 052): first each person's looks and voice lines (<see cref="IsFirst"/>), whole; then each shown person's
+    /// "What they know" lines, whole, while they fit; then the rest of each shown person's field lines, whole, while they
+    /// fit. So in a crowded scene a speaker's voice and knowledge come before anyone's numbers and items (the quick check
+    /// of #253: at a point with seven people, the field lines filled the cap and no knowledge printed). A person whose
+    /// looks and voice do not fit is left out, header and lines, so a later message tries again. A person with neither
+    /// is shown in the later passes when their lines fit. A person named in the header whose knowledge or other lines did
+    /// not fit is not shown them again in this scene.
     /// </summary>
     /// <param name="people">The people due, in the Present text's order.</param>
     /// <param name="scene">The scene's key (<see cref="SceneKey"/>).</param>
@@ -281,49 +284,61 @@ internal static partial class SheetReminder
     internal static List<string> Lines(IReadOnlyList<Person> people, string scene, int cap = CapBytes)
     {
         var shown = new List<Person>();
-        var knows = new HashSet<Person>();
+        var printed = new Dictionary<Person, List<string>>();
         int used = Recall.Bytes(HeaderStart + scene + HeaderMiddle);
         string PrefixOf(Person person) => Prefix(person.File);
-        int NameCost() => shown.Count > 0 ? NameSeparator.Length : 0;
+        int NameCost(Person person) => shown.Contains(person) ? 0 : Encoding.UTF8.GetByteCount(person.Title) + (shown.Count > 0 ? NameSeparator.Length : 0);
 
-        foreach (var person in people.Where(p => p.Lines.Count > 0))
+        // Adds a person's lines when they fit, with the person's name in the header if it is not there yet.
+        void Add(Person person, List<string> lines)
         {
-            int cost = person.Lines.Sum(l => Recall.Bytes(PrefixOf(person) + l)) + Encoding.UTF8.GetByteCount(person.Title) + NameCost();
+            if (lines.Count == 0)
+                return;
+            int cost = lines.Sum(l => Recall.Bytes(PrefixOf(person) + l)) + NameCost(person);
             if (used + cost > cap)
-                continue;
-            shown.Add(person);
-            used += cost;
-        }
-        // Someone whose field lines did not fit gets no knowledge either: named in the header, their looks and voice
-        // would be held back for the scene (the code review of PR #328).
-        foreach (var person in people.Where(p => p.Knows.Count > 0 && (p.Lines.Count == 0 || shown.Contains(p))))
-        {
-            int cost = KnowsBlock(person).Sum(l => Recall.Bytes(PrefixOf(person) + l))
-                       + (shown.Contains(person) ? 0 : Encoding.UTF8.GetByteCount(person.Title) + NameCost());
-            if (used + cost > cap)
-                continue;
+                return;
             if (!shown.Contains(person))
                 shown.Add(person);
-            knows.Add(person);
+            if (!printed.TryGetValue(person, out var list))
+                printed[person] = list = [];
+            list.AddRange(lines);
             used += cost;
         }
+
+        // A person whose looks and voice did not fit gets nothing more: named in the header, they would be held back for the scene.
+        bool Open(Person person) => shown.Contains(person) || !person.Lines.Any(IsFirst);
+        foreach (var person in people)
+            Add(person, person.Lines.Where(IsFirst).ToList());
+        foreach (var person in people.Where(Open))
+            Add(person, KnowsBlock(person));
+        foreach (var person in people.Where(Open))
+            Add(person, person.Lines.Where(l => !IsFirst(l)).ToList());
         if (shown.Count == 0)
             return [];
         var ordered = people.Where(shown.Contains).ToList();
         var output = new List<string> { HeaderStart + scene + HeaderMiddle + string.Join(NameSeparator, ordered.Select(p => p.Title)) };
         foreach (var person in ordered)
         {
-            output.AddRange(person.Lines.Select(l => PrefixOf(person) + l));
-            if (knows.Contains(person))
+            var lines = printed[person];
+            output.AddRange(person.Lines.Where(lines.Contains).Select(l => PrefixOf(person) + l));
+            if (lines.Contains("## " + KnowsHeading))
                 output.AddRange(KnowsBlock(person).Select(l => PrefixOf(person) + l));
         }
         return output;
     }
 
-    /// <summary>A person's "What they know" lines as printed: the heading, the count of earlier lines left out when there are any, then the lines.</summary>
+    /// <summary>Whether a field line is a looks or voice line, which the first pass of <see cref="Lines"/> places.</summary>
+    /// <param name="line">A field line.</param>
+    static bool IsFirst(string line) =>
+        line.StartsWith("- **Looks**", StringComparison.Ordinal) || line.StartsWith("- **Appearance**", StringComparison.Ordinal)
+        || line.StartsWith("- **Voice**", StringComparison.Ordinal);
+
+    /// <summary>A person's "What they know" lines as printed: the heading, the count of earlier lines left out when there are any, then the lines; none when they know nothing.</summary>
     /// <param name="person">The person.</param>
     static List<string> KnowsBlock(Person person)
     {
+        if (person.Knows.Count == 0)
+            return [];
         var block = new List<string> { "## " + KnowsHeading };
         if (person.KnowsLeft > 0)
             block.Add(LeftLine(person.KnowsLeft));

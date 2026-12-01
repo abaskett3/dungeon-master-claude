@@ -33,8 +33,8 @@ of what she knows, from her sheet or her record, as well as her looks and the re
    bytes as printed (with each line's file prefix), the latest are kept and one line counts the earlier ones; a latest
    line longer than that is cut short with an ellipsis.
 3. **Given** a sheet held in a record (spec 036), **Then** the same lines print from its print.
-4. **Given** less room than everyone's lines take, **Then** every person's field lines come before anyone's knowledge,
-   and a person whose field lines did not fit gets no knowledge either (so a later message shows their looks and voice).
+4. **Given** less room than everyone's lines take, **Then** every person's looks and voice come first, then knowledge,
+   then the other field lines; a person whose looks and voice did not fit gets nothing (so a later message shows them).
 
 ### User Story 2 - Once in each scene (Priority: P1)
 
@@ -55,9 +55,11 @@ of what she knows, from her sheet or her record, as well as her looks and the re
 - **FR-002**: The hook MUST print a due person's `## What they know` lines as US1 scenario 2 says, at most
   `KnowsCapBytes` (1,200) bytes a person as printed, heading and count line included; the count line is reserved
   only when a line is left out.
-- **FR-003**: `Lines` MUST place every person's field lines (whole, or the person is left out) before any knowledge
-  block (whole, or left out); a person with knowledge and no field lines is shown when it fits, and one whose field
-  lines did not fit gets no knowledge. Only a person with neither field lines nor knowledge goes to the canon reminder.
+- **FR-003**: `Lines` MUST place, in three passes, every person's looks and voice lines (whole, or the person is left
+  out and gets nothing more), then each shown person's knowledge block (whole, or left out), then the rest of each
+  shown person's field lines (whole, or left out); a person with no looks or voice line is shown in the later passes
+  when their lines fit. (The first build placed all field lines first; #253's quick check found that in a crowded
+  scene they filled the cap, so the speaker's knowledge reached the hook in only 62% of speaker-runs.) Only a person with neither field lines nor knowledge goes to the canon reminder.
 - **FR-004**: A person MUST be due unless the log's current part shows them under this scene's key less than
   `Refresh` (100,000) tokens ago, counting only headers since the latest header of another scene. The key is
   `RowsReminder.SceneKey` of the present people's sheet titles. Reads do

@@ -22,4 +22,8 @@ description: "Task list for spec 052, Voice and what a person knows in the hook'
 - [X] T011 The code review's fixes (PR #328): no knowledge for a person whose field lines did not fit; a latest line
   too long is cut, not lost; a return to an earlier set of people is a new scene; the cap counts the prefix and
   reserves the count line only when needed; only a person with neither lines nor knowledge goes to canon.
+- [X] T013 The quick check (comment of 2026-12-01 on #253): no go, F+V 0.87x, e 13 against 12, delivery 62%.
+- [X] T014 The delivery fix: three passes in `Lines` (looks and voice, knowledge, the rest); tests
+  `VoiceAndKnowledgeComeBeforeNumbersAndItems` and the cap test updated (FR-003).
+- [ ] T015 The quick check again on the fix.
 - [ ] T012 `/speckit-converge` (the maintainer starts it).

@@ -166,7 +166,7 @@ public abstract class SheetReminderContract
             names.Add($"Person{i}");
             string field = new('x', 400);
             Write(_root, $"character-sheets/npc-person{i}.md",
-                $"# {name}\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: {field}\n- **AC, max HP, speed, saves, senses**: {field}\n"
+                $"# {name}\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: {new string('l', 1_300)}\n- **AC, max HP, speed, saves, senses**: {field}\n"
                 + $"- **Standing traits that change play**: {field}\n- **Items used in play**: {field}\n");
         }
         Present("Shale, " + string.Join(", ", names));
@@ -174,8 +174,35 @@ public abstract class SheetReminderContract
         var part = SheetPart(result);
         Assert.IsLessThanOrEqualTo(10_000, Encoding.UTF8.GetByteCount(string.Join("\n", part) + "\n"));
         Assert.Contains("read the sheet for more): Person0 Reed; ", part[0]);
-        Assert.DoesNotContain("Person7 Reed", part[0], "the last does not fit");
+        Assert.DoesNotContain("Person7 Reed", part[0], "the last one's looks do not fit");
         Assert.IsFalse(part.Any(l => l.Contains("npc-person7.md", StringComparison.Ordinal)), "and none of its lines are printed");
+        Assert.IsFalse(part.Any(l => l.Contains("**Items used in play**", StringComparison.Ordinal)), "everyone's looks come before anyone's items");
+    }
+
+    /// <summary>
+    /// Spec 052 (the quick check of #253): in a crowded scene, a later person's voice and knowledge print before an
+    /// earlier person's numbers and items.
+    /// </summary>
+    [TestMethod]
+    public void VoiceAndKnowledgeComeBeforeNumbersAndItems()
+    {
+        var names = new List<string>();
+        for (int i = 0; i < 6; i++)
+        {
+            names.Add($"Person{i}");
+            string field = new('x', 600);
+            Write(_root, $"character-sheets/npc-person{i}.md",
+                $"# Person{i} Reed\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: short\n- **Voice**: slow, dry\n"
+                + $"- **AC, max HP, speed, saves, senses**: {field}\n- **Items used in play**: {field}\n\n## What they know\n\n- Fact of Person{i}.\n");
+        }
+        Present("Shale, " + string.Join(", ", names));
+        var part = SheetPart(ContextCheck(Input("I look around")));
+        for (int i = 0; i < 6; i++)
+        {
+            Assert.Contains($"character-sheets/npc-person{i}.md | - **Voice**: slow, dry", part);
+            Assert.Contains($"character-sheets/npc-person{i}.md | - Fact of Person{i}.", part);
+        }
+        Assert.IsLessThan(6, part.Count(l => l.Contains("**Items used in play**", StringComparison.Ordinal)), "the numbers and items give way");
     }
 
     /// <summary>
@@ -212,7 +239,8 @@ public abstract class SheetReminderContract
         Assert.IsTrue(result.StdoutLines.Any(l => l.StartsWith("Out of character", StringComparison.Ordinal)), "the short line prints");
         var part = SheetPart(result);
         Assert.IsNotEmpty(part, "the sheet lines take what is left");
-        Assert.DoesNotContain("Person6 Reed", part[0], "a person who does not fit is left out of the header");
+        Assert.IsGreaterThanOrEqualTo(part.Count(l => l.Contains("**Items used in play**", StringComparison.Ordinal)),
+            part.Count(l => l.Contains("**Looks**", StringComparison.Ordinal)), "everyone's looks come before anyone's items");
     }
 
     /// <summary>A person shown in this scene within the last 100,000 tokens is skipped, and shown again once that has passed.</summary>

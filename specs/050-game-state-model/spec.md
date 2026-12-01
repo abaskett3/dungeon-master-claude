@@ -88,6 +88,34 @@ Present line), `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc s
 - Q: The slip test's treatment state? → **Ruled by the player, 2026-11-30**: an overlay of each fork point's migrated
   state, laid over the restored copy; an agent rules the conflicts and the player spot-checks them (plan R7).
 
+### Session 2026-12-01, the quest log (the player's points, then a design proposed for the player's review)
+
+After two quick checks failed (research R13, R14) and a design brainstorm with the player in #326's thread. The player's
+own points, from the thread:
+
+- Q: Does every errand have a time or a place? → **The player, 2026-12-01**: no. Time is not a property of an errand,
+  only of some (a goal to train someone by the end of a stay had none). Errands need no place.
+- Q: A vague time ("at first light")? → **The player, 2026-12-01**: DMC decides the time, roughly, by the season's
+  daylight, and writes it with the words: "meet at first light by the gate; 5:15 AM".
+- Q: An errand whose time passes unplayed? → **The player, 2026-12-01**: it has expired and is final; NPCs react to it
+  (a runner sent the next day; a shopkeeper: "you took your time"). Showing up late is a new thing, never an edit of the
+  first. Missed and completed errands are remembered as they were, for NPCs to act on later.
+- Q: What is it? → **The player, 2026-12-01**: a quest log, as in any RPG: some entries expire, some do not, and
+  expired and complete ones move to a history page.
+- Q: Scope? → **The player, 2026-12-01**: one problem at a time. The backlog's effect on the slip test's score is
+  left for the pass line.
+- Q: Go? → **The player, 2026-12-01**: approved the plan (a paper check, the test-setup fixes, this design, a quick
+  check a stage, then the full trial). The paper check (research R15) found the design worth building.
+
+Proposed from those points, **for the player's review** (FR-012 to FR-018, research R15, data-model.md § Quest):
+
+- Standing orders, errands, plans and the Quests lists become one quest log (`quests`). A quest may have a deadline,
+  a check-by time for a quest tied to an event, or neither (a goal).
+- `dmc`, not DMC, tells that a deadline has passed: a quest past its deadline prints as missed, with no edit needed.
+- Closed quests are frozen, move to a history file at the full save (`dmc` moves them), and name the NPCs involved;
+  `dmc` prints a person's recent history when they come into the scene.
+- The full save lists the open goals, which no clock closes.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A fact has one home, so an update cannot leave a contradiction (Priority: P1)
@@ -164,6 +192,27 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 
 **Independent Test**: the migration's golden fixture passes `MigrationGoldenTests`.
 
+### User Story 7 - A passed deadline shows as missed without anyone noticing it (Priority: P1, proposed 2026-12-01)
+
+Marta the tailor says the cloaks will be ready on the 14th at 2 PM. The story skips to the morning of the 15th without Pim going. Nobody
+edits the quest, yet the print shows it under Missed, and the edit that moved the time noted it: "done before its time,
+or missed? Does anyone react?" On the 15th Pim picks the cloaks up: a new quest, done; the missed one is not edited.
+
+**Why this priority**: 155 of the 226 stale-order items in the four scored sets had a time that had passed (R15).
+
+**Independent Test**: a fixture with an open quest due the 14th at 2 PM and a scene time of the 15th, morning prints it under
+Missed; an edit that changes the missed quest's text is refused.
+
+---
+
+### User Story 8 - An NPC remembers what happened with them (Priority: P2, proposed 2026-12-01)
+
+Weeks later Marta comes into the scene. The edit that puts her `here` notes her latest history entries, among them the
+missed pickup, so Marta can say "you took your time last time" without DMC opening the history.
+
+**Independent Test**: a fixture history with three entries naming Marta; an edit that sets Marta's place to `here` passes
+with a note listing them.
+
 ### Edge Cases
 
 - **A campaign before the new standard** keeps `game-state.md` and every reader reads it as today.
@@ -186,7 +235,7 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
   a person, and a person that is not in the records or `minor-npcs.json`.
 - **FR-003 (the PC's place)**: `dmc` refuses an edit that changes the in-world day of the scene and leaves a PC with no
   place.
-- **FR-004 (orders)**: `orders` holds one entry an order or errand: `{ id, by, to, text, source, due?, state, closed? }`.
+- **FR-004 (orders; becomes FR-012 when the player accepts the quest log)**: `orders` holds one entry an order or errand: `{ id, by, to, text, source, due?, state, closed? }`.
   `state` is `open`, `done` or `dropped`; a `done` or `dropped` order needs `closed`, a source. A `due` date is a full
   date.
 - **FR-005 (full-save check)**: `dmc state check <campaign>` lists, one line each: every open order with its source;
@@ -207,11 +256,43 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 - **FR-011 (documents)**: `.docs/campaign-files.md`, `.docs/architecture.md`, `.docs/dmc-reference.md`,
   `.docs/roadmap.md` and `.docs/decisions.md` change in the same PR.
 
+- **FR-012 (the quest log)**: `quests` replaces `orders` and the `Plan and standing orders` and `Quests` sections:
+  one entry a commitment someone in the story made (an order, an errand, a promise, a plan, a quest),
+  `{ id, source, by, to, text, with[], due?, ask?, state, closed? }`. `text` keeps the words said ("at first
+  light"). `due` is a deadline: a full date and a time of day. `ask` is a check-by time for a quest that waits on an
+  event ("when the snow comes"): a full date and a time of day. A goal has neither. `with` names the other people
+  involved. `state` is `open`, `done`, `dropped` or `missed`; a closed quest needs `closed`, a source. A rota, a
+  signal or a house rule is not a quest: it stays a list entry (`Standing rules`).
+- **FR-013 (a time of day)**: a time of day is a clock time (`5:15 AM`) or a word of the daylight table (`first
+  light`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`, `night`, `midnight`); `dmc` reads a word as the
+  table's time for the month (research R15). The print shows both: "at first light (about 5:15 AM)". The scene's
+  `In-world date and time` takes the same forms. `dmc` refuses an edit that leaves the scene's time of day unreadable
+  while an open quest has a `due` or `ask` on that day.
+- **FR-014 (missed, by the clock)**: an open quest whose `due` is before the scene's in-world date and time prints
+  under Missed, not Active, with no edit. An edit that moves the in-world time past a `due` or an `ask` passes with a
+  note (the hook's `additionalContext`) naming each such quest: for a `due`, "done before its time, or missed? Does
+  anyone react?"; for an `ask`, "has it happened?".
+- **FR-015 (closed is frozen)**: `dmc` refuses an edit that changes a closed quest's `by`, `to`, `text`, `with`,
+  `due`, `ask` or `state`. A late follow-up is a new quest.
+- **FR-016 (history)**: at the full save, `dmc state archive <campaign>` moves every closed quest, and every open one
+  past its `due` as `missed`, from `game-state.json` to `quest-history.json`, in order, unchanged. The resume does
+  not read the history. `dmc` refuses an edit of `quest-history.json` that changes or removes an entry.
+- **FR-017 (who remembers)**: an edit that brings a person into the scene (their place becomes `here`) passes with a
+  note listing up to three of their latest history entries and any closed quest still in `game-state.json` that names
+  them (`by`, `to` or `with`).
+- **FR-018 (the full save's quest check)**: `dmc state check` lists every open quest with neither `due` nor `ask`
+  ("did this session finish or drop it?"), every open quest past its `ask`, and every quest past its `due` that
+  `dmc state archive` will move as missed, so DMC can mark one `done` first.
+
 ### Key Entities
 
 - **State**: one campaign's present moment, as facts and lists with sources.
 - **Place**: where one person is, held once.
-- **Order**: an order or errand, with who gave it, its state and the source of its opening and its closing.
+- **Order**: an order or errand, with who gave it, its state and the source of its opening and its closing (becomes a
+  quest under FR-012).
+- **Quest**: a commitment someone in the story made, with an optional deadline or check-by time, its state and who
+  else it involves.
+- **Quest history**: closed quests, frozen, in `quest-history.json`, which the resume does not read.
 - **Temporary worn item**: a Looks entry of a person record with an `until`.
 
 ## Success Criteria *(mandatory)*

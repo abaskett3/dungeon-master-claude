@@ -101,5 +101,25 @@
   first trial's control runs mixed in blind; the full trial only on its go (2026-12-01: no go, research R14)
 - [X] T034 The move note names spots and a fight's cells; a spot only inside the scene (state-format.md, migration
   012 step 4); the runner replaces the shell spellings of the DMC folder (`LogRewriter.ShellForms`); tests
-- [ ] T035 The quick check again on T034, with fresh control runs beside it (the old ones read the DMC folder)
+- [X] T035 The quick check again on T034, with fresh control runs beside it (the old ones read the DMC folder)
+  (2026-12-01: no go, 1.38 times the control; the paper check of research R15 followed)
+
+## Phase 9: The quest log (research R15, FR-012 to FR-018; plan.md § The quest log; on the player's approval of the spec and plan)
+
+- [ ] T036 The test setup (plan.md § The quest log, item 1): migration 012 run once a point for the overlays, hashed;
+  runs that never reached the full save run again; one plan line one item in the scorer's brief; reworded lines
+  counted by script; (c) split into lines the session wrote and lines it started with
+- [ ] T037 [US7] `Daylight` (the month table, checked against the long campaign's own times, counts only) and a time
+  of day in `InWorldDate`; FR-013's rule; tests
+- [ ] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
+  Missed and Closed this session (FR-014), and FR-014's note when the time passes a `due` or `ask`; the contract and
+  tests
+- [ ] T039 [US7] `quest-history.json` and `dmc state archive` (FR-016); `dmc state check`'s quest lines (FR-018);
+  the hook's rule for the history file; tests
+- [ ] T040 [US7] Migration 012, its fixture and shape check; state-format.md, the update and full-save skills, the
+  templates; the docs (`campaign-files.md`, `dmc-reference.md`, `architecture.md`, `decisions.md`, `roadmap.md`)
+- [ ] T041 Stage A's quick check: the pass line on #326 before any run; the cost of the resume and a turn against
+  T026's
+- [ ] T042 [US8] FR-017's note (a person's latest history when they come into the scene); tests; then stage B's
+  quick check
 

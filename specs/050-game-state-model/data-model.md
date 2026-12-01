@@ -59,6 +59,19 @@ A PC with no place after a change of day is refused (FR-003).
 `open`, `done` or `dropped`; `done` and `dropped` need `closed` (a source). `kept` holds `{ reason, source }`, one a
 full save that kept it open. A session log's loose end or a `dm-notes.md` line names it by id.
 
+## Quest (proposed 2026-12-01, research R15; replaces Order when accepted)
+
+`{ id, source, by, to, text, with[], due?, ask?, state, closed? }`. `id` is `q` and a number, unique across
+`game-state.json` and `quest-history.json`. `text` keeps the words said. `due` and `ask` are a full date and a time of
+day (`the 14th of Flamerule, 1492 DR, 2 PM`, or `…, first light`). `with` names people in the records or
+`minor-npcs.json`. `state` is `open`, `done`, `dropped` or `missed`; `done`, `dropped` and `missed` need `closed` (a
+source) and freeze the entry. An open quest past its `due` prints as missed.
+
+## Quest history (proposed 2026-12-01)
+
+`adventures/<campaign>/quest-history.json`: `{ "quests": [ … ] }`, closed quests in the order `dmc state archive`
+moved them, unchanged. Only added to; the resume does not read it. `dmc` reads it for the note of FR-017.
+
 ## Combat
 
 `null`, or `{ round, turn, rows[], blocks[] }`: a row is `{ init, name, ac, hp, conditions, cell, acted, readied }`; a

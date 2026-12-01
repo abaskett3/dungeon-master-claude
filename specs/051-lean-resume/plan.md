@@ -75,8 +75,7 @@ not at fewer slips, and no earlier trial ran this control:
   control at 1 slip a run, go 60% of the time for a change that does nothing, 30% for one 1.25 times worse, 12% for one
   1.5 times worse and 1% for one 2 times worse. At 0.5 a run with the extra runs, about 12% for 1.5 times worse. At
   T029's rate (0.1 a reply) no check of this size reaches 85%, which is why the points are chosen where slips are dense.
-  A new kind of error in 1 treatment run in 9 shows with 94% certainty (1 − (8/9)^24 is for 24 runs; 1 − (8/9)^20 =
-  0.91 for 20).
+  A new kind of error in 1 treatment run in 9 shows with 91% certainty over the 20 treatment runs (1 − (8/9)^20).
 - **Cost**: 40 runs and 2 bases, about $40 at T029's $0.86 a fork; 80 runs about $75.
 - **No go**: change the branch and check again; never the full trial.
 

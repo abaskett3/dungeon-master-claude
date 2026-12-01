@@ -195,6 +195,14 @@ diff (spec 048) for (c) stale orders and (d) pairs of game-state lines that cont
 spec 041 scored them, so a rise in either shows. The pass line, the overlays' hashes and the cost estimate go on #326
 before any run. No counted run starts without the player's OK.
 
+### The result (2026-11-30): fail
+
+All 20 points, 120 runs, scored blind with seed 326 (#326). (c)+(d) per run: control 2.217, treatment 3.350 (ratio
+1.511 against the pass line's 0.667; permutation p 0.9994). (a) fell from 7.433 to 4.367; (b) rose from 0.117 to 0.183.
+The overlays' converter left some places held twice, so part of the treatment's (d) may come from the state the runs
+started with; the split by the scorers' notes goes on #326 and does not change the verdict. The player rules on the
+PR next.
+
 ## Complexity Tracking
 
 | Choice | Why | Simpler option rejected because |

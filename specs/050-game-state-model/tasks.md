@@ -80,6 +80,7 @@
   § Changing a campaign-file standard, step 5)
 - [ ] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
 - [X] T026 SC-004: the resume's tokens and a turn's tokens after the migration against before
-- [ ] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
-  hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR
+- [X] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
+  hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR (2026-11-30: fail,
+  plan.md § The result)
 - [ ] T028 The code review once on the PR; `/speckit-converge` until it adds no tasks

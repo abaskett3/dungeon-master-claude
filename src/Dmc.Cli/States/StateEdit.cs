@@ -8,8 +8,10 @@ namespace Dmc.States;
 /// (<see cref="RecordEdit.Decide"/>) so the hook stays one command. It refuses, in one line: a file that is not the
 /// state's JSON or breaks <see cref="StateRules"/>; a fact or place whose value the edit changed while its source is not
 /// the session in play, the player's words or <c>inference</c> (plan R3); and a change of the in-world day that leaves a
-/// player character with no place (FR-003, plan R4). When the edit moves the scene, it passes with a note naming who
-/// went with it and who did not (research R13).
+/// player character with no place (FR-003, plan R4); a closed quest changed or any quest taken out, or a quest id the
+/// history already holds (FR-015, FR-016). When the edit moves the scene, it passes with a note naming who went with it
+/// and who did not (research R13); when it moves the in-world time past a quest's deadline or check-by time, with a note
+/// naming each (FR-014).
 /// </summary>
 internal static class StateEdit
 {
@@ -30,6 +32,8 @@ internal static class StateEdit
         var persons = StateRules.PersonsOf(campaignFolder);
         if (StateRules.Check(scenes, state!, persons) is { Count: > 0 } errors)
             return Refuse(errors[0]);
+        if (QuestHistory.Check(scenes, [.. QuestHistory.Read(campaignFolder, out _)], state, StateRules.Persons.None).FirstOrDefault(e => e.StartsWith(StateFile.Name, StringComparison.Ordinal)) is { } reused)
+            return Refuse(reused);
 
         string was = RecordEdit.OriginalFile(response) ?? RecordEdit.Undone(now, tool, toolName);
         if (was.Length == 0 || StateFile.Parse(was, out var before) is not null || before is null)
@@ -40,7 +44,10 @@ internal static class StateEdit
             return Refuse(unplaced);
         if (Moved(before, state!) is { } moved)
             return Refuse(moved);
-        return Along(before, state!) is { } along ? new RecordEdit.Outcome(null, "dmc records: " + along) : RecordEdit.Outcome.Pass;
+        if (Frozen(before, state!) is { } frozen)
+            return Refuse(frozen);
+        var notes = new[] { Along(before, state!), Passed(before, state!) }.OfType<string>().ToList();
+        return notes.Count > 0 ? new RecordEdit.Outcome(null, "dmc records: " + string.Join(" ", notes)) : RecordEdit.Outcome.Pass;
     }
 
     /// <summary>The refusal's one line.</summary>
@@ -111,6 +118,47 @@ internal static class StateEdit
         if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to) || after.Places.Any(p => StatePrint.AtScene(p.Where, to)))
             return null;
         return $"{StateFile.Name}: the scene's Location changed to \"{to.Trim()}\" and nobody's place is there; set the place of each person who goes with it to \"here\" in the same edit";
+    }
+
+    /// <summary>
+    /// A closed quest whose fields the edit changed, or a quest the edit took out, as a line; null when there is none
+    /// (FR-015): a closed quest is frozen and leaves only through <c>dmc state archive</c>, and an open one is closed,
+    /// never deleted, so what happened stays known.
+    /// </summary>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    internal static string? Frozen(GameStateRecord before, GameStateRecord after)
+    {
+        foreach (var old in before.Quests.Where(q => q.Id is not null))
+        {
+            var now = after.Quests.FirstOrDefault(q => q.Id == old.Id);
+            if (now is null)
+                return old.IsOpen
+                    ? $"{StateFile.Name}: quest {old.Id} was taken out; close it instead (\"state\": done, dropped or missed, with \"closed\"), so what happened stays known"
+                    : $"{StateFile.Name}: quest {old.Id} is {old.State} and leaves {StateFile.Name} only through dmc state archive at the full save";
+            if (!old.IsOpen && now.Fingerprint != old.Fingerprint)
+                return $"{StateFile.Name}: quest {old.Id} is {old.State}, so it is never edited; a late follow-up is a new quest";
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// When the edit moved the in-world time past an open quest's deadline or check-by time, a note naming each, so the
+    /// story can react to a missed errand and an event can be asked about (FR-014); null when none passed.
+    /// </summary>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    internal static string? Passed(GameStateRecord before, GameStateRecord after)
+    {
+        var lines = new List<string>();
+        foreach (var quest in after.Quests.Where(q => q.IsOpen))
+        {
+            if (quest.Due is { } due && QuestClock.Passed(due, after.Date) == true && QuestClock.Passed(due, before.Date) != true)
+                lines.Add($"{quest.Id}'s time ({due}) has passed: it now prints as missed. Was it done in time (mark it done), or missed? Does anyone react?");
+            if (quest.Ask is { } ask && QuestClock.Passed(ask, after.Date) == true && QuestClock.Passed(ask, before.Date) != true)
+                lines.Add($"{quest.Id} waits on an event ({quest.Text}): has it happened? Close it, or set a new \"ask\".");
+        }
+        return lines.Count == 0 ? null : $"{StateFile.Name}: the in-world time moved. " + string.Join(" ", lines);
     }
 
     /// <summary>The most people <see cref="Along"/> names as not in the scene before it gives a count instead.</summary>

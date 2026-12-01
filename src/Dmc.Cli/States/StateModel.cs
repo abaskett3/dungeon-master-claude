@@ -28,26 +28,33 @@ internal sealed record StateEntry(string? List, string? Source, string? Text, st
 /// <param name="Problems">What is wrong with its shape.</param>
 internal sealed record StatePlace(string? Person, string? Source, string? Where, IReadOnlyList<string> Problems);
 
-/// <summary>One full save that kept an order open (data-model.md § Order).</summary>
-/// <param name="Reason">Why it stays open.</param>
-/// <param name="Source">The scene or ruling behind the reason.</param>
-internal sealed record Kept(string? Reason, string? Source);
-
-/// <summary>An order or errand (data-model.md § Order), held once, with the source of its opening and of its closing.</summary>
-/// <param name="Id">Its id, <c>o</c> and a number.</param>
-/// <param name="Source">Where it was given.</param>
-/// <param name="By">Who gave it.</param>
+/// <summary>
+/// A quest (spec 050 FR-012, data-model.md § Quest): one commitment someone in the story made (an order, an errand, a
+/// promise, a plan or a goal), held once, with an optional deadline or check-by time and the source of its opening and
+/// of its closing. A closed quest is frozen (FR-015).
+/// </summary>
+/// <param name="Id">Its id, <c>q</c> and a number, unique across the state and the quest history.</param>
+/// <param name="Source">Where it was made.</param>
+/// <param name="By">Who gave it or made it.</param>
 /// <param name="To">Who is to carry it out.</param>
-/// <param name="Text">What is to be done.</param>
-/// <param name="Due">When it is due: a full date or a condition; null for none.</param>
-/// <param name="State"><see cref="OrderState.Open"/>, <see cref="OrderState.Done"/> or <see cref="OrderState.Dropped"/>.</param>
+/// <param name="Text">What is to be done, in the words said.</param>
+/// <param name="With">The other people it involves, who remember it (FR-017).</param>
+/// <param name="Due">Its deadline: a full date and a clock time; null for none.</param>
+/// <param name="Ask">Its check-by time, for a quest that waits on an event: a full date and a clock time; null for none.</param>
+/// <param name="State">One of <see cref="QuestState.All"/>.</param>
 /// <param name="Closed">The source of its closing; null while open.</param>
-/// <param name="KeptOpen">The full saves that kept it open.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record StateOrder(string? Id, string? Source, string? By, string? To, string? Text, string? Due, string? State, string? Closed, IReadOnlyList<Kept> KeptOpen, IReadOnlyList<string> Problems);
+internal sealed record StateQuest(string? Id, string? Source, string? By, string? To, string? Text, IReadOnlyList<string> With, string? Due, string? Ask, string? State, string? Closed, IReadOnlyList<string> Problems)
+{
+    /// <summary>Whether it is open.</summary>
+    public bool IsOpen => State == QuestState.Open;
 
-/// <summary>The states an order may be in.</summary>
-internal static class OrderState
+    /// <summary>The fields that make it what it is, as one text, so two readings of a quest compare as equal or not (FR-015).</summary>
+    public string Fingerprint => string.Join("\u0001", new[] { Id, Source, By, To, Text, string.Join("\u0002", With), Due, Ask, State, Closed }.Select(v => v ?? "\u0003"));
+}
+
+/// <summary>The states a quest may be in (FR-012).</summary>
+internal static class QuestState
 {
     /// <summary>Not yet settled by play.</summary>
     public const string Open = "open";
@@ -58,8 +65,11 @@ internal static class OrderState
     /// <summary>Called off, or overtaken by play.</summary>
     public const string Dropped = "dropped";
 
+    /// <summary>Its time passed unplayed (FR-014); written by DMC, or by <c>dmc state archive</c> for an open quest past its deadline.</summary>
+    public const string Missed = "missed";
+
     /// <summary>Every state, in the order errors name them.</summary>
-    public static readonly string[] All = [Open, Done, Dropped];
+    public static readonly string[] All = [Open, Done, Dropped, Missed];
 }
 
 /// <summary>The combat tracker while a fight runs (data-model.md § Combat, plan R5).</summary>
@@ -73,10 +83,10 @@ internal sealed record StateCombat(string? Round, string? Turn, IReadOnlyList<IR
 /// <param name="Facts">The facts.</param>
 /// <param name="Lists">The list entries.</param>
 /// <param name="Places">Where each person is.</param>
-/// <param name="Orders">The orders and errands.</param>
+/// <param name="Quests">The quests: orders, errands, promises, plans and goals.</param>
 /// <param name="Combat">The tracker; null when no fight is running.</param>
 /// <param name="Problems">What is wrong with the file's shape: an unknown key, a part that is not a list.</param>
-internal sealed record GameStateRecord(IReadOnlyList<StateFact> Facts, IReadOnlyList<StateEntry> Lists, IReadOnlyList<StatePlace> Places, IReadOnlyList<StateOrder> Orders, StateCombat? Combat, IReadOnlyList<string> Problems)
+internal sealed record GameStateRecord(IReadOnlyList<StateFact> Facts, IReadOnlyList<StateEntry> Lists, IReadOnlyList<StatePlace> Places, IReadOnlyList<StateQuest> Quests, StateCombat? Combat, IReadOnlyList<string> Problems)
 {
     /// <summary>The key of the scene's place.</summary>
     public const string Location = "Location";

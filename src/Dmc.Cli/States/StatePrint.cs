@@ -3,17 +3,20 @@ namespace Dmc.States;
 /// <summary>
 /// The game state printed in the shape of <c>templates/campaign/game-state.md</c> (spec 050 FR-008): the Markdown the
 /// file would hold, built on each run and never stored. The Present line and each party block's place print from
-/// <c>places</c>, and the open orders under Plan and standing orders, so each is held once. Every reader in <c>dmc</c>
+/// <c>places</c>, and the quests under Quests, open, missed by the clock or closed this session, so each is held once. Every reader in <c>dmc</c>
 /// reads this print through <see cref="GameStateText.Lines"/>, so their parsing stays as it is.
 /// </summary>
 internal static class StatePrint
 {
     /// <summary>The template's sections, in its order, after the opening fields.</summary>
     internal static readonly string[] Sections =
-        ["Scene", "Party status", "Combat tracker", "Plan and standing orders", "Quests", "Clocks", "Reserved by the player", "Pending"];
+        ["Scene", "Party status", "Combat tracker", StateRules.StandingRules, "Quests", "Clocks", "Reserved by the player", "Pending"];
 
-    /// <summary>The template's lists under Quests, each a <c>### </c> heading, in its order.</summary>
-    internal static readonly string[] QuestLists = ["Active", "Completed", "Failed or abandoned"];
+    /// <summary>
+    /// The headings under Quests, in their order (FR-014): the open quests (<c>Active</c>, which the scene read takes its
+    /// words from), those past their deadline or marked missed, and those closed since the last <c>dmc state archive</c>.
+    /// </summary>
+    internal static readonly string[] QuestLists = ["Active", "Missed", "Closed this session"];
 
     /// <summary>The block under Party status for persons with the party who are not companions.</summary>
     public const string NotCompanions = "With the party, not companions";
@@ -61,7 +64,12 @@ internal static class StatePrint
                 case "Scene":
                     foreach (string key in SceneOrder)
                         if (facts.FirstOrDefault(f => GameStateRecord.Same(f.Key, key)) is { } known)
+                        {
                             lines.Add(Fact(known));
+                            // The month's daylight beside the date, so DMC reads dawn and dusk the same way (FR-013).
+                            if (sources && GameStateRecord.Same(key, GameStateRecord.DateKey) && Daylight.Reference(known.Value) is { } light)
+                                lines.Add($"- **Daylight**: {light}");
+                        }
                     lines.Add($"- **Present**: {Present(state, sources)}");
                     // What is happening comes before the other facts (The player was about to), in the template's order.
                     lines.AddRange(OneLineLists(entries.Where(e => GameStateRecord.Same(e.List, Happening)).ToList(), sources));
@@ -76,26 +84,33 @@ internal static class StatePrint
                     lines.AddRange(facts.Select(Fact));
                     lines.AddRange(OneLineLists(entries, sources));
                     break;
-                case "Plan and standing orders":
+                case StateRules.StandingRules:
                     lines.AddRange(facts.Select(Fact));
                     lines.AddRange(entries.Select(e => $"- {e.Text}{Src(e.Source)}"));
-                    foreach (var order in state.Orders.Where(o => o.State == OrderState.Open))
-                        lines.Add(Order(order, sources));
                     break;
                 case "Quests":
                     lines.AddRange(facts.Select(Fact));
-                    var quests = entries.Where(e => !string.IsNullOrWhiteSpace(e.List)).Select(e => e.List!.Trim()).Where(l => !QuestLists.Contains(l, StringComparer.OrdinalIgnoreCase))
-                        .Distinct(StringComparer.OrdinalIgnoreCase);
-                    bool first = true;
-                    foreach (string list in QuestLists.Concat(quests))
+                    string? now = state.Date;
+                    var groups = new[]
                     {
-                        if (!first)
+                        state.Quests.Where(q => q.IsOpen && !QuestClock.Overdue(q, now)).ToList(),
+                        state.Quests.Where(q => q.State == QuestState.Missed || QuestClock.Overdue(q, now)).ToList(),
+                        state.Quests.Where(q => q.State is QuestState.Done or QuestState.Dropped).ToList(),
+                    };
+                    for (int g = 0; g < QuestLists.Length; g++)
+                    {
+                        if (g > 0)
                             lines.Add("");
-                        first = false;
+                        lines.Add($"### {QuestLists[g]}");
+                        lines.Add("");
+                        lines.AddRange(groups[g].Count == 0 ? ["- none"] : groups[g].Select(q => Quest(q, now, sources)));
+                    }
+                    foreach (string list in entries.Where(e => !string.IsNullOrWhiteSpace(e.List)).Select(e => e.List!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+                    {
+                        lines.Add("");
                         lines.Add($"### {list}");
                         lines.Add("");
-                        var items = entries.Where(e => GameStateRecord.Same(e.List, list)).ToList();
-                        lines.AddRange(items.Count == 0 ? ["- none"] : items.Select(e => $"- {e.Text}{Src(e.Source)}"));
+                        lines.AddRange(entries.Where(e => GameStateRecord.Same(e.List, list)).Select(e => $"- {e.Text}{Src(e.Source)}"));
                     }
                     break;
                 default:
@@ -243,12 +258,28 @@ internal static class StatePrint
         }
     }
 
-    /// <summary>An open order's line: its id, who gave it to whom, what, and when it is due.</summary>
-    /// <param name="order">The order.</param>
-    /// <param name="sources">True to end it with its source.</param>
-    internal static string Order(StateOrder order, bool sources) =>
-        $"- {order.Id}: {order.By} → {order.To}: {order.Text}" + (order.Due is { } due ? $"; due {due}" : "")
-        + (sources && !string.IsNullOrWhiteSpace(order.Source) ? $" ({order.Source})" : "");
+    /// <summary>
+    /// A quest's line: its id, who gave it to whom, what, its deadline or check-by time, who else it involves, and its
+    /// end: <c>- q3: Hessa → Benno: Sell the eels; due the 4th of Eleint, 1492 DR, dusk (about 7 PM), passed; with Old Wenna (s5.2)</c>.
+    /// </summary>
+    /// <param name="quest">The quest.</param>
+    /// <param name="now">The scene's in-world date and time, which tells a deadline that has passed.</param>
+    /// <param name="sources">True to end it with its source, and a closed quest's closing source.</param>
+    internal static string Quest(StateQuest quest, string? now, bool sources)
+    {
+        var line = new System.Text.StringBuilder($"- {quest.Id}: {quest.By} → {quest.To}: {quest.Text}");
+        if (quest.Due is { } due)
+            line.Append($"; due {due}").Append(quest.IsOpen && QuestClock.Passed(due, now) == true ? ", passed" : "");
+        if (quest.Ask is { } ask)
+            line.Append($"; ask {ask}").Append(quest.IsOpen && QuestClock.Passed(ask, now) == true ? ", passed: has it happened?" : "");
+        if (quest.With.Count > 0)
+            line.Append($"; with {string.Join(", ", quest.With)}");
+        if (!quest.IsOpen)
+            line.Append($"; {quest.State}").Append(sources && !string.IsNullOrWhiteSpace(quest.Closed) ? $" {quest.Closed}" : "");
+        if (sources && !string.IsNullOrWhiteSpace(quest.Source))
+            line.Append($" ({quest.Source})");
+        return line.ToString();
+    }
 
     /// <summary>The entries of lists that are not their section's own, one line a list: <c>- **List**: a; b</c>.</summary>
     /// <param name="entries">The entries.</param>

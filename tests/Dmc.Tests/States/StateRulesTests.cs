@@ -60,7 +60,7 @@ public sealed class StateRulesTests
             ("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }""",
                 """{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }, { "key": "campaign ", "source": "setup", "value": "Other" }""",
                 "game-state.json fact 2 (campaign ): a second value for a key that fact 1 already holds; change fact 1 instead"),
-            ("\"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"value\": \"the 3rd of Eleint, dusk\"",
+            ("\"value\": \"the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)\"", "\"value\": \"the 3rd of Eleint, dusk (about 7:35 PM)\"",
                 "game-state.json fact 4 (In-world date and time): \"the 3rd of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
             ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "here" },""",
                 """{ "person": "Pim Kettering", "source": "s6.2", "place": "here" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
@@ -71,14 +71,28 @@ public sealed class StateRulesTests
                 "game-state.json place 1 (Pim Kettering): the place is the scene's Location in its words; write \"here\" (or \"here, <spot>\"), so the place moves with the scene"),
             ("\"person\": \"Pim Kettering\", \"source\": \"s6.2\"", "\"person\": \"Pim Ketterin\", \"source\": \"s6.2\"",
                 "game-state.json place 1: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
-            ("\"id\": \"o1\"", "\"id\": \"order1\"", "game-state.json order 1: \"id\" must be o and a number (o1)"),
-            ("\"state\": \"open\"", "\"state\": \"done\"",
-                "game-state.json order 1 (o1): a done order needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("\"state\": \"open\"", "\"state\": \"finished\"", "game-state.json order 1 (o1): \"state\" must be one of open, done, dropped"),
-            ("\"kept\": []", "\"kept\": [ { \"reason\": \"still at the quay\" } ]",
-                "game-state.json order 1 (o1): kept 1: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
-                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" },""",
+            ("\"id\": \"q1\"", "\"id\": \"quest1\"", "game-state.json quest 1: \"id\" must be q and a number (q1)"),
+            ("\"id\": \"q2\"", "\"id\": \"q1\"", "game-state.json quest 2: id q1 is quest 1's too; take the next free number"),
+            ("\"state\": \"open\" },", "\"state\": \"done\" },",
+                "game-state.json quest 1 (q1): a done quest needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
+            ("\"state\": \"open\" },", "\"state\": \"finished\" },", "game-state.json quest 1 (q1): \"state\" must be one of open, done, dropped, missed"),
+            ("\"state\": \"open\" },", "\"state\": \"open\", \"closed\": \"s6.1\" },", "game-state.json quest 1 (q1): an open quest has no \"closed\""),
+            ("\"due\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\"", "\"due\": \"tomorrow at noon\"",
+                "game-state.json quest 1 (q1): \"due\" must be a full in-world date with a clock time, the words said beside it (the 14th of Flamerule, 1492 DR, after lunch (about 1 PM))"),
+            ("\"due\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\"", "\"due\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\", \"ask\": \"the 4th of Eleint, 1492 DR, dusk (about 7:35 PM)\"",
+                "game-state.json quest 1 (q1): a quest has a \"due\" (a deadline) or an \"ask\" (a time to ask whether its event came), not both"),
+            ("\"with\": [\"Pim Kettering\"]", "\"with\": [\"Pim Ketterin\"]",
+                "game-state.json quest 2 (q2): with: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
+            ("\"with\": [\"Pim Kettering\"]", "\"with\": \"Pim Kettering\"", "game-state.json quest 2: \"with\" must be a list of names"),
+            ("\"by\": \"Benno Kettering\", ", "", "game-state.json quest 2 (q2): needs \"by\" (who gave or made it) and \"to\" (who carries it out)"),
+            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }""",
+                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Active", "source": "s1.3", "text": "Mend the net", "section": "Quests" }""",
+                "game-state.json list entry 2 (Active): a quest goes in \"quests\", with its state (open, done, dropped or missed), not in a list"),
+            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }""",
+                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Standing orders", "source": "s6.1", "text": "Lamps out", "section": "Plan and standing orders" }""",
+                "game-state.json list entry 2: a plan or errand is a quest (\"quests\"); a rule with nothing to carry out is the list \"Standing rules\", \"section\": \"Standing rules\""),
+            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }""",
+                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" }""",
                 "game-state.json list entry 2: unknown key \"key\" (a list entry has list, source, text, section)"),
         };
         foreach (var (old, @new, expected) in cases)
@@ -100,7 +114,7 @@ public sealed class StateRulesTests
     [TestMethod]
     public void ThePrintSkipsAFactWithNoKeyAndAnEntryWithNoList()
     {
-        string json = StateFixtures.Good.Replace("\"list\": \"Active\", ", "").Replace("{ \"key\": \"In-world date and time\", ", "{ ");
+        string json = StateFixtures.Good.Replace("\"list\": \"What is happening\", ", "").Replace("{ \"key\": \"In-world date and time\", ", "{ ");
         Assert.IsNull(StateFile.Parse(json, out var state));
         var print = string.Join("\n", StatePrint.Print(state!, sources: false));
         StringAssert.Contains(print, "## Quests");
@@ -139,16 +153,17 @@ public sealed class StateRulesTests
     }
 
     [TestMethod]
-    public void ThePrintHasTheTemplatesShapeWithPresentAndOrdersFromTheirOneHome()
+    public void ThePrintHasTheTemplatesShapeWithPresentAndQuestsFromTheirOneHome()
     {
         StateFile.Parse(StateFixtures.Good, out var state);
         var print = StatePrint.Print(state!, sources: false);
         string text = string.Join("\n", print);
-        StringAssert.StartsWith(text, "# Game state\n\n- **Campaign**: Kettle Run\n- **Current session**: 6\n\n## Scene\n\n- **Location**: the barge, galley\n- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk\n- **Present**: Pim Kettering, Hessa Kettering\n- **What is happening**: Hessa is boiling eels.");
+        StringAssert.StartsWith(text, "# Game state\n\n- **Campaign**: Kettle Run\n- **Current session**: 6\n\n## Scene\n\n- **Location**: the barge, galley\n- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)\n- **Present**: Pim Kettering, Hessa Kettering\n- **What is happening**: Hessa is boiling eels.");
         StringAssert.Contains(text, "### Benno Kettering\n\n- **Place**: the quay, selling eels\n- **HP**: 14 / 22 (temp 0)");
         StringAssert.Contains(text, "## Combat tracker\n\nNo fight in progress.");
-        StringAssert.Contains(text, "## Plan and standing orders\n\n- o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR");
-        StringAssert.Contains(text, "### Active\n\n- Find the lost bell\n\n### Completed\n\n- none");
+        StringAssert.Contains(text, "## Standing rules\n\n- none");
+        StringAssert.Contains(text, "## Quests\n\n### Active\n\n- q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM)\n"
+            + "- q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering\n\n### Missed\n\n- none\n\n### Closed this session\n\n- none");
         StringAssert.Contains(string.Join("\n", StatePrint.Print(state!, sources: true)), "- **Present**: Pim Kettering, Hessa Kettering (s6.2)");
     }
 
@@ -172,7 +187,7 @@ public sealed class StateRulesTests
             ## Scene
 
             - **Location**: the barge, galley
-            - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk
+            - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)
             - **Present**: Pim Kettering, Hessa Kettering
             - **What is happening**: Hessa is boiling eels.
 
@@ -182,15 +197,16 @@ public sealed class StateRulesTests
 
             - **HP**: 14 / 22 (temp 0)
 
-            ## Plan and standing orders
+            ## Standing rules
 
-            - Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR
+            - none
 
             ## Quests
 
             ### Active
 
-            - Find the lost bell
+            - q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM)
+            - q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering
 
             ## Pending
 
@@ -216,9 +232,9 @@ public sealed class StateRulesTests
     }
 
     [TestMethod]
-    public void TheFullSavesCheckListsOpenOrdersOrdersPastDueWornItemsAndRestatements()
+    public void TheFullSavesCheckListsQuestsPastDueOpenGoalsWornItemsAndRestatements()
     {
-        string state = StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk", "the 5th of Eleint, 1492 DR, dusk");
+        string state = StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", "the 5th of Eleint, 1492 DR, dusk (about 7:35 PM)");
         StateFixtures.Put(_folder, state);
         File.AppendAllText(Path.Combine(Root, "story", "sessions", "session-006.md"), "\n- **Loose ends from this session**: sell the eels at the quay and bring back the coin\n");
         string records = Path.Combine(Root, "records");
@@ -236,11 +252,11 @@ public sealed class StateRulesTests
         var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign);
         CollectionAssert.AreEqual(new[]
         {
-            "open order o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR (s5.4): did this session carry it out or call it off? Then close it (done or dropped, with the scene); if not, keep it with a reason",
-            "order o1 is past its due date (the 4th of Eleint, 1492 DR)",
+            "quest q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM), passed (s5.4): its time has passed; dmc state archive moves it to the history as missed. If it was done in time, mark it done (with the scene) first",
+            "open goal q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering (s1.3): did this session finish it or drop it? Then close it (done or dropped, with the scene); if not, it stays open",
             "records/pim-kettering.json list 1 (Pim Kettering's Looks, until the 4th of Eleint, 1492 DR): its date has passed: take it off, or set a new end",
             "records/pim-kettering.json list 2 (Pim Kettering's Looks, until the end of the fair): temporary: keep it on, or take it off",
-            $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates order o1: name it by its id instead",
+            $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates quest q1: name it by its id instead",
         }, findings, string.Join("\n", findings));
     }
 
@@ -265,8 +281,8 @@ public sealed class StateRulesTests
     public void TheFullSavesCheckAsksAboutPresentMomentLinesFromAnEarlierSession()
     {
         string state = StateFixtures.Good
-            .Replace("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
-                """{ "list": "What is happening", "source": "s5.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Pending", "source": "s6.1", "text": "Benno's haggling roll", "section": "Pending" }, { "list": "Active", "source": "s1.3", "text": "Mend the net", "section": "Quests" }, { "list": "Standing orders", "source": "s5.3", "text": "Lamps out by the second bell", "section": "Plan and standing orders" },""")
+            .Replace("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }""",
+                """{ "list": "What is happening", "source": "s5.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Pending", "source": "s6.1", "text": "Benno's haggling roll", "section": "Pending" }, { "list": "Standing rules", "source": "s5.3", "text": "Lamps out by the second bell", "section": "Standing rules" }""")
             .Replace("""{ "key": "Current session", "source": "s6", "value": "6" },""",
                 """{ "key": "Current session", "source": "s6", "value": "6" }, { "key": "The player was about to", "source": "s4.1", "value": "ask about the bell", "section": "Scene" },""");
         StateFixtures.Put(_folder, state);
@@ -275,8 +291,8 @@ public sealed class StateRulesTests
         {
             "game-state.json fact 3 (The player was about to): from s4.1, before this session: still so now? Write it again with a scene of this session, or take it off",
             "game-state.json list entry 1 (What is happening): from s5.2, before this session: still so now? Write it again with a scene of this session, or take it off",
-            "game-state.json list entry 4 (Standing orders): from s5.3, before this session: still a rule in force here? A plan or errand is an order (oN); a rule no longer in play goes; one that holds, write it again with a scene of this session",
-        }, findings, "the session in play's Pending entry and an old quest are not listed");
+            "game-state.json list entry 3 (Standing rules): from s5.3, before this session: still a rule in force here? A plan or errand is a quest (qN); a rule no longer in play goes; one that holds, write it again with a scene of this session",
+        }, findings, string.Join("\n", findings));
     }
 
     [TestMethod]

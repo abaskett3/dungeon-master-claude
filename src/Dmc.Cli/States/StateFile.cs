@@ -19,7 +19,7 @@ internal static class StateFile
     public const string MarkdownName = "game-state.md";
 
     /// <summary>The keys the file may have.</summary>
-    static readonly string[] RootKeys = ["facts", "lists", "places", "orders", "combat"];
+    static readonly string[] RootKeys = ["facts", "lists", "places", "quests", "combat"];
 
     /// <summary>The keys a fact may have.</summary>
     static readonly string[] FactKeys = ["key", "source", "value", "section", "person"];
@@ -30,8 +30,8 @@ internal static class StateFile
     /// <summary>The keys a place may have.</summary>
     static readonly string[] PlaceKeys = ["person", "source", "place"];
 
-    /// <summary>The keys an order may have.</summary>
-    static readonly string[] OrderKeys = ["id", "source", "by", "to", "text", "due", "state", "closed", "kept"];
+    /// <summary>The keys a quest may have.</summary>
+    internal static readonly string[] QuestKeys = ["id", "source", "by", "to", "text", "with", "due", "ask", "state", "closed"];
 
     /// <summary>The keys the tracker may have.</summary>
     static readonly string[] CombatKeys = ["round", "turn", "rows", "blocks"];
@@ -80,11 +80,11 @@ internal static class StateFile
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
                 return $"{Name}: must be a JSON object";
-            var problems = RecordFiles.UnknownKeys(root, RootKeys, "the state has facts, lists, places, orders, combat");
+            var problems = RecordFiles.UnknownKeys(root, RootKeys, "the state has facts, lists, places, quests, combat");
             var facts = RecordFiles.ReadList(root, "facts", ReadFact, problems);
             var lists = RecordFiles.ReadList(root, "lists", ReadEntry, problems);
             var places = RecordFiles.ReadList(root, "places", ReadPlace, problems);
-            var orders = RecordFiles.ReadList(root, "orders", ReadOrder, problems);
+            var quests = RecordFiles.ReadList(root, "quests", ReadQuest, problems);
             StateCombat? combat = null;
             if (root.TryGetProperty("combat", out var c) && c.ValueKind != JsonValueKind.Null)
             {
@@ -93,7 +93,7 @@ internal static class StateFile
                 else
                     problems.Add("\"combat\" must be null or the tracker's object");
             }
-            state = new GameStateRecord(facts, lists, places, orders, combat, problems);
+            state = new GameStateRecord(facts, lists, places, quests, combat, problems);
             return null;
         }
         catch (JsonException e)
@@ -146,34 +146,25 @@ internal static class StateFile
             RecordFiles.String(element, "place"), problems);
     }
 
-    /// <summary>An order as the file gives it.</summary>
-    /// <param name="element">The order's JSON.</param>
-    static StateOrder ReadOrder(JsonElement element)
+    /// <summary>A quest as the file gives it (the state's and the quest history's shape).</summary>
+    /// <param name="element">The quest's JSON.</param>
+    internal static StateQuest ReadQuest(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
-            return new StateOrder(null, null, null, null, null, null, null, null, [], ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, OrderKeys, "an order has id, source, by, to, text, due, state, closed, kept");
-        RecordFiles.TextFields(element, ["id", "source", "by", "to", "text", "due", "state", "closed"], problems);
-        var kept = new List<Kept>();
-        if (element.TryGetProperty("kept", out var k))
+            return new StateQuest(null, null, null, null, null, [], null, null, null, null, ["must be an object"]);
+        var problems = RecordFiles.UnknownKeys(element, QuestKeys, "a quest has id, source, by, to, text, with, due, ask, state, closed");
+        RecordFiles.TextFields(element, ["id", "source", "by", "to", "text", "due", "ask", "state", "closed"], problems);
+        var with = new List<string>();
+        if (element.TryGetProperty("with", out var w) && w.ValueKind != JsonValueKind.Null)
         {
-            if (k.ValueKind != JsonValueKind.Array)
-                problems.Add("\"kept\" must be a list");
+            if (w.ValueKind == JsonValueKind.Array && w.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
+                with.AddRange(w.EnumerateArray().Select(x => x.GetString()!));
             else
-                foreach (var item in k.EnumerateArray())
-                {
-                    if (item.ValueKind != JsonValueKind.Object)
-                    {
-                        problems.Add("each \"kept\" must be an object with reason and source");
-                        continue;
-                    }
-                    problems.AddRange(RecordFiles.UnknownKeys(item, ["reason", "source"], "a kept has reason, source"));
-                    kept.Add(new Kept(RecordFiles.String(item, "reason"), RecordFiles.String(item, "source")));
-                }
+                problems.Add("\"with\" must be a list of names");
         }
-        return new StateOrder(RecordFiles.String(element, "id"), RecordFiles.String(element, "source"), RecordFiles.String(element, "by"),
-            RecordFiles.String(element, "to"), RecordFiles.String(element, "text"), RecordFiles.String(element, "due"),
-            RecordFiles.String(element, "state"), RecordFiles.String(element, "closed"), kept, problems);
+        return new StateQuest(RecordFiles.String(element, "id"), RecordFiles.String(element, "source"), RecordFiles.String(element, "by"),
+            RecordFiles.String(element, "to"), RecordFiles.String(element, "text"), with, RecordFiles.String(element, "due"),
+            RecordFiles.String(element, "ask"), RecordFiles.String(element, "state"), RecordFiles.String(element, "closed"), problems);
     }
 
     /// <summary>The tracker as the file gives it.</summary>

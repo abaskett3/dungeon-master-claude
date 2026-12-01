@@ -42,7 +42,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 ## Combat tracker
 
 <!--
-While a fight is running, replace "No fight in progress." with this block. Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
+While a fight is running, replace "No fight in progress." with this block. Whenever it changes, rewrite the whole block in one edit:
 
 - **Round**: 1
 - **Current turn**: (name): movement 0 ft used, 30 ft left; action, bonus action, reaction and object interaction unused
@@ -56,28 +56,30 @@ Enemy stat blocks in use: AC, HP, speed, save DCs, traits, then every attack wit
   - bite: +7, 1d6+4 piercing, reach 5 ft
   - hurl stone: +7, 2d6+4 bludgeoning, range 30/60 ft, needs a stone in hand
 
-Plan and standing orders: an agreed plan for a fight or a scene, one line per person, trigger → action. Delete a line once it is done or called off.
+A plan for the fight (who does what on which trigger) is a quest each, in quests.
 -->
 
 No fight in progress.
 
-## Plan and standing orders
+## Standing rules
 
-<!-- Only orders for where the party is now or for what is about to happen. A standing order not in play (camp rules, a signal code) goes in story/canon.md. -->
+<!-- A rule with nothing to carry out (a watch rota, a signal code, camp rules) while the party is where it holds. A plan, an errand, a promise or a goal is a quest. -->
 
 - none
 
 ## Quests
 
+<!-- Printed from game-state.json's quests: Active (open), Missed (marked missed, or open and past its deadline), and Closed this session (done or dropped, until dmc state archive moves them to quest-history.json at the full save). -->
+
 ### Active
 
 - none
 
-### Completed
+### Missed
 
 - none
 
-### Failed or abandoned
+### Closed this session
 
 - none
 

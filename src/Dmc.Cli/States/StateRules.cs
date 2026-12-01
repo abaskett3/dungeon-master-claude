@@ -4,15 +4,21 @@ using Dmc.PersonRecords;
 namespace Dmc.States;
 
 /// <summary>
-/// The rules of the game state's shape (spec 050 FR-001 to FR-004, data-model.md): every entry has a source, one value a
-/// key within its section and person, one place a person and a person the campaign knows, orders with an id, a state and
-/// a closing source, and full in-world dates. Each break is one line naming the entry.
+/// The rules of the game state's shape (spec 050 FR-001 to FR-004, FR-012, data-model.md): every entry has a source, one
+/// value a key within its section and person, one place a person and a person the campaign knows, quests with an id, a
+/// state, a closing source and a readable deadline, and full in-world dates. Each break is one line naming the entry.
 /// </summary>
 internal static partial class StateRules
 {
-    /// <summary>An order's id: <c>o</c> and a number.</summary>
-    [GeneratedRegex(@"^o[1-9][0-9]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex OrderId();
+    /// <summary>A quest's id: <c>q</c> and a number.</summary>
+    [GeneratedRegex(@"^q[1-9][0-9]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex QuestId();
+
+    /// <summary>The lists that were quests before the quest log (FR-012): an entry of one is refused, since a quest goes in <c>quests</c>.</summary>
+    internal static readonly string[] FormerQuestLists = ["Active", "Completed", "Failed or abandoned"];
+
+    /// <summary>The list of standing rules (a watch rota, a signal code), which are not quests.</summary>
+    public const string StandingRules = "Standing rules";
 
     /// <summary>The persons a campaign knows, and which of them are player characters.</summary>
     /// <param name="All">Every person of the records, the minor table and the person sheets; empty when the campaign has none of them.</param>
@@ -73,6 +79,8 @@ internal static partial class StateRules
                 errors.Add($"{where} ({fact.Key}): {bad}");
             if (RecordDates.Error(fact.Value) is { } date)
                 errors.Add($"{where} ({fact.Key}): {date}");
+            if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, GameStateRecord.DateKey) && TimeError(fact.Value) is { } time)
+                errors.Add($"{where} ({fact.Key}): {time}");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, "Present"))
                 errors.Add($"{where}: Present is not stored; it prints from \"places\" (one place a person)");
             if (fact.Person is not null && !GameStateRecord.Same(fact.Section, GameStateRecord.Party))
@@ -99,6 +107,10 @@ internal static partial class StateRules
                 errors.Add($"{where}: {bad}");
             if (RecordDates.Error(entry.Text) is { } date)
                 errors.Add($"{where}: {date}");
+            if (FormerQuestLists.Any(l => GameStateRecord.Same(entry.List, l)))
+                errors.Add($"{where} ({entry.List}): a quest goes in \"quests\", with its state (open, done, dropped or missed), not in a list");
+            else if (GameStateRecord.Same(entry.List, "Standing orders"))
+                errors.Add($"{where}: a plan or errand is a quest (\"quests\"); a rule with nothing to carry out is the list \"{StandingRules}\", \"section\": \"{StandingRules}\"");
         }
 
         var placed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -134,43 +146,78 @@ internal static partial class StateRules
         }
 
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (int i = 0; i < state.Orders.Count; i++)
-        {
-            var order = state.Orders[i];
-            string where = $"{StateFile.Name} order {i + 1}";
-            errors.AddRange(order.Problems.Select(p => $"{where}: {p}"));
-            if (order.Id is null || !OrderId().IsMatch(order.Id))
-                errors.Add($"{where}: \"id\" must be o and a number (o1)");
-            else if (ids.TryGetValue(order.Id, out int first))
-                errors.Add($"{where}: id {order.Id} is order {first}'s too");
-            else
-                ids[order.Id] = i + 1;
-            string name = order.Id is null ? where : $"{where} ({order.Id})";
-            if (string.IsNullOrWhiteSpace(order.Text))
-                errors.Add($"{name}: no text");
-            if (string.IsNullOrWhiteSpace(order.By) || string.IsNullOrWhiteSpace(order.To))
-                errors.Add($"{name}: needs \"by\" (who gave it) and \"to\" (who carries it out)");
-            if (Source(scenes, order.Source) is { } bad)
-                errors.Add($"{name}: {bad}");
-            if (RecordDates.Error(order.Text) is { } textDate)
-                errors.Add($"{name}: {textDate}");
-            if (RecordDates.Error(order.Due) is { } dueDate)
-                errors.Add($"{name}: due: {dueDate}");
-            if (order.State is null || !OrderState.All.Contains(order.State, StringComparer.Ordinal))
-                errors.Add($"{name}: \"state\" must be one of {string.Join(", ", OrderState.All)}");
-            else if (order.State == OrderState.Open && order.Closed is not null)
-                errors.Add($"{name}: an open order has no \"closed\"");
-            else if (order.State != OrderState.Open && Source(scenes, order.Closed) is { } closed)
-                errors.Add($"{name}: a {order.State} order needs \"closed\", the source of its closing: {closed}");
-            for (int k = 0; k < order.KeptOpen.Count; k++)
-            {
-                if (string.IsNullOrWhiteSpace(order.KeptOpen[k].Reason))
-                    errors.Add($"{name}: kept {k + 1}: no reason");
-                if (Source(scenes, order.KeptOpen[k].Source) is { } kept)
-                    errors.Add($"{name}: kept {k + 1}: {kept}");
-            }
-        }
+        for (int i = 0; i < state.Quests.Count; i++)
+            errors.AddRange(Quest(scenes, state.Quests[i], $"{StateFile.Name} quest {i + 1}", persons, ids, i + 1));
         return errors;
+    }
+
+    /// <summary>
+    /// Every break of one quest's rules (FR-012, FR-013), for the state and for the quest history: an id <c>q</c> and a
+    /// number not used before, text, who gave it and who carries it out, a source, a known person in <c>with</c>, a
+    /// readable <c>due</c> or <c>ask</c> (not both), a state, and a closing source exactly when it is closed.
+    /// </summary>
+    /// <param name="scenes">Where scene sources are looked up.</param>
+    /// <param name="quest">The quest.</param>
+    /// <param name="where">The entry's name in a line: <c>game-state.json quest 3</c>.</param>
+    /// <param name="persons">The persons the campaign knows; <see cref="Persons.None"/> leaves the person check out.</param>
+    /// <param name="ids">The ids seen so far, with the entry number that holds each; this quest's is added.</param>
+    /// <param name="number">This entry's number.</param>
+    internal static List<string> Quest(SceneBook scenes, StateQuest quest, string where, Persons persons, Dictionary<string, int> ids, int number)
+    {
+        var errors = quest.Problems.Select(p => $"{where}: {p}").ToList();
+        if (quest.Id is null || !QuestId().IsMatch(quest.Id))
+            errors.Add($"{where}: \"id\" must be q and a number (q1)");
+        else if (ids.TryGetValue(quest.Id, out int first))
+            errors.Add($"{where}: id {quest.Id} is quest {first}'s too; take the next free number");
+        else
+            ids[quest.Id] = number;
+        string name = quest.Id is null ? where : $"{where} ({quest.Id})";
+        if (string.IsNullOrWhiteSpace(quest.Text))
+            errors.Add($"{name}: no text");
+        if (string.IsNullOrWhiteSpace(quest.By) || string.IsNullOrWhiteSpace(quest.To))
+            errors.Add($"{name}: needs \"by\" (who gave or made it) and \"to\" (who carries it out)");
+        if (Source(scenes, quest.Source) is { } bad)
+            errors.Add($"{name}: {bad}");
+        if (RecordDates.Error(quest.Text) is { } textDate)
+            errors.Add($"{name}: {textDate}");
+        foreach (var (field, value) in new[] { ("due", quest.Due), ("ask", quest.Ask) })
+        {
+            if (value is null)
+                continue;
+            if (RecordDates.Error(value) is { } date)
+                errors.Add($"{name}: {field}: {date}");
+            else if (!QuestClock.Readable(value))
+                errors.Add($"{name}: \"{field}\" must be a full in-world date with a clock time, the words said beside it (the 14th of Flamerule, 1492 DR, after lunch (about 1 PM))" + (Daylight.Reference(value) is { } light ? $"; {light}" : ""));
+            else if (Daylight.Times(value).Count > 1)
+                errors.Add($"{name}: \"{field}\" holds {Daylight.Times(value).Count} clock times; keep the one it is due at");
+        }
+        if (quest.Due is not null && quest.Ask is not null)
+            errors.Add($"{name}: a quest has a \"due\" (a deadline) or an \"ask\" (a time to ask whether its event came), not both");
+        foreach (string person in quest.With)
+            if (persons.All.Count > 0 && !persons.All.Contains(person.Trim()))
+                errors.Add($"{name}: with: \"{person}\" is not a person of the records, the minor table or the sheets");
+        if (quest.State is null || !QuestState.All.Contains(quest.State, StringComparer.Ordinal))
+            errors.Add($"{name}: \"state\" must be one of {string.Join(", ", QuestState.All)}");
+        else if (quest.IsOpen && quest.Closed is not null)
+            errors.Add($"{name}: an open quest has no \"closed\"");
+        else if (!quest.IsOpen && Source(scenes, quest.Closed) is { } closed)
+            errors.Add($"{name}: a {quest.State} quest needs \"closed\", the source of its closing: {closed}");
+        return errors;
+    }
+
+    /// <summary>
+    /// What is wrong with the scene's in-world date and time (FR-013): it needs one clock time beside its words, so a
+    /// quest's deadline can be compared with it; null when it has one or holds no date.
+    /// </summary>
+    /// <param name="value">The fact's value.</param>
+    internal static string? TimeError(string? value)
+    {
+        if (InWorldDate.Of(value) is null)
+            return null;
+        int count = Daylight.Times(value).Count;
+        if (count == 0)
+            return "write the clock time beside the words (dusk (about 7:35 PM))" + (Daylight.Reference(value) is { } light ? $"; {light}" : "");
+        return count > 1 ? $"it holds {count} clock times; keep the one the scene is at now" : null;
     }
 
     /// <summary>What is wrong with a source (the records' rule, <see cref="RecordRules.SourceError"/>), or null.</summary>

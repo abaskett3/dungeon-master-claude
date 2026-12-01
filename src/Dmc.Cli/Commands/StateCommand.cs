@@ -6,7 +6,8 @@ namespace Dmc.Commands;
 /// <summary>
 /// <c>dmc state</c> (spec 050, contracts/dmc-state.md): the present moment, held in <c>game-state.json</c>. <c>show</c>
 /// prints it in the shape of <c>templates/campaign/game-state.md</c>, with sources (FR-008); <c>check</c> lists the
-/// full save's findings (FR-005); <c>draft</c> starts the game-state migration's draft beside the latest backup (T016).
+/// full save's findings (FR-005, FR-018); <c>archive</c> moves closed quests, and open ones past their deadline as missed,
+/// to <c>quest-history.json</c> (FR-016); <c>draft</c> starts the game-state migration's draft beside the latest backup (T016).
 /// The check after each edit is <c>dmc records edited</c>, which routes an edit of the state here (FR-007).
 /// </summary>
 public sealed class StateCommand : ICommand
@@ -15,18 +16,21 @@ public sealed class StateCommand : ICommand
     public string Name => "state";
 
     /// <inheritdoc />
-    public string Summary => "the present moment: dmc state show|check|draft <campaign>";
+    public string Summary => "the present moment: dmc state show|check|archive|draft <campaign>";
 
     /// <summary>The text <c>--help</c> prints.</summary>
     static readonly string Help = """
 usage: dmc state show <campaign> [--folder PATH]
        dmc state check <campaign> [--folder PATH]
+       dmc state archive <campaign> [--folder PATH]
        dmc state draft <campaign> [--folder PATH]
 
 The campaign's present moment, from its game-state.json.
   show    the state as game-state.md's shape, each entry with its source
-  check   the full save's list: each open order (close it or keep it with a reason), orders past due or
-          kept too long, temporary worn items to review, and lines that restate an order; then the count
+  check   the full save's list: open goals with no deadline (finished or dropped?), quests past their
+          check-by time (has the event come?) or their deadline (missed unless done first), temporary worn
+          items to review, and lines that restate a quest; then the count
+  archive move closed quests, and open ones past their deadline as missed, to quest-history.json
   draft   start the game-state migration's draft beside the latest backup, one entry for each line of
           game-state.md
 """.Replace("\r\n", "\n");
@@ -44,8 +48,8 @@ The campaign's present moment, from its game-state.json.
             return 0;
         }
         string sub = args[0];
-        if (sub is not ("show" or "check" or "draft"))
-            throw new DmcException($"unknown subcommand \"{sub}\" (show, check, draft)", 2);
+        if (sub is not ("show" or "check" or "archive" or "draft"))
+            throw new DmcException($"unknown subcommand \"{sub}\" (show, check, archive, draft)", 2);
         var given = args[1..].ToList();
         string? folderOption = null;
         int at = given.IndexOf("--folder");
@@ -79,6 +83,12 @@ The campaign's present moment, from its game-state.json.
                 var findings = StateCheck.Findings(folder, campaign);
                 foreach (string line in PersonRecords.RecordCheck.Report(findings))
                     io.Out.WriteLine(line);
+                return 0;
+            case "archive":
+                var moved = QuestHistory.Archive(folder, campaign);
+                foreach (string line in moved)
+                    io.Out.WriteLine(line);
+                io.Out.WriteLine(moved.Count == 0 ? "nothing to archive" : $"archived {moved.Count} to {QuestHistory.Name}");
                 return 0;
             default:
                 if (!File.Exists(Path.Combine(root, StateFile.MarkdownName)))

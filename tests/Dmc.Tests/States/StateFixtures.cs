@@ -9,28 +9,28 @@ namespace Dmc.Tests.States;
 /// </summary>
 internal static class StateFixtures
 {
-    /// <summary>A state that passes every rule: the scene on the barge on the 3rd of Eleint, 1492 DR, Pim and Hessa there (\"here\", so they move with it), Benno away on an order.</summary>
+    /// <summary>A state that passes every rule: the scene on the barge on the 3rd of Eleint, 1492 DR, Pim and Hessa there (\"here\", so they move with it), Benno away on an errand (q1, due the next day) and a goal with no deadline (q2).</summary>
     public const string Good = """
         {
           "facts": [
             { "key": "Campaign", "source": "setup", "value": "Kettle Run" },
             { "key": "Current session", "source": "s6", "value": "6" },
             { "key": "Location", "source": "s6.2", "value": "the barge, galley", "section": "Scene" },
-            { "key": "In-world date and time", "source": "s6.2", "value": "the 3rd of Eleint, 1492 DR, dusk", "section": "Scene" },
+            { "key": "In-world date and time", "source": "s6.2", "value": "the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", "section": "Scene" },
             { "key": "HP", "person": "Benno Kettering", "source": "s6.1", "value": "14 / 22 (temp 0)", "section": "Party status" }
           ],
           "lists": [
-            { "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },
-            { "list": "Active", "source": "s1.3", "text": "Find the lost bell", "section": "Quests" }
+            { "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }
           ],
           "places": [
             { "person": "Pim Kettering", "source": "s6.2", "place": "here" },
             { "person": "Hessa Kettering", "source": "s6.2", "place": "here, by the stove" },
             { "person": "Benno Kettering", "source": "s6.1", "place": "the quay, selling eels" }
           ],
-          "orders": [
-            { "id": "o1", "source": "s5.4", "by": "Hessa Kettering", "to": "Benno Kettering", "text": "Sell the eels at the quay and bring back the coin",
-              "due": "the 4th of Eleint, 1492 DR", "state": "open", "kept": [] }
+          "quests": [
+            { "id": "q1", "source": "s5.4", "by": "Hessa Kettering", "to": "Benno Kettering", "text": "Sell the eels at the quay and bring back the coin",
+              "due": "the 4th of Eleint, 1492 DR, noon (about 12 PM)", "state": "open" },
+            { "id": "q2", "source": "s1.3", "by": "Benno Kettering", "to": "Benno Kettering", "text": "Find the lost bell", "with": ["Pim Kettering"], "state": "open" }
           ],
           "combat": null
         }

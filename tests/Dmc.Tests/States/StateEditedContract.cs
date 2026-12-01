@@ -53,9 +53,9 @@ public abstract class StateEditedContract
     [TestMethod]
     public void ABrokenRuleIsRefusedInOneLineWithExitCode2()
     {
-        var result = Edit("\"id\": \"o1\"", "\"id\": \"one\"");
+        var result = Edit("\"id\": \"q1\"", "\"id\": \"one\"");
         Assert.AreEqual(2, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { Refused("game-state.json order 1: \"id\" must be o and a number (o1)") }, result.StderrLines);
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json quest 1: \"id\" must be q and a number (q1)") }, result.StderrLines);
     }
 
     [TestMethod]
@@ -78,8 +78,8 @@ public abstract class StateEditedContract
     [TestMethod]
     public void ANewDayWithThePlayerCharacterUnplacedIsRefused()
     {
-        string old = "\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk\"";
-        var result = Edit(old + "", "\"source\": \"s6.7\", \"value\": \"the 4th of Eleint, 1492 DR, dawn\"");
+        string old = "\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)\"";
+        var result = Edit(old + "", "\"source\": \"s6.7\", \"value\": \"the 4th of Eleint, 1492 DR, dawn (about 6:35 AM)\"");
         Assert.AreEqual(0, result.ExitCode, "Benno has a place: " + result);
 
         // Benno's place gone, then the next day: refused.
@@ -88,7 +88,7 @@ public abstract class StateEditedContract
         const string place = ",\n    { \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"place\": \"the quay, selling eels\" }";
         Assert.Contains(place, text);
         File.WriteAllText(path, text.Replace(place, ""));
-        var jump = Edit("\"value\": \"the 4th of Eleint, 1492 DR, dawn\"", "\"value\": \"the 5th of Eleint, 1492 DR, dawn\"");
+        var jump = Edit("\"value\": \"the 4th of Eleint, 1492 DR, dawn (about 6:35 AM)\"", "\"value\": \"the 5th of Eleint, 1492 DR, dawn (about 6:35 AM)\"");
         Assert.AreEqual(2, jump.ExitCode, jump.ToString());
         CollectionAssert.AreEqual(new[] { Refused("game-state.json: the in-world day changed and Benno Kettering has no place; set it in \"places\" in the same edit (a time jump moves the player character)") }, jump.StderrLines);
     }
@@ -126,7 +126,7 @@ public abstract class StateEditedContract
     [TestMethod]
     public void TheSameDayWithThePlayerCharacterUnplacedPasses()
     {
-        var result = Edit("\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"source\": \"s6.7\", \"value\": \"the 3rd of Eleint, 1492 DR, night\"");
+        var result = Edit("\"source\": \"s6.2\", \"value\": \"the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)\"", "\"source\": \"s6.7\", \"value\": \"the 3rd of Eleint, 1492 DR, night (about 10 PM)\"");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
     }
 }

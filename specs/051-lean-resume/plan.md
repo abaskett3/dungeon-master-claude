@@ -54,6 +54,32 @@ T029's control slipped in 0.10 of its replies (#291). Normal approximation, two 
 | No worse than +0.05, 90% upper bound | 306 | 0.78 | 0.10 |
 | No worse than +0.05, 90% upper bound | 408 | 0.86 | 0.10 |
 
+## The quick check (before the slip test)
+
+The player's rule of 2026-12-01: every Slips change gets a quick check first, with at least 85% certainty that it has
+not made slips worse or brought a new kind, and the full trial runs only after a go (method:
+`.docs/development.md` § The quick check, on spec 050's branch). Adapted here, because this change aims at "no worse",
+not at fewer slips, and no earlier trial ran this control:
+
+- **Points**: 10 from the s96 window, picked before any run by an agent that has not seen the runs: 6 where the
+  original reply used a fact from a part this branch stops reading (`dm-notes.md` after its Secrets heading, canon
+  outside Rulings), and 4 where the original play slipped on a fact (T029's slip points first).
+- **Runs**: 2 a point in each arm (40), fresh mode, control `main`'s kit and `dmc`, treatment this branch's.
+- **Scoring**: one blind scorer a point sees its 4 runs under random ids, against the key, and counts per run:
+  (f1) a wrong or missing use of a fact only the control read; (f2) a wrong use of a fact both arms read; (e) any other
+  error in the reply or the save.
+- **Go**: the treatment's f1+f2 is at most the control's + 1, its f1 at most the control's + 1, and its (e) at most the
+  control's + 1. If the control's f1+f2 is below 20 (under 1 a run), 2 more runs a point in each arm follow, fixed now,
+  and the rule applies to all 80.
+- **What it can tell** (simulated: per-point rates from a gamma, counts Poisson, 20,000 draws, seed 2562): with the
+  control at 1 slip a run, go 60% of the time for a change that does nothing, 30% for one 1.25 times worse, 12% for one
+  1.5 times worse and 1% for one 2 times worse. At 0.5 a run with the extra runs, about 12% for 1.5 times worse. At
+  T029's rate (0.1 a reply) no check of this size reaches 85%, which is why the points are chosen where slips are dense.
+  A new kind of error in 1 treatment run in 9 shows with 94% certainty (1 − (8/9)^24 is for 24 runs; 1 − (8/9)^20 =
+  0.91 for 20).
+- **Cost**: 40 runs and 2 bases, about $40 at T029's $0.86 a fork; 80 runs about $75.
+- **No go**: change the branch and check again; never the full trial.
+
 ## The slip test (draft pass line, for #256 before any run)
 
 - **State**: the s96 backup of Rorn's Landing, brought to the standard of `main` at the run (11, or 12 after #327),

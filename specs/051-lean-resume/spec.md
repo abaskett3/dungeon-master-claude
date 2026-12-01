@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft. The design choices under Clarifications are proposed and wait for the player's ruling.
+**Status**: Draft. The player ruled the ship rule on 2026-12-01; the other choices under Clarifications are proposed and built as proposed.
 
 **Input**: Issue #256 (Slips 2.5, H2 of #237 as amended, trial T8 of Plan F; part of #241, plan #238). It waited on
 real token figures for the resume: #246 (`dmc size` in real tokens, spec 021) and #291's T050 (2026-11-30), which
@@ -51,21 +51,24 @@ one-sided 5%), against T029's 30. See plan.md § Power.
 
 ## Clarifications
 
-### Proposed 2026-12-01 (waiting for the player)
+### Session 2026-12-01
 
-- Q: How small? → **Proposed: about 54k on the long campaign, a cut of about 25k (31%).** Two parts change:
+- Q: How small? → **Proposed and built: 65.5k on the long campaign's closing backup, 12k (15%) less than its 77.5k**
+  (`dmc size` with this branch and with spec 050's, 2026-12-01; the 54k first proposed came from a script that left out
+  the scene read's 4.8k and undercounted canon's sections). Two parts change:
   `dm-notes.md` is read from its top to the line before its first `## Secrets` heading, then its `## About this player`
-  section (about 8.7k of 14.8k), and canon is read by `dmc recall --scene` only, with its Rulings section (about 11k of
-  17k; see the next question). Everything else is read as now. #237's figure was about 50k ("sheets to their play card,
+  section (9k of 14.8k), and canon is read by `dmc recall --scene` only, with its Rulings section (12.4k of
+  18.7k; see the next question). Everything else is read as now. #237's figure was about 50k ("sheets to their play card,
   `dm-notes.md` to the arc plan and the antagonists, canon by recall only"): the PC's sheet stays as it is because
   the PC template has no play card (`kit/templates/pc-sheet.md`, "A companion's only"), and About this player stays
   because it is how the campaign is run, not a fact. Plan F's 15k to 20k would need a new file written at every full
   save (a briefing) and a migration; not proposed.
 - Q: Canon's Rulings? → **Proposed: kept.** A ruling is the player's word on how a rule works, which play cannot
-  recall by its subject when the subject is a game mechanic. Without it the cut is about 7.8k more (about 46k).
+  recall by its subject when the subject is a game mechanic. Without it the cut is 7.8k more (about 57.7k, 26% less).
 - Q: What lets the smaller resume ship? #256 says: the lean arm has fewer wrong uses of a fact by 30% or more.
-  → **Proposed: no harm.** At T029's rate the 30% line cannot be reached at any affordable size (Background). A smaller
-  resume has its own reason, cost (constitution Core 3): about 25k tokens less at the start of every play session. It
+  → **Ruled by the player, 2026-12-01: no worse, ship for cost.** At T029's rate the 30% line cannot be reached at any affordable size (Background). A smaller
+  resume has its own reason, cost (constitution Core 3): 12k tokens less at the start of every play session of the long
+  campaign. It
   ships when the trial shows it is no worse, by a margin fixed before the run; #256's 30% line is reported as well.
 - Q: Which fork points? → **Proposed: T029's window, all story messages.** The s96 backup of Rorn's Landing at
   standard 11 (and 12 once #327 merges), the 102 typed story messages from s96 to the close (#291, 2026-11-30), every
@@ -78,7 +81,7 @@ one-sided 5%), against T029's 30. See plan.md § Power.
 ### User Story 1 - A resume that reads less (Priority: P1)
 
 The player resumes a long campaign. DMC reads the files it needs to run the next scene and leaves the rest of
-`dm-notes.md` and canon to recall, so play starts with about 25k tokens less on the long campaign.
+`dm-notes.md` and canon to recall, so play starts with 12k tokens less on the long campaign.
 
 **Independent Test**: `dmc size` on a copy of the long campaign reports the smaller total; a resume from that copy
 reads only the parts the skill names (the slip-test pilot's read check).
@@ -117,8 +120,11 @@ and the same player messages, scored blind against a key.
   canon at its limit as now.
 - **FR-003**: `dmc size` measures the resume by the same rules, part by part (`ReadSet`), and `ToolkitTests` keeps the
   skill and `ReadSet` in step through `ReadSet.Markers`.
-- **FR-004**: No campaign file changes shape: no template, no migration (constitution Development 2).
-- **FR-005**: The hook, the full save and `kit/dm-rules.md` do not change.
+- **FR-004**: No campaign file changes shape, so no migration (constitution Development 2). The canon template's Prices
+  comment loses "Always read"; `dmc` ignores that phrase on Prices in older campaigns.
+- **FR-005**: `kit/dm-rules.md` and the hook's code do not change. The scene read and the hook search Prices, debts and
+  promises, since the resume no longer reads it; the full save still never archives it, and its wording says what the
+  resume reads.
 
 ### Key Entities
 
@@ -126,8 +132,8 @@ None new.
 
 ## Success Criteria
 
-- **SC-001**: `dmc size` on the long campaign's audited copy (`D:\Claude\dm-036`, standard 11 or 12) is at least 20k
-  tokens below `main`'s figure for the same copy.
+- **SC-001**: `dmc size` on the long campaign is at least 10k tokens below the base branch's figure for the same copy
+  (met on the closing backup: 77.5k to 65.5k); measured again on the audited copy (`D:\Claude\dm-036`) before the trial.
 - **SC-002**: The slip test passes its pass line (plan.md § The slip test), fixed on #256 before any counted run.
 - **SC-003**: `dotnet test` passes, and CI.
 

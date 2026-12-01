@@ -26,9 +26,7 @@ if its slip test passes (§ The slip test).
   comes up (`kit/dm-rules.md` § Accuracy). The risk is a fact play needs that recall does not surface, which the slip
   test scores apart ("facts only the full arm read").
 - **Core 2 (fun)**: the player gains a cheaper session start and, by #237's correlation, possibly fewer slips.
-- **Core 3 / Development 1 (cost)**: about −25k tokens at each resume of the long campaign (spec.md § Background
-  table: `dm-notes.md` −6.1k, canon about −9k to −20k by campaign; `dmc size` figures go here after the build). The
-  skill's bytes: measured after the edit (§ Cost). `kit/dm-rules.md`: 0 bytes.
+- **Core 3 / Development 1 (cost)**: −12k tokens at each resume of the long campaign, and the skills' bytes (§ Cost).
 - **Development 2 (no campaign broken)**: no file changes shape; no migration needed (FR-004).
 - **Development 3 (install)**: unchanged.
 - **Development 4 (grounded)**: the token figures are from a script over the closing backup (marked unverified in the
@@ -39,8 +37,11 @@ if its slip test passes (§ The slip test).
 
 ## Cost
 
-To fill after the build: the skill's bytes before and after, and `dmc size rorns-landing` on the audited copy with
-`main` and with this branch.
+- `dmc size` on Rorn's Landing's closing backup (`rorns-landing_closed_20261126120922.zip`), spec 050's build against
+  this one: 77.5k to 65.5k, 15 to 16 Read calls. `dm-notes.md` 14.8k to 9k; canon 18.7k to 12.4k (Rulings 7.8k and the
+  scene read; Prices' 6.3k now searched). To be measured again on the audited copy before the trial.
+- `kit/dm-rules.md`: 0 bytes. `dmc-resume-campaign`: 10,051 to 10,332 bytes (+281). `dmc-campaign-full-save`: 14,370
+  to 14,362 (−8). Canon template: 2,001 to 1,988 (−13).
 
 ## Power
 
@@ -67,7 +68,7 @@ T029's control slipped in 0.10 of its replies (#291). Normal approximation, two 
 - **Runs**: 3 a point an arm (about 306 an arm).
 - **Score**: three blind agents, as T029; each reply counts its wrong uses of a fact against the key and is a slip
   reply if it has one.
-- **Pass**: the 90% upper bound of (treatment's slip-reply rate − control's) is at most +0.05. Reported as well:
+- **Pass** (the player's rule, 2026-12-01): the 90% upper bound of (treatment's slip-reply rate − control's) is at most +0.05. Reported as well:
   #256's own line (treatment lower by 30% or more), and slips on facts only the control read, apart.
 - **Fail**: the upper bound is above +0.05. The branch does not merge, and #256 closes with the result.
 - **Pilot first**: 1 run an arm at 2 points; the read check (the treatment's base resume read exactly the parts

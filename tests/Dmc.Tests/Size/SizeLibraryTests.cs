@@ -361,7 +361,7 @@ public sealed class SizeLibraryTests
         return fixedPart + Filler(bytes - Encoding.UTF8.GetByteCount(fixedPart), lineLength);
     }
 
-    /// <summary>Canon under the whole mark is read whole; at it, its always-read sections and what the scene read prints, which is what the resume reads (spec 013 FR-007, FR-009, SC-004). Since the canon rollback (FR-026) the mark is the archive limit, so canon at it is also flagged for the full save.</summary>
+    /// <summary>Canon under the whole mark is read whole; at it, its always-read sections and what the scene read prints, which is what the resume reads (spec 013 FR-007, FR-009, SC-004). Since spec 051 the mark is what the scene read can print, and Prices is searched, not read.</summary>
     [TestMethod]
     public void CanonUnderTheWholeMarkIsReadWholeAndAtItByItsAlwaysReadSectionsAndTheScene()
     {
@@ -371,13 +371,13 @@ public sealed class SizeLibraryTests
         Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow)));
         var canon = PartOf("story/canon.md");
         Assert.AreEqual(PartKind.ByScene, canon.Kind);
-        CollectionAssert.AreEqual(new[] { "Rulings", "Prices, debts and promises", "Cast" }, canon.Sections.Select(s => s.Heading).ToArray(),
-            "the two always-read sections and the one whose comment says Always read; the Timeline is read by scene");
+        CollectionAssert.AreEqual(new[] { "Rulings", "Cast" }, canon.Sections.Select(s => s.Heading).ToArray(),
+            "Rulings and the section whose comment says Always read; Prices and the Timeline are read by scene (spec 051)");
         long scene = global::Dmc.Retrieval.SceneRead.Run(_root, Name).Sum(l => (long)global::Dmc.Retrieval.Recall.Characters(l));
         Assert.IsGreaterThan(0L, scene);
         Assert.AreEqual(canon.Lines.Sum(l => (long)l.Characters) + scene, canon.Characters, "the sections plus the characters the scene read prints");
         Assert.AreEqual(2, canon.Calls, "the sections and the scene read's command");
-        Assert.HasCount(1, FlagsOf(FlagKind.CanonOverLimit), "the mark is the archive limit (FR-026)");
+        Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit), "the mark is below the archive limit since spec 051");
     }
 
     /// <summary>The scene read's bytes are its real output: a scene that matches Timeline lines adds them (spec 013 SC-004).</summary>
@@ -395,20 +395,20 @@ public sealed class SizeLibraryTests
     [TestMethod]
     public void TwoCanonsOfTheSameLineCountAreTreatedByTheirSize()
     {
-        Write(_root, "story/canon.md", CanonOf(20000, lineLength: 160));
-        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind, "5k of short lines");
+        Write(_root, "story/canon.md", CanonOf(10000, lineLength: 160));
+        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind, "4k of short lines");
         Write(_root, "story/canon.md", CanonOf(80000, lineLength: 640));
         Assert.AreEqual(PartKind.ByScene, PartOf("story/canon.md").Kind, "20k of long lines");
     }
 
-    /// <summary>The long campaign's canon (15.5k, about 17k once fight stories reach it), read whole before spec 013 and by scene in it, is read whole again since the canon rollback (FR-026).</summary>
+    /// <summary>A canon under the archive limit (15.5k, 17k), read whole from the canon rollback (FR-026) to spec 051, is read by scene since spec 051.</summary>
     [TestMethod]
-    public void TheLongCampaignsCanonIsReadWholeAgainSinceTheCanonRollback()
+    public void ACanonUnderItsLimitIsReadBySceneSinceSpec051()
     {
         foreach (int tokens in new[] { 15500, 17000 })
         {
             Write(_root, "story/canon.md", CanonOf(tokens * 4));
-            Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind, $"{tokens} tokens");
+            Assert.AreEqual(PartKind.ByScene, PartOf("story/canon.md").Kind, $"{tokens} tokens");
             Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit), $"{tokens} tokens is under the archive limit");
         }
     }
@@ -479,6 +479,57 @@ public sealed class SizeLibraryTests
         Assert.IsEmpty(FlagsOf(FlagKind.NoPlayCard), "neither is a companion");
     }
 
+    // ---------- dm-notes.md (spec 051) ----------
+
+    /// <summary>A <c>dm-notes.md</c> in the template's order, with a Secrets heading that starts <paramref name="secrets"/>.</summary>
+    /// <param name="secrets">The Secrets heading's text.</param>
+    static string PlanNotes(string secrets = "Secrets") =>
+        "# DM notes\n\n## The central conflict\n\nA.\n\n## Arc plan\n\nB.\n\n## Opposition\n\nC.\n\n## " + secrets
+        + "\n\nD.\n\n## Open threads\n\nE. DONE\n\n## About this player\n\nF.\n\n## Ideas for what comes next\n\nG.\n";
+
+    /// <summary>The resume reads <c>dm-notes.md</c> to its first Secrets heading, then About this player, in two Reads (spec 051 FR-001).</summary>
+    [TestMethod]
+    public void DmNotesIsReadToItsSecretsThenAboutThisPlayer()
+    {
+        foreach (string secrets in new[] { "Secrets", "Secrets and clues" })
+        {
+            Write(_root, "story/dm-notes.md", PlanNotes(secrets));
+            var notes = PartOf("story/dm-notes.md");
+            Assert.AreEqual(PartKind.ToSecrets, notes.Kind, secrets);
+            CollectionAssert.AreEqual(new[] { "(top)", "The central conflict", "Arc plan", "Opposition", "About this player" },
+                notes.Sections.Select(s => s.Heading).ToArray(), secrets + ": " + string.Join(" / ", notes.Sections.Select(s => s.Heading)));
+            Assert.AreEqual(2, notes.Calls, "the top and About this player");
+        }
+    }
+
+    /// <summary>A <c>dm-notes.md</c> with no Secrets heading is read whole, as before spec 051.</summary>
+    [TestMethod]
+    public void DmNotesWithNoSecretsHeadingIsReadWhole()
+    {
+        Write(_root, "story/dm-notes.md", Notes());
+        Assert.AreEqual(PartKind.Whole, PartOf("story/dm-notes.md").Kind);
+    }
+
+    /// <summary>The flags that look for dead text still look at the whole file, the sections the resume skips included.</summary>
+    [TestMethod]
+    public void DmNotesDoneLinesAreFlaggedInSectionsTheResumeSkips()
+    {
+        Write(_root, "story/dm-notes.md", PlanNotes());
+        Assert.HasCount(1, FlagsOf(FlagKind.DoneLines), "the DONE line is under Open threads, after Secrets");
+    }
+
+    /// <summary>The scene read searches Prices since spec 051, even where its comment still says Always read.</summary>
+    [TestMethod]
+    public void TheSceneReadSearchesPricesSinceSpec051()
+    {
+        string canon = CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow))
+            .Replace("## Prices, debts and promises\n\n", "## Prices, debts and promises\n\n<!-- Always read, never archived. -->\n- Oswin the ferryman owes the PC ten silver (s3.2).\n");
+        Write(_root, "story/canon.md", canon);
+        Write(_root, "game-state.md", GameState([]).Replace("- **Location**: a road", "- **Location**: Oswin's ferry"));
+        var printed = global::Dmc.Retrieval.SceneRead.Run(_root, Name);
+        Assert.IsTrue(printed.Any(l => l.Contains("owes the PC ten silver", StringComparison.Ordinal)), string.Join("\n", printed));
+    }
+
     // ---------- the flags ----------
 
     /// <summary>A <c>dm-notes.md</c> with the template's section names and the given text in each.</summary>
@@ -538,8 +589,8 @@ public sealed class SizeLibraryTests
     {
         Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit) - 5));
         var canon = PartOf("story/canon.md");
-        Assert.AreEqual(PartKind.Whole, canon.Kind);
-        Assert.IsGreaterThan(Budgets.NearCapTokens, canon.ReadCost, "past the near-cap mark");
+        Assert.AreEqual(PartKind.ByScene, canon.Kind, "past the whole mark since spec 051");
+        Assert.IsGreaterThan(Budgets.NearCapTokens, canon.FileTokens, "the file is past the near-cap mark");
         Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
         Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit));
         string row = SizeReport.FullReport(Measure()).Single(l => l.TrimStart().StartsWith("story/canon.md ", StringComparison.Ordinal));

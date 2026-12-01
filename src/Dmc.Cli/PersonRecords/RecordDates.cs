@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 namespace Dmc.PersonRecords;
 
 /// <summary>
-/// The full-date rule (spec 036 FR-005, data-model.md § Full dates): a date in a record's text holds its year. A date is
+/// The full-date rule (spec 036 FR-005, data-model.md § Full dates): a date in a record's text holds its year, and is a
+/// day of the Harptos calendar (spec 037 FR-007: no 31st, no day number on a festival day). A date is
 /// an ordinal day next to a month of the Harptos calendar: <c>the 14th of Eleasis</c>, <c>14th Eleasis</c>,
 /// <c>Eleasis 14th</c>, or a range that ends in one (<c>the 8th to the 10th of Flamerule</c>); it needs a year after it
 /// (<c>the 14th of Eleasis, 1493 DR</c>). Any other ordinal is not a date (<c>5th level</c>, <c>the 58th informant</c>,
@@ -12,8 +13,11 @@ namespace Dmc.PersonRecords;
 internal static partial class RecordDates
 {
     /// <summary>The twelve months of the Harptos calendar, the calendar of every campaign (the player's ruling, 2026-11-28).</summary>
-    public static readonly IReadOnlyList<string> Months =
-        ["Hammer", "Alturiak", "Ches", "Tarsakh", "Mirtul", "Kythorn", "Flamerule", "Eleasis", "Eleint", "Marpenoth", "Uktar", "Nightal"];
+    public static IReadOnlyList<string> Months => Calendar.Harptos.Months;
+
+    /// <summary>A festival day right after a day: <c>the 2nd of Midsummer</c>, which is no date (spec 037 FR-007).</summary>
+    [GeneratedRegex(@"^,?\s+(?:of\s+)?(?:" + Calendar.Harptos.FestivalNames + @")\b", RegexOptions.CultureInvariant)]
+    private static partial Regex FestivalAfter();
 
     /// <summary>An ordinal day: one or two digits and <c>st</c>, <c>nd</c>, <c>rd</c> or <c>th</c>, as a whole word.</summary>
     [GeneratedRegex(@"(?<![\w.])(?<day>\d{1,2}(?:st|nd|rd|th))\b", RegexOptions.CultureInvariant)]
@@ -60,6 +64,11 @@ internal static partial class RecordDates
                    && last.Index + last.Length + joint.Length == days[i + 1].Index)
                 last = days[++i];
             string after = text[(last.Index + last.Length)..];
+            if (FestivalAfter().Match(after) is { Success: true } festival)
+                return $"\"{Quote(first, last, text)}{festival.Value}\" is not a Harptos date: a festival day has no day number (write \"Midsummer, 1493 DR\")";
+            bool nextToMonth = MonthAfter().IsMatch(after) || MonthBefore().IsMatch(text[..first.Index]);
+            if (nextToMonth && Enumerable.Range(0, days.Count).Where(k => days[k].Index >= first.Index && days[k].Index <= last.Index).Any(k => !IsDay(days[k])))
+                return $"\"{Quote(first, last, text)}\" is not a Harptos date: every month has thirty days";
             if (MonthAfter().Match(after) is { Success: true } month)
             {
                 // A range with a month at both ends ("the 5th of Flamerule to the 9th of Eleasis, 1493 DR") takes its year at its end.

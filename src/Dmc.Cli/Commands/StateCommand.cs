@@ -72,8 +72,10 @@ The campaign's present moment, from its game-state.json.
                     throw new DmcException(error);
                 if (state is null)
                     throw new DmcException($"{campaign} has no {StateFile.Name} (it comes with the game-state migration)");
+                // Every date shown is full, weekday included (spec 037 FR-010).
+                var reference = Calendar.CalendarFile.Reference(root);
                 foreach (string line in StatePrint.Print(state, sources: true))
-                    io.Out.WriteLine(line);
+                    io.Out.WriteLine(Calendar.Harptos.Full(line, reference));
                 return 0;
             case "check":
                 var findings = StateCheck.Findings(folder, campaign);

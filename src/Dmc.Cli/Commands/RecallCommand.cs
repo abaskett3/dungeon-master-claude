@@ -59,13 +59,16 @@ backups/ are never searched. It changes nothing and stores nothing.
         if (request.Scene)
         {
             string name = SizeReport.Target(folder, request.Words.Count == 1 ? request.Words[0] : null, Usage);
+            var sceneReference = Calendar.CalendarFile.Reference(Path.Combine(folder, "adventures", name));
             foreach (string line in SceneRead.Run(folder, name))
-                io.Out.WriteLine(line);
+                io.Out.WriteLine(Calendar.Harptos.Full(line, sceneReference));
             return 0;
         }
         var (campaign, words) = Target(folder, request.Words);
+        // Every date returned is full, weekday included, counted from the campaign's reference (spec 037 FR-010).
+        var reference = Calendar.CalendarFile.Reference(Path.Combine(folder, "adventures", campaign));
         foreach (string line in Recall.Run(folder, campaign, string.Join(' ', words)))
-            io.Out.WriteLine(line);
+            io.Out.WriteLine(Calendar.Harptos.Full(line, reference));
         return 0;
     }
 

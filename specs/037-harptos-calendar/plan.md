@@ -1,6 +1,6 @@
 # Implementation Plan: The Harptos calendar, with a year on every date
 
-**Branch**: `claude/037-harptos-calendar` | **Date**: 2026-11-28 | **Spec**: [spec.md](spec.md)
+**Branch**: `claude/037-harptos-calendar` | **Date**: 2026-11-28, updated 2026-12-01 | **Spec**: [spec.md](spec.md)
 
 ## Summary
 
@@ -11,8 +11,9 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 ## Technical Context
 
 - C# on .NET 10, Native AOT (`src/Dmc.Cli`); MSTest (`tests/Dmc.Tests`). No new package.
-- Depends on spec 036 (migration 011, the full-date rule with the Harptos months in `RecordDates.Months`). This branch
-  is rebased on `main` once spec 036 merges; until then it holds the spec, plan and tasks only.
+- Spec 036 has merged (migration 011, `RecordDates`). Spec 050 (PR #327, migration 012, `States/InWorldDate`,
+  `GameStateText.Lines`) merges first (D3); this work is built on its branch and rebased on `main` when it merges.
+- One PR for the kit calendar, `dmc`'s full dates and the conversion of both closed campaigns (D1).
 - The read-only prototype of the draft is `D:\Claude\037-calendar\calscan.py` (outside the repository); its output
   for both campaigns, `changes.md`, is what the player reviewed on 2026-11-28.
 
@@ -22,8 +23,23 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 - The twelve months of 30 days and the five festival days in order, Shieldmeet after Midsummer in a year divisible by
   four; a date as (year, day of the year); a date's text, "the 12th of Eleint, 1493 DR", or "Midsummer, 1493 DR".
-- Weekdays are not computed (the player's ruling keeps seven-day weeks; a weekday in the text moves unchanged).
-- `RecordDates.Months` reads its list from here.
+- Festival days are dates: "Highharvestide, 1493 DR" reads as day 274 of 1493. Dates order by (year, day of the
+  year), so the 30th of Eleint, Highharvestide and the 1st of Marpenoth compare in that order.
+- The weekday (FR-010): a day count from the campaign's weekday reference, mod 7; weeks run through festival days and
+  Shieldmeet. `dmc` never refuses a weekday.
+- `RecordDates.Months` and its regexes read their lists from here, with the festival names; spec 050's `InWorldDate`
+  becomes a thin wrapper over this type (one calendar for records and the state, FR-007).
+
+### Full dates on the way out (FR-010)
+
+- `Harptos.Full(text, reference)`: rewrites each date in a line to its full form, weekday and year ("Sunday the 30th
+  of Eleint, 1493 DR"); a date with no year, or one already carrying a weekday, is left as written (no guess).
+- Applied where `dmc` returns campaign text: `GameStateText.Lines` (the resume's print, `dmc state show`, the hook's
+  rows), `dmc records show`, `dmc recall` and `dmc lookup` hits. Files on disk are never changed by a read.
+- `calendar.json` gains `"weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" }`; a campaign without
+  one prints dates without weekdays. `dmc-new-campaign` writes one (a sequel copies its predecessor's).
+- The write check (spec 036's date rule, and spec 050's state check) also refuses a date that is not in Harptos: a
+  day above 30, an ordinal on a festival day.
 
 ### The old calendar and the anchors (`src/Dmc.Cli/Calendar/OldCalendar.cs`, `Anchors.cs`)
 
@@ -71,8 +87,9 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 ### The kit
 
-- `kit/dm-rules.md` § Time and distance: the in-world date in the form "Wednesday the 12th of Eleint, 1493 DR";
-  festival days by name; a pointer to `kit/calendar.md` (new: the months, festival days, Shieldmeet, the weeks, DR).
+- `kit/dm-rules.md` § Time and distance: write a date as "the 12th of Eleint, 1493 DR", with no weekday; take a
+  weekday only from what `dmc` prints, never count one; festival days by name; a pointer to `kit/calendar.md` (new:
+  the months, festival days, Shieldmeet, the weeks, DR).
 - `kit/templates/campaign/game-state.md`: the date line's comment shows the form with a year.
 - `dmc-new-campaign`: the first in-world date has a year.
 - `kit/migrations/013-harptos-calendar.md`, standard 13: ask the player for each span's anchor and year (an open
@@ -81,7 +98,7 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 ### Docs
 
-`.docs/campaign-files.md` (`calendar.json`, the closed-campaign exception, the new backups), `dmc-reference.md`
+`.docs/campaign-files.md` (`calendar.json` and its weekday reference, the closed-campaign exception, the new backups), `dmc-reference.md`
 (`dmc calendar`), `decisions.md` (Harptos, seven-day weeks, anchors, the exception and its reason), `roadmap.md`.
 
 ## Constitution check

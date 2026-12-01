@@ -8,7 +8,8 @@ namespace Dmc.States;
 /// (<see cref="RecordEdit.Decide"/>) so the hook stays one command. It refuses, in one line: a file that is not the
 /// state's JSON or breaks <see cref="StateRules"/>; a fact or place whose value the edit changed while its source is not
 /// the session in play, the player's words or <c>inference</c> (plan R3); and a change of the in-world day that leaves a
-/// player character with no place (FR-003, plan R4).
+/// player character with no place (FR-003, plan R4). When the edit moves the scene, it passes with a note naming who
+/// went with it and who did not (research R13).
 /// </summary>
 internal static class StateEdit
 {
@@ -39,7 +40,7 @@ internal static class StateEdit
             return Refuse(unplaced);
         if (Moved(before, state!) is { } moved)
             return Refuse(moved);
-        return RecordEdit.Outcome.Pass;
+        return Along(before, state!) is { } along ? new RecordEdit.Outcome(null, "dmc records: " + along) : RecordEdit.Outcome.Pass;
     }
 
     /// <summary>The refusal's one line.</summary>
@@ -110,5 +111,34 @@ internal static class StateEdit
         if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to) || after.Places.Any(p => StatePrint.AtScene(p.Where, to)))
             return null;
         return $"{StateFile.Name}: the scene's Location changed to \"{to.Trim()}\" and nobody's place is there; set the place of each person who goes with it to \"here\" in the same edit";
+    }
+
+    /// <summary>The most people <see cref="Along"/> names as not in the scene before it gives a count instead.</summary>
+    const int MostNamed = 8;
+
+    /// <summary>
+    /// When the edit changed the scene's Location, a note naming who moved with it (place <c>here</c>) and who did not,
+    /// with their places, so a person who stayed behind is not carried along and one who came is not left out (research
+    /// R13); null when the Location did not change or nobody's place is <c>here</c>, which <see cref="Moved"/> refuses.
+    /// </summary>
+    /// <param name="before">The state before the edit.</param>
+    /// <param name="after">The state after it.</param>
+    internal static string? Along(GameStateRecord before, GameStateRecord after)
+    {
+        string? from = before.SceneLocation, to = after.SceneLocation;
+        if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to))
+            return null;
+        var here = after.Places.Where(p => StatePrint.IsHere(p.Where)).Select(p => p.Person).ToList();
+        if (here.Count == 0)
+            return null;
+        var away = after.Places.Where(p => !StatePrint.IsHere(p.Where) && !string.IsNullOrWhiteSpace(p.Where)).ToList();
+        string rest = away.Count switch
+        {
+            0 => "Nobody has a place of their own.",
+            <= MostNamed => "Not in it: " + string.Join("; ", away.Select(p => $"{p.Person} ({p.Where!.Trim()})")) + ".",
+            _ => $"{away.Count} people have a place of their own.",
+        };
+        return $"{StateFile.Name}: the scene moved to \"{to.Trim()}\". Moving with it (\"here\"): {string.Join(", ", here)}. {rest} " +
+            "Check this against the story now: give anyone who stayed behind the place they stayed in, and anyone who is in the new scene \"here\".";
     }
 }

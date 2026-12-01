@@ -7,7 +7,8 @@ namespace Dmc.Tests.States;
 /// <c>dmc records edited</c> on an edit of <c>game-state.json</c> (spec 050 FR-007, task T008), in this process and
 /// through the published binary: a state that breaks a rule is refused with one line and exit code 2; a fact or place whose
 /// value changed must carry a source of the session in play (plan R3); a change of the in-world day leaves no player
-/// character without a place (FR-003); anything else passes silently.
+/// character without a place (FR-003); a move of the scene passes with a note naming who went with it (research R13);
+/// anything else passes silently.
 /// </summary>
 public abstract class StateEditedContract
 {
@@ -93,11 +94,15 @@ public abstract class StateEditedContract
     }
 
     [TestMethod]
-    public void ANewLocationWithNobodysPlaceThereIsRefusedAndPassesWithThePlacesMoved()
+    public void ANewLocationWithNobodysPlaceThereIsRefusedAndPassesWithANoteOfWhoMoved()
     {
-        // Those "here" move with the scene.
+        // Those "here" move with the scene, and the note names who went and who did not (research R13).
         var followed = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
         Assert.AreEqual(0, followed.ExitCode, followed.ToString());
+        var note = System.Text.Json.Nodes.JsonNode.Parse(followed.Stdout)!["hookSpecificOutput"]!;
+        Assert.AreEqual("dmc records: game-state.json: the scene moved to \"the mill\". Moving with it (\"here\"): Pim Kettering, Hessa Kettering. " +
+            "Not in it: Benno Kettering (the quay, selling eels). Check this against the story now: give anyone who stayed behind the place they stayed in, " +
+            "and anyone who is in the new scene \"here\".", (string?)note["additionalContext"]);
 
         // With nobody here, a new Location leaves the scene empty: refused.
         StateFixtures.Put(_folder, StateFixtures.Good.Replace("\"place\": \"here\"", "\"place\": \"the loft\"").Replace("\"place\": \"here, by the stove\"", "\"place\": \"the loft\""));

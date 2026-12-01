@@ -93,5 +93,10 @@
 - [X] T030 `dmc state check` lists each What is happening and Pending entry, and The player was about to, from an
   earlier session; the full save confirms or removes each; tests
 - [ ] T031 The second slip test: the converter one place a person, `here` for the scene; the pass line on #326 before
-  any run, the overlays hashed, the pilot, the counted run, the result on #326 and in the PR
+  any run, the overlays hashed, the pilot, the counted run, the result on #326 and in the PR (2026-12-01: stopped at 44
+  of 120 runs on the player's word, for the quick check first; to be run again after T033 says go)
+- [X] T032 The move note (research R13): `StateEdit.Along` names who moved with the scene and who did not;
+  state-format.md Places; the contract, the reference and a test
+- [ ] T033 The quick check (`.docs/development.md` § The quick check) on T032: 6 points, 2 treatment runs each, the
+  first trial's control runs mixed in blind; the full trial only on its go
 

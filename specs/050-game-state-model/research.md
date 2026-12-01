@@ -103,3 +103,15 @@ spec.md § Clarifications; the numbers of T001 are in plan.md § T001's result.
   started with and left; neither kit asked about them. A source on every line makes an old one findable.
 - **Not listed**: quests, clocks and standing orders, which hold across sessions by design.
 
+## R13. A move of the scene names who went with it
+
+- **Decision**: an edit that passes and changes the Location prints a note (the hook's `additionalContext`): who moved
+  with the scene (`here`), who has a place of their own, with the place, and to check that against the story now
+  (`StateEdit.Along`). A note, not a refusal.
+- **Rationale**: a read-only look at the second slip test's first 21 treatment runs (2026-12-01, one reader): in the 16
+  that moved the Location, nobody was left at the old words or reworded (R11 held), but 2 runs carried 4 people each
+  along who the session left behind, 1 kept two people `here` whom the new Location's text put elsewhere, and 1 left 4
+  people out under another wording of the new place. `here` makes moving along the default, so a person who stays
+  must be moved out, and nothing said so.
+- **Alternatives**: a refusal unless every place is touched in the edit (rejected in R11: an edit per person per move);
+  no change, leaving it to the skill's words (the runs had those words and still carried people along).

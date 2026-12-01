@@ -53,13 +53,14 @@ is short. Change the lines that changed and nothing else.
 
 ## Places
 
-Where each person is, once: one entry a person, at most. A person in the scene has the place `here` (or `here, by
-the stove` for a spot in it): the Present line prints them, and they move with the scene when its Location changes.
-`dmc` refuses a place written in the Location's own words: write `here`. Anyone else has the place they are in. When
-someone leaves the scene, give them the place they go to; when the scene moves without someone, give them the place
-they stay in, in the same edit as the Location. Never write where a person is anywhere else in this file: not in HP,
-Lodging or any other line. Every player character has a place: `dmc` refuses a new in-world day that leaves one
-without. A person away on an order names it (`the quay, selling eels (o1)`).
+Where each person is, once: one entry a person, at most. A person in the scene has the place `here` (or `here, by the
+stove` for a spot in it): the Present line prints them, and they move with the scene when its Location changes. `dmc`
+refuses a place written in the Location's own words: write `here`. Anyone else has the place they are in. When someone
+leaves the scene, give them the place they go to; when the scene moves without someone, give them the place they stay
+in, in the same edit as the Location. After an edit that changes the Location, `dmc` names who moved with it and who
+did not: check that against the story before you reply, and fix any place it got wrong. Never write where a person is
+anywhere else in this file: not in HP, Lodging or any other line. Every player character has a place: `dmc` refuses a
+new in-world day that leaves one without. A person away on an order names it (`the quay, selling eels (o1)`).
 
 ## Party status
 

@@ -6,7 +6,7 @@
 
 The kit states the Harptos calendar and the date's form. A new `dmc calendar` command drafts a change list from a
 campaign's files by anchor dates and applies the lines the player approved; it is the one writer allowed in a closed
-campaign, on the player's `--yes`, with a backup before and a new closing backup after. Migration 012 drives it.
+campaign, on the player's `--yes`, with a backup before and a new closing backup after. Migration 013 drives it.
 
 ## Technical Context
 
@@ -75,7 +75,7 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
   festival days by name; a pointer to `kit/calendar.md` (new: the months, festival days, Shieldmeet, the weeks, DR).
 - `kit/templates/campaign/game-state.md`: the date line's comment shows the form with a year.
 - `dmc-new-campaign`: the first in-world date has a year.
-- `kit/migrations/012-harptos-calendar.md`, standard 12: ask the player for each span's anchor and year (an open
+- `kit/migrations/013-harptos-calendar.md`, standard 13: ask the player for each span's anchor and year (an open
   campaign) or apply the rulings recorded in its `calendar.json`; run the draft; put the groups and every `?` to the
   player; write `approved:`; run `apply`; rewrite the canon calendar lines and the lines the player ruled; check.
 
@@ -93,6 +93,6 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 ## Slip test
 
-Migration 012 changes campaign files and `kit/dm-rules.md`, so it counts. The two campaigns are closed and no
+Migration 013 changes campaign files and `kit/dm-rules.md`, so it counts. The two campaigns are closed and no
 campaign is in play; the date rule's effect on play can be tested only in a later campaign. The PR will say so and
 what was run instead: the draft and the run on scratch copies of both campaigns, with the accounting checked.

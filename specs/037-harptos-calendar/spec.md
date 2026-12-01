@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (specify, clarify, plan and tasks; the player's rulings below). Issue #302.
+**Status**: Draft (specify, clarify, plan and tasks; the player's rulings below; updated 2026-12-01 for spec 050 and
+the Highharvestide sequel, with the open design choices marked). Issue #302.
 
 **Input**: The player's rulings of 2026-11-28, made while ruling on spec 036's ASSUMED choices: every date needs a
 year, so memories can tell one year's Midwinter from the next ("Shale is soon to have another midwinter in
@@ -66,7 +67,8 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
   young at the time"; "the year's-end holidays" (s80.12) becomes "the midwinter holidays".
 - Q: Rorn's Landing's dates? → A: All move by the Midsummer anchor, the dedication feast and the broken Midsummer
   with them.
-- Q: Where does it go? → A: Its own spec and migration (012), with a backup of each of the two closed campaigns.
+- Q: Where does it go? → A: Its own spec and migration, with a backup of each of the two closed campaigns. (Planned
+  as 012; spec 050, PR #327, now holds 012, so this spec takes **013**, renumbered if it merges first.)
 
 - Q: The 41 days? Harptos puts Midsummer 41 days later in the year than the old calendar (the 213th day, not the
   172nd), so the two anchors stretch the time between The Silver Egg's end and Rorn's Landing's start from 135 days
@@ -92,6 +94,42 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
 
 - Q: A weekday reference in canon, so DMC counts weekdays from one known day? → A: Yes: "The 1st of Hammer, 1494
   DR, is a Tuesday" (Rorn's Landing's last day, Wednesday the 12th of Eleint, plus 111 days).
+
+### Session 2026-12-01 (what changed since; the open design choices)
+
+- The player restated the years (2026-12-01): Rorn's Landing is 1493 DR; The Silver Egg is 1492 DR before session
+  36 and 1493 DR from session 36 on. This agrees with FR-002: session 36 opens on the old 28th of Nightal at about
+  8:25 PM (the 30th of Nightal, 1492 DR) and the year turns at midnight inside it, so its first hours stay 1492; session
+  38 opens on the first day of the new year (Day 20, the 1st of Hammer, 1493 DR). The player said the year may be
+  revisited here; nothing in this spec depends on 1492 rather than another year except Shieldmeet (1492 has one,
+  before The Silver Egg's Day 1, so no played day moves).
+- The deadline: the player's next campaign is a short sequel to Rorn's Landing at **Highharvestide, 1493 DR**, three
+  in-world days in Pinebrook and the Landing (the campaign prompt of 2026-11-30). This spec must land before it starts.
+  By FR-002, Rorn's Landing closed on Wednesday the 12th of Eleint, 1493 DR; the sequel's three days are then
+  **Sunday the 30th of Eleint, Monday Highharvestide, and Tuesday the 1st of Marpenoth, 1493 DR** (counted through the
+  festival day by the seven-day weeks; the canon reference, the 1st of Hammer 1494 a Tuesday, agrees).
+- A sequel reads its predecessor's files (`dmc recall` searches the linked set) and copies them word for word into
+  `digests/rorns-landing/` when it is made. So Rorn's Landing must be converted **before** `dmc-new-campaign` makes
+  the sequel, or the sequel's digest and recall carry the 13-month calendar and Harvestmoon into Harptos play.
+- Spec 050 (PR #327, draft) makes the game state `game-state.json` and reads its in-world date with
+  `States/InWorldDate`: a day, a Harptos month and an optional year, compared by (year, month, day). It cannot read a
+  festival day ("Highharvestide, 1493 DR"), so on the sequel's Day 2 the state's date would be no date to `dmc`: an
+  order due "the 1st of Marpenoth" would never be past due, and spec 036's year check (an ordinal next to a month)
+  would not refuse a festival day with no year. FR-007 and FR-008 close this.
+
+Open design choices for the player (each marked where it applies; the recommendation first):
+
+- **D1, what this spec builds, and in what order**: [NEEDS CLARIFICATION] Recommended: one PR as planned
+  (`dmc calendar draft` and `apply`, migration 013, the kit), since the sequel needs both the kit's calendar and a
+  converted Rorn's Landing. The alternative: the kit calendar and `dmc`'s festival days first, then the conversion in
+  a second PR, which lets the first land sooner but adds a second review and trial.
+- **D2, `dmc` checks the weekday**: [NEEDS CLARIFICATION] The ruling of 2026-11-28 is that `dmc` computes no weekday.
+  With the weekday reference now in canon, `dmc` could check the weekday in the state's in-world date against it and
+  refuse a wrong one (a slip the model makes when it counts days). Recommended: keep the ruling for now; the sequel
+  spans three days, and a check can follow from a recorded slip.
+- **D3, which lands first, spec 050 or this one**: [NEEDS CLARIFICATION] Recommended: spec 050 first (it is further
+  along, with its trial planned), this spec rebased on it as migration 013, converting `game-state.json` where a
+  campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -169,6 +207,15 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
   date found. A closed campaign stays closed; its closing backup is never changed.
 - **FR-006 (the canon lines)**: The canon lines the player ruled (Clarifications) are rewritten as ruled; the calendar
   lines of both canons are replaced by the Harptos calendar with each campaign's years.
+- **FR-007 (festival days in `dmc`)**: `dmc` reads a festival day ("Midwinter, 1493 DR", "Highharvestide") as a date:
+  the year check of spec 036 FR-005 refuses one with no year in a record, and once spec 050 is in, in the game state;
+  dates are ordered by their day of the year (the 30th of Eleint, then Highharvestide, then the 1st of Marpenoth), so
+  an order's due date and the state's date compare across a festival day. One calendar type serves both
+  (`RecordDates` and `InWorldDate`).
+- **FR-008 (the game state, after spec 050)**: The conversion covers `game-state.json` where a campaign has one, as it
+  covers `game-state.md`. The two closed campaigns are below spec 050's standard and keep `game-state.md`.
+- **FR-009 (before the sequel)**: Rorn's Landing is converted before the Highharvestide sequel is made, so the
+  sequel's digest and recall hold Harptos dates only.
 
 ### Key Entities
 
@@ -184,7 +231,9 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
 
 ## Assumptions
 
-- Spec 036 merges first; migration 012 follows its migration 011.
+- Spec 036 has merged (PR #304, PR #305; migration 011). Spec 050 is migration 012 (PR #327); this spec is 013 (D3).
+- The two closed campaigns are below standard 10 (spec 043): they have no records, so the conversion works on their
+  Markdown, and SC-003 applies to their records only once they have some.
 - The session logs and canon are where the dates are; imported transcripts (`import/`) are kept as they are, a
   record of what was said.
 

@@ -48,7 +48,7 @@ If the last full save was older than the last session log entry (the test is in 
 Every resume ends the previous session and starts a fresh one, whatever brought you here (a clear, a new day, a compaction). Do this once, after you have read the previous log in step 2.
 
 1. If the most recent log in `story/sessions/` has no scenes yet, use it and skip the rest: nothing happened since it was made.
-2. Otherwise close the old log: if its "Session end" block is still empty, fill it in with one Edit from `game-state.json` (in-world end, where we stopped, what the player intends, loose ends, an open order by its id).
+2. Otherwise close the old log: if its "Session end" block is still empty, fill it in with one Edit from `game-state.json` (in-world end, where we stopped, what the player intends, loose ends, an open quest by its id).
 3. Create the next `story/sessions/session-NNN.md` from `templates/session-log.md`, with the real-world date and the in-world start from `game-state.json`.
 4. Set `Current session` in `game-state.json` to the new number, and nothing else about earlier sessions.
 

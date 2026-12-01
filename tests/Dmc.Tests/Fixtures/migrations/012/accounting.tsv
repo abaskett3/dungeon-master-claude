@@ -1,5 +1,5 @@
 # 012: made with dmc campaign verify --list of after/ against a backup of before/.
-# Each line of game-state.md moved into a fact, list entry, place or order of game-state.json, anchored on its text; each
+# Each line of game-state.md moved into a fact, list entry, place or quest of game-state.json, anchored on its text; each
 # heading on the section, person or structure that now places its entries; what the print writes itself is dropped.
 df1128707bb7	dropped:state-standing-line	the print's title
 7071d3e22e66	dropped:state-standing-line	the template's opening line
@@ -21,13 +21,13 @@ aa518b5231d8	reworded	"person": "Mara Quill"
 943e817c7ebf	reworded	Tobin, a rescued miner: HP 9 / 9
 d568f8319e98	reworded	"combat": null
 9307f3c844bb	reworded	"combat": null
-11a19059fe1d	reworded	"orders"
+11a19059fe1d	reworded	"quests"
 fcb52b76053f	reworded	Keep watch on the ferry rope until the ferry lands
-60d40d9b2a83	reworded	"section": "Quests"
-92340695899b	reworded	"list": "Active"
+60d40d9b2a83	reworded	"quests"
+92340695899b	reworded	"quests"
 514834ed4cfa	reworded	Clear Mara's brother's name
 22a970d2e5b1	dropped:state-standing-line	an empty quest list's heading
 140bedbf9c3f	dropped:state-standing-line	an empty list's none
 2595781aa687	dropped:state-standing-line	an empty quest list's heading
-331551b0de41	reworded	"orders"
+331551b0de41	reworded	"quests"
 44838105acde	reworded	Fetch his cousin's boat

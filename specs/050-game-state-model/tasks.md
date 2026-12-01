@@ -109,17 +109,18 @@
 - [ ] T036 The test setup (plan.md § The quest log, item 1): migration 012 run once a point for the overlays, hashed;
   runs that never reached the full save run again; one plan line one item in the scorer's brief; reworded lines
   counted by script; (c) split into lines the session wrote and lines it started with
-- [ ] T037 [US7] A clock time in `InWorldDate`; FR-013's rule (a `due`, an `ask` and the scene's time need one);
+- [X] T037 [US7] A clock time in `InWorldDate`; FR-013's rule (a `due`, an `ask` and the scene's time need one);
   `Daylight` (sunrise and sunset a month, checked against the long campaign's own times, counts only) printed beside
   the scene's date; a scene time with two clock times is refused (one migrated point held 6:15 AM and 5:05 PM in one
-  line, 2026-12-01); tests
-- [ ] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
+  line, 2026-12-01); tests. Done 2026-12-01, but for the table's check against the campaign's times, which reads the
+  player's machine and runs with T041's setup
+- [X] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
   Missed and Closed this session (FR-014), and FR-014's note when the time passes a `due` or `ask`; the contract and
   tests; the print keeps `## Quests` / `### Active` for the open quests, or `SceneRead.Text` changes with
   a test, because after PR 329 the scene read takes its search words from them (`Retrieval/SceneRead.cs`)
-- [ ] T039 [US7] `quest-history.json` and `dmc state archive` (FR-016); `dmc state check`'s quest lines (FR-018);
+- [X] T039 [US7] `quest-history.json` and `dmc state archive` (FR-016); `dmc state check`'s quest lines (FR-018);
   the hook's rule for the history file; tests
-- [ ] T040 [US7] Migration 012 (DM conduct rules under Pending move to `story/dm-notes.md`, not the state: found
+- [X] T040 [US7] Migration 012 (DM conduct rules under Pending move to `story/dm-notes.md`, not the state: found
   at the six quick-check points, 2026-12-01), its fixture and shape check; state-format.md, the update and full-save skills, the
   templates; the docs (`campaign-files.md`, `dmc-reference.md`, `architecture.md`, `decisions.md`, `roadmap.md`)
 - [ ] T041 Stage A's quick check: the pass line on #326 before any run; the cost of the resume and a turn against

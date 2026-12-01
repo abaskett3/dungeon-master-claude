@@ -8,8 +8,8 @@ namespace Dmc.Tests.ContextCheck;
 /// <summary>
 /// The sheet lines <c>dmc context-check</c> prints after the canon reminder (spec 016 FR-008,
 /// contracts/context-check-sheets.md), in this process and through the published binary: the people the Present line or
-/// the Combat tracker names who have a sheet, in that order, the field lines of either sheet shape, within the cap, again
-/// only after 100,000 tokens, and silent whenever it should be.
+/// the Combat tracker names who have a sheet, in that order, the field lines of either sheet shape and what they know
+/// (spec 052), within the cap, once in each scene and again only after 100,000 tokens, and silent whenever it should be.
 /// </summary>
 public abstract class SheetReminderContract
 {
@@ -19,15 +19,24 @@ public abstract class SheetReminderContract
     /// <summary>Run <c>dmc context-check</c> with this on stdin.</summary>
     protected abstract ProcessResult ContextCheck(string stdin);
 
-    /// <summary>The header for these people, as the hook prints it.</summary>
-    static string Header(params string[] people) => $"Sheets of {string.Join("; ", people)} (what their sheets say now; read the sheet for more):";
+    /// <summary>The key of the scene in which these people are present (spec 052).</summary>
+    static string Key(params string[] present) => Dmc.Retrieval.SheetReminder.SceneKey(present);
+
+    /// <summary>The key of the fixture's scene: Tam and Hala present.</summary>
+    static readonly string Both = Key("Tam Birch", "Hala Rornsdottir");
+
+    /// <summary>The header for these people in this scene, as the hook prints it.</summary>
+    static string Header(string scene, params string[] people) =>
+        $"Sheets, scene {scene} (lines from their sheets, which can be out of date; read the sheet for more): {string.Join("; ", people)}";
 
     /// <summary>A companion's sheet with a play card, whose card holds every field and whose older section repeats two.</summary>
     const string Hala =
         "# Hala Rornsdottir\n\n- **Usually found**: the Birch bakery\n- **Status**: alive\n\n## Play card\n\n"
-        + "- **Who**: Kibil's sister\n- **Looks**: silver, grey wool hood\n- **AC, max HP, speed, saves, senses**: AC 13; speed 30 ft, no fly speed\n"
+        + "- **Who**: Kibil's sister\n- **Looks**: silver, grey wool hood\n- **Voice**: clipped; ends with \"so\"\n- **AC, max HP, speed, saves, senses**: AC 13; speed 30 ft, no fly speed\n"
         + "- **Attacks**: bite +3\n- **Standing traits that change play**: NOT immune to cold\n- **Items used in play**: the Ember\n\n"
-        + "## Playing them\n\n- **Appearance**: an older line, not printed\n- **Speed**: 30 ft, not printed\n\n## History\n\n- s59: shown the glide\n";
+        + "## Playing them\n\n- **Appearance**: an older line, not printed\n- **Voice**: an older voice, not printed\n- **Speed**: 30 ft, not printed\n\n"
+        + "## What they know\n\n<!-- Information they hold. -->\n- Tam took the Ember from the vault (s58).\n- She has not told Shale about the vault (s59).\n\n"
+        + "## Secrets\n\n- never printed\n\n## History\n\n- s59: shown the glide\n";
 
     /// <summary>A townsperson's sheet of the older shape: Usually found, Appearance and Traits, no Items.</summary>
     const string Tam =
@@ -97,7 +106,7 @@ public abstract class SheetReminderContract
 
     /// <summary>The sheet part of a run's output: its header and the lines after it.</summary>
     static List<string> SheetPart(ProcessResult result) =>
-        result.StdoutLines.SkipWhile(l => !l.StartsWith("Sheets of ", StringComparison.Ordinal)).TakeWhile(l => !l.StartsWith("Out of character", StringComparison.Ordinal)).ToList();
+        result.StdoutLines.SkipWhile(l => !l.StartsWith("Sheets, scene ", StringComparison.Ordinal)).TakeWhile(l => !l.StartsWith("Out of character", StringComparison.Ordinal)).ToList();
 
     /// <summary>Everyone present with a sheet gets their field lines, in the order the Present line names them.</summary>
     [TestMethod]
@@ -107,15 +116,19 @@ public abstract class SheetReminderContract
         Assert.AreEqual(0, result.ExitCode, result.Stderr);
         CollectionAssert.AreEqual(new[]
         {
-            Header("Tam Birch", "Hala Rornsdottir"),
+            Header(Both, "Tam Birch", "Hala Rornsdottir"),
             "character-sheets/npc-tam-birch.md | - **Appearance**: flour to the elbows",
             "character-sheets/npc-tam-birch.md | - **Usually found**: the bakery ovens",
             "character-sheets/npc-tam-birch.md | - **Traits**: cannot swim",
             "character-sheets/npc-hala-rornsdottir.md | - **Looks**: silver, grey wool hood",
+            "character-sheets/npc-hala-rornsdottir.md | - **Voice**: clipped; ends with \"so\"",
             "character-sheets/npc-hala-rornsdottir.md | - **Usually found**: the Birch bakery",
             "character-sheets/npc-hala-rornsdottir.md | - **AC, max HP, speed, saves, senses**: AC 13; speed 30 ft, no fly speed",
             "character-sheets/npc-hala-rornsdottir.md | - **Standing traits that change play**: NOT immune to cold",
             "character-sheets/npc-hala-rornsdottir.md | - **Items used in play**: the Ember",
+            "character-sheets/npc-hala-rornsdottir.md | ## What they know",
+            "character-sheets/npc-hala-rornsdottir.md | - Tam took the Ember from the vault (s58).",
+            "character-sheets/npc-hala-rornsdottir.md | - She has not told Shale about the vault (s59).",
         }, SheetPart(result));
     }
 
@@ -124,7 +137,7 @@ public abstract class SheetReminderContract
     public void TheCombatTrackerCountsAndACrowdOrANameWithNoSheetPrintsNothing()
     {
         Present("Shale, the whole town, Oswin the ferryman", tracker: "- Hala: HP 22 / 22, AC 13");
-        CollectionAssert.AreEqual(new[] { Header("Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around"))).Take(1).ToList());
+        CollectionAssert.AreEqual(new[] { Header(Key("Hala Rornsdottir"), "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around"))).Take(1).ToList());
         Present("Shale, the whole town, Oswin the ferryman");
         Assert.HasCount(0, SheetPart(ContextCheck(Input("I look around"))));
     }
@@ -139,7 +152,7 @@ public abstract class SheetReminderContract
         Present("Shale, Oswin");
         var lines = ContextCheck(Input("I look around")).StdoutLines;
         StringAssert.StartsWith(lines[0], "Canon on Oswin Reed (", "canon covers him though the message does not name him");
-        Assert.IsFalse(lines.Any(l => l.StartsWith("Sheets of ", StringComparison.Ordinal)));
+        Assert.IsFalse(lines.Any(l => l.StartsWith("Sheets, scene ", StringComparison.Ordinal)));
     }
 
     /// <summary>The lines stay within 10,000 bytes; a person who does not fit is left out whole, header included.</summary>
@@ -153,16 +166,43 @@ public abstract class SheetReminderContract
             names.Add($"Person{i}");
             string field = new('x', 400);
             Write(_root, $"character-sheets/npc-person{i}.md",
-                $"# {name}\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: {field}\n- **AC, max HP, speed, saves, senses**: {field}\n"
+                $"# {name}\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: {new string('l', 1_300)}\n- **AC, max HP, speed, saves, senses**: {field}\n"
                 + $"- **Standing traits that change play**: {field}\n- **Items used in play**: {field}\n");
         }
         Present("Shale, " + string.Join(", ", names));
         var result = ContextCheck(Input("I look around"));
         var part = SheetPart(result);
         Assert.IsLessThanOrEqualTo(10_000, Encoding.UTF8.GetByteCount(string.Join("\n", part) + "\n"));
-        StringAssert.StartsWith(part[0], "Sheets of Person0 Reed; ");
-        Assert.DoesNotContain("Person7 Reed", part[0], "the last does not fit");
+        Assert.Contains("read the sheet for more): Person0 Reed; ", part[0]);
+        Assert.DoesNotContain("Person7 Reed", part[0], "the last one's looks do not fit");
         Assert.IsFalse(part.Any(l => l.Contains("npc-person7.md", StringComparison.Ordinal)), "and none of its lines are printed");
+        Assert.IsFalse(part.Any(l => l.Contains("**Items used in play**", StringComparison.Ordinal)), "everyone's looks come before anyone's items");
+    }
+
+    /// <summary>
+    /// Spec 052 (the quick check of #253): in a crowded scene, a later person's voice and knowledge print before an
+    /// earlier person's numbers and items.
+    /// </summary>
+    [TestMethod]
+    public void VoiceAndKnowledgeComeBeforeNumbersAndItems()
+    {
+        var names = new List<string>();
+        for (int i = 0; i < 6; i++)
+        {
+            names.Add($"Person{i}");
+            string field = new('x', 600);
+            Write(_root, $"character-sheets/npc-person{i}.md",
+                $"# Person{i} Reed\n\n- **Usually found**: {field}\n\n## Play card\n\n- **Looks**: short\n- **Voice**: slow, dry\n"
+                + $"- **AC, max HP, speed, saves, senses**: {field}\n- **Items used in play**: {field}\n\n## What they know\n\n- Fact of Person{i}.\n");
+        }
+        Present("Shale, " + string.Join(", ", names));
+        var part = SheetPart(ContextCheck(Input("I look around")));
+        for (int i = 0; i < 6; i++)
+        {
+            Assert.Contains($"character-sheets/npc-person{i}.md | - **Voice**: slow, dry", part);
+            Assert.Contains($"character-sheets/npc-person{i}.md | - Fact of Person{i}.", part);
+        }
+        Assert.IsLessThan(6, part.Count(l => l.Contains("**Items used in play**", StringComparison.Ordinal)), "the numbers and items give way");
     }
 
     /// <summary>
@@ -199,29 +239,55 @@ public abstract class SheetReminderContract
         Assert.IsTrue(result.StdoutLines.Any(l => l.StartsWith("Out of character", StringComparison.Ordinal)), "the short line prints");
         var part = SheetPart(result);
         Assert.IsNotEmpty(part, "the sheet lines take what is left");
-        Assert.DoesNotContain("Person6 Reed", part[0], "a person who does not fit is left out of the header");
+        Assert.IsGreaterThanOrEqualTo(part.Count(l => l.Contains("**Items used in play**", StringComparison.Ordinal)),
+            part.Count(l => l.Contains("**Looks**", StringComparison.Ordinal)), "everyone's looks come before anyone's items");
     }
 
-    /// <summary>A person shown within the last 100,000 tokens is skipped, and shown again once that has passed.</summary>
+    /// <summary>A person shown in this scene within the last 100,000 tokens is skipped, and shown again once that has passed.</summary>
     [TestMethod]
     public void APersonShownWithinTheLast100000TokensIsSkippedThenShownAgain()
     {
-        string printed = Header("Tam Birch") + "\ncharacter-sheets/npc-tam-birch.md | x";
+        string printed = Header(Both, "Tam Birch") + "\ncharacter-sheets/npc-tam-birch.md | x";
         string log = Log(Call(50_000), Printed(printed), Call(140_000));
-        CollectionAssert.AreEqual(new[] { Header("Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
+        CollectionAssert.AreEqual(new[] { Header(Both, "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
         log = Log(Call(50_000), Printed(printed), Call(150_000));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
     }
 
-    /// <summary>A person whose sheet the session read within the last 100,000 tokens is skipped.</summary>
+    /// <summary>Spec 052: a change in who is present starts a new scene, and its people are shown again at once.</summary>
     [TestMethod]
-    public void ASheetTheSessionReadWithinTheLast100000TokensIsSkipped()
+    public void ANewSceneShowsItsPeopleAgain()
     {
+        string log = Log(Call(50_000), Printed(Header(Both, "Tam Birch", "Hala Rornsdottir")), Call(60_000));
+        Assert.HasCount(0, SheetPart(ContextCheck(Input("I look around", log))), "the same scene: nothing");
+        Present("Shale, Tam");
+        Assert.AreEqual(Header(Key("Tam Birch"), "Tam Birch"), SheetPart(ContextCheck(Input("I look around", log)))[0], "Hala left: a new scene");
+        Present("Shale, Tam, Hala (back from the mill)");
+        Assert.HasCount(0, SheetPart(ContextCheck(Input("I look around", log))), "no other scene came between");
+        string returned = Log(Call(50_000), Printed(Header(Both, "Tam Birch", "Hala Rornsdottir")), Call(60_000),
+            Printed(Header(Key("Tam Birch"), "Tam Birch")), Call(70_000));
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", returned)))[0],
+            "back to the first set of people after another scene: a new scene (the code review of PR #328)");
+    }
+
+    /// <summary>
+    /// Spec 052 (issue #253: to read a fact is not to use it): a Read of a sheet or a record, or a <c>dmc records show</c>
+    /// that prints it, does not stand in for the lines, as it did under spec 049.
+    /// </summary>
+    [TestMethod]
+    public void AReadOfASheetOrARecordDoesNotCount()
+    {
+        HessaInARecord();
+        string all = Header(Key("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), "Tam Birch", "Hala Rornsdottir", "Hessa Kettering");
         string sheet = Path.Combine(CampaignFolder(_root), "character-sheets", "npc-hala-rornsdottir.md");
-        string log = Log(Call(60_000, reads: sheet), Call(120_000));
-        CollectionAssert.AreEqual(new[] { Header("Tam Birch") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
-        log = Log(Call(60_000, reads: sheet), Call(160_000));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
+        string record = Path.Combine(CampaignFolder(_root), "records", "hessa-kettering.json");
+        foreach (string log in new[]
+        {
+            Log(Call(60_000, reads: sheet), Call(70_000)),
+            Log(Call(60_000, reads: record), Call(70_000)),
+            Log(Call(60_000, runs: "dmc records show test-campaign --card"), Call(70_000)),
+        })
+            Assert.AreEqual(all, SheetPart(ContextCheck(Input("I look around", log)))[0]);
     }
 
     /// <summary>Adds Hessa Kettering, whose sheet is held in her record (spec 036), to the scene.</summary>
@@ -231,73 +297,26 @@ public abstract class SheetReminderContract
         Present("Shale, Tam, Hala, Hessa");
     }
 
-    /// <summary>
-    /// Spec 049: a <c>dmc records show</c> that prints a record's sheet (<c>--card</c>, <c>--sheet</c>, <c>--all</c>)
-    /// counts as reading it, by a name or a word of it, in Bash or PowerShell, and for 100,000 tokens only.
-    /// </summary>
+    /// <summary>Spec 052: a sheet held in a record prints its card's Voice and what they know, as a Markdown sheet does.</summary>
     [TestMethod]
-    public void ARecordsShowThatPrintsTheSheetCountsAsARead()
+    public void ARecordsVoiceAndKnowledgePrint()
     {
         HessaInARecord();
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around")))[0]);
-        foreach (var (command, shell) in new[]
+        var part = SheetPart(ContextCheck(Input("I look around")));
+        CollectionAssert.IsSubsetOf(new[]
         {
-            ("dmc records show test-campaign \"Hessa Kettering\" --card", "Bash"),
-            ("cd /x && dmc records show test-campaign Hessa --sheet 2>&1 | head -80", "Bash"),
-            ("& 'C:\\Tools\\dmc.exe' records show test-campaign --all Hessa", "PowerShell"),
-            ("dmc records show test-campaign --sheet", "Bash"),
-        })
-        {
-            string log = Log(Call(60_000, runs: command, shell: shell), Call(120_000));
-            CollectionAssert.AreEqual(new[] { Header("Tam Birch", "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList(), command);
-        }
-        string later = Log(Call(60_000, runs: "dmc records show test-campaign Hessa --card"), Call(160_000));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", later)))[0]);
-    }
-
-    /// <summary>
-    /// Spec 049: a show that does not print the sheet (the text view, <c>--history</c>), names someone else, or is of
-    /// another campaign is not a read of it.
-    /// </summary>
-    [TestMethod]
-    public void ARecordsShowThatDoesNotPrintTheSheetIsNotARead()
-    {
-        HessaInARecord();
-        foreach (string command in new[]
-        {
-            "dmc records show test-campaign Hessa",
-            "dmc records show test-campaign Hessa --history",
-            "dmc records show test-campaign Tam --card",
-            "dmc records show other-campaign Hessa --card",
-            "echo dmc records show-me test-campaign Hessa --card",
-        })
-        {
-            string log = Log(Call(60_000, runs: command), Call(120_000));
-            Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0], command);
-        }
-    }
-
-    /// <summary>Spec 049: a Read of a person's record file counts as reading the sheet it holds; another record, or one of another campaign, does not.</summary>
-    [TestMethod]
-    public void AReadOfTheRecordFileCountsAsARead()
-    {
-        HessaInARecord();
-        string record = Path.Combine(CampaignFolder(_root), "records", "hessa-kettering.json");
-        string log = Log(Call(60_000, reads: record), Call(120_000));
-        CollectionAssert.AreEqual(new[] { Header("Tam Birch", "Hala Rornsdottir") }, SheetPart(ContextCheck(Input("I look around", log))).Take(1).ToList());
-        foreach (string other in new[] { Path.Combine(CampaignFolder(_root), "records", "tam-birch.json"), Path.Combine(CampaignFolder(_root, "old-campaign"), "records", "hessa-kettering.json") })
-        {
-            log = Log(Call(60_000, reads: other), Call(120_000));
-            Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir", "Hessa Kettering"), SheetPart(ContextCheck(Input("I look around", log)))[0], other);
-        }
+            "character-sheets/npc-hessa-kettering.md | - **Voice**: Slow, dry; ends a sentence with \"so.\" \"Sit, Pim, so.\" (to Pim Kettering)",
+            "character-sheets/npc-hessa-kettering.md | ## What they know",
+            "character-sheets/npc-hessa-kettering.md | - The smugglers land at the north stair on the 3rd of Mirtul, 1492 DR.",
+        }, part, string.Join("\n", part));
     }
 
     /// <summary>After a compaction boundary, nothing shown or read before it counts.</summary>
     [TestMethod]
     public void ACompactionStartsAfresh()
     {
-        string log = Log(Call(50_000), Printed(Header("Tam Birch", "Hala Rornsdottir")), Boundary(), Call(60_000));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
+        string log = Log(Call(50_000), Printed(Header(Both, "Tam Birch", "Hala Rornsdottir")), Boundary(), Call(60_000));
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", log)))[0]);
     }
 
     /// <summary>
@@ -309,7 +328,7 @@ public abstract class SheetReminderContract
     {
         string log = Log(ContextCheckContract.User("<command-name>/clear</command-name>"));
         Assert.HasCount(0, SheetPart(ContextCheck(Input("Resume campaign.", log))));
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("Resume campaign.")))[0]);
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("Resume campaign.")))[0]);
     }
 
     /// <summary>
@@ -318,8 +337,8 @@ public abstract class SheetReminderContract
     /// </summary>
     [TestMethod]
     public void TheSheetLinesStillPrintRightAfterACompaction() =>
-        Assert.AreEqual(Header("Tam Birch", "Hala Rornsdottir"),
-            SheetPart(ContextCheck(Input("I look around", Log(Call(50_000), Printed(Header("Tam Birch")), Boundary()))))[0]);
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"),
+            SheetPart(ContextCheck(Input("I look around", Log(Call(50_000), Printed(Header(Both, "Tam Birch")), Boundary()))))[0]);
 
     /// <summary>A slash command, input that is not usable, or a closed campaign gets no sheet lines.</summary>
     [TestMethod]

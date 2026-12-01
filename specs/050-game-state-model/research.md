@@ -115,3 +115,14 @@ spec.md § Clarifications; the numbers of T001 are in plan.md § T001's result.
   must be moved out, and nothing said so.
 - **Alternatives**: a refusal unless every place is touched in the edit (rejected in R11: an edit per person per move);
   no change, leaving it to the skill's words (the runs had those words and still carried people along).
+
+## R14. The move note names a fight's cells and each spot
+
+- **Decision**: the move note (R13) also names each `here` person's spot and, during a fight, each combat row's cell;
+  a spot is only inside the scene (state-format.md, migration 012 step 4). The slip-test runner replaces the DMC
+  folder's shell spellings (`/d/…`, `/mnt/d/…`, `/cygdrive/d/…`) as well as the Windows ones.
+- **Rationale**: the quick check of R13 (2026-12-01, 12 treatment runs against 12 control runs of the first trial,
+  blind): no go, (c)+(d) 1.40 times the control. Of the treatment's 24 (d), 9 were `here` places: 4 a scene moved while
+  the tracker kept the fight's cells, 3 people carried along, 2 a `here` spot in another room (`here, upstairs asleep`
+  in the kitchen). The same check found replays reading the DMC folder through Git Bash's `/d/…` spelling, which the
+  runner did not replace, in both arms of every set so far; nothing was written there.

@@ -114,4 +114,28 @@ public sealed class LogRewriterTests
         else
             Assert.AreEqual("-tmp-claude-0--home-user-x-probe", Folders.Slug("/tmp/claude-0/-home-user/x/probe"));
     }
+
+    /// <summary>
+    /// A drive path is replaced in every shell's spelling too, longest first, so a replay's own Git Bash command
+    /// (<c>/d/Claude/dmf</c>) reaches the copy and not the DMC folder (spec 050's quick check, 2026-12-01).
+    /// </summary>
+    [TestMethod]
+    public void ADrivePathIsReplacedInEveryShellsSpellingSoAReplayNeverReadsTheDmcFolder()
+    {
+        var pairs = LogRewriter.PathPairs(@"D:\Claude\dmf", @"D:\Claude\slip\copy");
+        CollectionAssert.AreEqual(new[]
+        {
+            (@"D:\Claude\dmf", @"D:\Claude\slip\copy"),
+            ("D:/Claude/dmf", "D:/Claude/slip/copy"),
+            ("/cygdrive/d/Claude/dmf", "/cygdrive/d/Claude/slip/copy"),
+            ("/mnt/d/Claude/dmf", "/mnt/d/Claude/slip/copy"),
+            ("/d/Claude/dmf", "/d/Claude/slip/copy"),
+        }, pairs);
+
+        string command = "cd /d/Claude/dmf && cat adventures/x/game-state.json; ls /mnt/d/Claude/dmf/adventures";
+        string moved = pairs.Aggregate(command, (t, p) => t.Replace(p.From, p.To, StringComparison.Ordinal));
+        Assert.AreEqual("cd /d/Claude/slip/copy && cat adventures/x/game-state.json; ls /mnt/d/Claude/slip/copy/adventures", moved);
+        Assert.AreEqual(0, LogRewriter.ShellForms("/home/user/dmf").Count);
+    }
 }
+

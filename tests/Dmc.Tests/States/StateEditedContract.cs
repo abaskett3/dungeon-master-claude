@@ -100,15 +100,27 @@ public abstract class StateEditedContract
         var followed = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
         Assert.AreEqual(0, followed.ExitCode, followed.ToString());
         var note = System.Text.Json.Nodes.JsonNode.Parse(followed.Stdout)!["hookSpecificOutput"]!;
-        Assert.AreEqual("dmc records: game-state.json: the scene moved to \"the mill\". Moving with it (\"here\"): Pim Kettering, Hessa Kettering. " +
+        Assert.AreEqual("dmc records: game-state.json: the scene moved to \"the mill\". Moving with it (\"here\"): Pim Kettering, Hessa Kettering (by the stove). " +
             "Not in it: Benno Kettering (the quay, selling eels). Check this against the story now: give anyone who stayed behind the place they stayed in, " +
-            "and anyone who is in the new scene \"here\".", (string?)note["additionalContext"]);
+            "anyone who is in the new scene \"here\", and a spot only inside the new scene.", (string?)note["additionalContext"]);
 
         // With nobody here, a new Location leaves the scene empty: refused.
         StateFixtures.Put(_folder, StateFixtures.Good.Replace("\"place\": \"here\"", "\"place\": \"the loft\"").Replace("\"place\": \"here, by the stove\"", "\"place\": \"the loft\""));
         var alone = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
         Assert.AreEqual(2, alone.ExitCode, alone.ToString());
         CollectionAssert.AreEqual(new[] { Refused("game-state.json: the scene's Location changed to \"the mill\" and nobody's place is there; set the place of each person who goes with it to \"here\" in the same edit") }, alone.StderrLines);
+    }
+
+    /// <summary>A move of the scene during a fight names the fight's rows and cells, so the fight is not left at the old place (research R14).</summary>
+    [TestMethod]
+    public void AMoveDuringAFightNamesTheFightsRowsAndCells()
+    {
+        StateFixtures.Put(_folder, StateFixtures.Good.Replace("\"combat\": null",
+            "\"combat\": { \"round\": \"2\", \"turn\": \"Pim Kettering\", \"rows\": [ { \"init\": \"17\", \"name\": \"Pim Kettering\", \"ac\": \"14\", \"hp\": \"9 / 12\", \"conditions\": \"none\", \"cell\": \"E4\", \"acted\": \"no\", \"readied\": \"\" } ], \"blocks\": [] }"));
+        var moved = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
+        Assert.AreEqual(0, moved.ExitCode, moved.ToString());
+        string note = (string)System.Text.Json.Nodes.JsonNode.Parse(moved.Stdout)!["hookSpecificOutput"]!["additionalContext"]!;
+        StringAssert.Contains(note, " A fight is running: Pim Kettering at E4; if it moved with the scene, rewrite its cells, or end it. ");
     }
 
     [TestMethod]

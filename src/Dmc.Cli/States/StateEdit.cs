@@ -117,9 +117,11 @@ internal static class StateEdit
     const int MostNamed = 8;
 
     /// <summary>
-    /// When the edit changed the scene's Location, a note naming who moved with it (place <c>here</c>) and who did not,
-    /// with their places, so a person who stayed behind is not carried along and one who came is not left out (research
-    /// R13); null when the Location did not change or nobody's place is <c>here</c>, which <see cref="Moved"/> refuses.
+    /// When the edit changed the scene's Location, a note naming who moved with it (place <c>here</c>, with any spot, so
+    /// a spot that is not in the new scene shows), who did not, with their places, and the running fight's rows with
+    /// their cells, so a person who stayed behind is not carried along, one who came is not left out, and a fight is not
+    /// left at the old place (research R13, R14); null when the Location did not change or nobody's place is
+    /// <c>here</c>, which <see cref="Moved"/> refuses.
     /// </summary>
     /// <param name="before">The state before the edit.</param>
     /// <param name="after">The state after it.</param>
@@ -128,7 +130,7 @@ internal static class StateEdit
         string? from = before.SceneLocation, to = after.SceneLocation;
         if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to))
             return null;
-        var here = after.Places.Where(p => StatePrint.IsHere(p.Where)).Select(p => p.Person).ToList();
+        var here = after.Places.Where(p => StatePrint.IsHere(p.Where)).Select(p => Spot(p.Where!) is { } spot ? $"{p.Person} ({spot})" : p.Person).ToList();
         if (here.Count == 0)
             return null;
         var away = after.Places.Where(p => !StatePrint.IsHere(p.Where) && !string.IsNullOrWhiteSpace(p.Where)).ToList();
@@ -138,7 +140,24 @@ internal static class StateEdit
             <= MostNamed => "Not in it: " + string.Join("; ", away.Select(p => $"{p.Person} ({p.Where!.Trim()})")) + ".",
             _ => $"{away.Count} people have a place of their own.",
         };
-        return $"{StateFile.Name}: the scene moved to \"{to.Trim()}\". Moving with it (\"here\"): {string.Join(", ", here)}. {rest} " +
-            "Check this against the story now: give anyone who stayed behind the place they stayed in, and anyone who is in the new scene \"here\".";
+        string fight = after.Combat is { Rows.Count: > 0 } combat
+            ? " A fight is running: " + string.Join("; ", combat.Rows.Select(r => $"{Cell(r, "name")} at {Cell(r, "cell")}")) + "; if it moved with the scene, rewrite its cells, or end it."
+            : "";
+        return $"{StateFile.Name}: the scene moved to \"{to.Trim()}\". Moving with it (\"here\"): {string.Join(", ", here)}. {rest}{fight} " +
+            "Check this against the story now: give anyone who stayed behind the place they stayed in, anyone who is in the new scene \"here\", and a spot only inside the new scene.";
     }
+
+    /// <summary>The spot of a <c>here, &lt;spot&gt;</c> place, or null for a bare <c>here</c>.</summary>
+    /// <param name="place">A place that <see cref="StatePrint.IsHere"/> accepts.</param>
+    static string? Spot(string place)
+    {
+        int comma = place.IndexOf(',');
+        return comma < 0 || place[(comma + 1)..].Trim() is not { Length: > 0 } spot ? null : spot;
+    }
+
+    /// <summary>A combat row's text in one column, or <c>?</c>.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="column">The column's name.</param>
+    static string Cell(IReadOnlyList<(string Column, string Text)> row, string column) =>
+        row.FirstOrDefault(c => c.Column == column).Text is { Length: > 0 } text ? text : "?";
 }

@@ -126,10 +126,11 @@ Refused, in this order (the first problem only):
    prints `none` because the places were left behind.
 
 Rules 3 to 5 compare with the file as it was: the hook input's `tool_response.originalFile`, or the Edit undone.
-
-An edit that passes and changes the scene's Location prints a note as the hook's `additionalContext` (research R13):
-`dmc records: game-state.json: the scene moved to "<Location>". Moving with it ("here"): <persons>. Not in it: <person>
-(<place>); …. Check this against the story now: give anyone who stayed behind the place they stayed in, and anyone who
-is in the new scene "here".` Past eight people with a place of their own it gives their count; with none, "Nobody has a
-place of their own."
 A Write with neither is checked as a new file (rules 1 and 2 only).
+
+An edit that passes and changes the scene's Location prints a note as the hook's `additionalContext` (research R13,
+R14): `dmc records: game-state.json: the scene moved to "<Location>". Moving with it ("here"): <person>[ (<spot>)],
+…. Not in it: <person> (<place>); …. [A fight is running: <name> at <cell>; …; if it moved with the scene, rewrite
+its cells, or end it.] Check this against the story now: give anyone who stayed behind the place they stayed in, anyone
+who is in the new scene "here", and a spot only inside the new scene.` Past eight people with a place of their own it
+gives their count; with none, "Nobody has a place of their own."

@@ -98,5 +98,8 @@
 - [X] T032 The move note (research R13): `StateEdit.Along` names who moved with the scene and who did not;
   state-format.md Places; the contract, the reference and a test
 - [ ] T033 The quick check (`.docs/development.md` § The quick check) on T032: 6 points, 2 treatment runs each, the
-  first trial's control runs mixed in blind; the full trial only on its go
+  first trial's control runs mixed in blind; the full trial only on its go (2026-12-01: no go, research R14)
+- [X] T034 The move note names spots and a fight's cells; a spot only inside the scene (state-format.md, migration
+  012 step 4); the runner replaces the shell spellings of the DMC folder (`LogRewriter.ShellForms`); tests
+- [ ] T035 The quick check again on T034, with fresh control runs beside it (the old ones read the DMC folder)
 

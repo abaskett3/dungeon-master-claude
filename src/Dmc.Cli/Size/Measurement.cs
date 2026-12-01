@@ -42,6 +42,9 @@ internal enum PartKind
     /// <summary>A companion's sheet from the top through its play card (spec 013 FR-004).</summary>
     ToPlayCard,
 
+    /// <summary><c>dm-notes.md</c> from the top to its Secrets heading, then its About this player section (spec 051 FR-001).</summary>
+    ToSecrets,
+
     /// <summary>One section of a module's chapter digest.</summary>
     Section,
 }
@@ -76,6 +79,7 @@ internal enum EntryState
 /// <param name="InTotal">False for a file measured and flagged that the resume does not read (a campaign's own <c>legacy.md</c>, which other campaigns read), so the total leaves it out.</param>
 /// <param name="PointerMiss">For a module digest named by <c>module-progress.md</c>: the line saying a heading it names was not found, or found more than once, so the save fixes the pointer (spec 012 research R8); null otherwise.</param>
 /// <param name="ExtraCharacters">Characters the resume reads for this file beyond <paramref name="Lines"/>, in a call of their own: for canon read by scene, what <c>dmc recall --scene</c> prints (spec 013 FR-009); 0 otherwise.</param>
+/// <param name="ExtraCalls">Read calls the part takes beyond its first and the scene read's: 1 for <c>dm-notes.md</c> read to its secrets and then its About this player section (spec 051); 0 otherwise.</param>
 /// <param name="NoPlayCard">True for a companion's sheet that has no play card, which the full save writes (spec 013 FR-004).</param>
 /// <param name="MarkCharacters">
 /// For a sheet a record prints (spec 036), the characters of its source marks within <paramref name="Lines"/>: the resume
@@ -84,7 +88,7 @@ internal enum EntryState
 /// </param>
 internal sealed record Part(string Path, PartKind Kind, EntryState State, BudgetKind Budget, IReadOnlyList<Line> Lines,
     string? Note, IReadOnlyList<Line> FileLines, bool InTotal = true, string? PointerMiss = null, long ExtraCharacters = 0,
-    bool NoPlayCard = false, long MarkCharacters = 0)
+    bool NoPlayCard = false, long MarkCharacters = 0, int ExtraCalls = 0)
 {
     /// <summary>The bytes on disk of the lines read (<see cref="ExtraCharacters"/> is not on disk, so it is not included).</summary>
     public long Bytes { get; } = Lines.Sum(l => (long)l.Bytes);
@@ -98,8 +102,8 @@ internal sealed record Part(string Path, PartKind Kind, EntryState State, Budget
     /// <summary>What its budget is compared with: <see cref="Tokens"/> without a printed sheet's source marks (<see cref="MarkCharacters"/>).</summary>
     public long BudgetTokens => Measurement.Tokens(Characters - MarkCharacters);
 
-    /// <summary>The Read calls the part takes: one, and one more for the output of <c>dmc recall --scene</c> when there is any.</summary>
-    public int Calls => ExtraCharacters > 0 ? 2 : 1;
+    /// <summary>The Read calls the part takes: one, one more for the output of <c>dmc recall --scene</c> when there is any, and <see cref="ExtraCalls"/>.</summary>
+    public int Calls => (ExtraCharacters > 0 ? 2 : 1) + ExtraCalls;
 
     /// <summary>
     /// What the resume pays to read the part (<see cref="Measurement.ReadCost"/> of its characters and <see cref="Calls"/>):

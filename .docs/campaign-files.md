@@ -103,7 +103,7 @@ Every file the resume reads that the full save trims has a size budget, in token
 | a PC's sheet, down to its history | 9,600 |
 | any other sheet, down to its history | 6,400 |
 | a companion's sheet, through its play card | 1,600 |
-| `story/canon.md`: read whole below | 30,400 |
+| `story/canon.md`: read whole below | 4,800 |
 | `story/canon.md`: the scene's matches, at most (bytes) | 12,000 |
 | `story/canon.md`: a full save archives above | 30,400 |
 | `story/canon.md`: a full save archives down to | 25,600 |

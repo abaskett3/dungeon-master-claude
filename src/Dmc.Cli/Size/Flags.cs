@@ -5,7 +5,7 @@ namespace Dmc.Size;
 /// <summary>The kinds of flag, in the order their lines are printed: canon over its limit first.</summary>
 internal enum FlagKind
 {
-    /// <summary>Canon is at or over <see cref="Budgets.CanonLimit"/>, so the full save archives it; since the canon rollback it is also where the resume stops reading canon whole (<see cref="Budgets.CanonWholeBelow"/>).</summary>
+    /// <summary>Canon is at or over <see cref="Budgets.CanonLimit"/>, so the full save archives it.</summary>
     CanonOverLimit,
 
     /// <summary>The part read is near the Read tool's cap for one call (<see cref="Flags.IsNearCap"/>; canon is left out, spec 021 research R5).</summary>
@@ -122,7 +122,11 @@ internal static partial class Flags
         return flags.OrderBy(f => f.Kind).ToList(); // a stable sort: the read set's order within a kind
     }
 
-    /// <summary>The flags of <c>dm-notes.md</c>: its sections over their budgets, a session log of Last played lines, finished Opposition rows, and DONE or RESOLVED lines outside the Arc plan.</summary>
+    /// <summary>
+    /// The flags of <c>dm-notes.md</c>: its sections read over their budgets, and, in the whole file (the resume reads it
+    /// to its secrets since spec 051, the full save trims all of it), a session log of Last played lines, finished
+    /// Opposition rows, and DONE or RESOLVED lines outside the Arc plan.
+    /// </summary>
     /// <param name="part">The measured <c>dm-notes.md</c>.</param>
     static IEnumerable<Flag> DmNotesFlags(Part part)
     {
@@ -137,19 +141,19 @@ internal static partial class Flags
                     $"{part.Path} {section.Heading}: {Fmt(tokens)}, over its {Fmt(b)} budget", true);
         }
 
-        if (part.Sections.Any(s => s.Heading.Contains("Mix tracker", StringComparison.OrdinalIgnoreCase)))
+        if (Measurement.Sections(part.FileLines).Any(s => s.Heading.Contains("Mix tracker", StringComparison.OrdinalIgnoreCase)))
             yield return new Flag(FlagKind.LastPlayedLog, part.Path,
                 $"{part.Path} Mix tracker: a log of sessions, where one Last played line belongs", true);
-        else if (part.Lines.Count(l => LastPlayedLine().IsMatch(l.Text)) is var lastPlayed and > 1)
+        else if (part.FileLines.Count(l => LastPlayedLine().IsMatch(l.Text)) is var lastPlayed and > 1)
             yield return new Flag(FlagKind.LastPlayedLog, part.Path,
                 $"{part.Path}: {lastPlayed} Last played lines, where one belongs", true);
 
-        int finished = Measurement.SectionLines(part.Lines, "Opposition").Count(l => NoneAlive(l.Text));
+        int finished = Measurement.SectionLines(part.FileLines, "Opposition").Count(l => NoneAlive(l.Text));
         if (finished > 0)
             yield return new Flag(FlagKind.FinishedOpposition, part.Path,
                 $"{part.Path} Opposition: {Count(finished, "row")} with none left alive", true);
 
-        int done = Measurement.ContentLines(WithoutSection(part.Lines, ArcPlan)).Count(l => DoneWord().IsMatch(l.Text));
+        int done = Measurement.ContentLines(WithoutSection(part.FileLines, ArcPlan)).Count(l => DoneWord().IsMatch(l.Text));
         if (done > 0)
             yield return new Flag(FlagKind.DoneLines, part.Path, $"{part.Path}: {Count(done, "line")} marked DONE or RESOLVED", true);
     }

@@ -141,7 +141,7 @@ internal static class SizeReport
         // Canon's sections are those of the whole file even when it is read in sections: that is where the archive step looks.
         var sectioned = result.Parts
             .Where(p => p.State == EntryState.Measured && SectionedKinds.Contains(p.Budget)
-                        && (p.Kind == PartKind.Whole || p.Budget == BudgetKind.Canon))
+                        && (p.Kind is PartKind.Whole or PartKind.ToSecrets || p.Budget == BudgetKind.Canon))
             .Select(p => (Part: p, Sections: p.Budget == BudgetKind.Canon ? Measurement.Sections(p.FileLines) : p.Sections.ToList()))
             .Where(x => x.Sections.Count > 1).ToList();
         if (sectioned.Count > 0)

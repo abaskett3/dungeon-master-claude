@@ -121,6 +121,10 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
   `digests/the-silver-egg/factions.md:13`), a day the old 28-day Nightal never had? → A (the player, 2026-12-01): the 1st
   of Hammer, 1493 DR. The change list writes the phrase "the 29th of Nightal's reckoning" as "the 1st of Hammer, 1493 DR".
 
+- Q: The gap's 41 days are not whole weeks, so counted from Rorn's Landing's reference The Silver Egg's weekdays are a
+  day later than played (its New Year, a Sunday, counts as a Monday)? → A (the player, 2026-12-01): each campaign keeps
+  its own weekday reference, so each keeps its weekdays as played: "its in the past so it wont be a big deal".
+
 The design choices put to the player, and the rulings:
 
 - **D1, what this spec builds, and in what order** → A (the player, 2026-12-01): one PR. The question was: one PR as planned

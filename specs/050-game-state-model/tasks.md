@@ -114,7 +114,8 @@
   the scene's date; tests
 - [ ] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
   Missed and Closed this session (FR-014), and FR-014's note when the time passes a `due` or `ask`; the contract and
-  tests
+  tests; the print keeps `## Quests` / `### Active` for the open quests, or `SceneRead.Text` changes with
+  a test, because after PR 329 the scene read takes its search words from them (`Retrieval/SceneRead.cs`)
 - [ ] T039 [US7] `quest-history.json` and `dmc state archive` (FR-016); `dmc state check`'s quest lines (FR-018);
   the hook's rule for the history file; tests
 - [ ] T040 [US7] Migration 012, its fixture and shape check; state-format.md, the update and full-save skills, the

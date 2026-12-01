@@ -69,7 +69,7 @@ public abstract class StateEditedContract
     [TestMethod]
     public void AMovedPlaceWithAnOldSourceIsRefused()
     {
-        var result = Edit("\"source\": \"s6.1\", \"place\": \"the quay, selling eels\"", "\"source\": \"s5.1\", \"place\": \"the barge, galley\"");
+        var result = Edit("\"source\": \"s6.1\", \"place\": \"the quay, selling eels\"", "\"source\": \"s5.1\", \"place\": \"the mill\"");
         Assert.AreEqual(2, result.ExitCode, result.ToString());
         CollectionAssert.AreEqual(new[] { Refused("game-state.json place 3 (Benno Kettering): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.1\"") }, result.StderrLines);
     }
@@ -95,14 +95,15 @@ public abstract class StateEditedContract
     [TestMethod]
     public void ANewLocationWithNobodysPlaceThereIsRefusedAndPassesWithThePlacesMoved()
     {
+        // Those "here" move with the scene.
+        var followed = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
+        Assert.AreEqual(0, followed.ExitCode, followed.ToString());
+
+        // With nobody here, a new Location leaves the scene empty: refused.
+        StateFixtures.Put(_folder, StateFixtures.Good.Replace("\"place\": \"here\"", "\"place\": \"the loft\"").Replace("\"place\": \"here, by the stove\"", "\"place\": \"the loft\""));
         var alone = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the mill\"");
         Assert.AreEqual(2, alone.ExitCode, alone.ToString());
-        CollectionAssert.AreEqual(new[] { Refused("game-state.json: the scene's Location changed to \"the mill\" and nobody's place is there; move the persons present in \"places\" in the same edit") }, alone.StderrLines);
-
-        // Put back: Benno's place "the quay, selling eels" is at "the quay", so the scene can move there.
-        StateFixtures.Put(_folder, StateFixtures.Good);
-        var moved = Edit("\"source\": \"s6.2\", \"value\": \"the barge, galley\"", "\"source\": \"s6.7\", \"value\": \"the quay\"");
-        Assert.AreEqual(0, moved.ExitCode, moved.ToString());
+        CollectionAssert.AreEqual(new[] { Refused("game-state.json: the scene's Location changed to \"the mill\" and nobody's place is there; set the place of each person who goes with it to \"here\" in the same edit") }, alone.StderrLines);
     }
 
     [TestMethod]

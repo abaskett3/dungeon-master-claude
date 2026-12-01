@@ -76,11 +76,22 @@
 
 ## Polish
 
-- [ ] T024 Run the migration live once in a scratch DMC folder on the golden fixture's `before/` (development.md
+- [X] T024 Run the migration live once in a scratch DMC folder on the golden fixture's `before/` (development.md
   § Changing a campaign-file standard, step 5)
-- [ ] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
+- [X] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
 - [X] T026 SC-004: the resume's tokens and a turn's tokens after the migration against before
 - [X] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
   hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR (2026-11-30: fail,
   plan.md § The result)
 - [ ] T028 The code review once on the PR; `/speckit-converge` until it adds no tasks
+
+## Phase 8: After the slip test (research R11, R12; the player's ruling of 2026-12-01: fix, then test again)
+
+- [X] T029 `here` places: `StatePrint.IsHere`, `AtScene`, `Shown`; Present and the party blocks print them; the rules
+  refuse a place in the Location's words; the move rule counts `here`; state-format.md, the update and resume skills,
+  migration 012 step 4, the 012 fixture and the docs
+- [X] T030 `dmc state check` lists each What is happening and Pending entry, and The player was about to, from an
+  earlier session; the full save confirms or removes each; tests
+- [ ] T031 The second slip test: the converter one place a person, `here` for the scene; the pass line on #326 before
+  any run, the overlays hashed, the pilot, the counted run, the result on #326 and in the PR
+

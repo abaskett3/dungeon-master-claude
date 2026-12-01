@@ -11,7 +11,7 @@ description: Bring the active campaign's game-state.json in line with the presen
 
 1. Read the current file first. Compute new values from what is written there, not from memory.
 2. Make one edit per reply. Work out everything that changed in this exchange first, then write it in a single call: for a fight, replace the whole `combat` object; otherwise replace the lines that changed, each with the scene in play as its source. A string of small edits costs more than the play it records, and they fail when the file is not quite as you remember it.
-3. Hold each fact once: a person's place in `places`, an order in `orders`, a value under its one key. Present is not written: it prints from the places.
+3. Hold each fact once: a person's place in `places` (`here` for everyone in the scene, so they move with it), an order in `orders`, a value under its one key. Present is not written: it prints from the places.
 4. Write the state, not the story of how it got there. A tracker row says where a combatant is and what condition it is in now; what it did last round goes in the session log at the end of the scene. Delete an entry that is no longer true (a quest list entry moves to `Completed`), but never an order: close it.
 5. Write only what happened in play or what the player said. Something you inferred (who slept, where an NPC went) is marked `(inference)` or left out, as CLAUDE.md § Accuracy and consistency says, because whatever is in this file is later narrated as fact.
 

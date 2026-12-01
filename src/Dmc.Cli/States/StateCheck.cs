@@ -3,8 +3,8 @@ using Dmc.PersonRecords;
 namespace Dmc.States;
 
 /// <summary>
-/// <c>dmc state check</c>, the full save's list (spec 050 FR-005, plan R6): each break of the state's rules; each open
-/// order, so DMC closes it or keeps it with a reason; each order past its due date or kept at three full saves; each
+/// <c>dmc state check</c>, the full save's list (spec 050 FR-005, plan R6): each break of the state's rules; each
+/// present-moment line from an earlier session; each open order, so DMC closes it or keeps it with a reason; each order past its due date or kept at three full saves; each
 /// temporary worn item past its <c>until</c> date or with an end that is not a date; and each line of the latest session
 /// log (its loose ends among them) or of <c>dm-notes.md</c> that restates an open order instead of naming it. One line each.
 /// </summary>
@@ -16,7 +16,17 @@ internal static class StateCheck
     /// <summary>The full saves that may keep an order open before it is listed as stale.</summary>
     const int KeptAtMost = 2;
 
-    /// <summary>The findings for a campaign, in this order: rules, orders, worn items, restatements.</summary>
+    /// <summary>
+    /// The lists that hold the present moment only, whose entries a full save asks about when they come from an earlier
+    /// session: spec 050's slip test (2026-11-30) found both arms keeping stale lines of these at every save, the source
+    /// of most of its stale orders.
+    /// </summary>
+    static readonly string[] MomentLists = ["What is happening", "Pending"];
+
+    /// <summary>The facts that hold the present moment only, asked about as <see cref="MomentLists"/> are.</summary>
+    static readonly string[] MomentFacts = ["The player was about to"];
+
+    /// <summary>The findings for a campaign, in this order: rules, present-moment lines from earlier sessions, orders, worn items, restatements.</summary>
     /// <param name="folder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
     /// <exception cref="DmcException">The campaign has no <c>game-state.json</c>, or it cannot be read.</exception>
@@ -28,8 +38,10 @@ internal static class StateCheck
             throw new DmcException(error);
         if (state is null)
             throw new DmcException($"{campaign} has no {StateFile.Name} (it comes with the game-state migration)");
-        var findings = StateRules.Check(SceneBook.For(folder, campaign), state, StateRules.PersonsOf(root));
+        var scenes = SceneBook.For(folder, campaign);
+        var findings = StateRules.Check(scenes, state, StateRules.PersonsOf(root));
         var today = InWorldDate.Of(state.Date);
+        findings.AddRange(Earlier(state, scenes.LatestSession));
 
         foreach (var order in state.Orders.Where(o => o.State == OrderState.Open))
         {
@@ -59,6 +71,33 @@ internal static class StateCheck
         foreach (var (file, line, order) in Restated(root, state))
             findings.Add($"{file}:{line} restates order {order.Id}: name it by its id instead");
         return findings;
+    }
+
+    /// <summary>
+    /// Each present-moment line (<see cref="MomentLists"/>, <see cref="MomentFacts"/>) whose source is a scene of this
+    /// campaign from before the session in play, to confirm with this session's scene or take off; none when the campaign
+    /// has no session log.
+    /// </summary>
+    /// <param name="state">The state.</param>
+    /// <param name="session">The session in play, from the latest session log; 0 for none.</param>
+    static IEnumerable<string> Earlier(GameStateRecord state, int session)
+    {
+        if (session == 0)
+            yield break;
+        bool Old(string? source) => source is not null && RecordSource.Scene(source) is { Campaign: null } scene && scene.Session < session;
+        const string Ask = "still so now? Write it again with a scene of this session, or take it off";
+        for (int i = 0; i < state.Facts.Count; i++)
+        {
+            var fact = state.Facts[i];
+            if (MomentFacts.Any(k => GameStateRecord.Same(fact.Key, k)) && Old(fact.Source))
+                yield return $"{StateFile.Name} fact {i + 1} ({fact.Key}): from {fact.Source}, before this session: {Ask}";
+        }
+        for (int i = 0; i < state.Lists.Count; i++)
+        {
+            var entry = state.Lists[i];
+            if (MomentLists.Any(l => GameStateRecord.Same(entry.List, l)) && Old(entry.Source))
+                yield return $"{StateFile.Name} list entry {i + 1} ({entry.List}): from {entry.Source}, before this session: {Ask}";
+        }
     }
 
     /// <summary>

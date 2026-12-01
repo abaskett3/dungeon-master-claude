@@ -62,11 +62,13 @@ public sealed class StateRulesTests
                 "game-state.json fact 2 (campaign ): a second value for a key that fact 1 already holds; change fact 1 instead"),
             ("\"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"value\": \"the 3rd of Eleint, dusk\"",
                 "game-state.json fact 4 (In-world date and time): \"the 3rd of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
-            ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" },""",
-                """{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
+            ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "here" },""",
+                """{ "person": "Pim Kettering", "source": "s6.2", "place": "here" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
                 "game-state.json place 2 (pim kettering): a second place for a person that place 1 already holds; change place 1 instead"),
-            ("\"place\": \"the barge, galley\"", "\"place\": \"the barge, galley, until the 4th of Eleint\"",
+            ("\"place\": \"here\"", "\"place\": \"here, until the 4th of Eleint\"",
                 "game-state.json place 1 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
+            ("\"place\": \"here\"", "\"place\": \"The barge, galley, at the oars\"",
+                "game-state.json place 1 (Pim Kettering): the place is the scene's Location in its words; write \"here\" (or \"here, <spot>\"), so the place moves with the scene"),
             ("\"person\": \"Pim Kettering\", \"source\": \"s6.2\"", "\"person\": \"Pim Ketterin\", \"source\": \"s6.2\"",
                 "game-state.json place 1: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
             ("\"id\": \"o1\"", "\"id\": \"order1\"", "game-state.json order 1: \"id\" must be o and a number (o1)"),
@@ -227,6 +229,40 @@ public sealed class StateRulesTests
             "records/pim-kettering.json list 2 (Pim Kettering's Looks, until the end of the fair): temporary: keep it on, or take it off",
             $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates order o1: name it by its id instead",
         }, findings, string.Join("\n", findings));
+    }
+
+    /// <summary>The slip test of 2026-11-30: a person "here" moves with the scene, and prints at its Location.</summary>
+    [TestMethod]
+    public void APersonHereMovesWithTheSceneAndPrintsAtItsLocation()
+    {
+        Assert.IsTrue(StatePrint.IsHere(" Here "));
+        Assert.IsTrue(StatePrint.IsHere("here, by the stove"));
+        Assert.IsFalse(StatePrint.IsHere("hereford"));
+        Assert.IsFalse(StatePrint.IsHere("the hall, here"));
+        string moved = StateFixtures.Good.Replace("\"value\": \"the barge, galley\"", "\"value\": \"the mill\"")
+            .Replace("\"place\": \"the quay, selling eels\"", "\"place\": \"here, at the door\"");
+        StateFile.Parse(moved, out var state);
+        string text = string.Join("\n", StatePrint.Print(state!, sources: false));
+        StringAssert.Contains(text, "- **Present**: Pim Kettering, Hessa Kettering, Benno Kettering");
+        StringAssert.Contains(text, "### Benno Kettering\n\n- **Place**: the mill, at the door\n");
+    }
+
+    /// <summary>The slip test of 2026-11-30: a present-moment line from an earlier session is listed at the full save.</summary>
+    [TestMethod]
+    public void TheFullSavesCheckAsksAboutPresentMomentLinesFromAnEarlierSession()
+    {
+        string state = StateFixtures.Good
+            .Replace("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
+                """{ "list": "What is happening", "source": "s5.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "list": "Pending", "source": "s6.1", "text": "Benno's haggling roll", "section": "Pending" }, { "list": "Active", "source": "s1.3", "text": "Mend the net", "section": "Quests" },""")
+            .Replace("""{ "key": "Current session", "source": "s6", "value": "6" },""",
+                """{ "key": "Current session", "source": "s6", "value": "6" }, { "key": "The player was about to", "source": "s4.1", "value": "ask about the bell", "section": "Scene" },""");
+        StateFixtures.Put(_folder, state);
+        var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign).Where(f => f.Contains("before this session", StringComparison.Ordinal)).ToList();
+        CollectionAssert.AreEqual(new[]
+        {
+            "game-state.json fact 3 (The player was about to): from s4.1, before this session: still so now? Write it again with a scene of this session, or take it off",
+            "game-state.json list entry 1 (What is happening): from s5.2, before this session: still so now? Write it again with a scene of this session, or take it off",
+        }, findings, "the session in play's Pending entry and an old quest are not listed");
     }
 
     [TestMethod]

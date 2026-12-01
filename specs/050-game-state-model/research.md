@@ -82,3 +82,24 @@ spec.md § Clarifications; the numbers of T001 are in plan.md § T001's result.
   `templates/campaign/game-state.json`.
 - **Rationale**: `dmc-new-campaign` copies everything in `templates/campaign/`, and a refresh removes a file the kit
   no longer has (`src/Dmc.Cli/Kit/Refresher.cs`), so the old template cannot reach a new campaign.
+
+## R11. A person in the scene has the place `here`
+
+- **Decision**: a place `here` (or `here, <spot>`) means the scene, wherever its Location is: Present prints it, a
+  party block prints it as the Location, and it moves when the Location changes (`StatePrint.IsHere`, `AtScene`).
+  The rules refuse a place in the Location's own words (`StateRules`), so no place is left behind by a move.
+- **Rationale**: the first slip test (#326, 2026-11-30) split by the scorers' notes: 20 of the 37 contradictions the
+  treatment's runs wrote were places that kept the old Location's words when the scene moved (Present printed none,
+  a place not moved, a place worded differently), against none in the control.
+- **Alternatives**: a stored Present list (rejected: a second home for where a person is, the slip #286 traced); a
+  hook that refuses a Location change unless every place there moves (rejected: an edit per person per move).
+
+## R12. The full save asks about present-moment lines from an earlier session
+
+- **Decision**: `dmc state check` lists each What is happening and Pending entry, and The player was about to, whose
+  source is a scene of an earlier session; the full save writes it again with this session's scene or takes it off
+  (`StateCheck.Earlier`).
+- **Rationale**: the same split: 58 of the control's and 78 of the treatment's stale orders were lines the run
+  started with and left; neither kit asked about them. A source on every line makes an old one findable.
+- **Not listed**: quests, clocks and standing orders, which hold across sessions by design.
+

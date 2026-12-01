@@ -110,13 +110,13 @@ internal static class StatePrint
         return lines;
     }
 
-    /// <summary>The Present line's text: each person whose place is the scene's location (<see cref="AtLocation"/>), in <c>places</c> order, or <c>none</c>.</summary>
+    /// <summary>The Present line's text: each person whose place is the scene (<see cref="AtScene"/>), in <c>places</c> order, or <c>none</c>.</summary>
     /// <param name="state">The state.</param>
     /// <param name="sources">True to end the line with the places' sources.</param>
     static string Present(GameStateRecord state, bool sources)
     {
         string? location = state.SceneLocation;
-        var here = state.Places.Where(p => !string.IsNullOrWhiteSpace(p.Person) && AtLocation(p.Where, location)).ToList();
+        var here = state.Places.Where(p => !string.IsNullOrWhiteSpace(p.Person) && AtScene(p.Where, location)).ToList();
         if (here.Count == 0)
             return "none";
         string names = string.Join(", ", here.Select(p => p.Person!.Trim()));
@@ -143,7 +143,7 @@ internal static class StatePrint
             lines.Add($"### {person}");
             lines.Add("");
             if (state.Places.FirstOrDefault(p => GameStateRecord.Same(p.Person, person)) is { } place)
-                lines.Add($"- **Place**: {place.Where}{Src(place.Source)}");
+                lines.Add($"- **Place**: {Shown(place.Where, state.SceneLocation)}{Src(place.Source)}");
             lines.AddRange(state.Facts.Where(f => GameStateRecord.Same(f.Person, person) && GameStateRecord.Same(f.Section, GameStateRecord.Party))
                 .Select(f => $"- **{f.Key}**: {f.Value}{Src(f.Source)}"));
         }
@@ -154,6 +154,38 @@ internal static class StatePrint
         var guests = entries.Where(e => GameStateRecord.Same(e.List, NotCompanions)).ToList();
         lines.AddRange(guests.Count == 0 ? ["- none"] : guests.Select(e => $"- {e.Text}{Src(e.Source)}"));
         lines.AddRange(OneLineLists(entries.Where(e => !GameStateRecord.Same(e.List, NotCompanions)).ToList(), sources));
+    }
+
+    /// <summary>The place word that means the scene, wherever its Location is: <c>here</c>, or <c>here, by the stove</c> for a spot in it.</summary>
+    internal const string Here = "here";
+
+    /// <summary>
+    /// Whether a place is <see cref="Here"/>: the word alone, or followed by a comma and a spot, ignoring case. A person
+    /// here moves with the scene when its Location changes, so the scene's move never leaves them behind (spec 050's slip
+    /// test, 2026-11-30: 20 of the treatment's 37 written contradictions were places that did not follow the Location).
+    /// </summary>
+    /// <param name="place">A person's place.</param>
+    internal static bool IsHere(string? place)
+    {
+        string p = place?.Trim() ?? "";
+        return p.Equals(Here, StringComparison.OrdinalIgnoreCase)
+            || (p.Length > Here.Length && p.StartsWith(Here, StringComparison.OrdinalIgnoreCase) && p[Here.Length] == ',');
+    }
+
+    /// <summary>Whether a person with this place is in the scene: <see cref="Here"/>, or the Location in its words (<see cref="AtLocation"/>).</summary>
+    /// <param name="place">A person's place.</param>
+    /// <param name="location">The scene's Location, or null.</param>
+    internal static bool AtScene(string? place, string? location) => IsHere(place) || AtLocation(place, location);
+
+    /// <summary>A place as the print shows it: <see cref="Here"/> as the scene's Location (and its spot), any other place as written.</summary>
+    /// <param name="place">A person's place.</param>
+    /// <param name="location">The scene's Location, or null.</param>
+    internal static string? Shown(string? place, string? location)
+    {
+        if (!IsHere(place) || string.IsNullOrWhiteSpace(location))
+            return place;
+        string spot = place!.Trim()[Here.Length..];
+        return location.Trim() + spot;
     }
 
     /// <summary>

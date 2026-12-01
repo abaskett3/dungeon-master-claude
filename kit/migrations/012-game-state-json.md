@@ -37,11 +37,12 @@ checks whether it is needed, so a campaign already in shape is left as it is.
    above it, or the section's name, as its `list`. Copy the words; never add, merge away or improve a fact. A line
    that holds several facts (a What is happening line of three events) becomes one list entry for each, and a label
    that comes twice in one section and person (two Just now lines) is a list of that name, not two facts.
-4. **Places.** The Present line is not stored: write one place for each person it names, with the scene's Location as
-   the place, under the name their record has (`Mara Quill`, not `Mara`). A Party status block's location line is
-   that person's place, not a fact, and so is a location written inside another line (`HP 20 / 31, at the forge` in
-   a block): the place takes it and the line keeps the rest. Every player character gets a place; ask the player where one is when nothing
-   says it.
+4. **Places.** The Present line is not stored: write one place for each person it names, `here` (they are in the
+   scene, and move with it), under the name their record has (`Mara Quill`, not `Mara`). A Party status block's
+   location line is that person's place, not a fact, and so is a location written inside another line (`HP 20 / 31,
+   at the forge` in a block): the place takes it and the line loses it. One place a person: when the Present line and
+   a location line disagree, the player rules (see Judgments), and the other words go. A place in the Location's words is `here`.
+   Every player character gets a place; ask the player where one is when nothing says it.
 5. **Orders.** Each line under Plan and standing orders, and each line under Pending that tells someone to do
    something (an errand, a watch, a sale) and can be carried out, becomes an order: `id` `o1`, `o2` and on, `by` who gave it (the player
    character for the party's own plan), `to` who carries it out, its `text`, `due` when the line gives a date,

@@ -99,7 +99,7 @@ internal static class StateEdit
     }
 
     /// <summary>
-    /// When the edit changed the scene's Location and nobody's place is there (<see cref="StatePrint.AtLocation"/>), as a
+    /// When the edit changed the scene's Location and nobody's place is there (<see cref="StatePrint.AtScene"/>), as a
     /// line, so Present never prints "none" because the places were left behind; null otherwise (spec 050 FR-002).
     /// </summary>
     /// <param name="before">The state before the edit.</param>
@@ -107,8 +107,8 @@ internal static class StateEdit
     internal static string? Moved(GameStateRecord before, GameStateRecord after)
     {
         string? from = before.SceneLocation, to = after.SceneLocation;
-        if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to) || after.Places.Any(p => StatePrint.AtLocation(p.Where, to)))
+        if (string.IsNullOrWhiteSpace(to) || GameStateRecord.Same(from, to) || after.Places.Any(p => StatePrint.AtScene(p.Where, to)))
             return null;
-        return $"{StateFile.Name}: the scene's Location changed to \"{to.Trim()}\" and nobody's place is there; move the persons present in \"places\" in the same edit";
+        return $"{StateFile.Name}: the scene's Location changed to \"{to.Trim()}\" and nobody's place is there; set the place of each person who goes with it to \"here\" in the same edit";
     }
 }

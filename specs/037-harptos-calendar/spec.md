@@ -215,7 +215,7 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
   (`RecordDates` and `InWorldDate`).
 - **FR-010 (full dates from `dmc`)**: The model writes a date as the day, the month or festival, and the year, with no
   weekday ("the 30th of Eleint, 1493 DR"); the check after each edit refuses a date that is not a Harptos date (a 31st,
-  a "29th of Midsummer") or has no year, and a weekday written beside a date that disagrees with the count. Whenever
+  a "29th of Midsummer") or has no year, as spec 036 FR-005 refuses a date with no year. Whenever
   `dmc` returns a date from the campaign's files or data (the game state, records, `dmc recall`, `dmc lookup`, the
   hook's rows), it returns it full, weekday included ("Sunday the 30th of Eleint, 1493 DR"), counted from the one
   weekday reference in the campaign's `calendar.json` ("the 1st of Hammer, 1494 DR" is a Tuesday; a sequel copies its

@@ -24,13 +24,13 @@
 ## Phase 4: The kit (User Story 3)
 
 - [ ] T011 `kit/calendar.md`; `kit/dm-rules.md` § Time and distance; the game-state template's date line; `dmc-new-campaign`'s first date with a year
-- [ ] T012 `kit/migrations/012-harptos-calendar.md` (standard 12), with the canon lines the player ruled, the weekday reference and the quarter-day rule, and its golden fixture
+- [ ] T012 `kit/migrations/013-harptos-calendar.md` (standard 13), with the canon lines the player ruled, the weekday reference and the quarter-day rule, and its golden fixture
 - [ ] T013 `calendar.json` for both campaigns from the player's rulings, written by the migration
 
 ## Phase 5: Polish
 
 - [ ] T014 Docs: `.docs/campaign-files.md`, `dmc-reference.md`, `decisions.md`, `roadmap.md`
 - [ ] T015 Publish, `dotnet test`, CI
-- [ ] T016 Run migration 012 on scratch copies of both campaigns; then, on the player's word, on the real ones
+- [ ] T016 Run migration 013 on scratch copies of both campaigns; then, on the player's word, on the real ones
 - [ ] T017 The slip test cannot run (no campaign in play): say so in the PR, with what ran instead
 - [ ] T018 `/speckit-converge` until a pass adds no tasks; the code review on the PR

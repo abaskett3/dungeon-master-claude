@@ -104,13 +104,14 @@
 - [X] T035 The quick check again on T034, with fresh control runs beside it (the old ones read the DMC folder)
   (2026-12-01: no go, 1.38 times the control; the paper check of research R15 followed)
 
-## Phase 9: The quest log (research R15, FR-012 to FR-018; plan.md § The quest log; on the player's approval of the spec and plan)
+## Phase 9: The quest log (research R15, FR-012 to FR-018; plan.md § The quest log; the player approved the spec and plan on 2026-12-01)
 
 - [ ] T036 The test setup (plan.md § The quest log, item 1): migration 012 run once a point for the overlays, hashed;
   runs that never reached the full save run again; one plan line one item in the scorer's brief; reworded lines
   counted by script; (c) split into lines the session wrote and lines it started with
-- [ ] T037 [US7] `Daylight` (the month table, checked against the long campaign's own times, counts only) and a time
-  of day in `InWorldDate`; FR-013's rule; tests
+- [ ] T037 [US7] A clock time in `InWorldDate`; FR-013's rule (a `due`, an `ask` and the scene's time need one);
+  `Daylight` (sunrise and sunset a month, checked against the long campaign's own times, counts only) printed beside
+  the scene's date; tests
 - [ ] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
   Missed and Closed this session (FR-014), and FR-014's note when the time passes a `due` or `ask`; the contract and
   tests

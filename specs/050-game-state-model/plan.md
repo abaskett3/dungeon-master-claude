@@ -203,7 +203,7 @@ The overlays' converter left some places held twice, so part of the treatment's 
 started with; the split by the scorers' notes goes on #326 and does not change the verdict. The player rules on the
 PR next.
 
-## The quest log (2026-12-01; research R15, spec FR-012 to FR-018; for the player's review)
+## The quest log (2026-12-01; research R15, spec FR-012 to FR-018; accepted by the player)
 
 After the second quick check's no-go (1.38 times the control on a4107c8), a brainstorm with the player in #326's
 thread, outside research and a paper check of every scored stale-order item (R15). The design replaces `orders` and
@@ -215,7 +215,7 @@ the Plan and Quests sections with one quest log whose deadlines `dmc` reads off 
    effect sought: each point's state migrated by migration 012 itself, not the converter; a run that never reached
    the full save run again; one plan line one item; reworded lines counted by script; (c) counted for lines the
    session wrote, beside the total, so the backlog the migration clears does not flatter the treatment.
-2. **Stage A** (T037 to T041): the quest log, the daylight table, missed by the clock, frozen closed quests, `dmc
+2. **Stage A** (T037 to T041): the quest log, clock times and the sunrise reference, missed by the clock, frozen closed quests, `dmc
    state archive` and the history file, the full save's quest list; migration 012 and the kit; then a quick check.
 3. **Stage B** (T042): the note of FR-017, a person's history when they come into the scene; then a quick check.
 4. **The full trial** (T031) only after both quick checks say go.
@@ -224,9 +224,9 @@ the Plan and Quests sections with one quest log whose deadlines `dmc` reads off 
 
 ```text
 src/Dmc.Cli/States/StateModel.cs     # Quest in place of Order; the history file's record
-src/Dmc.Cli/States/Daylight.cs       # new: the month table; a time of day from a clock time or a word
-src/Dmc.Cli/States/InWorldDate.cs    # a date with a time of day (minutes after midnight), compared as one
-src/Dmc.Cli/States/StateRules.cs     # FR-012's shape, FR-013's readable time, FR-015's frozen entries
+src/Dmc.Cli/States/Daylight.cs       # new: sunrise and sunset a month, printed as a reference
+src/Dmc.Cli/States/InWorldDate.cs    # a date with a clock time (minutes after midnight), compared as one
+src/Dmc.Cli/States/StateRules.cs     # FR-012's shape, FR-013's clock time, FR-015's frozen entries
 src/Dmc.Cli/States/StateEdit.cs      # FR-014's note when the time passes a due or ask; FR-017's note
 src/Dmc.Cli/States/StatePrint.cs     # Active, Missed (by the clock) and Closed this session
 src/Dmc.Cli/States/StateCheck.cs     # FR-018 in place of the open-order lines
@@ -247,17 +247,17 @@ and shape check change with it.
 **Constitution:**
 - **Core 1:** a commitment has one home, and its end is decided once by the clock or by DMC, never restated.
 - **Core 3:** the history leaves the resume's read; the cost table below is an estimate until T041 measures it.
-- **Development 4:** the paper check's counts and the sources are in R15; the daylight table's values are checked
+- **Development 4:** the paper check's counts and the sources are in R15; the sunrise table's values are checked
   against the long campaign's own times (T037).
 - **Dungeon Master:** a missed quest is the story's to react to; `dmc` only says that its time passed.
 
-The daylight table is keyed on the Harptos months `InWorldDate` already reads; the calendar's own spec (#302, PR 330)
+The sunrise table is keyed on the Harptos months `InWorldDate` already reads; the calendar's own spec (#302, PR 330)
 reviews what this means for it once the player approves this plan.
 
 | What | Change (estimate) | Paid |
 |---|---|---|
 | `game-state.json` | smaller: the Completed and Failed lists and closed orders leave it | each resume, each turn |
-| `state-format.md` | about +600 bytes: Quests in place of Orders, the time of day | when it loads |
+| `state-format.md` | about +600 bytes: Quests in place of Orders, writing a clock time with the words | when it loads |
 | `dmc-campaign-full-save` | about +200 bytes: the quest list, then `dmc state archive` | at a full save |
 | `kit/dm-rules.md` | none: "standing orders" becomes "quests" in place | every turn |
 | A hook note | about 40 tokens a quest whose time passed, 60 a person who comes in with history | when it fires |

@@ -88,7 +88,7 @@ Present line), `Sheets/SheetExport.cs:53` and `Sheets/SheetCheck.cs:311` (`dmc s
 - Q: The slip test's treatment state? → **Ruled by the player, 2026-11-30**: an overlay of each fork point's migrated
   state, laid over the restored copy; an agent rules the conflicts and the player spot-checks them (plan R7).
 
-### Session 2026-12-01, the quest log (the player's points, then a design proposed for the player's review)
+### Session 2026-12-01, the quest log (the player's points, then the design they accepted)
 
 After two quick checks failed (research R13, R14) and a design brainstorm with the player in #326's thread. The player's
 own points, from the thread:
@@ -106,8 +106,12 @@ own points, from the thread:
   left for the pass line.
 - Q: Go? → **The player, 2026-12-01**: approved the plan (a paper check, the test-setup fixes, this design, a quick
   check a stage, then the full trial). The paper check (research R15) found the design worth building.
+- Q: Who turns "first light" or "lunch" into a time? → **The player, 2026-12-01**: DMC, the model, interprets and
+  writes a hard value; no word list could cover every phrase. `dmc` only compares clock times, refuses a time without
+  one, and prints the month's sunrise and sunset as a reference (FR-013).
+- Q: The design below? → **Accepted by the player, 2026-12-01**, with FR-013 as above and no tiers.
 
-Proposed from those points, **for the player's review** (FR-012 to FR-018, research R15, data-model.md § Quest):
+The design from those points, **accepted by the player on 2026-12-01** (FR-012 to FR-018, research R15, data-model.md § Quest):
 
 - Standing orders, errands, plans and the Quests lists become one quest log (`quests`). A quest may have a deadline,
   a check-by time for a quest tied to an event, or neither (a goal).
@@ -192,7 +196,7 @@ fact an entry, asks the player to rule each order with no source, and `dmc campa
 
 **Independent Test**: the migration's golden fixture passes `MigrationGoldenTests`.
 
-### User Story 7 - A passed deadline shows as missed without anyone noticing it (Priority: P1, proposed 2026-12-01)
+### User Story 7 - A passed deadline shows as missed without anyone noticing it (Priority: P1, 2026-12-01)
 
 Marta the tailor says the cloaks will be ready on the 14th at 2 PM. The story skips to the morning of the 15th without Pim going. Nobody
 edits the quest, yet the print shows it under Missed, and the edit that moved the time noted it: "done before its time,
@@ -205,7 +209,7 @@ Missed; an edit that changes the missed quest's text is refused.
 
 ---
 
-### User Story 8 - An NPC remembers what happened with them (Priority: P2, proposed 2026-12-01)
+### User Story 8 - An NPC remembers what happened with them (Priority: P2, 2026-12-01)
 
 Weeks later Marta comes into the scene. The edit that puts her `here` notes her latest history entries, among them the
 missed pickup, so Marta can say "you took your time last time" without DMC opening the history.
@@ -263,11 +267,11 @@ with a note listing them.
   event ("when the snow comes"): a full date and a time of day. A goal has neither. `with` names the other people
   involved. `state` is `open`, `done`, `dropped` or `missed`; a closed quest needs `closed`, a source. A rota, a
   signal or a house rule is not a quest: it stays a list entry (`Standing rules`).
-- **FR-013 (a time of day)**: a time of day is a clock time (`5:15 AM`) or a word of the daylight table (`first
-  light`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`, `night`, `midnight`); `dmc` reads a word as the
-  table's time for the month (research R15). The print shows both: "at first light (about 5:15 AM)". The scene's
-  `In-world date and time` takes the same forms. `dmc` refuses an edit that leaves the scene's time of day unreadable
-  while an open quest has a `due` or `ask` on that day.
+- **FR-013 (a time of day)**: DMC interprets the words ("after lunch", "at first light") and writes a clock time with
+  them: "after lunch (about 1 PM)". `dmc` reads only the clock time and never interprets words. A `due` or `ask`
+  without a full date and a clock time is refused, and so is a scene `In-world date and time` without a clock time
+  ("dusk (about 9:15 PM)"). `dmc state show` prints the month's sunrise and sunset beside the scene's date, from a
+  table of one row a Harptos month, so DMC reads dawn and dusk the same way each time (research R15).
 - **FR-014 (missed, by the clock)**: an open quest whose `due` is before the scene's in-world date and time prints
   under Missed, not Active, with no edit. An edit that moves the in-world time past a `due` or an `ask` passes with a
   note (the hook's `additionalContext`) naming each such quest: for a `due`, "done before its time, or missed? Does

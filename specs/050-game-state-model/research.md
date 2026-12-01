@@ -127,9 +127,9 @@ spec.md § Clarifications; the numbers of T001 are in plan.md § T001's result.
   in the kitchen). The same check found replays reading the DMC folder through Git Bash's `/d/…` spelling, which the
   runner did not replace, in both arms of every set so far; nothing was written there.
 
-## R15. Errands, plans and quests become one quest log, and `dmc` tells when a deadline has passed (proposed 2026-12-01)
+## R15. Errands, plans and quests become one quest log, and `dmc` tells when a deadline has passed (accepted by the player, 2026-12-01)
 
-- **Decision** (for the player's review; spec.md FR-012 to FR-018): one `quests` list in place of `orders` and the
+- **Decision** (spec.md FR-012 to FR-018): one `quests` list in place of `orders` and the
   Plan and Quests sections; a quest may carry a `due` (a deadline), an `ask` (a check-by time for one tied to an
   event) or neither (a goal). `dmc` computes missed from the clock at print time; closed quests are frozen and moved
   by `dmc state archive` to `quest-history.json`, which the resume does not read; `dmc` prints a person's latest
@@ -158,9 +158,13 @@ spec.md § Clarifications; the numbers of T001 are in plan.md § T001's result.
   - None of three published AI game masters read (ChatRPG v2, Labyrinth, SENNA) tracks quests or NPC promises.
 - **Why a check-by and not a guessed deadline for "when the snow comes"**: a guessed deadline would print a quest as
   missed when the event came late, a new slip; a check-by asks instead.
-- **The daylight table**: one row a month of the Harptos calendar (sunrise and sunset), so "first light" is the same
-  time each time in a month. Its values are fixed in the plan and checked against the long campaign's own times, so
-  the table does not contradict what play already set.
+- **Who interprets a time**: DMC, not `dmc` (the player, 2026-12-01). A word list in `dmc` (first light, noon, dusk)
+  could never cover "lunch", "supper" or "after the market closes"; the model reads meaning well and notices time
+  passing badly (above), so it interprets once, when it writes the quest, and `dmc` compares every time. `dmc` refuses
+  a `due`, an `ask` or a scene time without a clock time, so the interpreting cannot be skipped.
+- **The sunrise and sunset reference**: one row a Harptos month, printed beside the scene's date, so DMC does not call
+  first light 5:15 one session and 6:00 the next. Its values are checked against the long campaign's own times, so it
+  does not contradict what play already set.
 - **Alternatives**: a refusal until DMC closes a quest past its due (the stashed draft of 2026-12-01; rejected: it
   stops the scene, and the clock can decide alone); an errands file read at the resume (rejected: no fewer tokens, and
   a read DMC can skip); a place on each errand (rejected by the player: errands need no place); a link from a late

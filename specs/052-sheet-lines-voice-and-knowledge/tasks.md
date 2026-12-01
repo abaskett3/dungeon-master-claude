@@ -19,4 +19,7 @@ description: "Task list for spec 052, Voice and what a person knows in the hook'
 - [ ] T008 The pass line fixed on #253 (the maintainer).
 - [ ] T009 SC-003 on the maintainer's computer: the hook over the archive's typed turns, 0.5.1 against this build.
 - [ ] T010 SC-002, the slip test, on the maintainer's computer, one night after #264's.
-- [ ] T011 The code review on the finished PR, and `/speckit-converge`.
+- [X] T011 The code review's fixes (PR #328): no knowledge for a person whose field lines did not fit; a latest line
+  too long is cut, not lost; a return to an earlier set of people is a new scene; the cap counts the prefix and
+  reserves the count line only when needed; only a person with neither lines nor knowledge goes to canon.
+- [ ] T012 `/speckit-converge` (the maintainer starts it).

@@ -113,11 +113,12 @@ internal static partial class SheetReminder
         if (present.Count == 0)
             return Found.None;
         string scene = SceneKey(present.Select(p => p.Title));
-        var without = present.Where(p => p.Lines.Count == 0).Select(p => p.Title).ToList();
+        // Someone the sheet part prints nothing for is handed to canon; someone with only knowledge is printed here.
+        var without = present.Where(p => p.Lines.Count == 0 && p.Knows.Count == 0).Select(p => p.Title).ToList();
         var due = present.Where(p => p.Lines.Count > 0 || p.Knows.Count > 0).ToList();
         if (due.Count > 0 && !string.IsNullOrEmpty(log))
         {
-            var shown = Seen(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()), contextNow);
+            var shown = Seen(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()), contextNow, scene);
             due = due.Where(p => !Recent(shown, scene, p, contextNow)).ToList();
         }
         return new Found(Lines(due, scene, cap), without, due, scene);
@@ -159,7 +160,7 @@ internal static partial class SheetReminder
             int at = ReadSet.MentionAt(presentText, title);
             if (at >= 0)
             {
-                var (knows, left) = KnowsLines(lines);
+                var (knows, left) = KnowsLines(lines, file);
                 people.Add(new Person(file, title, at, FieldLines(lines), knows, left));
             }
         }
@@ -186,12 +187,16 @@ internal static partial class SheetReminder
 
     /// <summary>
     /// The lines of a sheet's <c>## What they know</c> section (spec 052): every line with text, outside HTML comments, up
-    /// to the next <c>#</c> or <c>##</c> heading. When they take more than <see cref="KnowsCapBytes"/> as printed, the latest are kept (a sheet
-    /// adds what a person learns at the end), in the sheet's order, and the rest are counted.
+    /// to the next <c>#</c> or <c>##</c> heading. When they take more than <see cref="KnowsCapBytes"/> as printed (each
+    /// with its <c>character-sheets/&lt;file&gt; | </c> prefix, the heading line included), the latest are kept (a sheet
+    /// adds what a person learns at the end), in the sheet's order, and a line counts the rest. When not even the latest
+    /// fits, it is kept cut short with an ellipsis, so the newest knowledge is never lost without a trace (the code review
+    /// of PR #328).
     /// </summary>
     /// <param name="lines">The sheet's lines.</param>
+    /// <param name="file">The sheet's file name, for the prefix each printed line carries.</param>
     /// <returns>The lines kept, and how many earlier ones were left out.</returns>
-    internal static (List<string> Knows, int Left) KnowsLines(IReadOnlyList<Line> lines)
+    internal static (List<string> Knows, int Left) KnowsLines(IReadOnlyList<Line> lines, string file)
     {
         var section = new List<string>();
         bool inside = false;
@@ -206,19 +211,46 @@ internal static partial class SheetReminder
             if (inside && text.Trim().Length > 0)
                 section.Add(text.TrimEnd());
         }
-        // The heading line and the line that counts what was left out are printed too, so they count against the cap.
-        int used = Recall.Bytes("## " + KnowsHeading) + Recall.Bytes(LeftLine(section.Count));
+        if (section.Count == 0)
+            return ([], 0);
+        string prefix = Prefix(file);
+        int Cost(string line) => Recall.Bytes(prefix + line);
+        int heading = Cost("## " + KnowsHeading);
+        if (heading + section.Sum(Cost) <= KnowsCapBytes)
+            return (section, 0);
+        // Not all fit: the count line is printed too, so it counts against the cap.
+        int used = heading + Cost(LeftLine(section.Count));
         int keep = 0;
-        for (int i = section.Count - 1; i >= 0; i--)
+        for (int i = section.Count - 1; i >= 0 && used + Cost(section[i]) <= KnowsCapBytes; i--)
         {
-            int cost = Recall.Bytes(section[i]);
-            if (used + cost > KnowsCapBytes)
-                break;
-            used += cost;
+            used += Cost(section[i]);
             keep++;
         }
-        return (section.GetRange(section.Count - keep, keep), section.Count - keep);
+        if (keep > 0)
+            return (section.GetRange(section.Count - keep, keep), section.Count - keep);
+        return ([Cut(section[^1], KnowsCapBytes - used - Recall.Bytes(prefix))], section.Count - 1);
     }
+
+    /// <summary>A line cut to at most this many UTF-8 bytes, ellipsis included, at a character boundary.</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="bytes">The most bytes, without the line end.</param>
+    static string Cut(string line, int bytes)
+    {
+        const string Ellipsis = "…";
+        int room = Math.Max(0, bytes - Encoding.UTF8.GetByteCount(Ellipsis));
+        var cut = new StringBuilder();
+        foreach (var rune in line.EnumerateRunes())
+        {
+            if (Encoding.UTF8.GetByteCount(cut.ToString()) + rune.Utf8SequenceLength > room)
+                break;
+            cut.Append(rune.ToString());
+        }
+        return cut.ToString().TrimEnd() + Ellipsis;
+    }
+
+    /// <summary>The prefix of each printed line of a sheet: <c>character-sheets/&lt;file&gt; | </c>.</summary>
+    /// <param name="file">The sheet's file name.</param>
+    static string Prefix(string file) => $"{SheetsFolder}/{file} | ";
 
     /// <summary>The line that says how many earlier "What they know" lines were left out.</summary>
     /// <param name="left">How many.</param>
@@ -251,20 +283,22 @@ internal static partial class SheetReminder
         var shown = new List<Person>();
         var knows = new HashSet<Person>();
         int used = Recall.Bytes(HeaderStart + scene + HeaderMiddle);
-        string Prefix(Person person) => $"{SheetsFolder}/{person.File} | ";
+        string PrefixOf(Person person) => Prefix(person.File);
         int NameCost() => shown.Count > 0 ? NameSeparator.Length : 0;
 
         foreach (var person in people.Where(p => p.Lines.Count > 0))
         {
-            int cost = person.Lines.Sum(l => Recall.Bytes(Prefix(person) + l)) + Encoding.UTF8.GetByteCount(person.Title) + NameCost();
+            int cost = person.Lines.Sum(l => Recall.Bytes(PrefixOf(person) + l)) + Encoding.UTF8.GetByteCount(person.Title) + NameCost();
             if (used + cost > cap)
                 continue;
             shown.Add(person);
             used += cost;
         }
-        foreach (var person in people.Where(p => p.Knows.Count > 0))
+        // Someone whose field lines did not fit gets no knowledge either: named in the header, their looks and voice
+        // would be held back for the scene (the code review of PR #328).
+        foreach (var person in people.Where(p => p.Knows.Count > 0 && (p.Lines.Count == 0 || shown.Contains(p))))
         {
-            int cost = KnowsBlock(person).Sum(l => Recall.Bytes(Prefix(person) + l))
+            int cost = KnowsBlock(person).Sum(l => Recall.Bytes(PrefixOf(person) + l))
                        + (shown.Contains(person) ? 0 : Encoding.UTF8.GetByteCount(person.Title) + NameCost());
             if (used + cost > cap)
                 continue;
@@ -279,9 +313,9 @@ internal static partial class SheetReminder
         var output = new List<string> { HeaderStart + scene + HeaderMiddle + string.Join(NameSeparator, ordered.Select(p => p.Title)) };
         foreach (var person in ordered)
         {
-            output.AddRange(person.Lines.Select(l => Prefix(person) + l));
+            output.AddRange(person.Lines.Select(l => PrefixOf(person) + l));
             if (knows.Contains(person))
-                output.AddRange(KnowsBlock(person).Select(l => Prefix(person) + l));
+                output.AddRange(KnowsBlock(person).Select(l => PrefixOf(person) + l));
         }
         return output;
     }
@@ -306,23 +340,27 @@ internal static partial class SheetReminder
         shown.TryGetValue(scene + "|" + person.Title, out long at) && (contextNow == 0 || contextNow - at < Refresh);
 
     /// <summary>
-    /// When each person was last shown in each scene, in the log's current part: each sheet-lines header this hook printed,
-    /// as <c>scene|title</c>, at the context of the last call before it. The log is read from the end, with the break
-    /// line's reader (<see cref="TranscriptReader"/>), and the read stops at the first call more than <see cref="Refresh"/>
-    /// below <paramref name="contextNow"/>, since nothing older can be recent, or at a compaction boundary. Only lines that
+    /// When each person was last shown in this scene, in the log's current part: each sheet-lines header this hook printed
+    /// for this scene since the latest header of another scene, as <c>scene|title</c>, at the context of the last call
+    /// before it. So a return to an earlier set of people is a new scene, and its people are shown again (the code review
+    /// of PR #328). The log is read from the end, with the break line's reader (<see cref="TranscriptReader"/>), and the
+    /// read stops at a header of another scene, at the first call more than <see cref="Refresh"/> below
+    /// <paramref name="contextNow"/>, since nothing older can be recent, or at a compaction boundary. Only lines that
     /// could be a call, a boundary or a header are classified, and only a header is parsed further. A missing log holds
     /// nothing. Should the context fall and rise again within one part, the read stops early and a person is shown sooner,
     /// never later.
     /// </summary>
     /// <param name="log">The session's log, a JSON-lines file.</param>
     /// <param name="contextNow">The latest context, in tokens; 0 when not known, and then the whole part is read.</param>
-    internal static Dictionary<string, long> Seen(string log, long contextNow)
+    /// <param name="scene">The scene's key (<see cref="SceneKey"/>).</param>
+    internal static Dictionary<string, long> Seen(string log, long contextNow, string scene)
     {
         var shown = new Dictionary<string, long>(StringComparer.Ordinal);
         if (!File.Exists(log))
             return shown;
         long limit = contextNow - Refresh;
         var pending = new List<string>(); // header entries waiting for the call before them, which comes later in this read
+        bool ended = false; // a header of another scene was met: older headers are of an earlier visit
 
         // The latest of each is kept: read from the end, that is the first one met.
         void Settle(long at)
@@ -355,10 +393,16 @@ internal static partial class SheetReminder
             if (found.Kind == RecordKind.Assistant)
             {
                 Settle(found.Context);
-                return contextNow > 0 && found.Context < limit;
+                return ended || contextNow > 0 && found.Context < limit;
             }
-            if (header)
-                pending.AddRange(HeaderEntries(Encoding.UTF8.GetString(span)));
+            if (header && !ended)
+                foreach (string entry in HeaderEntries(Encoding.UTF8.GetString(span)))
+                {
+                    if (entry.StartsWith(scene + "|", StringComparison.Ordinal))
+                        pending.Add(entry);
+                    else
+                        ended = true;
+                }
             return false;
         });
         Settle(0); // headers with no call before them in the log

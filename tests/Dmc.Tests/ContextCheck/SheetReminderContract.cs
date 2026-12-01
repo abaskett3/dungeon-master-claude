@@ -235,7 +235,11 @@ public abstract class SheetReminderContract
         Present("Shale, Tam");
         Assert.AreEqual(Header(Key("Tam Birch"), "Tam Birch"), SheetPart(ContextCheck(Input("I look around", log)))[0], "Hala left: a new scene");
         Present("Shale, Tam, Hala (back from the mill)");
-        Assert.HasCount(0, SheetPart(ContextCheck(Input("I look around", log))), "the first scene again, within 100,000 tokens");
+        Assert.HasCount(0, SheetPart(ContextCheck(Input("I look around", log))), "no other scene came between");
+        string returned = Log(Call(50_000), Printed(Header(Both, "Tam Birch", "Hala Rornsdottir")), Call(60_000),
+            Printed(Header(Key("Tam Birch"), "Tam Birch")), Call(70_000));
+        Assert.AreEqual(Header(Both, "Tam Birch", "Hala Rornsdottir"), SheetPart(ContextCheck(Input("I look around", returned)))[0],
+            "back to the first set of people after another scene: a new scene (the code review of PR #328)");
     }
 
     /// <summary>

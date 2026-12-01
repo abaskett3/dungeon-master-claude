@@ -30,16 +30,19 @@ of what she knows, from her sheet or her record, as well as her looks and the re
    after their looks; on a sheet with a play card, the card's.
 2. **Given** a present person whose sheet has a `## What they know` section, **When** they are due, **Then** its lines
    with text print under a `## What they know` line, comments left out, up to the next `#` or `##` heading; over 1,200
-   bytes, the latest are kept and one line counts the earlier ones.
+   bytes as printed (with each line's file prefix), the latest are kept and one line counts the earlier ones; a latest
+   line longer than that is cut short with an ellipsis.
 3. **Given** a sheet held in a record (spec 036), **Then** the same lines print from its print.
-4. **Given** less room than everyone's lines take, **Then** every person's field lines come before anyone's knowledge.
+4. **Given** less room than everyone's lines take, **Then** every person's field lines come before anyone's knowledge,
+   and a person whose field lines did not fit gets no knowledge either (so a later message shows their looks and voice).
 
 ### User Story 2 - Once in each scene (Priority: P1)
 
 **Acceptance Scenarios**:
 
 1. **Given** a person shown in this scene less than 100,000 tokens ago, **Then** they are skipped; after that, shown again.
-2. **Given** a change of who is present, **Then** the new scene's people are shown at once.
+2. **Given** a change of who is present, a return to an earlier set of people included, **Then** the new scene's
+   people are shown at once.
 3. **Given** a Read of their sheet or record, or a `dmc records show`, **Then** that does not stand in for the lines.
 
 ### User Story 3 - The header does not give a wrong line authority (Priority: P2)
@@ -50,11 +53,14 @@ of what she knows, from her sheet or her record, as well as her looks and the re
 
 - **FR-001**: `SheetReminder.Fields` MUST include `Voice`, after Looks.
 - **FR-002**: The hook MUST print a due person's `## What they know` lines as US1 scenario 2 says, at most
-  `KnowsCapBytes` (1,200) bytes a person, heading and count line included.
+  `KnowsCapBytes` (1,200) bytes a person as printed, heading and count line included; the count line is reserved
+  only when a line is left out.
 - **FR-003**: `Lines` MUST place every person's field lines (whole, or the person is left out) before any knowledge
-  block (whole, or left out); a person with knowledge and no field lines is shown when it fits.
+  block (whole, or left out); a person with knowledge and no field lines is shown when it fits, and one whose field
+  lines did not fit gets no knowledge. Only a person with neither field lines nor knowledge goes to the canon reminder.
 - **FR-004**: A person MUST be due unless the log's current part shows them under this scene's key less than
-  `Refresh` (100,000) tokens ago. The key is `RowsReminder.SceneKey` of the present people's sheet titles. Reads do
+  `Refresh` (100,000) tokens ago, counting only headers since the latest header of another scene. The key is
+  `RowsReminder.SceneKey` of the present people's sheet titles. Reads do
   not count (spec 049's `Reads`, `ShowsIn` and their tests are removed).
 - **FR-005**: The header MUST be `Sheets, scene <key> (lines from their sheets, which can be out of date; read the
   sheet for more): <names>`.

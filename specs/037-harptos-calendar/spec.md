@@ -5,7 +5,7 @@
 **Created**: 2026-11-28
 
 **Status**: Draft (specify, clarify, plan and tasks; the player's rulings below; updated 2026-12-01 for spec 050 and
-the Highharvestide sequel, with the open design choices marked). Issue #302.
+the Highharvestide sequel, with the player's rulings on D1 to D3). Issue #302.
 
 **Input**: The player's rulings of 2026-11-28, made while ruling on spec 036's ASSUMED choices: every date needs a
 year, so memories can tell one year's Midwinter from the next ("Shale is soon to have another midwinter in
@@ -117,9 +117,9 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
   order due "the 1st of Marpenoth" would never be past due, and spec 036's year check (an ordinal next to a month)
   would not refuse a festival day with no year. FR-007 and FR-008 close this.
 
-Open design choices for the player (each marked where it applies; the recommendation first):
+The design choices put to the player, and the rulings:
 
-- **D1, what this spec builds, and in what order**: [NEEDS CLARIFICATION] Recommended: one PR as planned
+- **D1, what this spec builds, and in what order** → A (the player, 2026-12-01): one PR. The question was: one PR as planned
   (`dmc calendar draft` and `apply`, migration 013, the kit), since the sequel needs both the kit's calendar and a
   converted Rorn's Landing. The alternative: the kit calendar and `dmc`'s festival days first, then the conversion in
   a second PR, which lets the first land sooner but adds a second review and trial.
@@ -128,7 +128,7 @@ Open design choices for the player (each marked where it applies; the recommenda
   so it refuses no weekday. Then (the player, 2026-12-01): "I mean the whole date, not just the weekday": `dmc` does
   all date arithmetic. Then, withdrawing that (the player, 2026-12-01): "The DMC should be able to tell the `dmc` the
   date when it writes but whenever it reads historical files or data the `dmc` should return a full date." FR-010.
-- **D3, which lands first, spec 050 or this one**: [NEEDS CLARIFICATION] Recommended: spec 050 first (it is further
+- **D3, which lands first, spec 050 or this one** → A (the player, 2026-12-01): spec 050. The question was: spec 050 first (it is further
   along, with its trial planned), this spec rebased on it as migration 013, converting `game-state.json` where a
   campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
 

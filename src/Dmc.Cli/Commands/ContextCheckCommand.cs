@@ -90,8 +90,8 @@ public sealed class ContextCheckCommand : ICommand
         {
             // The same people at the smaller cap, without reading the log and the records again (code review of PR #324).
             int sheetCap = Math.Max(0, left);
-            var due = sheets.Due;
-            sheets = sheets with { Lines = Quietly(() => SheetReminder.Lines(due, sheetCap), new List<string>()) };
+            var (due, scene) = (sheets.Due, sheets.Scene);
+            sheets = sheets with { Lines = Quietly(() => SheetReminder.Lines(due, scene, sheetCap), new List<string>()) };
         }
         if (line.Length > 0)
             io.Out.WriteLine(line);

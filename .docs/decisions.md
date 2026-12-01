@@ -1304,3 +1304,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - The call's output is not read. A failed show of a name that fits no record counts for no one, as `Matches` finds none; a show that failed on its campaign counts as if it had printed, as a failed Read of a Markdown sheet already does. Reading the tool result would cost a second pass over the log for a case not seen in play.
 - **Cost:** 0 bytes in the kit; the hook prints fewer lines, never more.
 - **Source:** Issue #323; `specs/049-sheet-lines-count-record-reads/`.
+
+## The hook's sheet lines carry Voice and what a person knows, once in each scene
+
+- **Date:** 2026-12-01
+- **Decision:** The hook's sheet lines (spec 016) also print a present person's `Voice` line and the latest of their `## What they know` section, at most 1,200 bytes a person (spec 051, issue #253). Everyone's field lines print before anyone's knowledge. A person is shown once in each scene (keyed on who is present, as the rows part of spec 032 is) and again in a scene only after 100,000 tokens; a Read of a sheet or a record, or a `dmc records show`, no longer stands in for the lines (spec 049's reads are dropped). The header says the lines can be out of date. This is a candidate: it merges only if its slip test, run on the maintainer's computer against the released hook, passes the line fixed on #253.
+- **Reason:**
+  - #253 narrowed: names are covered since part A by the record rows (spec 032), so the candidate is Voice and knowledge. #270's oracle cut fact and voice slips about a person by about half (0.40 to 0.19 a reply) when the facts needed sat next to the player's message, and 84% of replies with NPC speech made no lookup that turn (#237). The facts must come to DMC; it does not fetch them.
+  - Spec 049 kept the lines from printing right after the resume had read the sheets. Under #253's evidence that reading is not using (log `082db04e`: a line read two turns earlier was slipped), a read must not stand in for the lines, and once in each scene puts them near the moment a person speaks. Without this, the new lines would almost never print at the fork points of a trial, which start right after a resume or mid-scene.
+  - Knowledge keeps the latest lines: a sheet adds what a person learns at the end, and the newest is what a scene most often turns on. The cap and the two passes keep the part within the hook's 9,500-byte output cap (spec 032) without crowding out another person's looks and voice.
+  - "What their sheets say now" gave a wrong line the weight of a fact (#237); "can be out of date" does not.
+- **Cost:** 0 bytes in the kit. The hook prints more: once in each scene, the voice line and up to about 300 tokens of knowledge for each present person. #253's pass line limits the added mean to 1,000 tokens a typed play turn, measured over the archive of play logs on the audited copy as T050 measured it.
+- **Source:** Issue #253; `specs/051-sheet-lines-voice-and-knowledge/`.

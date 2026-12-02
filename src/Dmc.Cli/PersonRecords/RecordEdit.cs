@@ -8,7 +8,7 @@ namespace Dmc.PersonRecords;
 /// <c>dmc records edited</c> decides for one <c>PostToolUse</c> hook input. A record edit is refused when any record of
 /// the campaign breaks a rule, or when it adds a quotation of the player that is not in the player's typed messages; an
 /// Edit of a campaign Markdown file is refused when it changes the text and credits the player in the same edit; an edit of
-/// <c>game-state.json</c> is decided by <see cref="States.StateEdit"/> (spec 050 FR-007), and one of
+/// <c>game-state.md</c> whose lines are checked is decided by <see cref="States.StateEdit"/> (spec 050 FR-007, FR-019), and one of
 /// <c>quest-history.json</c> by <see cref="States.QuestHistory.Decide"/> (FR-016). A new
 /// usage that gives one speaker one word for two persons stands, with a note. Anything else is let through.
 /// </summary>
@@ -57,7 +57,7 @@ internal static partial class RecordEdit
         string? newText = RecordFiles.String(tool, "new_string");
         string records = Path.Combine(campaignFolder, RecordFiles.Folder) + Path.DirectorySeparatorChar;
 
-        if (string.Equals(path, States.StateFile.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(path, States.StateFile.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && States.StateFile.Has(campaignFolder))
             return States.StateEdit.Decide(folder, campaign, campaignFolder, tool, toolName, root.TryGetProperty("tool_response", out var stateResponse) ? stateResponse : null);
         if (string.Equals(path, States.QuestHistory.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase))
             return States.QuestHistory.Decide(folder, campaign, campaignFolder, tool, toolName, root.TryGetProperty("tool_response", out var historyResponse) ? historyResponse : null);

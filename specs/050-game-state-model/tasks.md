@@ -123,20 +123,21 @@
 - [X] T040 [US7] Migration 012 (DM conduct rules under Pending move to `story/dm-notes.md`, not the state: found
   at the six quick-check points, 2026-12-01), its fixture and shape check; state-format.md, the update and full-save skills, the
   templates; the docs (`campaign-files.md`, `dmc-reference.md`, `architecture.md`, `decisions.md`, `roadmap.md`)
-- [ ] T041 Stage A's quick check: the pass line on #326 before any run; the cost of the resume and a turn against
+- [X] T041 Stage A's quick check (2026-12-02: no-go, #326; Phase 10 follows): the pass line on #326 before any run; the cost of the resume and a turn against
   T026's
 - [ ] T042 [US8] FR-017's note (a person's latest history when they come into the scene); tests; then stage B's
   quick check
 
-## Phase 10: The Markdown file (FR-019, plan.md § The Markdown file; proposed 2026-12-02, for the player's review)
+## Phase 10: The Markdown file (FR-019, plan.md § The Markdown file; chosen by the player 2026-12-02)
 
-- [ ] T043 `StateMarkdown`: read `game-state.md`'s line shapes into `GameStateRecord`, write it back; a round-trip
-  test on every fixture; a line it cannot read is refused naming the shape
-- [ ] T044 `StateFile.Read` and the hook take `game-state.md` at the new standard; `dmc state show --missed`; the
+- [X] T043 `StateMarkdown`: read `game-state.md`'s line shapes into `GameStateRecord`, write it back; a round-trip
+  test on every fixture; a line it cannot read is refused naming the shape (as built: no writer, see plan.md § As built;
+  a test reads each line shape into the model)
+- [X] T044 `StateFile.Read` and the hook take `game-state.md` at the new standard; `dmc state show --missed`; the
   States tests on Markdown fixtures
-- [ ] T045 The kit: `state-format.md`, the update, resume and full-save skills, the template with `## Places`;
+- [X] T045 The kit: `state-format.md`, the update, resume and full-save skills, the template with `## Places`;
   the full save's check takes off an earlier "The player was about to" line (stage A's (b) rise)
-- [ ] T046 Migration 012 reshapes `game-state.md` in place; its fixture and accounting; the docs
+- [X] T046 Migration 012 reshapes `game-state.md` in place; its fixture and accounting; the docs
 - [ ] T047 The quick check: the test setup closes done quests with their real scene; the pass line, with a turn
   within +8% of the control, on #326 before any run, on the player's go
 

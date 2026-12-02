@@ -47,7 +47,7 @@ internal static partial class MigrationChecks
         ["wardrobe-sections-in-place"] = WardrobeSectionsInPlace,
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
-        ["state-in-json"] = StateInJson,
+        ["state-checked"] = StateChecked,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -293,25 +293,24 @@ internal static partial class MigrationChecks
     }
 
     /// <summary>
-    /// <c>state-in-json</c> (the game-state migration, spec 050 FR-009): <c>game-state.md</c> is gone, and
-    /// <c>game-state.json</c> is there and passes the rules of its shape (<see cref="States.StateRules"/>, with every
+    /// <c>state-checked</c> (the game-state migration, spec 050 FR-009, FR-019): <c>game-state.md</c> has its checked
+    /// shape (the <c>## Places</c> section) and passes the rules of its lines (<see cref="States.StateRules"/>, with every
     /// scene taken as found and no person check, as <see cref="RecordsInPlace"/> checks records).
     /// </summary>
     /// <param name="input">The campaign before and after.</param>
-    static IEnumerable<string> StateInJson(CheckInput input)
+    static IEnumerable<string> StateChecked(CheckInput input)
     {
-        if (input.New.ContainsKey(GameState))
-            yield return $"{GameState} is still Markdown: move its lines into {Dmc.States.StateFile.Name}";
-        if (!input.New.TryGetValue(Dmc.States.StateFile.Name, out var text))
+        if (!input.New.TryGetValue(GameState, out var text))
         {
-            yield return $"no {Dmc.States.StateFile.Name}";
+            yield return $"no {GameState}";
             yield break;
         }
-        if (Dmc.States.StateFile.Parse(text, out var state) is { } error)
+        if (!Dmc.States.StateFile.IsChecked(text))
         {
-            yield return error;
+            yield return $"{GameState} has no ## {Dmc.States.StateMarkdown.Places} section: give each person one place there";
             yield break;
         }
+        Dmc.States.StateFile.Parse(text, out var state);
         foreach (string line in Dmc.States.StateRules.Check(PersonRecords.SceneBook.Lenient(), state!, Dmc.States.StateRules.Persons.None))
             yield return line;
     }

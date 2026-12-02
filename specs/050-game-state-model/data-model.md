@@ -1,5 +1,10 @@
 # Data model: the game state (spec 050)
 
+> **FR-019 (2026-12-02):** the model below is unchanged, but it is no longer stored as JSON. `game-state.md` holds it
+> in line shapes (`kit/skills/dmc-update-game-state/state-format.md`): a fact `- **Key**: value (source)`, an entry
+> `- text (source)` under its `### ` heading or section, a place under `## Places`, a quest `- qN: by → to: text; …
+> (source)` under `## Quests`. `quest-history.json` stays JSON as below. Each entry also carries its line number.
+
 Field order: `source` comes right after the field that names the entry (`key`, `list`, `person`, `id`) and before
 the value or text, so an Edit that changes the start of a value and its source carries no long tail between them
 (T001: with `source` last, the changed-fact rule made a JSON edit 2.78 times its Markdown; without the rule, 1.84).

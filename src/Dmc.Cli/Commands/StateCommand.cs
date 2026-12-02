@@ -4,8 +4,9 @@ using Dmc.States;
 namespace Dmc.Commands;
 
 /// <summary>
-/// <c>dmc state</c> (spec 050, contracts/dmc-state.md): the present moment, held in <c>game-state.json</c>. <c>show</c>
-/// prints it in the shape of <c>templates/campaign/game-state.md</c>, with sources (FR-008); <c>check</c> lists the
+/// <c>dmc state</c> (spec 050, contracts/dmc-state.md): the present moment, held in <c>game-state.md</c>'s checked lines
+/// (FR-019). <c>show</c> prints it in the shape of <c>templates/campaign/game-state.md</c>, with sources and Present (FR-008),
+/// or with <c>--missed</c> only the open quests whose time has passed, which the resume reads beside the file; <c>check</c> lists the
 /// full save's findings (FR-005, FR-018); <c>archive</c> moves closed quests, and open ones past their deadline as missed,
 /// to <c>quest-history.json</c> (FR-016); <c>draft</c> starts the game-state migration's draft beside the latest backup (T016).
 /// The check after each edit is <c>dmc records edited</c>, which routes an edit of the state here (FR-007).
@@ -20,13 +21,14 @@ public sealed class StateCommand : ICommand
 
     /// <summary>The text <c>--help</c> prints.</summary>
     static readonly string Help = """
-usage: dmc state show <campaign> [--folder PATH]
+usage: dmc state show <campaign> [--missed] [--folder PATH]
        dmc state check <campaign> [--folder PATH]
        dmc state archive <campaign> [--folder PATH]
        dmc state draft <campaign> [--folder PATH]
 
-The campaign's present moment, from its game-state.json.
-  show    the state as game-state.md's shape, each entry with its source
+The campaign's present moment, from game-state.md's checked lines.
+  show    the state with each entry's source, Present printed from Places; with --missed, only the
+          open quests whose deadline or check-by time has passed
   check   the full save's list: open goals with no deadline (finished or dropped?), quests past their
           check-by time (has the event come?) or their deadline (missed unless done first), temporary worn
           items to review, and lines that restate a quest; then the count
@@ -34,6 +36,11 @@ The campaign's present moment, from its game-state.json.
   draft   start the game-state migration's draft beside the latest backup, one entry for each line of
           game-state.md
 """.Replace("\r\n", "\n");
+
+    /// <summary>The error line for a campaign whose state is not checked yet.</summary>
+    /// <param name="campaign">The campaign's folder name.</param>
+    internal static string Unchecked(string campaign) =>
+        $"{campaign}'s {StateFile.Name} is not checked yet (migration 012 gives it its ## {StateMarkdown.Places} section)";
 
     /// <summary>Runs a subcommand.</summary>
     /// <param name="args">The arguments after <c>state</c>.</param>
@@ -51,6 +58,7 @@ The campaign's present moment, from its game-state.json.
         if (sub is not ("show" or "check" or "archive" or "draft"))
             throw new DmcException($"unknown subcommand \"{sub}\" (show, check, archive, draft)", 2);
         var given = args[1..].ToList();
+        bool missed = sub == "show" && given.Remove("--missed");
         string? folderOption = null;
         int at = given.IndexOf("--folder");
         if (at >= 0)
@@ -75,7 +83,16 @@ The campaign's present moment, from its game-state.json.
                 if (error is not null)
                     throw new DmcException(error);
                 if (state is null)
-                    throw new DmcException($"{campaign} has no {StateFile.Name} (it comes with the game-state migration)");
+                    throw new DmcException(Unchecked(campaign));
+                if (missed)
+                {
+                    var passed = state.Quests.Where(q => QuestClock.Overdue(q, state.Date) || QuestClock.AskDue(q, state.Date)).ToList();
+                    foreach (var quest in passed)
+                        io.Out.WriteLine(StatePrint.Quest(quest, state.Date, sources: true));
+                    if (passed.Count == 0)
+                        io.Out.WriteLine("no quest's time has passed");
+                    return 0;
+                }
                 foreach (string line in StatePrint.Print(state, sources: true))
                     io.Out.WriteLine(line);
                 return 0;

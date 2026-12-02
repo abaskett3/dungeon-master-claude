@@ -79,9 +79,6 @@ internal sealed partial class Session
     /// <summary>The file whose edits are counted separately in the statistics.</summary>
     public const string StateFile = "game-state.md";
 
-    /// <summary>The game state's file from the game-state migration on (spec 050): its edits count as the state's too.</summary>
-    public const string JsonStateFile = "game-state.json";
-
     /// <summary>
     /// The skill that marks a message as a full save: <c>dmc-campaign-full-save</c> since the player skills were renamed for
     /// the DMC folder, and <c>campaign-full-save</c> in the logs of the sessions played before that, which still digest.
@@ -419,7 +416,7 @@ internal sealed partial class Session
             turn.Skills.Add(skill);
         if (target.Length > 0 && name is "Read" or "Edit" or "Write")
             turn.Files.Add((kind, target));
-        if (target is StateFile or JsonStateFile && kind == "write")
+        if (target == StateFile && kind == "write")
             turn.StateChars += CharsSent(args);
     }
 

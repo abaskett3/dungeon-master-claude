@@ -22,7 +22,7 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void ACompanionIsAnyoneThePlayerDirectsInAFight()
     {
-        StringAssert.Contains(Read("kit/skills/dmc-update-game-state/state-format.md"), "as one of its own, or directed by the player in a fight");
+        StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "as one of its own, or directed by the player in a fight");
         StringAssert.Contains(Read("kit/skills/dmc-campaign-full-save/SKILL.md"), "whom the player directed in a fight this session is a companion");
     }
 
@@ -48,6 +48,6 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(rules, "A species or class never says what an established character can do");
         StringAssert.Contains(rules, "Correct only the fact that was wrong");
         StringAssert.Contains(rules, "read the files and open your reply by quoting what they say, for and against");
-        StringAssert.Contains(rules, "change no file until they agree; `game-state.json` may note the fix as waiting on them");
+        StringAssert.Contains(rules, "change no file until they agree; `game-state.md` may note the fix as waiting on them");
     }
 }

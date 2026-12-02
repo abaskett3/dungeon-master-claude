@@ -258,7 +258,7 @@ with a note listing them.
 
 ### Functional Requirements
 
-- **FR-001 (state file; FR-019 replaces the format if the player accepts it)**: A campaign at the new standard holds `game-state.json` in place of `game-state.md`: the fields
+- **FR-001 (state file; FR-019 replaced the format, chosen by the player 2026-12-02)**: A campaign at the new standard holds `game-state.json` in place of `game-state.md`: the fields
   of the template's opening, scene, party status, combat tracker, plan and standing orders, quests, clocks, reserved
   items and pending, as facts (`{ key, value, source }`) and lists (`{ list, text, source }`) in the records' shapes.
 - **FR-002 (places)**: `places` holds one entry a person: `{ person, place, source }`. `dmc` refuses a second entry for
@@ -313,7 +313,7 @@ with a note listing them.
 - **FR-018 (the full save's quest check)**: `dmc state check` lists every open quest with neither `due` nor `ask`
   ("did this session finish or drop it?"), every open quest past its `ask`, and every quest past its `due` that
   `dmc state archive` will move as missed, so DMC can mark one `done` first.
-- **FR-019 (Markdown with a checked line format; proposed 2026-12-02, SC-004's fallback)**: the state stays in
+- **FR-019 (Markdown with a checked line format; chosen by the player 2026-12-02, SC-004's fallback)**: the state stays in
   `game-state.md`, each line in the shape `dmc state show` prints (a fact, a list entry or a quest, its source last in
   brackets), with a `## Places` section as the one home of where each person is; no Present line and no place line in
   a party block is written. `dmc` reads the file into the model FR-001 to FR-018 describe and applies their rules

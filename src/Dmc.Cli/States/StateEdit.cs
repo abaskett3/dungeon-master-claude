@@ -4,9 +4,9 @@ using Dmc.PersonRecords;
 namespace Dmc.States;
 
 /// <summary>
-/// The check after each edit of <c>game-state.json</c> (spec 050 FR-007), reached from <c>dmc records edited</c>
-/// (<see cref="RecordEdit.Decide"/>) so the hook stays one command. It refuses, in one line: a file that is not the
-/// state's JSON or breaks <see cref="StateRules"/>; a fact or place whose value the edit changed while its source is not
+/// The check after each edit of <c>game-state.md</c> once its lines are checked (spec 050 FR-007, FR-019), reached from <c>dmc records edited</c>
+/// (<see cref="RecordEdit.Decide"/>) so the hook stays one command. It refuses, in one line: a line <c>dmc</c> cannot
+/// read, or one that breaks <see cref="StateRules"/>; a fact or place whose value the edit changed while its source is not
 /// the session in play, the player's words or <c>inference</c> (plan R3); and a change of the in-world day that leaves a
 /// player character with no place (FR-003, plan R4); a closed quest changed or any quest taken out, or a quest id the
 /// history already holds (FR-015, FR-016). When the edit moves the scene, it passes with a note naming who went with it
@@ -36,7 +36,8 @@ internal static class StateEdit
             return Refuse(reused);
 
         string was = RecordEdit.OriginalFile(response) ?? RecordEdit.Undone(now, tool, toolName);
-        if (was.Length == 0 || StateFile.Parse(was, out var before) is not null || before is null)
+        // The edit that first gives the file its checked shape (migration 012) has nothing to compare with.
+        if (was.Length == 0 || !StateFile.IsChecked(was) || StateFile.Parse(was, out var before) is not null || before is null)
             return RecordEdit.Outcome.Pass;
         if (Stale(scenes, before, state!) is { } stale)
             return Refuse(stale);
@@ -77,14 +78,14 @@ internal static class StateEdit
             var fact = after.Facts[i];
             var old = before.Facts.FirstOrDefault(f => GameStateRecord.Same(f.Key, fact.Key) && GameStateRecord.Same(f.Section, fact.Section) && GameStateRecord.Same(f.Person, fact.Person));
             if (old is not null && old.Value != fact.Value && !Fresh(fact.Source))
-                return Why($"fact {i + 1} ({fact.Key})", fact.Source);
+                return Why(fact.Line > 0 ? $"line {fact.Line} ({fact.Key})" : $"fact {i + 1} ({fact.Key})", fact.Source);
         }
         for (int i = 0; i < after.Places.Count; i++)
         {
             var place = after.Places[i];
             var old = before.Places.FirstOrDefault(p => GameStateRecord.Same(p.Person, place.Person));
             if (old is not null && !GameStateRecord.Same(old.Where, place.Where) && !Fresh(place.Source))
-                return Why($"place {i + 1} ({place.Person})", place.Source);
+                return Why(place.Line > 0 ? $"line {place.Line} ({place.Person})" : $"place {i + 1} ({place.Person})", place.Source);
         }
         return null;
     }
@@ -102,7 +103,7 @@ internal static class StateEdit
             return null;
         foreach (string pc in persons.Pcs.Order(StringComparer.Ordinal))
             if (!after.Places.Any(p => GameStateRecord.Same(p.Person, pc) && !string.IsNullOrWhiteSpace(p.Where)))
-                return $"{StateFile.Name}: the in-world day changed and {pc} has no place; set it in \"places\" in the same edit (a time jump moves the player character)";
+                return $"{StateFile.Name}: the in-world day changed and {pc} has no place; set it under ## {StateMarkdown.Places} in the same edit (a time jump moves the player character)";
         return null;
     }
 
@@ -134,7 +135,7 @@ internal static class StateEdit
             var now = after.Quests.FirstOrDefault(q => q.Id == old.Id);
             if (now is null)
                 return old.IsOpen
-                    ? $"{StateFile.Name}: quest {old.Id} was taken out; close it instead (\"state\": done, dropped or missed, with \"closed\"), so what happened stays known"
+                    ? $"{StateFile.Name}: quest {old.Id} was taken out; close it instead (\"; done sN.M\", \"; dropped sN.M\" or \"; missed sN.M\", and move it under its heading), so what happened stays known"
                     : $"{StateFile.Name}: quest {old.Id} is {old.State} and leaves {StateFile.Name} only through dmc state archive at the full save";
             if (!old.IsOpen && now.Fingerprint != old.Fingerprint)
                 return $"{StateFile.Name}: quest {old.Id} is {old.State}, so it is never edited; a late follow-up is a new quest";
@@ -156,7 +157,7 @@ internal static class StateEdit
             if (quest.Due is { } due && QuestClock.Passed(due, after.Date) == true && QuestClock.Passed(due, before.Date) != true)
                 lines.Add($"{quest.Id}'s time ({due}) has passed: it now prints as missed. Was it done in time (mark it done), or missed? Does anyone react?");
             if (quest.Ask is { } ask && QuestClock.Passed(ask, after.Date) == true && QuestClock.Passed(ask, before.Date) != true)
-                lines.Add($"{quest.Id} waits on an event ({quest.Text}): has it happened? Close it, or set a new \"ask\".");
+                lines.Add($"{quest.Id} waits on an event ({quest.Text}): has it happened? Close it, or set a new \"; ask …\".");
         }
         return lines.Count == 0 ? null : $"{StateFile.Name}: the in-world time moved. " + string.Join(" ", lines);
     }

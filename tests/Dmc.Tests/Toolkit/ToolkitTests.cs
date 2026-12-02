@@ -840,7 +840,7 @@ public sealed partial class ToolkitTests
         Assert.AreEqual("CLAUDE.md", GeneratedFiles.TargetOf("kit/dm-rules.md"));
         Assert.AreEqual(".claude/settings.json", GeneratedFiles.TargetOf("kit/settings.json"));
         Assert.AreEqual(".claude/skills/dmc-draw-map/map-format.md", GeneratedFiles.TargetOf("kit/skills/dmc-draw-map/map-format.md"));
-        Assert.AreEqual("templates/campaign/game-state.json", GeneratedFiles.TargetOf("kit/templates/campaign/game-state.json"));
+        Assert.AreEqual("templates/campaign/game-state.md", GeneratedFiles.TargetOf("kit/templates/campaign/game-state.md"));
     }
 
     /// <summary>Nothing in the table lands under the player's folders (FR-012), and no file of <c>kit/</c> is left out of it.</summary>
@@ -1137,7 +1137,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(claude, "Use Write only to create a new file");
         StringAssert.Contains(claude, "no tool call after it, so the player's screen ends on the reply");
         StringAssert.Contains(claude, "Never list routine upkeep");
-        StringAssert.Contains(Read("kit/templates/game-state.md"), "## Reserved by the player");
+        StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "## Reserved by the player");
         StringAssert.Contains(Read("kit/templates/campaign/player-options.md"), "**Story timeline**");
         StringAssert.Contains(Read("kit/templates/session-log.md"), "what the player said out of character stays out");
     }
@@ -1341,7 +1341,7 @@ public sealed partial class ToolkitTests
     public void ANewCampaignGetsEveryFileTheRulesDescribeAndNoPromptIsEmpty()
     {
         string campaign = Path.Combine(TestEnv.Root, "kit", "templates", "campaign");
-        foreach (string name in new[] { "player-options.md", "game-state.json", "story/canon.md", "story/summary.md", "story/dm-notes.md", "records/minor-npcs.json" })
+        foreach (string name in new[] { "player-options.md", "game-state.md", "story/canon.md", "story/summary.md", "story/dm-notes.md", "records/minor-npcs.json" })
             Assert.IsTrue(File.Exists(Path.Combine(campaign, name)), $"kit/templates/campaign/{name} is missing");
         foreach (string folder in new[] { "maps", "story/sessions" })
             Assert.IsTrue(Directory.Exists(Path.Combine(campaign, folder)), $"kit/templates/campaign/{folder}/ is missing");

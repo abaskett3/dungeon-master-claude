@@ -2,18 +2,30 @@
 
 The present moment only. History goes in `story/sessions/`. Resume reads this whole file, so keep it short: the full save checks its size with `dmc size`.
 
-- **Campaign**:
-- **Current session**: 1 <!-- the number only; earlier sessions are in story/sessions/ and summary.md -->
-- **Last full save**: never <!-- A full save writes: date and time, session number, "through scene N" (the last scene of the session log it covers). -->
+<!-- Every line ends with its source in brackets: a scene (s3.2), (setup), (player: "…") or (inference). dmc checks each line after every edit; the shapes are in state-format.md of the dmc-update-game-state skill. -->
+
+- **Campaign**: (the campaign's name) (setup)
+- **Current session**: 1 (setup) <!-- the number only; earlier sessions are in story/sessions/ and summary.md -->
+- **Last full save**: never (setup) <!-- A full save writes: date and time, session number, "through scene N" (the last scene of the session log it covers). -->
 
 ## Scene
 
 - **Location**:
-- **In-world date and time**:
+- **In-world date and time**: <!-- a full date and one clock time beside the words: the 1st of Hammer, 1492 DR, dawn (about 8:50 AM) -->
 - **Conditions** (weather, light):
-- **Present**:
-- **What is happening**:
-- **The player was about to**:
+- **The player was about to**: <!-- only what the player said -->
+
+### What is happening
+
+<!-- One event a line. -->
+
+- none
+
+## Places
+
+<!-- Where each person is, one line a person: "- Full Name: here (s1.1)" for everyone in the scene (they move with it), or the place they are in. No place is written anywhere else in this file. -->
+
+- none
 
 ## Party status
 
@@ -21,17 +33,17 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 
 ### (character name)
 
-- **HP**: 0 / 0 (temp 0)
-- **Hit dice left**: 0 / 0
-- **Spell slots left**: none
-- **Class resources**: none
-- **Conditions**: none
-- **Concentrating on**: nothing
-- **Exhaustion**: 0
-- **Death saves**: 0 successes, 0 failures
-- **Inspiration**: no
-- **Gold**: 0 gp
-- **Consumables**: none
+- **HP**: 0 / 0 (temp 0) (setup)
+- **Hit dice left**: 0 / 0 (setup)
+- **Spell slots left**: none (setup)
+- **Class resources**: none (setup)
+- **Conditions**: none (setup)
+- **Concentrating on**: nothing (setup)
+- **Exhaustion**: 0 (setup)
+- **Death saves**: 0 successes, 0 failures (setup)
+- **Inspiration**: no (setup)
+- **Gold**: 0 gp (setup)
+- **Consumables**: none (setup)
 
 ### With the party, not companions
 
@@ -56,7 +68,7 @@ Enemy stat blocks in use: AC, HP, speed, save DCs, traits, then every attack wit
   - bite: +7, 1d6+4 piercing, reach 5 ft
   - hurl stone: +7, 2d6+4 bludgeoning, range 30/60 ft, needs a stone in hand
 
-A plan for the fight (who does what on which trigger) is a quest each, in quests.
+A plan for the fight (who does what on which trigger) is a quest each, under Quests.
 -->
 
 No fight in progress.
@@ -69,7 +81,7 @@ No fight in progress.
 
 ## Quests
 
-<!-- Printed from game-state.json's quests: Active (open), Missed (marked missed, or open and past its deadline), and Closed this session (done or dropped, until dmc state archive moves them to quest-history.json at the full save). -->
+<!-- One line a quest: "- q1: by → to: what is to be done; with names; due the 2nd of Hammer, 1492 DR, noon (about 1 PM) (s1.2)". Active holds the open ones, Missed those marked "; missed s1.4", Closed this session those marked "; done s1.4" or "; dropped s1.4", until dmc state archive moves them to quest-history.json at the full save. -->
 
 ### Active
 

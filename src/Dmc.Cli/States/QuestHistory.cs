@@ -11,7 +11,7 @@ namespace Dmc.States;
 /// <c>{ "quests": [ … ] }</c>, in the order <c>dmc state archive</c> moved them. The resume does not read it. Its rules:
 /// every entry is a closed quest by the quest rules (<see cref="StateRules.Quest"/>), and an edit may only add entries
 /// at the end, never change or remove one. <see cref="Archive"/> is the full save's move of every closed quest, and
-/// every open one past its deadline as missed, out of <c>game-state.json</c>.
+/// every open one past its deadline as missed, out of <c>game-state.md</c>.
 /// </summary>
 internal static class QuestHistory
 {
@@ -95,7 +95,7 @@ internal static class QuestHistory
         if (state is not null)
             for (int i = 0; i < state.Quests.Count; i++)
                 if (state.Quests[i].Id is { } id && ids.ContainsKey(id))
-                    errors.Add($"{StateFile.Name} quest {i + 1}: id {id} is already in {Name}; a new quest takes the next free number");
+                    errors.Add($"{StateFile.Name} {(state.Quests[i].Line > 0 ? $"line {state.Quests[i].Line}" : $"quest {i + 1}")}: id {id} is already in {Name}; a new quest takes the next free number");
         return errors;
     }
 
@@ -135,7 +135,7 @@ internal static class QuestHistory
 
     /// <summary>
     /// <c>dmc state archive</c> (FR-016): moves every closed quest, and every open one past its deadline as
-    /// <c>missed</c> with the scene time's source as its closing, from <c>game-state.json</c> to the end of
+    /// <c>missed</c> with the scene time's source as its closing, from <c>game-state.md</c> (its lines taken out) to the end of
     /// <c>quest-history.json</c>, unchanged otherwise. Writes the history first, so a failure between the two writes
     /// leaves a quest in both files, never in neither. Returns one line a quest moved.
     /// </summary>
@@ -149,7 +149,7 @@ internal static class QuestHistory
         if (error is not null)
             throw new DmcException(error);
         if (state is null)
-            throw new DmcException($"{campaign} has no {StateFile.Name} (it comes with the game-state migration)");
+            throw new DmcException(Commands.StateCommand.Unchecked(campaign));
         var scenes = SceneBook.For(folder, campaign);
         var persons = StateRules.PersonsOf(root);
         var history = Read(root, out error);
@@ -160,41 +160,80 @@ internal static class QuestHistory
         if (errors.Count > 0)
             throw new DmcException($"{errors[0]}; fix it before archiving");
 
-        var stateNode = JsonNode.Parse(File.ReadAllText(StateFile.PathIn(root)))!.AsObject();
-        if (stateNode["quests"] is not JsonArray quests)
-            return [];
         string historyPath = PathIn(root);
         var historyNode = File.Exists(historyPath) ? JsonNode.Parse(File.ReadAllText(historyPath))!.AsObject() : new JsonObject { ["quests"] = new JsonArray() };
         var archived = (JsonArray)historyNode["quests"]!;
         string missedBy = state.Fact(GameStateRecord.DateKey, GameStateRecord.Scene)?.Source ?? RecordSource.Inference;
         var lines = new List<string>();
-        var moved = new List<int>();
-        for (int i = 0; i < state.Quests.Count; i++)
+        var moved = new List<StateQuest>();
+        foreach (var quest in state.Quests)
         {
-            var quest = state.Quests[i];
             bool overdue = QuestClock.Overdue(quest, state.Date);
             if (quest.IsOpen && !overdue)
                 continue;
-            moved.Add(i);
+            moved.Add(quest);
             lines.Add(overdue ? $"{quest.Id}: missed (due {quest.Due})" : $"{quest.Id}: {quest.State}");
+            archived.Add((JsonNode)Node(quest, overdue ? QuestState.Missed : quest.State, overdue ? missedBy : quest.Closed));
         }
         if (moved.Count == 0)
             return lines;
-        var nodes = moved.Select(i => quests[i]!).ToList();
-        for (int k = moved.Count - 1; k >= 0; k--)
-            quests.RemoveAt(moved[k]);
-        for (int k = 0; k < nodes.Count; k++)
-        {
-            if (state.Quests[moved[k]].IsOpen)
-            {
-                nodes[k]["state"] = QuestState.Missed;
-                nodes[k]["closed"] = missedBy;
-            }
-            archived.Add(nodes[k]);
-        }
         File.WriteAllText(historyPath, Layout(historyNode));
-        File.WriteAllText(StateFile.PathIn(root), Layout(stateNode));
+        string statePath = StateFile.PathIn(root);
+        File.WriteAllText(statePath, Without(File.ReadAllText(statePath), moved.Select(q => q.Line).ToHashSet()));
         return lines;
+    }
+
+    /// <summary>A quest as an entry of <c>quest-history.json</c>, with its closing.</summary>
+    /// <param name="quest">The quest.</param>
+    /// <param name="state">Its state in the history.</param>
+    /// <param name="closed">The source of its closing.</param>
+    static JsonObject Node(StateQuest quest, string? state, string? closed)
+    {
+        var node = new JsonObject { ["id"] = quest.Id, ["source"] = quest.Source, ["by"] = quest.By, ["to"] = quest.To, ["text"] = quest.Text };
+        if (quest.With.Count > 0)
+            node["with"] = new JsonArray(quest.With.Select(w => (JsonNode?)JsonValue.Create(w)).ToArray());
+        if (quest.Due is not null)
+            node["due"] = quest.Due;
+        if (quest.Ask is not null)
+            node["ask"] = quest.Ask;
+        node["state"] = state;
+        node["closed"] = closed;
+        return node;
+    }
+
+    /// <summary>
+    /// <c>game-state.md</c>'s text without the given lines (the quests archived), each quest group left with no quest
+    /// given its <c>- none</c>, so the file keeps its shape and every other line as it was.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    /// <param name="drop">The line numbers to take out, from 1.</param>
+    internal static string Without(string text, HashSet<int> drop)
+    {
+        bool crlf = text.Contains("\r\n", StringComparison.Ordinal);
+        var lines = text.Replace("\r\n", "\n").Split('\n').Where((_, i) => !drop.Contains(i + 1)).ToList();
+        // The file's last newline is kept apart, so a group at the end gets its "- none" before it, not in its place.
+        bool endsInNewline = lines.Count > 1 && lines[^1].Length == 0;
+        if (endsInNewline)
+            lines.RemoveAt(lines.Count - 1);
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (!lines[i].StartsWith("### ", StringComparison.Ordinal) || !StatePrint.QuestLists.Any(g => GameStateRecord.Same(g, lines[i][4..])))
+                continue;
+            int next = i + 1;
+            while (next < lines.Count && lines[next].Trim().Length == 0)
+                next++;
+            if (next < lines.Count && lines[next].StartsWith("- ", StringComparison.Ordinal))
+                continue;
+            // Heading, a blank line, "- none", then the blank lines that were there before the next heading.
+            if (next - i >= 3)
+                lines[i + 2] = "- none";
+            else
+                lines.InsertRange(i + 1, next - i == 2 ? ["", "- none"] : ["", "- none", ""]);
+        }
+        while (endsInNewline && lines.Count > 0 && lines[^1].Trim().Length == 0)
+            lines.RemoveAt(lines.Count - 1);
+        string result = string.Join("\n", lines) + (endsInNewline ? "\n" : "");
+        return crlf ? result.Replace("\n", "\r\n") : result;
     }
 
     /// <summary>

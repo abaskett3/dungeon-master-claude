@@ -285,6 +285,13 @@ check no longer asks for an earlier "The player was about to" line to be written
 **Cost:** the file is the old one plus a source mark on each line and the Places section, in place of the Present
 line and the block place lines. The quick check measures a turn against the +8% bound.
 
+**As built (2026-12-02):** no writer. The file is only ever edited by DMC with Edit, so `dmc` writes it in one place,
+`dmc state archive`, which takes the archived quest lines out (`QuestHistory.Without`) and leaves every other line as it
+was; a writer and its round-trip test would guard a path nothing takes. Each model entry carries its line number, so a
+refusal names it (`game-state.md line 35: …`). A Present line, a place inside a party block and a Plan and standing
+orders entry are refused. The template is `templates/campaign/game-state.md` again, in the checked shape, and
+`templates/campaign/game-state.json` is gone. Migration 012 is `012-game-state-lines.md`, its check `state-checked`.
+
 **Order:** the reader and writer with their round-trip test; the rules' tests moved to Markdown fixtures; the kit and
 migration 012; the docs; then a quick check with the same pass line plus the cost bound, on the player's go.
 

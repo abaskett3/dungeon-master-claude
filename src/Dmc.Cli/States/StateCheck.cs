@@ -34,7 +34,7 @@ internal static class StateCheck
     /// <summary>The findings for a campaign, in this order: rules, present-moment lines from earlier sessions, quests, worn items, restatements.</summary>
     /// <param name="folder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
-    /// <exception cref="DmcException">The campaign has no <c>game-state.json</c>, or it cannot be read.</exception>
+    /// <exception cref="DmcException">The campaign's <c>game-state.md</c> is missing or not checked, or it cannot be read.</exception>
     public static List<string> Findings(string folder, string campaign)
     {
         string root = Path.Combine(folder, "adventures", campaign);
@@ -42,7 +42,7 @@ internal static class StateCheck
         if (error is not null)
             throw new DmcException(error);
         if (state is null)
-            throw new DmcException($"{campaign} has no {StateFile.Name} (it comes with the game-state migration)");
+            throw new DmcException(Commands.StateCommand.Unchecked(campaign));
         var scenes = SceneBook.For(folder, campaign);
         var persons = StateRules.PersonsOf(root);
         var findings = StateRules.Check(scenes, state, persons);
@@ -98,20 +98,23 @@ internal static class StateCheck
             yield break;
         bool Old(string? source) => source is not null && RecordSource.Scene(source) is { Campaign: null } scene && scene.Session < session;
         const string Ask = "still so now? Write it again with a scene of this session, or take it off";
+        // What the player means to do is theirs to say (stage A's quick check, 2026-12-01: rewriting an earlier line with this
+        // session's scene put intents in the player's mouth, 8 against the control's 4).
+        const string AskIntent = "what the player means to do is theirs to say: take it off, and write a new one only from what they said this session";
         const string AskStanding = "still a rule in force here? A plan or errand is a quest (qN); a rule no longer in play goes; one that holds, write it again with a scene of this session";
         for (int i = 0; i < state.Facts.Count; i++)
         {
             var fact = state.Facts[i];
             if (MomentFacts.Any(k => GameStateRecord.Same(fact.Key, k)) && Old(fact.Source))
-                yield return $"{StateFile.Name} fact {i + 1} ({fact.Key}): from {fact.Source}, before this session: {Ask}";
+                yield return $"{StateFile.Name} {(fact.Line > 0 ? $"line {fact.Line}" : $"fact {i + 1}")} ({fact.Key}): from {fact.Source}, before this session: {AskIntent}";
         }
         for (int i = 0; i < state.Lists.Count; i++)
         {
             var entry = state.Lists[i];
             if (MomentLists.Any(l => GameStateRecord.Same(entry.List, l)) && Old(entry.Source))
-                yield return $"{StateFile.Name} list entry {i + 1} ({entry.List}): from {entry.Source}, before this session: {Ask}";
+                yield return $"{StateFile.Name} {(entry.Line > 0 ? $"line {entry.Line}" : $"list entry {i + 1}")} ({entry.List}): from {entry.Source}, before this session: {Ask}";
             else if (StandingLists.Any(l => GameStateRecord.Same(entry.List, l)) && Old(entry.Source))
-                yield return $"{StateFile.Name} list entry {i + 1} ({entry.List}): from {entry.Source}, before this session: {AskStanding}";
+                yield return $"{StateFile.Name} {(entry.Line > 0 ? $"line {entry.Line}" : $"list entry {i + 1}")} ({entry.List}): from {entry.Source}, before this session: {AskStanding}";
         }
     }
 

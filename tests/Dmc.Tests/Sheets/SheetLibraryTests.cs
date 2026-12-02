@@ -70,11 +70,11 @@ public sealed class SheetLibraryTests
         Assert.IsEmpty(problems, string.Join("\n", problems));
     }
 
-    /// <summary>Every field of the Party status block of <c>game-state.md</c> (the print's layout) is a box of the Now panel, in order.</summary>
+    /// <summary>Every field of the Party status block of <c>campaign/game-state.md</c> is a box of the Now panel, in order.</summary>
     [TestMethod]
     public void EveryPartyStatusFieldOfTheTemplateIsPrinted()
     {
-        var party = SheetText.Find(Template("game-state.md"), "Party status")!;
+        var party = SheetText.Find(Template("campaign/game-state.md"), "Party status")!;
         var block = party.Subsections.First(s => s.Heading == "(character name)");
         CollectionAssert.AreEqual(SheetText.Fields(block.Lines).Select(f => f.Label).ToArray(), SheetLayouts.PartyLabels.ToArray());
     }

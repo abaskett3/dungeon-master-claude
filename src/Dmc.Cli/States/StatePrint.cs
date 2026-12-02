@@ -34,6 +34,11 @@ internal static class StatePrint
         ("cell", "Position (map cell)"), ("acted", "Acted this round"), ("readied", "Readied (trigger → action)"),
     ];
 
+    /// <summary>A tracker row's key for a table header of <c>game-state.md</c>: the template's column, or the header itself for another.</summary>
+    /// <param name="header">The header cell.</param>
+    internal static string ColumnKey(string header) =>
+        Columns.FirstOrDefault(c => c.Header.Equals(header, StringComparison.OrdinalIgnoreCase)).Key ?? header;
+
     /// <summary>The state as Markdown lines, with each entry's source in brackets at its end or without.</summary>
     /// <param name="state">The state.</param>
     /// <param name="sources">True to end each entry with its source.</param>

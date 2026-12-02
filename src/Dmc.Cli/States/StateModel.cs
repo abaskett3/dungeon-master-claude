@@ -11,7 +11,8 @@ namespace Dmc.States;
 /// <param name="Section">The <c>## </c> heading it prints under, without the marks; null for the opening fields.</param>
 /// <param name="Person">The Party status block it prints in; null for none.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record StateFact(string? Key, string? Source, string? Value, string? Section, string? Person, IReadOnlyList<string> Problems);
+/// <param name="Line">Its line in <c>game-state.md</c> (FR-019), so a refusal names it; 0 when it has none.</param>
+internal sealed record StateFact(string? Key, string? Source, string? Value, string? Section, string? Person, IReadOnlyList<string> Problems, int Line = 0);
 
 /// <summary>One entry of one of the game state's lists (data-model.md § List entry): one fact in free text, with a source.</summary>
 /// <param name="List">The list's name (<c>What is happening</c>, <c>Active</c>, <c>Clocks</c>).</param>
@@ -19,14 +20,16 @@ internal sealed record StateFact(string? Key, string? Source, string? Value, str
 /// <param name="Text">The fact.</param>
 /// <param name="Section">The heading it prints under; null for the opening fields.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record StateEntry(string? List, string? Source, string? Text, string? Section, IReadOnlyList<string> Problems);
+/// <param name="Line">Its line in <c>game-state.md</c>; 0 when it has none.</param>
+internal sealed record StateEntry(string? List, string? Source, string? Text, string? Section, IReadOnlyList<string> Problems, int Line = 0);
 
 /// <summary>Where one person is (data-model.md § Place), held once: the Present line and the party blocks print from it.</summary>
 /// <param name="Person">The person's full name.</param>
 /// <param name="Source">Where it comes from.</param>
 /// <param name="Where">The place.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record StatePlace(string? Person, string? Source, string? Where, IReadOnlyList<string> Problems);
+/// <param name="Line">Its line in <c>game-state.md</c>; 0 when it has none.</param>
+internal sealed record StatePlace(string? Person, string? Source, string? Where, IReadOnlyList<string> Problems, int Line = 0);
 
 /// <summary>
 /// A quest (spec 050 FR-012, data-model.md § Quest): one commitment someone in the story made (an order, an errand, a
@@ -44,7 +47,8 @@ internal sealed record StatePlace(string? Person, string? Source, string? Where,
 /// <param name="State">One of <see cref="QuestState.All"/>.</param>
 /// <param name="Closed">The source of its closing; null while open.</param>
 /// <param name="Problems">What is wrong with its shape.</param>
-internal sealed record StateQuest(string? Id, string? Source, string? By, string? To, string? Text, IReadOnlyList<string> With, string? Due, string? Ask, string? State, string? Closed, IReadOnlyList<string> Problems)
+/// <param name="Line">Its line in <c>game-state.md</c>; 0 in <c>quest-history.json</c>.</param>
+internal sealed record StateQuest(string? Id, string? Source, string? By, string? To, string? Text, IReadOnlyList<string> With, string? Due, string? Ask, string? State, string? Closed, IReadOnlyList<string> Problems, int Line = 0)
 {
     /// <summary>Whether it is open.</summary>
     public bool IsOpen => State == QuestState.Open;
@@ -79,13 +83,13 @@ internal static class QuestState
 /// <param name="Blocks">The enemy stat blocks in use, and the plan for the fight, one text each.</param>
 internal sealed record StateCombat(string? Round, string? Turn, IReadOnlyList<IReadOnlyList<(string Column, string Text)>> Rows, IReadOnlyList<string> Blocks);
 
-/// <summary>A campaign's game state, read from <c>game-state.json</c> (spec 050 FR-001).</summary>
+/// <summary>A campaign's game state, read from <c>game-state.md</c>'s checked lines (spec 050 FR-001, FR-019).</summary>
 /// <param name="Facts">The facts.</param>
 /// <param name="Lists">The list entries.</param>
 /// <param name="Places">Where each person is.</param>
 /// <param name="Quests">The quests: orders, errands, promises, plans and goals.</param>
 /// <param name="Combat">The tracker; null when no fight is running.</param>
-/// <param name="Problems">What is wrong with the file's shape: an unknown key, a part that is not a list.</param>
+/// <param name="Problems">What is wrong with the file's shape: a line <c>dmc</c> cannot read, named by its number.</param>
 internal sealed record GameStateRecord(IReadOnlyList<StateFact> Facts, IReadOnlyList<StateEntry> Lists, IReadOnlyList<StatePlace> Places, IReadOnlyList<StateQuest> Quests, StateCombat? Combat, IReadOnlyList<string> Problems)
 {
     /// <summary>The key of the scene's place.</summary>

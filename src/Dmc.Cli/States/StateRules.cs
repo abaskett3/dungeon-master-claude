@@ -66,7 +66,7 @@ internal static partial class StateRules
         for (int i = 0; i < state.Facts.Count; i++)
         {
             var fact = state.Facts[i];
-            string where = $"{StateFile.Name} fact {i + 1}";
+            string where = At("fact", i, fact.Line);
             errors.AddRange(fact.Problems.Select(p => $"{where}: {p}"));
             if (string.IsNullOrWhiteSpace(fact.Key))
             {
@@ -82,14 +82,16 @@ internal static partial class StateRules
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, GameStateRecord.DateKey) && TimeError(fact.Value) is { } time)
                 errors.Add($"{where} ({fact.Key}): {time}");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, "Present"))
-                errors.Add($"{where}: Present is not stored; it prints from \"places\" (one place a person)");
+                errors.Add($"{where}: write no Present line: who is present is everyone whose place under ## {StateMarkdown.Places} is \"here\"");
+            if (GameStateRecord.Same(fact.Section, GameStateRecord.Party) && PlaceKeys.Any(k => GameStateRecord.Same(fact.Key, k)))
+                errors.Add($"{where} ({fact.Key}): a person's place goes under ## {StateMarkdown.Places}, one line a person, not in their block");
             if (fact.Person is not null && !GameStateRecord.Same(fact.Section, GameStateRecord.Party))
                 errors.Add($"{where} ({fact.Key}): a fact with a \"person\" belongs in \"section\": \"{GameStateRecord.Party}\", where that person's block prints it");
             string slot = $"{fact.Section?.Trim()}\u0001{fact.Person?.Trim()}\u0001{fact.Key.Trim()}";
             if (keys.TryGetValue(slot, out int first))
-                errors.Add($"{where} ({fact.Key}): a second value for a key that fact {first} already holds; change fact {first} instead");
+                errors.Add($"{where} ({fact.Key}): a second value for a key that {Held("fact", first)} already holds; change that line instead");
             else
-                keys[slot] = i + 1;
+                keys[slot] = fact.Line > 0 ? -fact.Line : i + 1;
             if (checkPersons && fact.Person is { } person && !persons.All.Contains(person.Trim()))
                 errors.Add($"{where} ({fact.Key}): \"{person}\" is not a person of the records, the minor table or the sheets");
         }
@@ -97,7 +99,7 @@ internal static partial class StateRules
         for (int i = 0; i < state.Lists.Count; i++)
         {
             var entry = state.Lists[i];
-            string where = $"{StateFile.Name} list entry {i + 1}";
+            string where = At("list entry", i, entry.Line);
             errors.AddRange(entry.Problems.Select(p => $"{where}: {p}"));
             if (string.IsNullOrWhiteSpace(entry.List))
                 errors.Add($"{where}: no list");
@@ -108,16 +110,16 @@ internal static partial class StateRules
             if (RecordDates.Error(entry.Text) is { } date)
                 errors.Add($"{where}: {date}");
             if (FormerQuestLists.Any(l => GameStateRecord.Same(entry.List, l)))
-                errors.Add($"{where} ({entry.List}): a quest goes in \"quests\", with its state (open, done, dropped or missed), not in a list");
-            else if (GameStateRecord.Same(entry.List, "Standing orders"))
-                errors.Add($"{where}: a plan or errand is a quest (\"quests\"); a rule with nothing to carry out is the list \"{StandingRules}\", \"section\": \"{StandingRules}\"");
+                errors.Add($"{where} ({entry.List}): a quest is \"- q3: by → to: text (source)\" under ## Quests, with its state, not a list entry");
+            else if (GameStateRecord.Same(entry.List, "Standing orders") || GameStateRecord.Same(entry.List, "Plan and standing orders"))
+                errors.Add($"{where}: a plan or errand is a quest under ## Quests; a rule with nothing to carry out goes under ## {StandingRules}");
         }
 
         var placed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < state.Places.Count; i++)
         {
             var place = state.Places[i];
-            string where = $"{StateFile.Name} place {i + 1}";
+            string where = At("place", i, place.Line);
             errors.AddRange(place.Problems.Select(p => $"{where}: {p}"));
             if (string.IsNullOrWhiteSpace(place.Person))
             {
@@ -138,16 +140,16 @@ internal static partial class StateRules
             if (Source(scenes, place.Source) is { } bad)
                 errors.Add($"{where} ({person}): {bad}");
             if (placed.TryGetValue(person, out int first))
-                errors.Add($"{where} ({person}): a second place for a person that place {first} already holds; change place {first} instead");
+                errors.Add($"{where} ({person}): a second place for a person that {Held("place", first)} already holds; change that line instead");
             else
-                placed[person] = i + 1;
+                placed[person] = place.Line > 0 ? -place.Line : i + 1;
             if (checkPersons && !persons.All.Contains(person))
                 errors.Add($"{where}: \"{person}\" is not a person of the records, the minor table or the sheets");
         }
 
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < state.Quests.Count; i++)
-            errors.AddRange(Quest(scenes, state.Quests[i], $"{StateFile.Name} quest {i + 1}", persons, ids, i + 1));
+            errors.AddRange(Quest(scenes, state.Quests[i], At("quest", i, state.Quests[i].Line), persons, ids, i + 1));
         return errors;
     }
 
@@ -158,7 +160,7 @@ internal static partial class StateRules
     /// </summary>
     /// <param name="scenes">Where scene sources are looked up.</param>
     /// <param name="quest">The quest.</param>
-    /// <param name="where">The entry's name in a line: <c>game-state.json quest 3</c>.</param>
+    /// <param name="where">The entry's name in a line: <c>game-state.md line 40</c>.</param>
     /// <param name="persons">The persons the campaign knows; <see cref="Persons.None"/> leaves the person check out.</param>
     /// <param name="ids">The ids seen so far, with the entry number that holds each; this quest's is added.</param>
     /// <param name="number">This entry's number.</param>
@@ -168,9 +170,9 @@ internal static partial class StateRules
         if (quest.Id is null || !QuestId().IsMatch(quest.Id))
             errors.Add($"{where}: \"id\" must be q and a number (q1)");
         else if (ids.TryGetValue(quest.Id, out int first))
-            errors.Add($"{where}: id {quest.Id} is quest {first}'s too; take the next free number");
+            errors.Add($"{where}: id {quest.Id} is {Held("quest", first)}'s too; take the next free number");
         else
-            ids[quest.Id] = number;
+            ids[quest.Id] = quest.Line > 0 ? -quest.Line : number;
         string name = quest.Id is null ? where : $"{where} ({quest.Id})";
         if (string.IsNullOrWhiteSpace(quest.Text))
             errors.Add($"{name}: no text");
@@ -219,6 +221,20 @@ internal static partial class StateRules
             return "write the clock time beside the words (dusk (about 7:35 PM))" + (Daylight.Reference(value) is { } light ? $"; {light}" : "");
         return count > 1 ? $"it holds {count} clock times; keep the one the scene is at now" : null;
     }
+
+    /// <summary>The keys of a place, refused in a party block: the place goes under <c>## Places</c> (FR-019).</summary>
+    static readonly string[] PlaceKeys = ["Place", "Location", "Where"];
+
+    /// <summary>An entry's name in a line: <c>game-state.md line 12</c>, or <c>game-state.md fact 3</c> when it has no line.</summary>
+    /// <param name="kind">The entry's kind: fact, list entry, place, quest.</param>
+    /// <param name="index">Its index among its kind.</param>
+    /// <param name="line">Its line, or 0.</param>
+    static string At(string kind, int index, int line) => line > 0 ? $"{StateFile.Name} line {line}" : $"{StateFile.Name} {kind} {index + 1}";
+
+    /// <summary>An earlier entry named by what <see cref="Check"/> stored for it: a negative line number, or a positive entry number.</summary>
+    /// <param name="kind">The entry's kind.</param>
+    /// <param name="stored">The stored number.</param>
+    static string Held(string kind, int stored) => stored < 0 ? $"line {-stored}" : $"{kind} {stored}";
 
     /// <summary>What is wrong with a source (the records' rule, <see cref="RecordRules.SourceError"/>), or null.</summary>
     /// <param name="scenes">Where a scene source is looked up.</param>

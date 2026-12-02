@@ -20,12 +20,15 @@ public sealed class QuestLogTests
     /// <summary>The fixture's campaign folder.</summary>
     string Root => StateFixtures.Root(_folder);
 
-    /// <summary>A done quest, added after the fixture's two.</summary>
-    const string DoneQuest = """, { "id": "q3", "source": "s6.1", "by": "Pim Kettering", "to": "Hessa Kettering", "text": "Mend the net", "state": "done", "closed": "s6.2" }""";
+    /// <summary>A done quest under its heading, added after the fixture's two.</summary>
+    const string DoneQuest = "\n\n### Closed this session\n\n- q3: Pim Kettering → Hessa Kettering: Mend the net; done s6.2 (s6.1)";
+
+    /// <summary>The fixture's last quest line, after which <see cref="DoneQuest"/> goes.</summary>
+    const string LastQuest = "- q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering (s1.3)";
 
     /// <summary>The fixture's state on the morning of the 5th, so q1 (due the 4th at noon) has passed, with <see cref="DoneQuest"/>.</summary>
     static string NextDay => StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", "the 5th of Eleint, 1492 DR, morning (about 8 AM)")
-        .Replace("""["Pim Kettering"], "state": "open" }""", """["Pim Kettering"], "state": "open" }""" + DoneQuest);
+        .Replace(LastQuest, LastQuest + DoneQuest);
 
     /// <summary>Makes the temporary DMC folder.</summary>
     [TestInitialize]
@@ -36,10 +39,10 @@ public sealed class QuestLogTests
     public void End() => DmcFolders.Delete(_folder);
 
     /// <summary>A state parsed from its text.</summary>
-    /// <param name="json">The text.</param>
-    static GameStateRecord State(string json)
+    /// <param name="text">The text.</param>
+    static GameStateRecord State(string text)
     {
-        Assert.IsNull(StateFile.Parse(json, out var state));
+        Assert.IsNull(StateFile.Parse(text, out var state));
         return state!;
     }
 
@@ -80,13 +83,13 @@ public sealed class QuestLogTests
     public void AClosedQuestIsFrozenAndNoQuestIsTakenOut()
     {
         var before = State(NextDay);
-        Assert.AreEqual("game-state.json: quest q3 is done, so it is never edited; a late follow-up is a new quest",
-            StateEdit.Frozen(before, State(NextDay.Replace("\"text\": \"Mend the net\"", "\"text\": \"Mend the big net\""))));
-        Assert.AreEqual("game-state.json: quest q3 is done and leaves game-state.json only through dmc state archive at the full save",
+        Assert.AreEqual("game-state.md: quest q3 is done, so it is never edited; a late follow-up is a new quest",
+            StateEdit.Frozen(before, State(NextDay.Replace("Mend the net", "Mend the big net"))));
+        Assert.AreEqual("game-state.md: quest q3 is done and leaves game-state.md only through dmc state archive at the full save",
             StateEdit.Frozen(before, State(NextDay.Replace(DoneQuest, ""))));
-        Assert.AreEqual("game-state.json: quest q2 was taken out; close it instead (\"state\": done, dropped or missed, with \"closed\"), so what happened stays known",
-            StateEdit.Frozen(before, State(NextDay.Replace("\"id\": \"q2\"", "\"id\": \"q4\""))));
-        Assert.IsNull(StateEdit.Frozen(before, State(NextDay.Replace("\"due\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\"", "\"due\": \"the 6th of Eleint, 1492 DR, noon (about 12 PM)\""))),
+        Assert.AreEqual("game-state.md: quest q2 was taken out; close it instead (\"; done sN.M\", \"; dropped sN.M\" or \"; missed sN.M\", and move it under its heading), so what happened stays known",
+            StateEdit.Frozen(before, State(NextDay.Replace("- q2:", "- q4:"))));
+        Assert.IsNull(StateEdit.Frozen(before, State(NextDay.Replace("; due the 4th of Eleint", "; due the 6th of Eleint"))),
             "an open quest may be rescheduled");
     }
 
@@ -94,11 +97,11 @@ public sealed class QuestLogTests
     public void MovingTheTimePastADeadlineOrACheckByTimeGivesANote()
     {
         var before = State(StateFixtures.Good);
-        Assert.AreEqual("game-state.json: the in-world time moved. q1's time (the 4th of Eleint, 1492 DR, noon (about 12 PM)) has passed: it now prints as missed. Was it done in time (mark it done), or missed? Does anyone react?",
+        Assert.AreEqual("game-state.md: the in-world time moved. q1's time (the 4th of Eleint, 1492 DR, noon (about 12 PM)) has passed: it now prints as missed. Was it done in time (mark it done), or missed? Does anyone react?",
             StateEdit.Passed(before, State(NextDay.Replace(DoneQuest, ""))));
-        string asking = StateFixtures.Good.Replace("\"due\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\"", "\"ask\": \"the 4th of Eleint, 1492 DR, noon (about 12 PM)\"");
+        string asking = StateFixtures.Good.Replace("; due the 4th of Eleint", "; ask the 4th of Eleint");
         StringAssert.Contains(StateEdit.Passed(State(asking), State(asking.Replace("the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", "the 5th of Eleint, 1492 DR, dawn (about 6:35 AM)"))),
-            "q1 waits on an event (Sell the eels at the quay and bring back the coin): has it happened? Close it, or set a new \"ask\".");
+            "q1 waits on an event (Sell the eels at the quay and bring back the coin): has it happened? Close it, or set a new \"; ask …\".");
         Assert.IsNull(StateEdit.Passed(before, before));
     }
 
@@ -121,7 +124,9 @@ public sealed class QuestLogTests
         Assert.AreEqual(QuestState.Missed, history[0].State);
         Assert.AreEqual("s6.2", history[0].Closed, "a quest missed by the clock closes with the scene time's source");
         Assert.HasCount(0, QuestHistory.Check(scenes, history, state, StateRules.PersonsOf(Root)));
-        StringAssert.StartsWith(File.ReadAllText(StateFixtures.StatePath(_folder)), "{\n  \"facts\": [\n    { \"key\": \"Campaign\", \"source\": \"setup\", \"value\": \"Kettle Run\" },\n");
+        string file = File.ReadAllText(StateFixtures.StatePath(_folder));
+        StringAssert.StartsWith(file, "# Game state\n\n- **Campaign**: Kettle Run (setup)\n", "the file stays Markdown");
+        StringAssert.Contains(file, "### Active\n\n" + LastQuest + "\n\n### Closed this session\n\n- none\n", "an emptied group keeps - none");
 
         CollectionAssert.AreEqual(Array.Empty<string>(), QuestHistory.Archive(_folder, RecordFixtures.Campaign), "a second archive has nothing to move");
     }
@@ -133,12 +138,12 @@ public sealed class QuestLogTests
         QuestHistory.Archive(_folder, RecordFixtures.Campaign);
         var scenes = SceneBook.For(_folder, RecordFixtures.Campaign);
         var history = QuestHistory.Read(Root, out _);
-        var reused = State(StateFixtures.Good.Replace("\"id\": \"q2\"", "\"id\": \"q3\""));
+        var reused = State(StateFixtures.Good.Replace("- q2:", "- q3:"));
         CollectionAssert.Contains(QuestHistory.Check(scenes, history, reused, StateRules.Persons.None),
-            "game-state.json quest 2: id q3 is already in quest-history.json; a new quest takes the next free number");
+            "game-state.md line 36: id q3 is already in quest-history.json; a new quest takes the next free number");
         var open = QuestHistory.Parse("""{ "quests": [ { "id": "q9", "source": "s6.1", "by": "Pim Kettering", "to": "Pim Kettering", "text": "Row", "state": "open" } ] }""", out _)!;
         CollectionAssert.Contains(QuestHistory.Check(scenes, open, null, StateRules.Persons.None),
-            "quest-history.json quest 1 (q9): the history holds closed quests only; an open one stays in game-state.json");
+            "quest-history.json quest 1 (q9): the history holds closed quests only; an open one stays in game-state.md");
     }
 
     [TestMethod]

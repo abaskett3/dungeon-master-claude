@@ -107,9 +107,7 @@ internal static partial class Report
         string editFigures = edits.Count > 0
             ? $", {edits.Sum()} chars sent; per editing message mean {FloorDiv(edits.Sum(), edits.Count)}, median {(long)(Median(edits) + 0.5)}"
             : "";
-        // A migrated campaign's state is game-state.json (spec 050): the line names the file the session read, and counts both.
-        string stateFile = s.Reads[Session.JsonStateFile] > 0 ? Session.JsonStateFile : Session.StateFile;
-        lines.Add($"- **{stateFile}**: read {s.Reads[Session.StateFile] + s.Reads[Session.JsonStateFile]} times. Edited in {edits.Count} player messages{editFigures}.");
+        lines.Add($"- **{Session.StateFile}**: read {s.Reads[Session.StateFile]} times. Edited in {edits.Count} player messages{editFigures}.");
         lines.Add($"- **Failed edits**: {s.FailedEdits}.");
         for (int n = 1; n <= s.Turns.Count; n++)
         {

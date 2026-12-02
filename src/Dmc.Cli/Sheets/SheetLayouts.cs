@@ -73,7 +73,7 @@ internal sealed record NotExported(string Section, string Label, string Reason);
 /// printed. This is the allow-list (spec 031 FR-014): a layout prints only the places named here, so a section or a
 /// label not named (Secrets, What they know, Role in the story) never reaches the page. <c>SheetLibraryTests</c> checks
 /// that every label of <c>kit/templates/pc-sheet.md</c>, <c>npc-sheet.md</c> and the Party status block of
-/// <c>game-state.md</c>, the print's layout, is mapped here, so a template change fails the build until this file follows.
+/// <c>campaign/game-state.md</c> is mapped here, so a template change fails the build until this file follows.
 /// </summary>
 internal static class SheetLayouts
 {

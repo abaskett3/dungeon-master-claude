@@ -128,3 +128,15 @@
 - [ ] T042 [US8] FR-017's note (a person's latest history when they come into the scene); tests; then stage B's
   quick check
 
+## Phase 10: The Markdown file (FR-019, plan.md § The Markdown file; proposed 2026-12-02, for the player's review)
+
+- [ ] T043 `StateMarkdown`: read `game-state.md`'s line shapes into `GameStateRecord`, write it back; a round-trip
+  test on every fixture; a line it cannot read is refused naming the shape
+- [ ] T044 `StateFile.Read` and the hook take `game-state.md` at the new standard; `dmc state show --missed`; the
+  States tests on Markdown fixtures
+- [ ] T045 The kit: `state-format.md`, the update, resume and full-save skills, the template with `## Places`;
+  the full save's check takes off an earlier "The player was about to" line (stage A's (b) rise)
+- [ ] T046 Migration 012 reshapes `game-state.md` in place; its fixture and accounting; the docs
+- [ ] T047 The quick check: the test setup closes done quests with their real scene; the pass line, with a turn
+  within +8% of the control, on #326 before any run, on the player's go
+

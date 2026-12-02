@@ -120,6 +120,32 @@ The design from those points, **accepted by the player on 2026-12-01** (FR-012 t
   `dmc` prints a person's recent history when they come into the scene.
 - The full save lists the open goals, which no clock closes.
 
+### Session 2026-12-02, the file stays Markdown (SC-004's fallback; proposed, for the player's review)
+
+- Q: Stage A's quick check (#326, 2026-12-01)? → No go: (c)+(d) passed at 0.67 times the control, but (a), (b) and (e)
+  rose, and a turn cost 18% more (input 8.1M against 6.0M tokens a run), over SC-004's +8% bound.
+- Q: What next? → **The player, 2026-12-02**: the middle way. SC-004 already names it: over the bound, FR-001 falls
+  back to Markdown with a checked line format.
+
+The design proposed from that ruling (FR-019):
+
+- `game-state.md` stays. Its lines take the shape `dmc state show` prints today: a fact `- **Key**: value (source)`, a
+  list entry `- text (source)`, a quest `- q2: by → to: text; with …; due … (source)`, the source last in brackets.
+- One new section, `## Places`, one line a person (`- Wren: here, by the hearth (s5.2)`), is the one home of where
+  people are. The Present line and the place lines in the party blocks are no longer written; `dmc state show`
+  prints Present from Places, as now.
+- `dmc` reads the file into the same model as the JSON, so the rules, the check after each edit, the scene-move note,
+  the quest clock, `dmc state check` and `dmc state archive` stay as built. A line `dmc` cannot read is refused, with
+  the shape it wants.
+- The resume reads `game-state.md` itself, so the first edit needs no second read, and runs `dmc state show --missed`
+  for the quests whose time has passed (a line each).
+- `quest-history.json` stays JSON: the resume never reads it.
+- Migration 012 reshapes `game-state.md` in place: sources on every line, the Places section, the quest log.
+- Folded in: the full save's check takes off an earlier "The player was about to" line and never asks for it to be
+  written again (the (b) rise); the test setup closes done quests with the scene that closed them, or leaves them open
+  for the save (the (e) rise).
+- Cost: the file stays the size of the old one plus its source marks; the quick check measures it against the +8% bound.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A fact has one home, so an update cannot leave a contradiction (Priority: P1)
@@ -232,7 +258,7 @@ with a note listing them.
 
 ### Functional Requirements
 
-- **FR-001 (state file)**: A campaign at the new standard holds `game-state.json` in place of `game-state.md`: the fields
+- **FR-001 (state file; FR-019 replaces the format if the player accepts it)**: A campaign at the new standard holds `game-state.json` in place of `game-state.md`: the fields
   of the template's opening, scene, party status, combat tracker, plan and standing orders, quests, clocks, reserved
   items and pending, as facts (`{ key, value, source }`) and lists (`{ list, text, source }`) in the records' shapes.
 - **FR-002 (places)**: `places` holds one entry a person: `{ person, place, source }`. `dmc` refuses a second entry for
@@ -287,6 +313,12 @@ with a note listing them.
 - **FR-018 (the full save's quest check)**: `dmc state check` lists every open quest with neither `due` nor `ask`
   ("did this session finish or drop it?"), every open quest past its `ask`, and every quest past its `due` that
   `dmc state archive` will move as missed, so DMC can mark one `done` first.
+- **FR-019 (Markdown with a checked line format; proposed 2026-12-02, SC-004's fallback)**: the state stays in
+  `game-state.md`, each line in the shape `dmc state show` prints (a fact, a list entry or a quest, its source last in
+  brackets), with a `## Places` section as the one home of where each person is; no Present line and no place line in
+  a party block is written. `dmc` reads the file into the model FR-001 to FR-018 describe and applies their rules
+  unchanged; a line it cannot read is refused after the edit, naming the shape. The resume reads the file and
+  `dmc state show --missed`. `quest-history.json` is unchanged.
 
 ### Key Entities
 

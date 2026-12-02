@@ -262,6 +262,32 @@ reviews what this means for it once the player approves this plan.
 | `kit/dm-rules.md` | none: "standing orders" becomes "quests" in place | every turn |
 | A hook note | about 40 tokens a quest whose time passed, 60 a person who comes in with history | when it fires |
 
+## The Markdown file (2026-12-02; FR-019, proposed for the player's review)
+
+Stage A's quick check (#326) passed its main measure and failed on cost: a turn +18% against SC-004's +8%. The
+player chose the middle way, which SC-004 names as the fallback.
+
+**What changes:** only how the state is stored. A new reader, `StateMarkdown`, reads `game-state.md` into
+`GameStateRecord`: `## ` a section, `### ` a person under Party status or a list elsewhere, `- **Key**: value (source)`
+a fact, `- text (source)` an entry, `- qN: by → to: text[; with …][; due …|; ask …][; done|dropped|missed sM.N] (source)`
+a quest under Quests, `- Person: place (source)` under Places, and the combat table. The source is the last bracket
+when it has a source's shape. A writer prints a record back in the same shape, for `dmc state archive` and the
+migration; a test holds that reading then writing a fixture gives it back byte for byte. `StateFile.Read` takes the
+Markdown when the campaign is at the new standard, so every caller is unchanged.
+
+**What stays:** `StateRules`, `StatePrint`, `StateCheck`, `StateEdit` (the frozen quests and the time note),
+`QuestClock`, `Daylight`, `QuestHistory` and the hook's routing, with `game-state.md` in place of `game-state.json`.
+
+**Kit:** `state-format.md` describes the line shapes instead of the JSON; the update skill edits Markdown lines;
+the resume reads the file and `dmc state show --missed`; migration 012 reshapes the file in place. The full save's
+check no longer asks for an earlier "The player was about to" line to be written again; it asks to take it off.
+
+**Cost:** the file is the old one plus a source mark on each line and the Places section, in place of the Present
+line and the block place lines. The quick check measures a turn against the +8% bound.
+
+**Order:** the reader and writer with their round-trip test; the rules' tests moved to Markdown fixtures; the kit and
+migration 012; the docs; then a quick check with the same pass line plus the cost bound, on the player's go.
+
 ## Complexity Tracking
 
 | Choice | Why | Simpler option rejected because |

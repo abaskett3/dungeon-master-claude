@@ -91,7 +91,7 @@ internal static partial class Flags
                     $"{part.Path} {Fmt(part.ReadCost)} is near the Read cap ({Fmt(Budgets.ReadCapTokens)}): it may be cut short at resume"
                     + (trimmed ? "" : $" {NotTheSaves}"), trimmed));
 
-            // A part whose marks are left out of its budget (a printed sheet's sources, game-state.json's keys and quotes)
+            // A part whose marks are left out of its budget (a printed sheet's sources, game-state.md's source marks)
             // names both sizes, so the flag and the table's larger figure do not read as two answers (the live run of
             // migration 012, 2026-11-30).
             if (Budgets.Of(part.Budget) is { } budget && part.BudgetTokens > budget)

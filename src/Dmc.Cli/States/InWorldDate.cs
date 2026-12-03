@@ -31,6 +31,20 @@ internal readonly record struct InWorldDate(int? Year, int DayOfYear)
         return null;
     }
 
+    /// <summary>
+    /// The month the day belongs to, 1 to 12; a festival day takes the month before it (Highharvestide is Eleint's), so
+    /// the month's sunrise and sunset (<see cref="Daylight"/>) hold on every day of the year.
+    /// </summary>
+    public int Month
+    {
+        get
+        {
+            for (int day = DayOfYear; ; day--)
+                if (Harptos.Parts(new HarptosDate(Year ?? 0, day)).Month is var month and > 0)
+                    return month;
+        }
+    }
+
     /// <summary>Whether this date is before another; null when one has a year and the other none.</summary>
     /// <param name="other">The other date.</param>
     public bool? IsBefore(InWorldDate other)

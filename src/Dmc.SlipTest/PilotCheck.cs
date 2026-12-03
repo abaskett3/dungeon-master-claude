@@ -128,7 +128,10 @@ internal static class PilotCheck
     {
         var a = Hooks(original);
         if (folder is not null && copy is not null)
-            a = a.Select(h => (h.Type, h.Text.Replace(folder, copy, Folders.PathComparison).Replace(folder.Replace('\\', '/'), copy.Replace('\\', '/'), Folders.PathComparison))).ToList();
+        {
+            var pairs = LogRewriter.PathPairs(folder, copy);
+            a = a.Select(h => (h.Type, pairs.Aggregate(h.Text, (t, p) => t.Replace(p.From, p.To, Folders.PathComparison)))).ToList();
+        }
         var b = Hooks(replay);
         if (!string.IsNullOrWhiteSpace(context))
             b.RemoveAll(h => IsContext(h.Text, context));

@@ -39,3 +39,6 @@
 - [ ] T016 Run migration 013 on scratch copies of both campaigns; then, on the player's word, on the real ones
 - [ ] T017 The slip test: state in #302 whether it can run (no campaign is in play; the Highharvestide sequel is the first) and what runs instead; any counted run only on the player's OK, one a night on the player's PC
 - [ ] T018 `/speckit-converge` until a pass adds no tasks; the code review on the PR
+- [X] T019 Merge spec 050's branch after it kept `game-state.md` (its FR-019): resolve the kit and docs with its line
+  shapes, read its clock time and sunrise table through `InWorldDate` (a festival day takes the month before), rebuild
+  migration 013's fixture on 012's new output, and list `quest-history.json` in the migration's `touches`

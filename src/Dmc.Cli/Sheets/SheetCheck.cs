@@ -15,7 +15,7 @@ internal static class SheetCheck
 {
     /// <summary>Checks every character of an export, in order.</summary>
     /// <param name="sheets">The characters, read.</param>
-    /// <param name="stateFile">The game state's file name the warnings name (<c>game-state.json</c> from spec 050).</param>
+    /// <param name="stateFile">The game state's file name the warnings name (<c>game-state.md</c>).</param>
     public static CheckResult Run(IEnumerable<CharacterSheet> sheets, string stateFile = States.StateFile.MarkdownName)
     {
         var findings = new List<string>();
@@ -313,7 +313,7 @@ internal static class SheetCheck
             warnings.Add($"warning: {stateFile}: no Party status block for {sheet.Title}: the Now panel says not recorded");
             return;
         }
-        // The place a game-state.json prints in each block (spec 050) is where they are, not a number of the Now panel.
+        // The place the state's print gives each block (spec 050) is where they are, not a number of the Now panel.
         foreach (var field in sheet.Party.Where(f => !SheetLayouts.PartyLabels.Contains(f.Label, StringComparer.OrdinalIgnoreCase) && !f.Label.Equals("Place", StringComparison.OrdinalIgnoreCase)))
             warnings.Add($"warning: {stateFile}: {sheet.Title}'s block: \"{Cut(field.Line)}\" is not a field of the template and is not printed");
         foreach (string line in sheet.PartyOthers)

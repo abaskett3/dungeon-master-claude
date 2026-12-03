@@ -76,10 +76,73 @@
 
 ## Polish
 
-- [ ] T024 Run the migration live once in a scratch DMC folder on the golden fixture's `before/` (development.md
+- [X] T024 Run the migration live once in a scratch DMC folder on the golden fixture's `before/` (development.md
   § Changing a campaign-file standard, step 5)
-- [ ] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
+- [X] T025 SC-005: the migration on a copy of the long campaign, outside play, passes `dmc campaign verify`
 - [X] T026 SC-004: the resume's tokens and a turn's tokens after the migration against before
-- [ ] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
-  hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR
+- [X] T027 Slip test (`.docs/development.md` § The slip test): the pass line on #326 before any run, the overlays
+  hashed, the pilot, then the counted run only on the player's OK; the result on #326 and in the PR (2026-11-30: fail,
+  plan.md § The result)
 - [ ] T028 The code review once on the PR; `/speckit-converge` until it adds no tasks
+
+## Phase 8: After the slip test (research R11, R12; the player's ruling of 2026-12-01: fix, then test again)
+
+- [X] T029 `here` places: `StatePrint.IsHere`, `AtScene`, `Shown`; Present and the party blocks print them; the rules
+  refuse a place in the Location's words; the move rule counts `here`; state-format.md, the update and resume skills,
+  migration 012 step 4, the 012 fixture and the docs
+- [X] T030 `dmc state check` lists each What is happening and Pending entry, and The player was about to, from an
+  earlier session; the full save confirms or removes each; tests
+- [ ] T031 The second slip test: the converter one place a person, `here` for the scene; the pass line on #326 before
+  any run, the overlays hashed, the pilot, the counted run, the result on #326 and in the PR (2026-12-01: stopped at 44
+  of 120 runs on the player's word, for the quick check first; to be run again after T033 says go)
+- [X] T032 The move note (research R13): `StateEdit.Along` names who moved with the scene and who did not;
+  state-format.md Places; the contract, the reference and a test
+- [ ] T033 The quick check (`.docs/development.md` § The quick check) on T032: 6 points, 2 treatment runs each, the
+  first trial's control runs mixed in blind; the full trial only on its go (2026-12-01: no go, research R14)
+- [X] T034 The move note names spots and a fight's cells; a spot only inside the scene (state-format.md, migration
+  012 step 4); the runner replaces the shell spellings of the DMC folder (`LogRewriter.ShellForms`); tests
+- [X] T035 The quick check again on T034, with fresh control runs beside it (the old ones read the DMC folder)
+  (2026-12-01: no go, 1.38 times the control; the paper check of research R15 followed)
+
+## Phase 9: The quest log (research R15, FR-012 to FR-018; plan.md § The quest log; the player approved the spec and plan on 2026-12-01)
+
+- [ ] T036 The test setup (plan.md § The quest log, item 1): migration 012 run once a point for the overlays, hashed;
+  runs that never reached the full save run again; one plan line one item in the scorer's brief; reworded lines
+  counted by script; (c) split into lines the session wrote and lines it started with
+- [X] T037 [US7] A clock time in `InWorldDate`; FR-013's rule (a `due`, an `ask` and the scene's time need one);
+  `Daylight` (sunrise and sunset a month, checked against the long campaign's own times, counts only) printed beside
+  the scene's date; a scene time with two clock times is refused (one migrated point held 6:15 AM and 5:05 PM in one
+  line, 2026-12-01); tests. Done 2026-12-01, but for the table's check against the campaign's times, which reads the
+  player's machine and runs with T041's setup
+- [X] T038 [US7] `Quest` in place of `Order`: FR-012's shape and rules, FR-015's frozen entries, the print's Active,
+  Missed and Closed this session (FR-014), and FR-014's note when the time passes a `due` or `ask`; the contract and
+  tests; the print keeps `## Quests` / `### Active` for the open quests, or `SceneRead.Text` changes with
+  a test, because after PR 329 the scene read takes its search words from them (`Retrieval/SceneRead.cs`)
+- [X] T039 [US7] `quest-history.json` and `dmc state archive` (FR-016); `dmc state check`'s quest lines (FR-018);
+  the hook's rule for the history file; tests
+- [X] T040 [US7] Migration 012 (DM conduct rules under Pending move to `story/dm-notes.md`, not the state: found
+  at the six quick-check points, 2026-12-01), its fixture and shape check; state-format.md, the update and full-save skills, the
+  templates; the docs (`campaign-files.md`, `dmc-reference.md`, `architecture.md`, `decisions.md`, `roadmap.md`)
+- [X] T041 Stage A's quick check (2026-12-02: no-go, #326; Phase 10 follows): the pass line on #326 before any run; the cost of the resume and a turn against
+  T026's
+- [ ] T042 [US8] FR-017's note (a person's latest history when they come into the scene); tests; then stage B's
+  quick check
+
+## Phase 10: The Markdown file (FR-019, plan.md § The Markdown file; chosen by the player 2026-12-02)
+
+- [X] T043 `StateMarkdown`: read `game-state.md`'s line shapes into `GameStateRecord`, write it back; a round-trip
+  test on every fixture; a line it cannot read is refused naming the shape (as built: no writer, see plan.md § As built;
+  a test reads each line shape into the model)
+- [X] T044 `StateFile.Read` and the hook take `game-state.md` at the new standard; `dmc state show --missed`; the
+  States tests on Markdown fixtures
+- [X] T045 The kit: `state-format.md`, the update, resume and full-save skills, the template with `## Places`;
+  the full save's check takes off an earlier "The player was about to" line (stage A's (b) rise)
+- [X] T046 Migration 012 reshapes `game-state.md` in place; its fixture and accounting; the docs
+- [X] T047 The quick check: the test setup closes done quests with their real scene; the pass line, with a turn
+  within +8% of the control, on #326 before any run, on the player's go (2026-12-02/03: no go, #326; the cost was refused edits redone, 13.4 a run against 0.9)
+- [X] T048 Cut the refusals (the T047 token breakdown): a quest's own line gives its state under any heading; a
+  refusal names up to three breaks, each with the fix `dmc` can give (the latest scene, the scene's year, the full
+  name); a Present line's refusal says to delete it; the update skill and state-format.md say so
+- [ ] T049 The quick check again, on the player's go: the setup takes an errand's or a place's words out of the line
+  they came from (migration 012 steps 4 and 5); the same pass line
+

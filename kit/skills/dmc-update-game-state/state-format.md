@@ -1,106 +1,135 @@
-# The game state: game-state.json
+# The game state's lines: game-state.md
 
-`game-state.json` in the campaign folder holds the present moment as facts with sources. Read it before you change
-it; change it with Edit, one edit a reply. `dmc` checks it right after each edit and refuses a bad one in one line: fix
-it, or put it back as it was, before you reply. `dmc state show <campaign>` prints it as the Markdown the other files
-and the hooks read. A campaign that still has `game-state.md` has not had its migration: change that file instead, in
-the layout of `templates/game-state.md`.
+From migration 012, `game-state.md` has a `## Places` section, and every line has one of a few shapes, the scene it
+comes from last in brackets. Read the file before you change it; change it with Edit, one edit a reply. `dmc` checks
+it right after each edit and refuses bad lines in one line naming their numbers and the fix (the latest scene, the
+year, the full name): make that fix in one edit, or put it back as it was, before you reply. A file with no `## Places` section has not had its migration: keep the template's layout.
 
-```json
-{
-  "facts": [
-    { "key": "Campaign", "source": "setup", "value": "Kettle Run" },
-    { "key": "Current session", "source": "s6", "value": "6" },
-    { "key": "Last full save", "source": "s5.4", "value": "2026-11-28 21:10, session 5, through scene 4" },
-    { "key": "Location", "source": "s6.2", "value": "the barge, galley", "section": "Scene" },
-    { "key": "In-world date and time", "source": "s6.2", "value": "the 3rd of Eleint, 1492 DR, dusk", "section": "Scene" },
-    { "key": "HP", "person": "Benno Kettering", "source": "s6.1", "value": "14 / 22 (temp 0)", "section": "Party status" }
-  ],
-  "lists": [
-    { "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },
-    { "list": "Active", "source": "s1.3", "text": "Find the lost bell", "section": "Quests" }
-  ],
-  "places": [
-    { "person": "Hessa Kettering", "source": "s6.2", "place": "the barge, galley" },
-    { "person": "Benno Kettering", "source": "s6.1", "place": "the quay, selling eels (o1)" }
-  ],
-  "orders": [
-    { "id": "o1", "source": "s5.4", "by": "Hessa Kettering", "to": "Benno Kettering", "text": "Sell the eels at the quay",
-      "due": "the 4th of Eleint, 1492 DR", "state": "open", "kept": [] }
-  ],
-  "combat": null
-}
-```
+```markdown
+# Game state
 
-One entry a line, `source` right after the field that names the entry, so an edit that changes a value and its source
-is short. Change the lines that changed and nothing else.
+- **Campaign**: Kettle Run (setup)
+- **Current session**: 6 (s6)
+- **Last full save**: 2026-11-28 21:10, session 5, through scene 4 (s5.4)
 
-## Facts and lists
+## Scene
 
-- **A fact** is one key and its one value: `section` is the heading it prints under (`Scene`, `Party status`,
-  `Clocks`; none for the opening lines), and `person` puts it in that person's Party status block. `dmc` refuses a
-  second value for a key in the same section and person: change that fact instead.
-- **A list entry** is one fact in free text: one event, one quest, one clock, one reserved item, one pending roll or
-  question. Several facts are several entries. `list` is its heading (`What is happening`, `Active`, `Completed`,
-  `Failed or abandoned`, `With the party, not companions`, `Clocks`, `Standing orders`, `Reserved by the player`,
-  `Pending`).
-- **The scene**: `Location` (specific enough to resume from), `In-world date and time` (a full date: the day, the
-  month and the year in the Harptos calendar, `the 3rd of Eleint, 1492 DR, dusk`, or a festival day, `Highharvestide,
-  1493 DR, noon`; no weekday: `dmc` prints it, and `dmc calendar day <campaign> "<date>"` gives it, see
-  `templates/calendar.md`), `Conditions` (weather, light) when they matter, `The player
-  was about to`, and What is happening: the present situation, events only. Who is there and where it is are not
-  restated there: they print from `places`.
+- **Location**: the barge, galley (s6.2)
+- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM) (s6.2)
+- **The player was about to**: ask Hessa about the bell (s6.2)
+
+### What is happening
+
+- Hessa is boiling eels. (s6.2)
 
 ## Places
 
-Where each person is, once: one entry a person, at most. The Present line prints the persons whose place is the
-scene's Location, and a Party status block opens with its person's place. When someone moves, change their place, and
-never write where they are anywhere else in this file. When the scene moves, change the Location and the places of
-those who go with it in the same edit: `dmc` refuses a Location where nobody is. Every player character has a place: `dmc` refuses a new
-in-world day that leaves one without. A person away on an order names it (`the quay, selling eels (o1)`).
+- Hessa Kettering: here, by the stove (s6.2)
+- Benno Kettering: the quay, selling eels (q1) (s6.1)
 
 ## Party status
 
-A block for each PC and companion, and nobody else: everyone travelling with the party
-as one of its own, or directed by the player in a fight. Their facts carry `"person"` and `"section": "Party status"`: HP (current / max, temp),
-Hit dice left, Spell slots left, Class resources, Conditions (with what is left of each), Concentrating on,
-Exhaustion, Death saves, Inspiration, Gold, Consumables. Someone with the party who is not a companion (a rescued
-NPC, a prisoner, a guest) is one entry of the list `With the party, not companions`, with what matters now.
+### Benno Kettering
 
-## Orders
+- **HP**: 14 / 22 (temp 0) (s6.1)
 
-Each order, errand, watch or agreed plan, held once, with an id: `o` and the next number the file has not used.
-`by` gave it, `to` carries it out (the PC for the party's own plan), `text` says what, `due` the full date when it has
-one. An open order prints under Plan and standing orders. When it is carried out, set `"state": "done"`; when it is
-called off, `"dropped"`; either with `"closed"`, the scene it ended in. Never delete an order, and never write it
-again in other words: a session log's loose end or a `dm-notes.md` line names it by its id (`o3`). At a full save,
-`dmc state check` lists each open order: close it, or keep it open with `{ "reason": "…", "source": "s7.4" }` in its
-`kept`. A standing rule with nothing to carry out (a watch rota, a signal code, camp rules) is not an order: while
-the party is where it holds, it is an entry of the list `Standing orders` with `"section": "Plan and standing
-orders"`; once it is not in play, it is a fact of `story/canon.md`.
+## Quests
+
+### Active
+
+- q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay; due the 4th of Eleint, 1492 DR, noon (about 12 PM) (s5.4)
+- q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering (s1.3)
+```
+
+## The shapes
+
+- **A fact**: `- **Label**: value (source)`, one value a label within its section and person. `dmc` refuses a second
+  line with the same label: change that line instead.
+- **A list entry**: `- text (source)`, one fact in free text: one event, one clock, one rule, one reserved item, one
+  pending roll or question. Several facts are several lines. An entry belongs to the `### ` heading above it, or to
+  its section (`## Clocks`, `## Pending`). A quest is never a list entry.
+- **The source**, last, in brackets: a scene of this campaign (`s6.2`), a scene of a campaign this one continues
+  (`the-silver-egg s8`), the player's own words quoted exactly (`player: "…"`), `setup`, or `inference` for what you
+  inferred and play never settled. One source a line. A changed value carries a scene of the session in play, the
+  player's words or `inference`: `dmc` refuses a change that keeps an older scene. A date in any line is a full date.
+- `- none` stands for an empty list. HTML comments are skipped.
+
+## The scene
+
+`Location` (specific enough to resume from), `In-world date and time` (a full date: the day, the month and the year
+in the Harptos calendar, or a festival day, with no weekday (`dmc` prints it; see `templates/calendar.md`),
+and one clock time beside the words, `the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)`: you turn the words into the
+time, and `dmc` compares quests' deadlines with it; it refuses a time with no clock time or with two, and tells you
+the month's sunrise and sunset), `Conditions` (weather, light) when they matter, `The player was about to` (only what
+the player said), and `### What is happening`: the present situation, events only, one a line. No Present line: who
+is here is under Places.
+
+## Places
+
+Where each person is, once: `- Name: place (source)`, one line a person, at most, by their full name. A person in the
+scene has the place `here` (or `here, by the stove` for a spot inside the scene; someone in another room or place is
+not `here`): they move with the scene when its Location changes. `dmc` refuses a place written in the Location's own
+words: write `here`. Anyone else has the place they are in. When someone leaves the scene, give them the place they go
+to; when the scene moves without someone, give them the place they stay in, in the same edit as the Location. After
+an edit that changes the Location, `dmc` names who moved with it, who did not, and a running fight's cells: check that
+against the story before you reply. Never write where a person is anywhere else in this file: not in a party block,
+HP, Lodging or any other line. Every player character has a place: `dmc` refuses a new in-world day that leaves one
+without. A person away on a quest names it (`the quay, selling eels (q1)`).
+
+## Party status
+
+A `### Name` block for each PC and companion, and nobody else: everyone travelling with the party as one of its own,
+or directed by the player in a fight. Its lines are facts: HP (current / max, temp), Hit dice left, Spell slots
+left, Class resources, Conditions (with what is left of each), Concentrating on, Exhaustion, Death saves,
+Inspiration, Gold, Consumables. Someone with the party who is not a companion (a rescued NPC, a prisoner, a guest) is
+one entry under `### With the party, not companions`, with what matters now.
+
+## Quests
+
+Every commitment someone in the story made, one line with an id (`q` and the next number neither this file nor
+`quest-history.json` has used): an order, an errand, a promise, an agreed plan, a goal.
+
+`- q3: by → to: what is to be done; with names; due or ask a time (source)`
+
+`by` gave or made it, `to` carries it out (the PC for the party's own plan), the text keeps the words said, `with`
+names anyone else it involves. Add one only when someone commits to it, not for every passing remark.
+
+- **A deadline** (`; due …`): when the words give a time, write the full date and a clock time you choose in the
+  story's context, the words beside it: `due the 14th of Flamerule, 1492 DR, after lunch (about 1 PM)`. `dmc` refuses
+  a deadline it cannot read.
+- **A check-by time** (`; ask …`), for a quest that waits on an event (`when the snow comes`): the time to ask whether
+  it has come. Never guess a deadline for an event: an event that comes late would leave the quest missed.
+- **A goal** has neither.
+
+Open quests stand under `### Active`. When the in-world time passes a deadline, `dmc` notes it after the edit, and
+the resume's `dmc state show --missed` lists it: mark it done if it was done in time, and let the story react to a
+miss. When a check-by time passes, `dmc` asks whether its event came. When a quest is carried out, end its line with
+`; done s6.3`, the scene it ended in; called off, `; dropped s6.3`; its time passed, `; missed s6.3`; and leave the
+line where it stands: the print sorts it, and the full save's archive moves it. A closed quest is never edited, and no quest is ever
+deleted: a late follow-up (the pickup a day late) is a new quest. Never write a quest again in other words: a session
+log's loose end or a `dm-notes.md` line names it by its id (`q3`). At a full save, `dmc state check` lists each open
+goal and each quest past its time, then `dmc state archive` moves every closed quest, and every open one past its
+deadline as missed, to `quest-history.json`, which the resume does not read and nobody edits.
+
+A standing rule with nothing to carry out (a watch rota, a signal code, camp rules) is not a quest: while the party is
+where it holds, it is an entry under `## Standing rules`; once it is not in play, it is a fact of `story/canon.md`.
 
 ## Combat
 
-`null` with no fight running. A fight is one object, rewritten whole in one edit a reply:
+`No fight in progress.` with no fight running. A fight replaces it, rewritten whole in one edit a reply:
 
-```json
-  "combat": {
-    "round": 2,
-    "turn": "Benno Kettering: movement 10 ft used, 20 ft left; action used, bonus action, reaction and object interaction unused",
-    "rows": [
-      { "init": "17", "name": "Benno Kettering", "ac": "14", "hp": "14 / 22", "conditions": "none", "cell": "E4", "acted": "yes", "readied": "" }
-    ],
-    "blocks": ["Troll: AC 15, HP 84, speed 30 ft, regains 10 HP a turn unless hit by fire or acid; bite +7, 1d6+4 piercing, reach 5 ft"]
-  }
+```markdown
+- **Round**: 2
+- **Current turn**: Benno Kettering: movement 10 ft used, 20 ft left; action used, bonus action, reaction and object interaction unused
+
+| Init | Combatant | AC | HP | Conditions | Position (map cell) | Acted this round | Readied (trigger → action) |
+|---|---|---|---|---|---|---|---|
+| 17 | Benno Kettering | 14 | 14 / 22 | none | E4 | yes | |
+
+- Troll: AC 15, HP 84, speed 30 ft, regains 10 HP a turn unless hit by fire or acid
+  - bite: +7, 1d6+4 piercing, reach 5 ft
 ```
 
-A row's `cell` is the map cell and matches `maps/live.json`. Each enemy's block gives its AC, HP, speed, save DCs,
-traits, then every attack with its bonus, damage, reach or range and anything it needs. When the fight ends, set it
-back to `null`.
-
-## Sources
-
-Every fact, entry, place and order has a `source`: a scene of this campaign (`s6.2`), a scene of a campaign this one
-continues (`the-silver-egg s8`), the player's own words quoted exactly (`player: "…"`), `setup`, or `inference` for
-what you inferred and play never settled. A changed value carries a scene of the session in play, the player's words
-or `inference`: `dmc` refuses a change that keeps an older scene. A date in any value or text is a full date.
+A row's cell is the map cell and matches `maps/live.json`. Each enemy's block gives its AC, HP, speed, save DCs,
+traits, then every attack with its bonus, damage, reach or range and anything it needs. When the fight ends, put back
+`No fight in progress.`

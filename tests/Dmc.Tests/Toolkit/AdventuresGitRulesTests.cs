@@ -24,7 +24,7 @@ public sealed class AdventuresGitRulesTests
     static readonly string[] Kept =
     [
         "player-options.md", ".gitignore", ".gitattributes",
-        $"{C}/.standard", $"{C}/.closed", $"{C}/player-options.md", $"{C}/game-state.md", $"{C}/game-state.json", $"{C}/module-progress.md",
+        $"{C}/.standard", $"{C}/.closed", $"{C}/player-options.md", $"{C}/game-state.md", $"{C}/module-progress.md",
         $"{C}/legacy.md", $"{C}/character-sheets/pc-a.md", $"{C}/character-sheets/npc-b.md",
         $"{C}/character-sheets/npc-b-history.md", $"{C}/character-sheets/minor-npcs.md",
         $"{C}/story/summary.md", $"{C}/story/canon.md", $"{C}/story/canon-archive.md", $"{C}/story/dm-notes.md",

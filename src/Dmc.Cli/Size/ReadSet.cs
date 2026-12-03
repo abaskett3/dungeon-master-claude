@@ -127,19 +127,19 @@ internal static partial class ReadSet
             Whole(Path.Combine(root, "player-options.md"), "player-options.md", BudgetKind.None),
         };
 
-        // The state: game-state.md, or from the game-state migration game-state.json, which the resume reads whole (spec 050
-        // R1). The JSON's own marks (keys, quotes, braces) are paid for but, like a printed sheet's source marks, do not
-        // count against the budget: what is measured against it is the print's text.
+        // The state: game-state.md, which the resume reads whole (spec 050 FR-019). Once its lines are checked, their
+        // source marks are paid for but, like a printed sheet's, do not count against the budget: what is measured against
+        // it is the print's text.
         var gameState = States.GameStateText.Lines(root);
         string gameStateFile = States.GameStateText.FileRead(root);
         string gameStatePath = Path.Combine(root, gameStateFile);
         if (!File.Exists(gameStatePath))
             parts.Add(Part.Absent(gameStateFile, EntryState.Missing, BudgetKind.GameState, "missing"));
-        else if (gameStateFile == States.StateFile.Name)
+        else if (States.StateFile.Has(root))
         {
-            var json = Measurement.ReadLines(gameStatePath);
-            long marks = Math.Max(0, json.Sum(l => (long)l.Characters) - gameState.Sum(l => (long)l.Characters));
-            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, json, null, json, MarkCharacters: marks));
+            var file = Measurement.ReadLines(gameStatePath);
+            long marks = Math.Max(0, file.Sum(l => (long)l.Characters) - gameState.Sum(l => (long)l.Characters));
+            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, file, null, file, MarkCharacters: marks));
         }
         else
             parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState));

@@ -6,57 +6,83 @@ using Dmc.Size;
 namespace Dmc.States;
 
 /// <summary>
-/// Reading a campaign's <c>game-state.json</c> (spec 050 FR-001, data-model.md): parsed with <see cref="JsonDocument"/>
-/// into a <see cref="GameStateRecord"/> whose fields are kept as the file gives them, so <see cref="StateRules"/> can say
-/// what is wrong. Reads only.
+/// Reading a campaign's game state (spec 050 FR-001, FR-019): <c>game-state.md</c>, whose lines <see cref="StateMarkdown"/>
+/// reads into a <see cref="GameStateRecord"/> once the campaign is at the standard that checks them (standard 12,
+/// migration 012), so <see cref="StateRules"/> can say what is wrong. Before it, the file is free Markdown and no rule
+/// applies. Reads only.
 /// </summary>
 internal static class StateFile
 {
     /// <summary>The file's name in the campaign folder.</summary>
-    public const string Name = "game-state.json";
+    public const string Name = "game-state.md";
 
-    /// <summary>The Markdown file it replaces, which a campaign before the new standard still has.</summary>
-    public const string MarkdownName = "game-state.md";
+    /// <summary>The same file's name, kept for the callers that name the Markdown before the migration.</summary>
+    public const string MarkdownName = Name;
 
-    /// <summary>The keys the file may have.</summary>
-    static readonly string[] RootKeys = ["facts", "lists", "places", "orders", "combat"];
+    /// <summary>The standard from which the state's lines are checked (migration 012).</summary>
+    public const int Standard = 12;
 
-    /// <summary>The keys a fact may have.</summary>
-    static readonly string[] FactKeys = ["key", "source", "value", "section", "person"];
+    /// <summary>The keys a quest of <c>quest-history.json</c> may have.</summary>
+    internal static readonly string[] QuestKeys = ["id", "source", "by", "to", "text", "with", "due", "ask", "state", "closed"];
 
-    /// <summary>The keys a list entry may have.</summary>
-    static readonly string[] EntryKeys = ["list", "source", "text", "section"];
-
-    /// <summary>The keys a place may have.</summary>
-    static readonly string[] PlaceKeys = ["person", "source", "place"];
-
-    /// <summary>The keys an order may have.</summary>
-    static readonly string[] OrderKeys = ["id", "source", "by", "to", "text", "due", "state", "closed", "kept"];
-
-    /// <summary>The keys the tracker may have.</summary>
-    static readonly string[] CombatKeys = ["round", "turn", "rows", "blocks"];
-
-    /// <summary>The path of a campaign's <c>game-state.json</c>.</summary>
+    /// <summary>The path of a campaign's <c>game-state.md</c>.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static string PathIn(string campaignFolder) => Path.Combine(campaignFolder, Name);
 
-    /// <summary>Whether a campaign holds its state in <c>game-state.json</c>.</summary>
+    /// <summary>
+    /// Whether a campaign's state is checked: <c>game-state.md</c> is there, and the campaign is at standard 12 or the
+    /// file has its <c>## Places</c> section (the migration's mark, which also covers a campaign mid-migration and the tests).
+    /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static bool Has(string campaignFolder) => File.Exists(PathIn(campaignFolder));
+    public static bool Has(string campaignFolder)
+    {
+        string path = PathIn(campaignFolder);
+        if (!File.Exists(path))
+            return false;
+        if (CampaignStandard(campaignFolder) >= Standard)
+            return true;
+        try
+        {
+            return IsChecked(File.ReadAllText(path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
-    /// <summary>A campaign's state; null with the error line when it is not a JSON object, null with none when the file is missing.</summary>
+    /// <summary>Whether a state's text has the <c>## Places</c> section that only the checked shape has.</summary>
+    /// <param name="text">The text of <c>game-state.md</c>.</param>
+    public static bool IsChecked(string text) =>
+        text.Replace("\r\n", "\n").Split('\n').Any(l => l.TrimEnd().Equals($"## {StateMarkdown.Places}", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The campaign's standard from its <c>.standard</c> record; 1 when it has none or it does not read.</summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    static int CampaignStandard(string campaignFolder)
+    {
+        try
+        {
+            string path = Path.Combine(campaignFolder, Campaign.StandardRecord.FileName);
+            return File.Exists(path) && int.TryParse(File.ReadAllText(path).Trim(), out int n) ? n : 1;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return 1;
+        }
+    }
+
+    /// <summary>A campaign's checked state; null with the error line when it cannot be read, null with none when it is not checked (<see cref="Has"/>).</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="error">The error line, or null.</param>
     public static GameStateRecord? Read(string campaignFolder, out string? error)
     {
         error = null;
-        string path = PathIn(campaignFolder);
-        if (!File.Exists(path))
+        if (!Has(campaignFolder))
             return null;
         string text;
         try
         {
-            text = File.ReadAllText(path);
+            text = File.ReadAllText(PathIn(campaignFolder));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -67,167 +93,48 @@ internal static class StateFile
         return state;
     }
 
-    /// <summary>The state from its text; the error line when it is not a JSON object.</summary>
+    /// <summary>The state from its text. Every line it cannot read is a problem of the state, so this never fails.</summary>
     /// <param name="text">The file's text.</param>
-    /// <param name="state">The state, or null on an error.</param>
-    /// <returns>Null when the state was read, else the error line.</returns>
+    /// <param name="state">The state.</param>
+    /// <returns>Null: the Markdown always reads, its problems on the state.</returns>
     public static string? Parse(string text, out GameStateRecord? state)
     {
-        state = null;
-        try
-        {
-            using var doc = JsonDocument.Parse(text);
-            var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-                return $"{Name}: must be a JSON object";
-            var problems = RecordFiles.UnknownKeys(root, RootKeys, "the state has facts, lists, places, orders, combat");
-            var facts = RecordFiles.ReadList(root, "facts", ReadFact, problems);
-            var lists = RecordFiles.ReadList(root, "lists", ReadEntry, problems);
-            var places = RecordFiles.ReadList(root, "places", ReadPlace, problems);
-            var orders = RecordFiles.ReadList(root, "orders", ReadOrder, problems);
-            StateCombat? combat = null;
-            if (root.TryGetProperty("combat", out var c) && c.ValueKind != JsonValueKind.Null)
-            {
-                if (c.ValueKind == JsonValueKind.Object)
-                    combat = ReadCombat(c, problems);
-                else
-                    problems.Add("\"combat\" must be null or the tracker's object");
-            }
-            state = new GameStateRecord(facts, lists, places, orders, combat, problems);
-            return null;
-        }
-        catch (JsonException e)
-        {
-            return $"{Name}: not valid JSON (line {(e.LineNumber ?? 0) + 1})";
-        }
+        state = StateMarkdown.Parse(text);
+        return null;
     }
 
-    /// <summary>A fact as the file gives it; a number value is taken as its text.</summary>
-    /// <param name="element">The fact's JSON.</param>
-    static StateFact ReadFact(JsonElement element)
+    /// <summary>A quest as the file gives it (the state's and the quest history's shape).</summary>
+    /// <param name="element">The quest's JSON.</param>
+    internal static StateQuest ReadQuest(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
-            return new StateFact(null, null, null, null, null, ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, FactKeys, "a fact has key, source, value, section, person");
-        string? value = RecordFiles.String(element, "value");
-        if (element.TryGetProperty("value", out var v))
+            return new StateQuest(null, null, null, null, null, [], null, null, null, null, ["must be an object"]);
+        var problems = RecordFiles.UnknownKeys(element, QuestKeys, "a quest has id, source, by, to, text, with, due, ask, state, closed");
+        RecordFiles.TextFields(element, ["id", "source", "by", "to", "text", "due", "ask", "state", "closed"], problems);
+        var with = new List<string>();
+        if (element.TryGetProperty("with", out var w) && w.ValueKind != JsonValueKind.Null)
         {
-            if (v.ValueKind == JsonValueKind.Number)
-                value = v.GetRawText();
-            else if (v.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
-                problems.Add("\"value\" must be text or a number");
-        }
-        RecordFiles.TextFields(element, ["key", "source", "section", "person"], problems);
-        return new StateFact(RecordFiles.String(element, "key"), RecordFiles.String(element, "source"), value,
-            RecordFiles.String(element, "section"), RecordFiles.String(element, "person"), problems);
-    }
-
-    /// <summary>A list entry as the file gives it.</summary>
-    /// <param name="element">The entry's JSON.</param>
-    static StateEntry ReadEntry(JsonElement element)
-    {
-        if (element.ValueKind != JsonValueKind.Object)
-            return new StateEntry(null, null, null, null, ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, EntryKeys, "a list entry has list, source, text, section");
-        RecordFiles.TextFields(element, EntryKeys, problems);
-        return new StateEntry(RecordFiles.String(element, "list"), RecordFiles.String(element, "source"),
-            RecordFiles.String(element, "text"), RecordFiles.String(element, "section"), problems);
-    }
-
-    /// <summary>A place as the file gives it.</summary>
-    /// <param name="element">The place's JSON.</param>
-    static StatePlace ReadPlace(JsonElement element)
-    {
-        if (element.ValueKind != JsonValueKind.Object)
-            return new StatePlace(null, null, null, ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, PlaceKeys, "a place has person, source, place");
-        RecordFiles.TextFields(element, PlaceKeys, problems);
-        return new StatePlace(RecordFiles.String(element, "person"), RecordFiles.String(element, "source"),
-            RecordFiles.String(element, "place"), problems);
-    }
-
-    /// <summary>An order as the file gives it.</summary>
-    /// <param name="element">The order's JSON.</param>
-    static StateOrder ReadOrder(JsonElement element)
-    {
-        if (element.ValueKind != JsonValueKind.Object)
-            return new StateOrder(null, null, null, null, null, null, null, null, [], ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, OrderKeys, "an order has id, source, by, to, text, due, state, closed, kept");
-        RecordFiles.TextFields(element, ["id", "source", "by", "to", "text", "due", "state", "closed"], problems);
-        var kept = new List<Kept>();
-        if (element.TryGetProperty("kept", out var k))
-        {
-            if (k.ValueKind != JsonValueKind.Array)
-                problems.Add("\"kept\" must be a list");
+            if (w.ValueKind == JsonValueKind.Array && w.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
+                with.AddRange(w.EnumerateArray().Select(x => x.GetString()!));
             else
-                foreach (var item in k.EnumerateArray())
-                {
-                    if (item.ValueKind != JsonValueKind.Object)
-                    {
-                        problems.Add("each \"kept\" must be an object with reason and source");
-                        continue;
-                    }
-                    problems.AddRange(RecordFiles.UnknownKeys(item, ["reason", "source"], "a kept has reason, source"));
-                    kept.Add(new Kept(RecordFiles.String(item, "reason"), RecordFiles.String(item, "source")));
-                }
+                problems.Add("\"with\" must be a list of names");
         }
-        return new StateOrder(RecordFiles.String(element, "id"), RecordFiles.String(element, "source"), RecordFiles.String(element, "by"),
-            RecordFiles.String(element, "to"), RecordFiles.String(element, "text"), RecordFiles.String(element, "due"),
-            RecordFiles.String(element, "state"), RecordFiles.String(element, "closed"), kept, problems);
-    }
-
-    /// <summary>The tracker as the file gives it.</summary>
-    /// <param name="element">The tracker's JSON.</param>
-    /// <param name="problems">Receives what is wrong with its shape.</param>
-    static StateCombat ReadCombat(JsonElement element, List<string> problems)
-    {
-        problems.AddRange(RecordFiles.UnknownKeys(element, CombatKeys, "the tracker has round, turn, rows, blocks"));
-        var rows = new List<IReadOnlyList<(string, string)>>();
-        if (element.TryGetProperty("rows", out var r))
-        {
-            if (r.ValueKind != JsonValueKind.Array)
-                problems.Add("the tracker's \"rows\" must be a list");
-            else
-                foreach (var row in r.EnumerateArray())
-                {
-                    if (row.ValueKind != JsonValueKind.Object)
-                    {
-                        problems.Add("each tracker row must be an object");
-                        continue;
-                    }
-                    rows.Add(row.EnumerateObject().Select(p => (p.Name, p.Value.ValueKind switch
-                    {
-                        JsonValueKind.String => p.Value.GetString() ?? "",
-                        JsonValueKind.Null => "",
-                        _ => p.Value.GetRawText(),
-                    })).ToList());
-                }
-        }
-        var blocks = new List<string>();
-        if (element.TryGetProperty("blocks", out var b))
-        {
-            if (b.ValueKind == JsonValueKind.Array && b.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
-                blocks.AddRange(b.EnumerateArray().Select(x => x.GetString()!));
-            else
-                problems.Add("the tracker's \"blocks\" must be a list of texts");
-        }
-        string? Text(string name) => element.TryGetProperty(name, out var v) && v.ValueKind is JsonValueKind.String or JsonValueKind.Number
-            ? v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText()
-            : null;
-        return new StateCombat(Text("round"), Text("turn"), rows, blocks);
+        return new StateQuest(RecordFiles.String(element, "id"), RecordFiles.String(element, "source"), RecordFiles.String(element, "by"),
+            RecordFiles.String(element, "to"), RecordFiles.String(element, "text"), with, RecordFiles.String(element, "due"),
+            RecordFiles.String(element, "ask"), RecordFiles.String(element, "state"), RecordFiles.String(element, "closed"), problems);
     }
 }
 
 /// <summary>
-/// The game state as the readers in <c>dmc</c> see it (spec 050 FR-008, plan § Readers): the print of
-/// <c>game-state.json</c> without sources where the campaign has one, else <c>game-state.md</c>'s lines. Every reader
+/// The game state as the readers in <c>dmc</c> see it (spec 050 FR-008, plan § Readers): the print of the checked
+/// state without sources (<see cref="StateFile.Has"/>), else <c>game-state.md</c>'s lines as they are. Every reader
 /// of the present moment goes through here, so a campaign on either side of the migration reads the same way.
 /// </summary>
 internal static class GameStateText
 {
     /// <summary>
-    /// The lines of a campaign's game state; none when it has neither file. A <c>game-state.json</c> that does not read
-    /// gives its own lines, so <c>dmc size</c> still measures what the resume reads and no reader finds a scene in it.
+    /// The lines of a campaign's game state; none when it has no <c>game-state.md</c>. A checked state that cannot be read
+    /// gives the file's own lines, so <c>dmc size</c> still measures what the resume reads.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <exception cref="DmcException">The Markdown file cannot be read.</exception>
@@ -241,13 +148,11 @@ internal static class GameStateText
         return File.Exists(path) ? Measurement.ReadLines(path) : [];
     }
 
-    /// <summary>Whether a campaign has a game state in either shape.</summary>
+    /// <summary>Whether a campaign has a game state.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static bool Exists(string campaignFolder) =>
-        StateFile.Has(campaignFolder) || File.Exists(Path.Combine(campaignFolder, StateFile.MarkdownName));
+    public static bool Exists(string campaignFolder) => File.Exists(StateFile.PathIn(campaignFolder));
 
-    /// <summary>The file the resume reads for the state: <c>game-state.json</c> where it exists (plan R1), else <c>game-state.md</c>.</summary>
+    /// <summary>The file the resume reads for the state: <c>game-state.md</c>, checked or not (FR-019).</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static string FileRead(string campaignFolder) =>
-        StateFile.Has(campaignFolder) ? StateFile.Name : StateFile.MarkdownName;
+    public static string FileRead(string campaignFolder) => StateFile.Name;
 }

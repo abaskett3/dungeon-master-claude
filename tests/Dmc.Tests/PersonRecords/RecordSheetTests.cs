@@ -124,9 +124,9 @@ public sealed class RecordSheetTests
     public void AnOverBudgetFlagWithMarksLeftOutNamesBothSizes()
     {
         var lines = new List<Line> { new(new string('x', 20_000), 20_000, 20_000) };
-        var part = new Part("game-state.json", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, lines, null, lines, MarkCharacters: 2_000);
+        var part = new Part("game-state.md", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, lines, null, lines, MarkCharacters: 2_000);
         string flag = Flags.Find([part]).Single(f => f.Kind == FlagKind.OverBudget).Line;
-        Assert.AreEqual($"game-state.json {Measurement.FormatTokens(part.BudgetTokens)} as printed ({Measurement.FormatTokens(part.Tokens)} read) is over its {Measurement.FormatTokens(Budgets.GameState)} budget", flag);
+        Assert.AreEqual($"game-state.md {Measurement.FormatTokens(part.BudgetTokens)} as printed ({Measurement.FormatTokens(part.Tokens)} read) is over its {Measurement.FormatTokens(Budgets.GameState)} budget", flag);
     }
 
     [TestMethod]

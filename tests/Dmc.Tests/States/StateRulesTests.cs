@@ -49,60 +49,142 @@ public sealed class StateRulesTests
         Assert.HasCount(0, errors, string.Join("\n", errors));
     }
 
+    /// <summary>A refusal names up to three breaks, so one edit can fix them all (the cost check of T047).</summary>
+    [TestMethod]
+    public void ARefusalNamesUpToThreeBreaks()
+    {
+        Assert.AreEqual("a; b; c; and 2 more", StateEdit.Several(["a", "b", "c", "d", "e"]));
+        Assert.AreEqual("a", StateEdit.Several(["a"]));
+    }
+
+    /// <summary>A quest closes in one edit: its line's "; done sN.M" says so under any heading, and the print and the archive sort it (the cost check of T047).</summary>
+    [TestMethod]
+    public void ADoneQuestPassesUnderAnyHeading()
+    {
+        const string q1 = "noon (about 12 PM) (s5.4)";
+        var errors = Errors(q1, "noon (about 12 PM); done s6.1 (s5.4)");
+        Assert.HasCount(0, errors, string.Join("\n", errors));
+    }
+
     [TestMethod]
     public void EachBreakIsOneLineNamingTheEntry()
     {
+        const string q1 = "- q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM)";
         var cases = new (string Old, string New, string Expected)[]
         {
-            ("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }""", """{ "key": "Campaign", "value": "Kettle Run" }""",
-                "game-state.json fact 1 (Campaign): no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("\"source\": \"s6.1\", \"value\": \"14", "\"source\": \"s9.1\", \"value\": \"14", "game-state.json fact 5 (HP): scene s9.1 is not in the session logs"),
-            ("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }""",
-                """{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }, { "key": "campaign ", "source": "setup", "value": "Other" }""",
-                "game-state.json fact 2 (campaign ): a second value for a key that fact 1 already holds; change fact 1 instead"),
-            ("\"value\": \"the 3rd of Eleint, 1492 DR, dusk\"", "\"value\": \"the 3rd of Eleint, dusk\"",
-                "game-state.json fact 4 (In-world date and time): \"the 3rd of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
-            ("""{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" },""",
-                """{ "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" }, { "person": "pim kettering", "source": "s6.2", "place": "the quay" },""",
-                "game-state.json place 2 (pim kettering): a second place for a person that place 1 already holds; change place 1 instead"),
-            ("\"place\": \"the barge, galley\"", "\"place\": \"the barge, galley, until the 4th of Eleint\"",
-                "game-state.json place 1 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
-            ("\"person\": \"Pim Kettering\", \"source\": \"s6.2\"", "\"person\": \"Pim Ketterin\", \"source\": \"s6.2\"",
-                "game-state.json place 1: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
-            ("\"id\": \"o1\"", "\"id\": \"order1\"", "game-state.json order 1: \"id\" must be o and a number (o1)"),
-            ("\"state\": \"open\"", "\"state\": \"done\"",
-                "game-state.json order 1 (o1): a done order needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("\"state\": \"open\"", "\"state\": \"finished\"", "game-state.json order 1 (o1): \"state\" must be one of open, done, dropped"),
-            ("\"kept\": []", "\"kept\": [ { \"reason\": \"still at the quay\" } ]",
-                "game-state.json order 1 (o1): kept 1: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("""{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },""",
-                """{ "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" },""",
-                "game-state.json list entry 2: unknown key \"key\" (a list entry has list, source, text, section)"),
+            ("- **Campaign**: Kettle Run (setup)", "- **Campaign**: Kettle Run",
+                "game-state.md line 3 (Campaign): no source (a scene such as s4.2, player: \"…\", setup, or inference); the latest scene in the logs is s6.6"),
+            ("(temp 0) (s6.1)", "(temp 0) (s9.1)", "game-state.md line 25 (HP): scene s9.1 is not in the session logs; the latest scene in the logs is s6.6"),
+            ("- **Campaign**: Kettle Run (setup)", "- **Campaign**: Kettle Run (setup)\n- **campaign** : Other (setup)",
+                "game-state.md line 4 (campaign): a second value for a key that line 3 already holds; change that line instead"),
+            ("the 3rd of Eleint, 1492 DR, dusk", "the 3rd of Eleint, dusk",
+                "game-state.md line 9 (In-world date and time): \"the 3rd of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
+            ("- Pim Kettering: here (s6.2)", "- Pim Kettering: here (s6.2)\n- pim kettering: the quay (s6.2)",
+                "game-state.md line 18 (pim kettering): a second place for a person that line 17 already holds; change that line instead"),
+            ("- Pim Kettering: here (s6.2)", "- Pim Kettering: here, until the 4th of Eleint (s6.2)",
+                "game-state.md line 17 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR); the scene is in 1492 DR"),
+            ("- Pim Kettering: here (s6.2)", "- Pim Kettering: The barge, galley, at the oars (s6.2)",
+                "game-state.md line 17 (Pim Kettering): the place is the scene's Location in its words; write \"here\" (or \"here, <spot>\"), so the place moves with the scene"),
+            ("- Pim Kettering: here (s6.2)", "- Pim Ketterin: here (s6.2)",
+                "game-state.md line 17: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
+            ("- Pim Kettering: here (s6.2)", "- Pim: here (s6.2)",
+                "game-state.md line 17: \"Pim\" is not a person of the records, the minor table or the sheets; write their full name, \"Pim Kettering\""),
+            ("- q1:", "- quest1:", "game-state.md line 35: \"id\" must be q and a number (q1)"),
+            ("- q2:", "- q1:", "game-state.md line 36: id q1 is line 35's too; take the next free number"),
+            (q1 + " (s5.4)", q1 + "; done (s5.4)",
+                "game-state.md line 35 (q1): a done quest needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference); the latest scene in the logs is s6.6"),
+            (q1 + " (s5.4)", q1 + "; open s6.1 (s5.4)", "game-state.md line 35 (q1): an open quest has no \"closed\""),
+            ("due the 4th of Eleint, 1492 DR, noon (about 12 PM)", "due tomorrow at noon",
+                "game-state.md line 35 (q1): \"due\" must be a full in-world date with a clock time, the words said beside it (the 14th of Flamerule, 1492 DR, after lunch (about 1 PM))"),
+            ("noon (about 12 PM) (s5.4)", "noon (about 12 PM); ask the 4th of Eleint, 1492 DR, dusk (about 7:35 PM) (s5.4)",
+                "game-state.md line 35 (q1): a quest has a \"due\" (a deadline) or an \"ask\" (a time to ask whether its event came), not both"),
+            ("with Pim Kettering", "with Pim Ketterin",
+                "game-state.md line 36 (q2): with: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
+            ("- q2: Benno Kettering → Benno Kettering: Find", "- q2: Find",
+                "game-state.md line 36: a quest is \"- q3: by → to: what is to be done[; with names][; due or ask a date and clock time][; done, dropped or missed and the closing scene] (source)\""),
+            ("- Hessa is boiling eels. (s6.2)", "- Hessa is boiling eels. (s6.2)\n\n## Quests of old\n\n### Completed\n\n- Mend the net (s1.3)",
+                "game-state.md line 19 (Completed): a quest is \"- q3: by → to: text (source)\" under ## Quests, with its state, not a list entry"),
+            ("- Hessa is boiling eels. (s6.2)", "- Hessa is boiling eels. (s6.2)\n\n## Plan and standing orders\n\n- Lamps out (s6.1)",
+                "game-state.md line 17: a plan or errand is a quest under ## Quests; a rule with nothing to carry out goes under ## Standing rules"),
+            ("- Hessa is boiling eels. (s6.2)", "Hessa is boiling eels.",
+                "game-state.md: line 13: dmc cannot read \"Hessa is boiling eels.\": write a fact as \"- **Key**: value (source)\", a list entry as \"- text (source)\", a quest as \"- q3: by → to: text (source)\" under ## Quests, a place as \"- Name: place (source)\" under ## Places"),
+            ("## Places", "## Where they are", "game-state.md: no \"## Places\" section: where each person is goes there, one line a person (\"- Name: place (source)\")"),
         };
         foreach (var (old, @new, expected) in cases)
             CollectionAssert.Contains(Errors(old, @new), expected, $"{@new}\n{string.Join("\n", Errors(old, @new))}");
     }
 
-    /// <summary>Review of PR 327: a fact with a person outside Party status is refused, since no block would print it.</summary>
+    /// <summary>FR-019: a person's place is held under Places only; a place line in their block is refused.</summary>
     [TestMethod]
-    public void AFactWithAPersonBelongsInPartyStatus()
+    public void APlaceInAPartyBlockIsRefused()
     {
-        string json = StateFixtures.Good.Replace("{ \"key\": \"HP\", \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"value\": \"14 / 22 (temp 0)\", \"section\": \"Party status\" }",
-            "{ \"key\": \"Mood\", \"person\": \"Benno Kettering\", \"source\": \"s6.1\", \"value\": \"sour\", \"section\": \"Scene\" }");
-        StateFile.Parse(json, out var state);
-        CollectionAssert.Contains(StateRules.Check(SceneBook.For(_folder, RecordFixtures.Campaign), state!, StateRules.PersonsOf(Root)),
-            "game-state.json fact 5 (Mood): a fact with a \"person\" belongs in \"section\": \"Party status\", where that person's block prints it");
+        var errors = Errors("### Benno Kettering\n", "### Benno Kettering\n\n- **Place**: the quay (s6.1)\n");
+        CollectionAssert.Contains(errors, "game-state.md line 25 (Place): a person's place goes under ## Places, one line a person, not in their block");
     }
 
-    /// <summary>Review of PR 327: a fact with no key or an entry with no list is refused by the rules and never stops the print.</summary>
+    /// <summary>A line dmc cannot read is refused by the rules and never stops the print.</summary>
     [TestMethod]
-    public void ThePrintSkipsAFactWithNoKeyAndAnEntryWithNoList()
+    public void ThePrintSkipsALineItCannotRead()
     {
-        string json = StateFixtures.Good.Replace("\"list\": \"Active\", ", "").Replace("{ \"key\": \"In-world date and time\", ", "{ ");
-        Assert.IsNull(StateFile.Parse(json, out var state));
-        var print = string.Join("\n", StatePrint.Print(state!, sources: false));
+        string text = StateFixtures.Good.Replace("- Hessa is boiling eels. (s6.2)", "Hessa is boiling eels.");
+        Assert.IsNull(StateFile.Parse(text, out var state));
+        Assert.HasCount(1, state!.Problems);
+        var print = string.Join("\n", StatePrint.Print(state, sources: false));
         StringAssert.Contains(print, "## Quests");
         StringAssert.Contains(print, "- **Present**: Pim Kettering, Hessa Kettering");
+    }
+
+    /// <summary>FR-019: the shapes read back as the model the rules check, the source split off the last bracket only when it is one.</summary>
+    [TestMethod]
+    public void EachLineShapeReadsIntoTheModel()
+    {
+        Assert.IsNull(StateFile.Parse(StateFixtures.Good, out var state));
+        Assert.HasCount(0, state!.Problems, string.Join("\n", state.Problems));
+        Assert.AreEqual("the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", state.Date);
+        Assert.AreEqual("s6.2", state.Fact("In-world date and time", "Scene")!.Source);
+        var benno = state.Facts.Single(f => f.Person == "Benno Kettering");
+        Assert.AreEqual(("HP", "14 / 22 (temp 0)", "s6.1", "Party status", 25), (benno.Key, benno.Value, benno.Source, benno.Section, benno.Line));
+        Assert.AreEqual(("What is happening", "Hessa is boiling eels.", "Scene"), (state.Lists[0].List, state.Lists[0].Text, state.Lists[0].Section));
+        Assert.AreEqual(("Hessa Kettering", "here, by the stove", "s6.2"), (state.Places[1].Person, state.Places[1].Where, state.Places[1].Source));
+        var q1 = state.Quests[0];
+        Assert.AreEqual(("q1", "Hessa Kettering", "Benno Kettering", "Sell the eels at the quay and bring back the coin", "the 4th of Eleint, 1492 DR, noon (about 12 PM)", "open", "s5.4"),
+            (q1.Id, q1.By, q1.To, q1.Text, q1.Due, q1.State, q1.Source));
+        CollectionAssert.AreEqual(new[] { "Pim Kettering" }, state.Quests[1].With.ToList());
+        Assert.IsNull(state.Combat);
+
+        Assert.AreEqual(("dusk (about 7:35 PM)", (string?)null), StateMarkdown.SplitSource("dusk (about 7:35 PM)"));
+        Assert.AreEqual(("a note", "player: \"it was me\""), StateMarkdown.SplitSource("a note (player: \"it was me\")"));
+        Assert.AreEqual(("HP 9", "s6.1, s5.2"), StateMarkdown.SplitSource("HP 9 (s6.1, s5.2)"));
+
+        string closed = StateFixtures.Good.Replace("### Active", "### Closed this session")
+            .Replace("noon (about 12 PM) (s5.4)", "noon (about 12 PM); done s6.2 (s5.4)").Replace("with Pim Kettering (s1.3)", "with Pim Kettering; dropped s6.1 (s1.3)");
+        StateFile.Parse(closed, out var after);
+        Assert.AreEqual(("done", "s6.2"), (after!.Quests[0].State, after.Quests[0].Closed));
+        Assert.AreEqual(("dropped", "s6.1"), (after.Quests[1].State, after.Quests[1].Closed));
+        Assert.HasCount(0, after.Problems, string.Join("\n", after.Problems));
+    }
+
+    /// <summary>FR-019: the tracker reads from its lines, table and stat blocks, and prints back the same.</summary>
+    [TestMethod]
+    public void TheCombatTrackerReadsFromItsTable()
+    {
+        string fight = StateFixtures.Good.Replace("No fight in progress.", """
+            - **Round**: 2
+            - **Current turn**: Pim Kettering
+
+            | Init | Combatant | AC | HP | Conditions | Position (map cell) | Acted this round | Readied (trigger → action) |
+            |---|---|---|---|---|---|---|---|
+            | 17 | Pim Kettering | 14 | 9 / 12 | none | E4 | no | |
+
+            - Eel: AC 12, HP 9
+              - bite: +3, 1d4 piercing
+            """.Replace("\r\n", "\n"));
+        StateFile.Parse(fight, out var state);
+        Assert.HasCount(0, state!.Problems, string.Join("\n", state.Problems));
+        Assert.AreEqual(("2", "Pim Kettering"), (state.Combat!.Round, state.Combat.Turn));
+        Assert.AreEqual("E4", state.Combat.Rows[0].Single(c => c.Column == "cell").Text);
+        Assert.AreEqual("Eel: AC 12, HP 9\n  - bite: +3, 1d4 piercing", state.Combat.Blocks.Single());
+        StringAssert.Contains(string.Join("\n", StatePrint.Print(state, sources: false)), "| 17 | Pim Kettering | 14 | 9 / 12 | none | E4 | no |  |");
     }
 
     [TestMethod]
@@ -115,37 +197,49 @@ public sealed class StateRulesTests
         Assert.IsFalse(StatePrint.AtLocation(null, "the ford"));
     }
 
+    /// <summary>The quick check of 2026-12-01: "here (on the perch)" dropped people off Present; the rules refuse it (research R15).</summary>
     [TestMethod]
-    public void PresentIsNotStoredAsAFact()
+    public void AHerePlaceWithoutItsCommaIsRefused()
     {
-        var errors = Errors("""{ "key": "Campaign", "source": "setup", "value": "Kettle Run" },""",
-            """{ "key": "Campaign", "source": "setup", "value": "Kettle Run" }, { "key": "Present", "source": "s6.2", "value": "Pim", "section": "Scene" },""");
-        CollectionAssert.Contains(errors, "game-state.json fact 2: Present is not stored; it prints from \"places\" (one place a person)");
+        Assert.IsTrue(StatePrint.LooksHere("here (on the perch)"));
+        Assert.IsTrue(StatePrint.LooksHere("Here: asleep"));
+        Assert.IsFalse(StatePrint.LooksHere("here, on the perch"));
+        Assert.IsFalse(StatePrint.LooksHere("here"));
+        Assert.IsFalse(StatePrint.LooksHere("Hereford market"));
+        var errors = Errors("here, by the stove", "here (by the stove)");
+        CollectionAssert.Contains(errors, "game-state.md line 18 (Hessa Kettering): write \"here\" alone or \"here, <spot>\", with a comma, so the person is in the scene");
     }
 
     [TestMethod]
-    public void ThePrintHasTheTemplatesShapeWithPresentAndOrdersFromTheirOneHome()
+    public void PresentIsNotStoredAsAFact()
+    {
+        var errors = Errors("- **Location**: the barge, galley (s6.2)", "- **Location**: the barge, galley (s6.2)\n- **Present**: Pim (s6.2)");
+        CollectionAssert.Contains(errors, "game-state.md line 9: delete the Present line, and change nothing else for it: who is present prints from ## Places (everyone whose place is \"here\")");
+    }
+
+    [TestMethod]
+    public void ThePrintHasTheTemplatesShapeWithPresentAndQuestsFromTheirOneHome()
     {
         StateFile.Parse(StateFixtures.Good, out var state);
         var print = StatePrint.Print(state!, sources: false);
         string text = string.Join("\n", print);
-        StringAssert.StartsWith(text, "# Game state\n\n- **Campaign**: Kettle Run\n- **Current session**: 6\n\n## Scene\n\n- **Location**: the barge, galley\n- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk\n- **Present**: Pim Kettering, Hessa Kettering\n- **What is happening**: Hessa is boiling eels.");
+        StringAssert.StartsWith(text, "# Game state\n\n- **Campaign**: Kettle Run\n- **Current session**: 6\n\n## Scene\n\n- **Location**: the barge, galley\n- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)\n- **Present**: Pim Kettering, Hessa Kettering\n- **What is happening**: Hessa is boiling eels.");
         StringAssert.Contains(text, "### Benno Kettering\n\n- **Place**: the quay, selling eels\n- **HP**: 14 / 22 (temp 0)");
         StringAssert.Contains(text, "## Combat tracker\n\nNo fight in progress.");
-        StringAssert.Contains(text, "## Plan and standing orders\n\n- o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR");
-        StringAssert.Contains(text, "### Active\n\n- Find the lost bell\n\n### Completed\n\n- none");
+        StringAssert.Contains(text, "## Standing rules\n\n- none");
+        StringAssert.Contains(text, "## Quests\n\n### Active\n\n- q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM)\n"
+            + "- q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering\n\n### Missed\n\n- none\n\n### Closed this session\n\n- none");
         StringAssert.Contains(string.Join("\n", StatePrint.Print(state!, sources: true)), "- **Present**: Pim Kettering, Hessa Kettering (s6.2)");
     }
 
     /// <summary>
-    /// T012: the Markdown the Good state stands for, written in the template's shape as a campaign before the migration
-    /// holds it, and the JSON give the readers the same scene words and Present line.
+    /// T012: the Markdown the Good state stands for, in the template's shape as a campaign before the migration holds it,
+    /// and the checked file give the readers the same scene words and Present line.
     /// </summary>
     [TestMethod]
-    public void TheJsonAndItsMarkdownGiveTheReadersTheSameScene()
+    public void TheCheckedFileAndTheOldMarkdownGiveTheReadersTheSameScene()
     {
-        var fromJson = GameStateText.Lines(Root);
-        File.Delete(StateFixtures.StatePath(_folder));
+        var fromChecked = GameStateText.Lines(Root);
         File.WriteAllText(Path.Combine(Root, "game-state.md"), """
             # Game state
 
@@ -157,7 +251,7 @@ public sealed class StateRulesTests
             ## Scene
 
             - **Location**: the barge, galley
-            - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk
+            - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)
             - **Present**: Pim Kettering, Hessa Kettering
             - **What is happening**: Hessa is boiling eels.
 
@@ -167,43 +261,49 @@ public sealed class StateRulesTests
 
             - **HP**: 14 / 22 (temp 0)
 
-            ## Plan and standing orders
+            ## Standing rules
 
-            - Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR
+            - none
 
             ## Quests
 
             ### Active
 
-            - Find the lost bell
+            - q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM)
+            - q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering
 
             ## Pending
 
             - none
             """.Replace("\r\n", "\n"));
+        Assert.IsFalse(StateFile.Has(Root));
         var fromMarkdown = GameStateText.Lines(Root);
-        Assert.AreEqual(Dmc.Size.ReadSet.PresentText(fromMarkdown).Split('\n')[0], Dmc.Size.ReadSet.PresentText(fromJson).Split('\n')[0]);
-        Assert.AreEqual(Dmc.Retrieval.SceneRead.Text(fromMarkdown), Dmc.Retrieval.SceneRead.Text(fromJson));
+        Assert.AreEqual(Dmc.Size.ReadSet.PresentText(fromMarkdown).Split('\n')[0], Dmc.Size.ReadSet.PresentText(fromChecked).Split('\n')[0]);
+        Assert.AreEqual(Dmc.Retrieval.SceneRead.Text(fromMarkdown), Dmc.Retrieval.SceneRead.Text(fromChecked));
     }
 
     [TestMethod]
-    public void TheReadersReadThePrintWhereTheJsonIsAndTheMarkdownElsewhere()
+    public void TheReadersReadThePrintOfACheckedFileAndAnOldFileAsItIs()
     {
+        Assert.IsTrue(StateFile.Has(Root));
         var lines = GameStateText.Lines(Root);
         Assert.AreEqual("# Game state", lines[0].Text);
-        Assert.AreEqual("game-state.json", GameStateText.FileRead(Root));
+        Assert.AreEqual("game-state.md", GameStateText.FileRead(Root));
         StringAssert.StartsWith(Dmc.Size.ReadSet.PresentText(lines), "- **Present**: Pim Kettering, Hessa Kettering\n");
 
-        File.Delete(StateFixtures.StatePath(_folder));
         File.WriteAllText(Path.Combine(Root, "game-state.md"), "# Game state\n\n## Scene\n\n- **Present**: Pim Kettering\n");
-        Assert.AreEqual("game-state.md", GameStateText.FileRead(Root));
+        Assert.IsFalse(StateFile.Has(Root));
         Assert.AreEqual("- **Present**: Pim Kettering", Dmc.Size.ReadSet.PresentText(GameStateText.Lines(Root)));
+
+        // At standard 12 the file is checked even without its Places section, so the rules say it is missing.
+        File.WriteAllText(Path.Combine(Root, ".standard"), "12\n");
+        Assert.IsTrue(StateFile.Has(Root));
     }
 
     [TestMethod]
-    public void TheFullSavesCheckListsOpenOrdersOrdersPastDueWornItemsAndRestatements()
+    public void TheFullSavesCheckListsQuestsPastDueOpenGoalsWornItemsAndRestatements()
     {
-        string state = StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk", "the 5th of Eleint, 1492 DR, dusk");
+        string state = StateFixtures.Good.Replace("the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM)", "the 5th of Eleint, 1492 DR, dusk (about 7:35 PM)");
         StateFixtures.Put(_folder, state);
         File.AppendAllText(Path.Combine(Root, "story", "sessions", "session-006.md"), "\n- **Loose ends from this session**: sell the eels at the quay and bring back the coin\n");
         string records = Path.Combine(Root, "records");
@@ -221,11 +321,49 @@ public sealed class StateRulesTests
         var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign);
         CollectionAssert.AreEqual(new[]
         {
-            "open order o1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR (s5.4): close it (done or dropped, with the scene) or keep it with a reason",
-            "order o1 is past its due date (the 4th of Eleint, 1492 DR)",
+            "quest q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM), passed (s5.4): its time has passed; dmc state archive moves it to the history as missed. If it was done in time, mark it done (with the scene) first",
+            "open goal q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering (s1.3): did this session finish it or drop it? Then close it (done or dropped, with the scene); if not, it stays open",
             "records/pim-kettering.json list 1 (Pim Kettering's Looks, until the 4th of Eleint, 1492 DR): its date has passed: take it off, or set a new end",
             "records/pim-kettering.json list 2 (Pim Kettering's Looks, until the end of the fair): temporary: keep it on, or take it off",
-            $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates order o1: name it by its id instead",
+            $"story/sessions/session-006.md:{File.ReadAllLines(Path.Combine(Root, "story", "sessions", "session-006.md")).Length} restates quest q1: name it by its id instead",
+        }, findings, string.Join("\n", findings));
+    }
+
+    /// <summary>The slip test of 2026-11-30: a person "here" moves with the scene, and prints at its Location.</summary>
+    [TestMethod]
+    public void APersonHereMovesWithTheSceneAndPrintsAtItsLocation()
+    {
+        Assert.IsTrue(StatePrint.IsHere(" Here "));
+        Assert.IsTrue(StatePrint.IsHere("here, by the stove"));
+        Assert.IsFalse(StatePrint.IsHere("hereford"));
+        Assert.IsFalse(StatePrint.IsHere("the hall, here"));
+        string moved = StateFixtures.Good.Replace("- **Location**: the barge, galley", "- **Location**: the mill")
+            .Replace("- Benno Kettering: the quay, selling eels", "- Benno Kettering: here, at the door");
+        StateFile.Parse(moved, out var state);
+        string text = string.Join("\n", StatePrint.Print(state!, sources: false));
+        StringAssert.Contains(text, "- **Present**: Pim Kettering, Hessa Kettering, Benno Kettering");
+        StringAssert.Contains(text, "### Benno Kettering\n\n- **Place**: the mill, at the door\n");
+    }
+
+    /// <summary>
+    /// The slip test of 2026-11-30: a present-moment line from an earlier session is listed at the full save; what the
+    /// player was about to do is only taken off, never written again from an earlier session (stage A's quick check).
+    /// </summary>
+    [TestMethod]
+    public void TheFullSavesCheckAsksAboutPresentMomentLinesFromAnEarlierSession()
+    {
+        string state = StateFixtures.Good
+            .Replace("- Hessa is boiling eels. (s6.2)", "- Hessa is boiling eels. (s5.2)")
+            .Replace("- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM) (s6.2)",
+                "- **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM) (s6.2)\n- **The player was about to**: ask about the bell (s4.1)")
+            + "\n## Standing rules\n\n- Lamps out by the second bell (s5.3)\n\n## Pending\n\n- Benno's haggling roll (s6.1)";
+        StateFixtures.Put(_folder, state);
+        var findings = StateCheck.Findings(_folder, RecordFixtures.Campaign).Where(f => f.Contains("before this session", StringComparison.Ordinal)).ToList();
+        CollectionAssert.AreEqual(new[]
+        {
+            "game-state.md line 10 (The player was about to): from s4.1, before this session: what the player means to do is theirs to say: take it off, and write a new one only from what they said this session",
+            "game-state.md line 14 (What is happening): from s5.2, before this session: still so now? Write it again with a scene of this session, or take it off",
+            "game-state.md line 40 (Standing rules): from s5.3, before this session: still a rule in force here? A plan or errand is a quest (qN); a rule no longer in play goes; one that holds, write it again with a scene of this session",
         }, findings, string.Join("\n", findings));
     }
 
@@ -296,15 +434,15 @@ public sealed class StateRulesTests
     }
 
     [TestMethod]
-    public void TheShapeCheckFailsOnMarkdownLeftAndPassesOnAGoodState()
+    public void TheShapeCheckFailsOnAnUncheckedFileAndPassesOnAGoodState()
     {
         var accounting = Dmc.Campaign.AccountingFile.Parse("", "accounting.tsv");
         var old = new Dictionary<string, string> { ["game-state.md"] = "# Game state\n" };
         var left = new Dictionary<string, string> { ["game-state.md"] = "# Game state\n" };
-        CollectionAssert.AreEqual(new[] { "state-in-json: game-state.md is still Markdown: move its lines into game-state.json", "state-in-json: no game-state.json" },
-            Dmc.Campaign.MigrationChecks.Run("state-in-json", new(old, left, accounting)).ToList());
-        var done = new Dictionary<string, string> { ["game-state.json"] = StateFixtures.Good };
-        Assert.HasCount(0, Dmc.Campaign.MigrationChecks.Run("state-in-json", new(old, done, accounting)).ToList());
+        CollectionAssert.AreEqual(new[] { "state-checked: game-state.md has no ## Places section: give each person one place there" },
+            Dmc.Campaign.MigrationChecks.Run("state-checked", new(old, left, accounting)).ToList());
+        var done = new Dictionary<string, string> { ["game-state.md"] = StateFixtures.Good };
+        Assert.HasCount(0, Dmc.Campaign.MigrationChecks.Run("state-checked", new(old, done, accounting)).ToList());
     }
 }
 

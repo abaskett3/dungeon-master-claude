@@ -3,7 +3,7 @@ namespace Dmc.SlipTest;
 /// <summary>
 /// An arm's overlay in fork mode (spec 050 plan R7): a folder with one <c>&lt;point id&gt;/</c> tree for each fork point,
 /// laid over the copy after its <c>adventures/</c> is restored to the point, so an arm can play from campaign files a
-/// migration changed (the treatment's <c>game-state.json</c>) while the restore still comes from play's file history.
+/// migration changed (the treatment's <c>game-state.md</c>) while the restore still comes from play's file history.
 /// A tree's files go to the same paths under the copy, all under <c>adventures/</c>; its <see cref="RemoveFile"/> names
 /// the files the overlay takes away (the <c>game-state.md</c> a migration removes), one path a line.
 /// </summary>

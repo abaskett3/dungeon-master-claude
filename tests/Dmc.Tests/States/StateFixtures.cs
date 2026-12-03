@@ -4,44 +4,61 @@ namespace Dmc.Tests.States;
 
 /// <summary>
 /// The game state the spec 050 tests run on (tasks T006, T008, T012, T015): the records tests' invented campaign
-/// (<see cref="RecordFixtures"/>) with a <c>game-state.json</c> in place of its <c>game-state.md</c>, and Benno Kettering as
-/// its player character. Never play text.
+/// (<see cref="RecordFixtures"/>) with its <c>game-state.md</c> in the checked shape (FR-019), and Benno Kettering as its
+/// player character. Never play text.
 /// </summary>
 internal static class StateFixtures
 {
-    /// <summary>A state that passes every rule: the scene on the barge on the 3rd of Eleint, 1492 DR, Pim and Hessa there, Benno away on an order.</summary>
+    /// <summary>
+    /// A state that passes every rule, in <c>game-state.md</c>'s checked lines (FR-019): the scene on the barge on the 3rd
+    /// of Eleint, 1492 DR, Pim and Hessa there ("here", so they move with it), Benno away on an errand (q1, due the next
+    /// day) and a goal with no deadline (q2). Its lines: Campaign 3, Location 8, the date 9, the event 13, the places 17
+    /// to 19, Benno's HP 25, q1 35, q2 36.
+    /// </summary>
     public const string Good = """
-        {
-          "facts": [
-            { "key": "Campaign", "source": "setup", "value": "Kettle Run" },
-            { "key": "Current session", "source": "s6", "value": "6" },
-            { "key": "Location", "source": "s6.2", "value": "the barge, galley", "section": "Scene" },
-            { "key": "In-world date and time", "source": "s6.2", "value": "the 3rd of Eleint, 1492 DR, dusk", "section": "Scene" },
-            { "key": "HP", "person": "Benno Kettering", "source": "s6.1", "value": "14 / 22 (temp 0)", "section": "Party status" }
-          ],
-          "lists": [
-            { "list": "What is happening", "source": "s6.2", "text": "Hessa is boiling eels.", "section": "Scene" },
-            { "list": "Active", "source": "s1.3", "text": "Find the lost bell", "section": "Quests" }
-          ],
-          "places": [
-            { "person": "Pim Kettering", "source": "s6.2", "place": "the barge, galley" },
-            { "person": "Hessa Kettering", "source": "s6.2", "place": "the barge, galley" },
-            { "person": "Benno Kettering", "source": "s6.1", "place": "the quay, selling eels" }
-          ],
-          "orders": [
-            { "id": "o1", "source": "s5.4", "by": "Hessa Kettering", "to": "Benno Kettering", "text": "Sell the eels at the quay and bring back the coin",
-              "due": "the 4th of Eleint, 1492 DR", "state": "open", "kept": [] }
-          ],
-          "combat": null
-        }
+        # Game state
+
+        - **Campaign**: Kettle Run (setup)
+        - **Current session**: 6 (s6)
+
+        ## Scene
+
+        - **Location**: the barge, galley (s6.2)
+        - **In-world date and time**: the 3rd of Eleint, 1492 DR, dusk (about 7:35 PM) (s6.2)
+
+        ### What is happening
+
+        - Hessa is boiling eels. (s6.2)
+
+        ## Places
+
+        - Pim Kettering: here (s6.2)
+        - Hessa Kettering: here, by the stove (s6.2)
+        - Benno Kettering: the quay, selling eels (s6.1)
+
+        ## Party status
+
+        ### Benno Kettering
+
+        - **HP**: 14 / 22 (temp 0) (s6.1)
+
+        ## Combat tracker
+
+        No fight in progress.
+
+        ## Quests
+
+        ### Active
+
+        - q1: Hessa Kettering → Benno Kettering: Sell the eels at the quay and bring back the coin; due the 4th of Eleint, 1492 DR, noon (about 12 PM) (s5.4)
+        - q2: Benno Kettering → Benno Kettering: Find the lost bell; with Pim Kettering (s1.3)
         """;
 
-    /// <summary>A new DMC folder with the records fixture, <see cref="Good"/> as its state, no <c>game-state.md</c>, and Benno's PC sheet.</summary>
+    /// <summary>A new DMC folder with the records fixture, <see cref="Good"/> as its state, and Benno's PC sheet.</summary>
     public static string NewFolder()
     {
         string folder = RecordFixtures.NewFolder();
         string root = Root(folder);
-        File.Delete(Path.Combine(root, "game-state.md"));
         Put(folder, Good);
         File.WriteAllText(Path.Combine(root, "character-sheets", "pc-benno-kettering.md"), "# Benno Kettering\n\n## Abilities\n\n- **STR**: 12\n");
         return folder;
@@ -53,10 +70,10 @@ internal static class StateFixtures
 
     /// <summary>The state file's path.</summary>
     /// <param name="folder">The DMC folder.</param>
-    public static string StatePath(string folder) => Path.Combine(Root(folder), "game-state.json");
+    public static string StatePath(string folder) => Path.Combine(Root(folder), "game-state.md");
 
     /// <summary>Writes the state.</summary>
     /// <param name="folder">The DMC folder.</param>
-    /// <param name="json">The state's text.</param>
-    public static void Put(string folder, string json) => File.WriteAllText(StatePath(folder), json.Replace("\r\n", "\n") + "\n");
+    /// <param name="text">The state's text.</param>
+    public static void Put(string folder, string text) => File.WriteAllText(StatePath(folder), text.Replace("\r\n", "\n") + "\n");
 }

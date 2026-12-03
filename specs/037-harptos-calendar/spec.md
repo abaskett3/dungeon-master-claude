@@ -111,7 +111,8 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
 - A sequel reads its predecessor's files (`dmc recall` searches the linked set) and copies them word for word into
   `digests/rorns-landing/` when it is made. So Rorn's Landing must be converted **before** `dmc-new-campaign` makes
   the sequel, or the sequel's digest and recall carry the 13-month calendar and Harvestmoon into Harptos play.
-- Spec 050 (PR #327, draft) makes the game state `game-state.json` and reads its in-world date with
+- Spec 050 (PR #327, draft) checks the game state's lines in `game-state.md` (it first made it `game-state.json`, then
+  went back, FR-019 of 050) and reads its in-world date with
   `States/InWorldDate`: a day, a Harptos month and an optional year, compared by (year, month, day). It cannot read a
   festival day ("Highharvestide, 1493 DR"), so on the sequel's Day 2 the state's date would be no date to `dmc`: an
   order due "the 1st of Marpenoth" would never be past due, and spec 036's year check (an ordinal next to a month)
@@ -137,8 +138,8 @@ The design choices put to the player, and the rulings:
   all date arithmetic. Then, withdrawing that (the player, 2026-12-01): "The DMC should be able to tell the `dmc` the
   date when it writes but whenever it reads historical files or data the `dmc` should return a full date." FR-010.
 - **D3, which lands first, spec 050 or this one** → A (the player, 2026-12-01): spec 050. The question was: spec 050 first (it is further
-  along, with its trial planned), this spec rebased on it as migration 013, converting `game-state.json` where a
-  campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
+  along, with its trial planned), this spec rebased on it as migration 013, converting the game state
+  where a campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -229,8 +230,9 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
   weekday reference in the campaign's `calendar.json` ("the 1st of Hammer, 1494 DR" is a Tuesday; a sequel copies its
   predecessor's, a new campaign gets one at creation). Weeks run through festival days and Shieldmeet. The model never
   works out a weekday or a year from a file; how much time passes in play stays the model's to say.
-- **FR-008 (the game state, after spec 050)**: The conversion covers `game-state.json` where a campaign has one, as it
-  covers `game-state.md`. The two closed campaigns are below spec 050's standard and keep `game-state.md`.
+- **FR-008 (the game state, after spec 050)**: The conversion covers `game-state.md` in either shape, before and after
+  spec 050's checked lines, and the quests' `due` and `ask` dates in it and in `quest-history.json`. Spec 050's clock
+  time and sunrise table read the day through this spec's calendar: a festival day takes the month before it.
 - **FR-009 (before the sequel)**: Rorn's Landing is converted before the Highharvestide sequel is made, so the
   sequel's digest and recall hold Harptos dates only.
 

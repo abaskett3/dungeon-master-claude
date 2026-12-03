@@ -67,7 +67,7 @@ rest under 500 each. 56 of its 138 lines carry a scene mark (counted from
 specs/050-game-state-model/
 ├── spec.md
 ├── plan.md              # this file
-├── research.md          # R1 to R8
+├── research.md          # R1 to R15
 ├── data-model.md        # the state file, places, orders, the tracker, until
 ├── contracts/
 │   └── dmc-state.md     # dmc state show, check, draft; the hook's new refusals
@@ -194,6 +194,106 @@ released kit and `dmc` 0.5.1, the treatment this build with each point's overlay
 diff (spec 048) for (c) stale orders and (d) pairs of game-state lines that contradict each other; (a) and (b) as
 spec 041 scored them, so a rise in either shows. The pass line, the overlays' hashes and the cost estimate go on #326
 before any run. No counted run starts without the player's OK.
+
+### The result (2026-11-30): fail
+
+All 20 points, 120 runs, scored blind with seed 326 (#326). (c)+(d) per run: control 2.217, treatment 3.350 (ratio
+1.511 against the pass line's 0.667; permutation p 0.9994). (a) fell from 7.433 to 4.367; (b) rose from 0.117 to 0.183.
+The overlays' converter left some places held twice, so part of the treatment's (d) may come from the state the runs
+started with; the split by the scorers' notes goes on #326 and does not change the verdict. The player rules on the
+PR next.
+
+## The quest log (2026-12-01; research R15, spec FR-012 to FR-018; accepted by the player)
+
+After the second quick check's no-go (1.38 times the control on a4107c8), a brainstorm with the player in #326's
+thread, outside research and a paper check of every scored stale-order item (R15). The design replaces `orders` and
+the Plan and Quests sections with one quest log whose deadlines `dmc` reads off the clock.
+
+**Order of work** (the player approved it on 2026-12-01; each stage's quick check is fixed on #326 before it runs):
+
+1. **The test setup first** (T036), because two runs of the same points differ by about 10 items, as large as the
+   effect sought: each point's state migrated by migration 012 itself, not the converter; a run that never reached
+   the full save run again; one plan line one item; reworded lines counted by script; (c) counted for lines the
+   session wrote, beside the total, so the backlog the migration clears does not flatter the treatment.
+2. **Stage A** (T037 to T041): the quest log, clock times and the sunrise reference, missed by the clock, frozen closed quests, `dmc
+   state archive` and the history file, the full save's quest list; migration 012 and the kit; then a quick check.
+3. **Stage B** (T042): the note of FR-017, a person's history when they come into the scene; then a quick check.
+4. **The full trial** (T031) only after both quick checks say go.
+
+**Source changes:**
+
+```text
+src/Dmc.Cli/States/StateModel.cs     # Quest in place of Order; the history file's record
+src/Dmc.Cli/States/Daylight.cs       # new: sunrise and sunset a month, printed as a reference
+src/Dmc.Cli/States/InWorldDate.cs    # a date with a clock time (minutes after midnight), compared as one
+src/Dmc.Cli/States/StateRules.cs     # FR-012's shape, FR-013's clock time, FR-015's frozen entries
+src/Dmc.Cli/States/StateEdit.cs      # FR-014's note when the time passes a due or ask; FR-017's note
+src/Dmc.Cli/States/StatePrint.cs     # Active, Missed (by the clock) and Closed this session
+src/Dmc.Cli/States/StateCheck.cs     # FR-018 in place of the open-order lines
+src/Dmc.Cli/States/QuestHistory.cs   # new: read, append and the only-added rule for quest-history.json
+src/Dmc.Cli/Commands/StateCommand.cs # dmc state archive
+src/Dmc.Cli/PersonRecords/RecordEdit.cs  # route quest-history.json to its rule
+kit/skills/dmc-update-game-state/state-format.md, SKILL.md   # Quests in place of Orders
+kit/skills/dmc-campaign-full-save/SKILL.md                    # the quest list, then dmc state archive
+kit/migrations/012-game-state-json.md   # orders, plans and the Quests lists become quests; Completed and Failed
+                                        # go to the history; rotas and house rules to Standing rules
+kit/templates/game-state.md, templates/campaign/game-state.json
+src/Dmc.SlipTest/                       # T036
+```
+
+**Migration:** 012 has not been released, so it changes in place and no new migration is needed; its golden fixture
+and shape check change with it.
+
+**Constitution:**
+- **Core 1:** a commitment has one home, and its end is decided once by the clock or by DMC, never restated.
+- **Core 3:** the history leaves the resume's read; the cost table below is an estimate until T041 measures it.
+- **Development 4:** the paper check's counts and the sources are in R15; the sunrise table's values are checked
+  against the long campaign's own times (T037).
+- **Dungeon Master:** a missed quest is the story's to react to; `dmc` only says that its time passed.
+
+The sunrise table is keyed on the Harptos months `InWorldDate` already reads; the calendar's own spec (#302, PR 330)
+reviews what this means for it once the player approves this plan.
+
+| What | Change (estimate) | Paid |
+|---|---|---|
+| `game-state.json` | smaller: the Completed and Failed lists and closed orders leave it | each resume, each turn |
+| `state-format.md` | about +600 bytes: Quests in place of Orders, writing a clock time with the words | when it loads |
+| `dmc-campaign-full-save` | about +200 bytes: the quest list, then `dmc state archive` | at a full save |
+| `kit/dm-rules.md` | none: "standing orders" becomes "quests" in place | every turn |
+| A hook note | about 40 tokens a quest whose time passed, 60 a person who comes in with history | when it fires |
+
+## The Markdown file (2026-12-02; FR-019, proposed for the player's review)
+
+Stage A's quick check (#326) passed its main measure and failed on cost: a turn +18% against SC-004's +8%. The
+player chose the middle way, which SC-004 names as the fallback.
+
+**What changes:** only how the state is stored. A new reader, `StateMarkdown`, reads `game-state.md` into
+`GameStateRecord`: `## ` a section, `### ` a person under Party status or a list elsewhere, `- **Key**: value (source)`
+a fact, `- text (source)` an entry, `- qN: by → to: text[; with …][; due …|; ask …][; done|dropped|missed sM.N] (source)`
+a quest under Quests, `- Person: place (source)` under Places, and the combat table. The source is the last bracket
+when it has a source's shape. A writer prints a record back in the same shape, for `dmc state archive` and the
+migration; a test holds that reading then writing a fixture gives it back byte for byte. `StateFile.Read` takes the
+Markdown when the campaign is at the new standard, so every caller is unchanged.
+
+**What stays:** `StateRules`, `StatePrint`, `StateCheck`, `StateEdit` (the frozen quests and the time note),
+`QuestClock`, `Daylight`, `QuestHistory` and the hook's routing, with `game-state.md` in place of `game-state.json`.
+
+**Kit:** `state-format.md` describes the line shapes instead of the JSON; the update skill edits Markdown lines;
+the resume reads the file and `dmc state show --missed`; migration 012 reshapes the file in place. The full save's
+check no longer asks for an earlier "The player was about to" line to be written again; it asks to take it off.
+
+**Cost:** the file is the old one plus a source mark on each line and the Places section, in place of the Present
+line and the block place lines. The quick check measures a turn against the +8% bound.
+
+**As built (2026-12-02):** no writer. The file is only ever edited by DMC with Edit, so `dmc` writes it in one place,
+`dmc state archive`, which takes the archived quest lines out (`QuestHistory.Without`) and leaves every other line as it
+was; a writer and its round-trip test would guard a path nothing takes. Each model entry carries its line number, so a
+refusal names it (`game-state.md line 35: …`). A Present line, a place inside a party block and a Plan and standing
+orders entry are refused. The template is `templates/campaign/game-state.md` again, in the checked shape, and
+`templates/campaign/game-state.json` is gone. Migration 012 is `012-game-state-lines.md`, its check `state-checked`.
+
+**Order:** the reader and writer with their round-trip test; the rules' tests moved to Markdown fixtures; the kit and
+migration 012; the docs; then a quick check with the same pass line plus the cost bound, on the player's go.
 
 ## Complexity Tracking
 

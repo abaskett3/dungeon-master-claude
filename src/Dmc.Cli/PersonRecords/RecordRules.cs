@@ -394,6 +394,22 @@ internal sealed partial class SceneBook(string campaignFolder, IReadOnlyDictiona
     /// <summary>The number of this campaign's latest session log, the session in play; 0 when it has none (spec 050 R3).</summary>
     public int LatestSession => Latest();
 
+    /// <summary>
+    /// The latest scene of this campaign's logs (<c>s6.7</c>): the latest session log's highest scene heading, or the
+    /// session alone when it has none; null when there is no log, or the book is lenient.
+    /// </summary>
+    public string? LatestScene
+    {
+        get
+        {
+            int session = _lenient ? 0 : Latest();
+            if (session == 0)
+                return null;
+            var numbers = Scenes(Path.Combine(campaignFolder, "story", "sessions", $"session-{session:000}.md"));
+            return numbers is { Count: > 0 } ? $"s{session}.{numbers.Max()}" : $"s{session}";
+        }
+    }
+
     /// <summary>The number of this campaign's latest session log; 0 when it has none. A number that overflows counts as none (T081).</summary>
     int Latest()
     {

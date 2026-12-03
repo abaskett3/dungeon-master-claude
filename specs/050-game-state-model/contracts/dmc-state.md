@@ -3,8 +3,9 @@
 > **FR-019 (2026-12-02):** the state is `game-state.md` in checked line shapes, not `game-state.json`; read every
 > `game-state.json` below as `game-state.md`. Changes: `show --missed` prints only the open quests whose `due` or `ask`
 > has passed (or `no quest's time has passed`), for the resume; a refusal names the line (`game-state.md line 35: …`)
-> and a line `dmc` cannot read is refused with the shapes; a Present line, a place in a party block, a Plan and standing
-> orders entry and a quest under the wrong heading are refused; `archive` takes the quest lines out of the file and
+> and a line `dmc` cannot read is refused with the shapes; a Present line, a place in a party block and a Plan and standing
+> orders entry are refused; a quest's own line gives its state under any heading (T048); a refusal names up to three
+> breaks with the fix `dmc` can give (the latest scene, the year, the full name); `archive` takes the quest lines out of the file and
 > puts `- none` under a heading it empties; the hook checks the file only once it is checked (standard 12, or a
 > `## Places` section). The current text: `.docs/dmc-reference.md` § state.
 

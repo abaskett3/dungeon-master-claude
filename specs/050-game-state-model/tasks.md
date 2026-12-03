@@ -138,6 +138,11 @@
 - [X] T045 The kit: `state-format.md`, the update, resume and full-save skills, the template with `## Places`;
   the full save's check takes off an earlier "The player was about to" line (stage A's (b) rise)
 - [X] T046 Migration 012 reshapes `game-state.md` in place; its fixture and accounting; the docs
-- [ ] T047 The quick check: the test setup closes done quests with their real scene; the pass line, with a turn
-  within +8% of the control, on #326 before any run, on the player's go
+- [X] T047 The quick check: the test setup closes done quests with their real scene; the pass line, with a turn
+  within +8% of the control, on #326 before any run, on the player's go (2026-12-02/03: no go, #326; the cost was refused edits redone, 13.4 a run against 0.9)
+- [X] T048 Cut the refusals (the T047 token breakdown): a quest's own line gives its state under any heading; a
+  refusal names up to three breaks, each with the fix `dmc` can give (the latest scene, the scene's year, the full
+  name); a Present line's refusal says to delete it; the update skill and state-format.md say so
+- [ ] T049 The quick check again, on the player's go: the setup takes an errand's or a place's words out of the line
+  they came from (migration 012 steps 4 and 5); the same pass line
 

@@ -61,6 +61,7 @@ internal static partial class StateRules
     {
         var errors = state.Problems.Select(p => $"{StateFile.Name}: {p}").ToList();
         bool checkPersons = persons.All.Count > 0;
+        string? year = YearOf(state.Date);
 
         var keys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < state.Facts.Count; i++)
@@ -77,12 +78,12 @@ internal static partial class StateRules
                 errors.Add($"{where} ({fact.Key}): no value");
             if (Source(scenes, fact.Source) is { } bad)
                 errors.Add($"{where} ({fact.Key}): {bad}");
-            if (RecordDates.Error(fact.Value) is { } date)
+            if (Dated(fact.Value, year) is { } date)
                 errors.Add($"{where} ({fact.Key}): {date}");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, GameStateRecord.DateKey) && TimeError(fact.Value) is { } time)
                 errors.Add($"{where} ({fact.Key}): {time}");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Scene) && GameStateRecord.Same(fact.Key, "Present"))
-                errors.Add($"{where}: write no Present line: who is present is everyone whose place under ## {StateMarkdown.Places} is \"here\"");
+                errors.Add($"{where}: delete the Present line, and change nothing else for it: who is present prints from ## {StateMarkdown.Places} (everyone whose place is \"here\")");
             if (GameStateRecord.Same(fact.Section, GameStateRecord.Party) && PlaceKeys.Any(k => GameStateRecord.Same(fact.Key, k)))
                 errors.Add($"{where} ({fact.Key}): a person's place goes under ## {StateMarkdown.Places}, one line a person, not in their block");
             if (fact.Person is not null && !GameStateRecord.Same(fact.Section, GameStateRecord.Party))
@@ -93,7 +94,7 @@ internal static partial class StateRules
             else
                 keys[slot] = fact.Line > 0 ? -fact.Line : i + 1;
             if (checkPersons && fact.Person is { } person && !persons.All.Contains(person.Trim()))
-                errors.Add($"{where} ({fact.Key}): \"{person}\" is not a person of the records, the minor table or the sheets");
+                errors.Add($"{where} ({fact.Key}): {Unknown(person, persons)}");
         }
 
         for (int i = 0; i < state.Lists.Count; i++)
@@ -107,7 +108,7 @@ internal static partial class StateRules
                 errors.Add($"{where}: no text");
             if (Source(scenes, entry.Source) is { } bad)
                 errors.Add($"{where}: {bad}");
-            if (RecordDates.Error(entry.Text) is { } date)
+            if (Dated(entry.Text, year) is { } date)
                 errors.Add($"{where}: {date}");
             if (FormerQuestLists.Any(l => GameStateRecord.Same(entry.List, l)))
                 errors.Add($"{where} ({entry.List}): a quest is \"- q3: by → to: text (source)\" under ## Quests, with its state, not a list entry");
@@ -129,7 +130,7 @@ internal static partial class StateRules
             string person = place.Person.Trim();
             if (string.IsNullOrWhiteSpace(place.Where))
                 errors.Add($"{where} ({person}): no place");
-            else if (RecordDates.Error(place.Where) is { } date)
+            else if (Dated(place.Where, year) is { } date)
                 errors.Add($"{where} ({person}): {date}");
             // A place in the Location's own words stays behind when the scene moves (the slip test of 2026-11-30): "here" follows it.
             // "here (by the door)" or "here:" is not "here": it would drop off Present unseen (the quick check of 2026-12-01).
@@ -144,12 +145,12 @@ internal static partial class StateRules
             else
                 placed[person] = place.Line > 0 ? -place.Line : i + 1;
             if (checkPersons && !persons.All.Contains(person))
-                errors.Add($"{where}: \"{person}\" is not a person of the records, the minor table or the sheets");
+                errors.Add($"{where}: {Unknown(person, persons)}");
         }
 
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < state.Quests.Count; i++)
-            errors.AddRange(Quest(scenes, state.Quests[i], At("quest", i, state.Quests[i].Line), persons, ids, i + 1));
+            errors.AddRange(Quest(scenes, state.Quests[i], At("quest", i, state.Quests[i].Line), persons, ids, i + 1, year));
         return errors;
     }
 
@@ -164,7 +165,8 @@ internal static partial class StateRules
     /// <param name="persons">The persons the campaign knows; <see cref="Persons.None"/> leaves the person check out.</param>
     /// <param name="ids">The ids seen so far, with the entry number that holds each; this quest's is added.</param>
     /// <param name="number">This entry's number.</param>
-    internal static List<string> Quest(SceneBook scenes, StateQuest quest, string where, Persons persons, Dictionary<string, int> ids, int number)
+    /// <param name="year">The scene's year (<c>1492 DR</c>), named in a refusal of a date with none; null when unknown.</param>
+    internal static List<string> Quest(SceneBook scenes, StateQuest quest, string where, Persons persons, Dictionary<string, int> ids, int number, string? year = null)
     {
         var errors = quest.Problems.Select(p => $"{where}: {p}").ToList();
         if (quest.Id is null || !QuestId().IsMatch(quest.Id))
@@ -180,13 +182,13 @@ internal static partial class StateRules
             errors.Add($"{name}: needs \"by\" (who gave or made it) and \"to\" (who carries it out)");
         if (Source(scenes, quest.Source) is { } bad)
             errors.Add($"{name}: {bad}");
-        if (RecordDates.Error(quest.Text) is { } textDate)
+        if (Dated(quest.Text, year) is { } textDate)
             errors.Add($"{name}: {textDate}");
         foreach (var (field, value) in new[] { ("due", quest.Due), ("ask", quest.Ask) })
         {
             if (value is null)
                 continue;
-            if (RecordDates.Error(value) is { } date)
+            if (Dated(value, year) is { } date)
                 errors.Add($"{name}: {field}: {date}");
             else if (!QuestClock.Readable(value))
                 errors.Add($"{name}: \"{field}\" must be a full in-world date with a clock time, the words said beside it (the 14th of Flamerule, 1492 DR, after lunch (about 1 PM))" + (Daylight.Reference(value) is { } light ? $"; {light}" : ""));
@@ -197,7 +199,7 @@ internal static partial class StateRules
             errors.Add($"{name}: a quest has a \"due\" (a deadline) or an \"ask\" (a time to ask whether its event came), not both");
         foreach (string person in quest.With)
             if (persons.All.Count > 0 && !persons.All.Contains(person.Trim()))
-                errors.Add($"{name}: with: \"{person}\" is not a person of the records, the minor table or the sheets");
+                errors.Add($"{name}: with: {Unknown(person, persons)}");
         if (quest.State is null || !QuestState.All.Contains(quest.State, StringComparer.Ordinal))
             errors.Add($"{name}: \"state\" must be one of {string.Join(", ", QuestState.All)}");
         else if (quest.IsOpen && quest.Closed is not null)
@@ -236,8 +238,44 @@ internal static partial class StateRules
     /// <param name="stored">The stored number.</param>
     static string Held(string kind, int stored) => stored < 0 ? $"line {-stored}" : $"{kind} {stored}";
 
-    /// <summary>What is wrong with a source (the records' rule, <see cref="RecordRules.SourceError"/>), or null.</summary>
+    /// <summary>
+    /// What is wrong with a source (the records' rule, <see cref="RecordRules.SourceError"/>), or null; it names the
+    /// latest scene of the logs, so the fix needs no look at them (the cost check of T047: each refusal is a request).
+    /// </summary>
     /// <param name="scenes">Where a scene source is looked up.</param>
     /// <param name="source">The source.</param>
-    static string? Source(SceneBook scenes, string? source) => RecordRules.SourceError(scenes, source);
+    static string? Source(SceneBook scenes, string? source) =>
+        RecordRules.SourceError(scenes, source) is { } error ? error + LatestScene(scenes) : null;
+
+    /// <summary>The latest scene of the logs, as the end of a refusal (<c>; the latest scene in the logs is s6.7</c>), or nothing.</summary>
+    /// <param name="scenes">The campaign's scene book.</param>
+    internal static string LatestScene(SceneBook scenes) => scenes.LatestScene is { } scene ? $"; the latest scene in the logs is {scene}" : "";
+
+    /// <summary>What is wrong with the dates in a text (<see cref="RecordDates.Error"/>), naming the scene's year for a date with none.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="year">The scene's year, or null.</param>
+    static string? Dated(string? text, string? year) =>
+        RecordDates.Error(text) is { } error ? error + (year is not null && error.Contains("has no year", StringComparison.Ordinal) ? $"; the scene is in {year}" : "") : null;
+
+    /// <summary>The year of the scene's in-world date with its era (<c>1492 DR</c>), or null.</summary>
+    /// <param name="date">The scene's in-world date and time.</param>
+    static string? YearOf(string? date) => date is not null && YearWithEra().Match(date) is { Success: true } m ? m.Value : null;
+
+    /// <summary>A year and its era in a date: <c>1492 DR</c>.</summary>
+    [GeneratedRegex(@"\b\d{1,5} (?!AM\b|PM\b)[A-Z]{2,3}\b", RegexOptions.CultureInvariant)]
+    private static partial Regex YearWithEra();
+
+    /// <summary>
+    /// The refusal of a name no person has, naming the one person whose full name holds it as a word (<c>Pim</c> for
+    /// <c>Pim Kettering</c>) when there is exactly one.
+    /// </summary>
+    /// <param name="person">The name as written.</param>
+    /// <param name="persons">The persons the campaign knows.</param>
+    static string Unknown(string person, Persons persons)
+    {
+        string name = person.Trim();
+        var fits = persons.All.Where(p => p.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase)
+            || p.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return $"\"{person}\" is not a person of the records, the minor table or the sheets" + (fits.Count == 1 ? $"; write their full name, \"{fits[0]}\"" : "");
+    }
 }

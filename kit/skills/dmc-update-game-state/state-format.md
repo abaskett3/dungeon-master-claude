@@ -2,8 +2,8 @@
 
 From migration 012, `game-state.md` has a `## Places` section, and every line has one of a few shapes, the scene it
 comes from last in brackets. Read the file before you change it; change it with Edit, one edit a reply. `dmc` checks
-it right after each edit and refuses a bad line in one line naming its number: fix it, or put it back as it was,
-before you reply. A file with no `## Places` section has not had its migration: keep the template's layout.
+it right after each edit and refuses bad lines in one line naming their numbers and the fix (the latest scene, the
+year, the full name): make that fix in one edit, or put it back as it was, before you reply. A file with no `## Places` section has not had its migration: keep the template's layout.
 
 ```markdown
 # Game state
@@ -103,8 +103,8 @@ names anyone else it involves. Add one only when someone commits to it, not for 
 Open quests stand under `### Active`. When the in-world time passes a deadline, `dmc` notes it after the edit, and
 the resume's `dmc state show --missed` lists it: mark it done if it was done in time, and let the story react to a
 miss. When a check-by time passes, `dmc` asks whether its event came. When a quest is carried out, end its line with
-`; done s6.3`, the scene it ended in; called off, `; dropped s6.3`; its time passed, `; missed s6.3`; and move it under
-`### Closed this session` (a missed one under `### Missed`). A closed quest is never edited, and no quest is ever
+`; done s6.3`, the scene it ended in; called off, `; dropped s6.3`; its time passed, `; missed s6.3`; and leave the
+line where it stands: the print sorts it, and the full save's archive moves it. A closed quest is never edited, and no quest is ever
 deleted: a late follow-up (the pickup a day late) is a new quest. Never write a quest again in other words: a session
 log's loose end or a `dm-notes.md` line names it by its id (`q3`). At a full save, `dmc state check` lists each open
 goal and each quest past its time, then `dmc state archive` moves every closed quest, and every open one past its

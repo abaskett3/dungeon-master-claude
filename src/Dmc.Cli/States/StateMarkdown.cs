@@ -235,15 +235,9 @@ internal static partial class StateMarkdown
             else
                 text += "; " + parts[i];
         }
-        // The group under Quests says what the quest is; a line under the wrong one would print where it does not belong.
-        if (group is not null)
-        {
-            bool fits = GameStateRecord.Same(group, StatePrint.QuestLists[0]) ? state == QuestState.Open
-                : GameStateRecord.Same(group, StatePrint.QuestLists[1]) ? state is QuestState.Open or QuestState.Missed
-                : state is QuestState.Done or QuestState.Dropped;
-            if (!fits)
-                problems.Add($"a {state} quest goes under ### {(state == QuestState.Open ? StatePrint.QuestLists[0] : state == QuestState.Missed ? StatePrint.QuestLists[1] : StatePrint.QuestLists[2])}");
-        }
+        // The line's own "; done sN.M" says what the quest is, under whichever heading it sits: the print sorts it and
+        // dmc state archive moves it, so a quest closes in one edit (the cost check of T047: 27 refusals for a done
+        // quest left under Active).
         return new StateQuest(match.Groups["id"].Value, source, match.Groups["by"].Value.Trim(), match.Groups["to"].Value.Trim(),
             Blank(text), with, due, ask, state, closed, problems, number);
     }

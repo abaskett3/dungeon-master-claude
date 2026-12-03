@@ -63,7 +63,7 @@ public abstract class StateEditedContract
     {
         var result = Edit("- **HP**: 14 / 22 (temp 0) (s6.1)", "- **HP**: 9 / 22 (temp 0) (s5.2)");
         Assert.AreEqual(2, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { Refused("game-state.md line 25 (HP): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.2\"") }, result.StderrLines);
+        CollectionAssert.AreEqual(new[] { Refused("game-state.md line 25 (HP): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.2\"; the latest scene in the logs is s6.6") }, result.StderrLines);
 
     }
 
@@ -72,7 +72,7 @@ public abstract class StateEditedContract
     {
         var result = Edit("- Benno Kettering: the quay, selling eels (s6.1)", "- Benno Kettering: the mill (s5.1)");
         Assert.AreEqual(2, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { Refused("game-state.md line 19 (Benno Kettering): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.1\"") }, result.StderrLines);
+        CollectionAssert.AreEqual(new[] { Refused("game-state.md line 19 (Benno Kettering): its value changed, so its source must be a scene of the session in play (s6.N), player: \"…\" or inference, not \"s5.1\"; the latest scene in the logs is s6.6") }, result.StderrLines);
     }
 
     [TestMethod]

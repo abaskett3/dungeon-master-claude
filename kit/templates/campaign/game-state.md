@@ -81,7 +81,7 @@ No fight in progress.
 
 ## Quests
 
-<!-- One line a quest: "- q1: by → to: what is to be done; with names; due the 2nd of Hammer, 1492 DR, noon (about 1 PM) (s1.2)". Active holds the open ones, Missed those marked "; missed s1.4", Closed this session those marked "; done s1.4" or "; dropped s1.4", until dmc state archive moves them to quest-history.json at the full save. -->
+<!-- One line a quest: "- q1: by → to: what is to be done; with names; due the 2nd of Hammer, 1492 DR, noon (about 1 PM) (s1.2)". Close one by adding "; done s1.4", "; dropped s1.4" or "; missed s1.4" to its line where it stands; dmc state show sorts it, and dmc state archive moves it to quest-history.json at the full save. -->
 
 ### Active
 

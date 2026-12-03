@@ -31,7 +31,7 @@ internal static class StateEdit
         var scenes = SceneBook.For(folder, campaign);
         var persons = StateRules.PersonsOf(campaignFolder);
         if (StateRules.Check(scenes, state!, persons) is { Count: > 0 } errors)
-            return Refuse(errors[0]);
+            return Refuse(Several(errors));
         if (QuestHistory.Check(scenes, [.. QuestHistory.Read(campaignFolder, out _)], state, StateRules.Persons.None).FirstOrDefault(e => e.StartsWith(StateFile.Name, StringComparison.Ordinal)) is { } reused)
             return Refuse(reused);
 
@@ -50,6 +50,14 @@ internal static class StateEdit
         var notes = new[] { Along(before, state!), Passed(before, state!) }.OfType<string>().ToList();
         return notes.Count > 0 ? new RecordEdit.Outcome(null, "dmc records: " + string.Join(" ", notes)) : RecordEdit.Outcome.Pass;
     }
+
+    /// <summary>The most a refusal names: one refusal for every break would cost a request each (the cost check of T047).</summary>
+    const int MostBreaks = 3;
+
+    /// <summary>The first breaks, joined into one line, with how many more there are.</summary>
+    /// <param name="errors">Every break, in the file's order.</param>
+    internal static string Several(IReadOnlyList<string> errors) =>
+        string.Join("; ", errors.Take(MostBreaks)) + (errors.Count > MostBreaks ? $"; and {errors.Count - MostBreaks} more" : "");
 
     /// <summary>The refusal's one line.</summary>
     /// <param name="error">What is wrong.</param>
@@ -72,22 +80,22 @@ internal static class StateEdit
             || RecordSource.Scene(source) is { Campaign: null } scene && scene.Session == session);
         string Why(string what, string? source) =>
             $"{StateFile.Name} {what}: its value changed, so its source must be a scene of the session in play (s{session}.N), player: \"…\" or inference, not \"{source}\"";
-
+        var stale = new List<string>();
         for (int i = 0; i < after.Facts.Count; i++)
         {
             var fact = after.Facts[i];
             var old = before.Facts.FirstOrDefault(f => GameStateRecord.Same(f.Key, fact.Key) && GameStateRecord.Same(f.Section, fact.Section) && GameStateRecord.Same(f.Person, fact.Person));
             if (old is not null && old.Value != fact.Value && !Fresh(fact.Source))
-                return Why(fact.Line > 0 ? $"line {fact.Line} ({fact.Key})" : $"fact {i + 1} ({fact.Key})", fact.Source);
+                stale.Add(Why(fact.Line > 0 ? $"line {fact.Line} ({fact.Key})" : $"fact {i + 1} ({fact.Key})", fact.Source));
         }
         for (int i = 0; i < after.Places.Count; i++)
         {
             var place = after.Places[i];
             var old = before.Places.FirstOrDefault(p => GameStateRecord.Same(p.Person, place.Person));
             if (old is not null && !GameStateRecord.Same(old.Where, place.Where) && !Fresh(place.Source))
-                return Why(place.Line > 0 ? $"line {place.Line} ({place.Person})" : $"place {i + 1} ({place.Person})", place.Source);
+                stale.Add(Why(place.Line > 0 ? $"line {place.Line} ({place.Person})" : $"place {i + 1} ({place.Person})", place.Source));
         }
-        return null;
+        return stale.Count == 0 ? null : Several(stale) + StateRules.LatestScene(scenes);
     }
 
     /// <summary>

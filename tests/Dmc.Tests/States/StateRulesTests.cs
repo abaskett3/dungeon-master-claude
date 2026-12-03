@@ -49,6 +49,23 @@ public sealed class StateRulesTests
         Assert.HasCount(0, errors, string.Join("\n", errors));
     }
 
+    /// <summary>A refusal names up to three breaks, so one edit can fix them all (the cost check of T047).</summary>
+    [TestMethod]
+    public void ARefusalNamesUpToThreeBreaks()
+    {
+        Assert.AreEqual("a; b; c; and 2 more", StateEdit.Several(["a", "b", "c", "d", "e"]));
+        Assert.AreEqual("a", StateEdit.Several(["a"]));
+    }
+
+    /// <summary>A quest closes in one edit: its line's "; done sN.M" says so under any heading, and the print and the archive sort it (the cost check of T047).</summary>
+    [TestMethod]
+    public void ADoneQuestPassesUnderAnyHeading()
+    {
+        const string q1 = "noon (about 12 PM) (s5.4)";
+        var errors = Errors(q1, "noon (about 12 PM); done s6.1 (s5.4)");
+        Assert.HasCount(0, errors, string.Join("\n", errors));
+    }
+
     [TestMethod]
     public void EachBreakIsOneLineNamingTheEntry()
     {
@@ -56,8 +73,8 @@ public sealed class StateRulesTests
         var cases = new (string Old, string New, string Expected)[]
         {
             ("- **Campaign**: Kettle Run (setup)", "- **Campaign**: Kettle Run",
-                "game-state.md line 3 (Campaign): no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            ("(temp 0) (s6.1)", "(temp 0) (s9.1)", "game-state.md line 25 (HP): scene s9.1 is not in the session logs"),
+                "game-state.md line 3 (Campaign): no source (a scene such as s4.2, player: \"…\", setup, or inference); the latest scene in the logs is s6.6"),
+            ("(temp 0) (s6.1)", "(temp 0) (s9.1)", "game-state.md line 25 (HP): scene s9.1 is not in the session logs; the latest scene in the logs is s6.6"),
             ("- **Campaign**: Kettle Run (setup)", "- **Campaign**: Kettle Run (setup)\n- **campaign** : Other (setup)",
                 "game-state.md line 4 (campaign): a second value for a key that line 3 already holds; change that line instead"),
             ("the 3rd of Eleint, 1492 DR, dusk", "the 3rd of Eleint, dusk",
@@ -65,16 +82,17 @@ public sealed class StateRulesTests
             ("- Pim Kettering: here (s6.2)", "- Pim Kettering: here (s6.2)\n- pim kettering: the quay (s6.2)",
                 "game-state.md line 18 (pim kettering): a second place for a person that line 17 already holds; change that line instead"),
             ("- Pim Kettering: here (s6.2)", "- Pim Kettering: here, until the 4th of Eleint (s6.2)",
-                "game-state.md line 17 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR)"),
+                "game-state.md line 17 (Pim Kettering): \"the 4th of Eleint\" has no year: write the full in-world date with its year (<year> DR); the scene is in 1492 DR"),
             ("- Pim Kettering: here (s6.2)", "- Pim Kettering: The barge, galley, at the oars (s6.2)",
                 "game-state.md line 17 (Pim Kettering): the place is the scene's Location in its words; write \"here\" (or \"here, <spot>\"), so the place moves with the scene"),
             ("- Pim Kettering: here (s6.2)", "- Pim Ketterin: here (s6.2)",
                 "game-state.md line 17: \"Pim Ketterin\" is not a person of the records, the minor table or the sheets"),
+            ("- Pim Kettering: here (s6.2)", "- Pim: here (s6.2)",
+                "game-state.md line 17: \"Pim\" is not a person of the records, the minor table or the sheets; write their full name, \"Pim Kettering\""),
             ("- q1:", "- quest1:", "game-state.md line 35: \"id\" must be q and a number (q1)"),
             ("- q2:", "- q1:", "game-state.md line 36: id q1 is line 35's too; take the next free number"),
             (q1 + " (s5.4)", q1 + "; done (s5.4)",
-                "game-state.md line 35 (q1): a done quest needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference)"),
-            (q1 + " (s5.4)", q1 + "; done s6.1 (s5.4)", "game-state.md line 35: a done quest goes under ### Closed this session"),
+                "game-state.md line 35 (q1): a done quest needs \"closed\", the source of its closing: no source (a scene such as s4.2, player: \"…\", setup, or inference); the latest scene in the logs is s6.6"),
             (q1 + " (s5.4)", q1 + "; open s6.1 (s5.4)", "game-state.md line 35 (q1): an open quest has no \"closed\""),
             ("due the 4th of Eleint, 1492 DR, noon (about 12 PM)", "due tomorrow at noon",
                 "game-state.md line 35 (q1): \"due\" must be a full in-world date with a clock time, the words said beside it (the 14th of Flamerule, 1492 DR, after lunch (about 1 PM))"),
@@ -196,7 +214,7 @@ public sealed class StateRulesTests
     public void PresentIsNotStoredAsAFact()
     {
         var errors = Errors("- **Location**: the barge, galley (s6.2)", "- **Location**: the barge, galley (s6.2)\n- **Present**: Pim (s6.2)");
-        CollectionAssert.Contains(errors, "game-state.md line 9: write no Present line: who is present is everyone whose place under ## Places is \"here\"");
+        CollectionAssert.Contains(errors, "game-state.md line 9: delete the Present line, and change nothing else for it: who is present prints from ## Places (everyone whose place is \"here\")");
     }
 
     [TestMethod]

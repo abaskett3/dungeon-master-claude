@@ -82,8 +82,8 @@ Changes play. Draft pass line, fixed on #326 before any run. No run before next 
 - **Setup:** migrations run only on the copies in the test-campaign folder, never on the live closed campaigns
   (ruling). Each point reaches `current` in its arm (below); backups dated after the point removed in both arms
   (`BackupFolder.cs:33`); `dmc campaign standard` prints `current` in both before any run; hashed.
-- **Quick test (ruling):** 5 points × 2 runs an arm, scored. Go only if (c)+(d) ratio ≤ 0.38 and cost ≥ 4% under
-  the control. About 98 min, 0.71 to 0.88 of a 5-hour window (`D:\Claude\quick\quick-test-sizing\results.md`,
+- **Quick test (ruling):** 5 points × 2 runs an arm, scored. Go only if (c)+(d) ratio ≤ 0.32 and cost ≥ 7.2% under
+  the control: an 80% chance the full trial meets both lines (the player's target; `gate80.json`). About 98 min, 0.71 to 0.88 of a 5-hour window (`D:\Claude\quick\quick-test-sizing\results.md`,
   from T050's runs; a lower bound on window size). The thresholds assume T050's spread: unverified.
 - **Full trial, after a go:** t02 to t21, 3 runs a point an arm; T050's rules 1 to 5 (comment 7387228380); about
   3.2 to 3.9 windows (T050's $332 at $85 to $104 a window, same source).

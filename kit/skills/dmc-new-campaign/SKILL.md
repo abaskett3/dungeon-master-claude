@@ -131,13 +131,13 @@ The acts map onto the Five Commandments: setup and inciting incident; progressiv
 
 **Three clues** (Justin Alexander's Three Clue Rule). For each conclusion the main plot needs the player to reach, plant at least three clues, in different places or people, and list them under Secrets. A clue can be missed, misread or never looked for; three give a plan and two backups. A clever way to learn something that no planned clue covers still works. When the player stalls, bring a clue to them: someone arrives, something happens. For an investigation, give each place, person or event leads to more than one other, so the player can take them in any order and none is a dead end.
 
-**Fronts** (Dungeon World). Under Antagonists, give each antagonist an impulse (the drive behind it), the next three to five things it will do if nobody stops it, in order (its grim portents), and the impending doom when the last one lands. Its next move is the next portent not yet passed, timed in sessions like any next move. Leave the party openings to push a front back: one that moves too fast leaves the player always behind.
+**Fronts** (Dungeon World). Under Antagonists, give each antagonist an impulse (the drive behind it), the next three to five things it will do if nobody stops it, in order (its grim portents), and the impending doom when the last one lands. Its next move is the next portent not yet passed, timed in sessions like any next move. When the last lands, the doom happens in the world: revise the plan as Revising says. Leave the party openings to push a front back: one that moves too fast leaves the player always behind.
 
 **Threat by tier.** Fit the arc's threat to the party's level: levels 1 to 4, local trouble; 5 to 10, the realm; 11 to 16, the realm's masters; 17 to 20, the world.
 
 ### Dungeon frameworks
 
-Write a site or route you design this way under Ideas for what comes next until play reaches it.
+Write a site or route you design this way under Ideas for what comes next, and keep it there until the party is done with the place.
 
 **The five-room dungeon** (Johnn Four). Build a site the arc needs from five beats, which may be rooms, scenes or encounters: an entrance and guardian that explains why the place is untouched; a puzzle or roleplaying challenge that steel cannot solve; a trick or setback that puts success in doubt; the climax, the big fight or conflict; and the reward, a revelation or a twist that hooks the next stage. The rooms need not sit in a line: a fork or a loop lets the player skip or reorder them.
 

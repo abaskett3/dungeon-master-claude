@@ -28,7 +28,7 @@ Done after the review:
 - **Fronts (`:136`)** say where they are written: on the antagonist's entry under `## Antagonists`, its impulse with what they want, its portents and doom after its next move. Drop "Advance them slowly", which no rule measures; keep "leave the party openings to push them back".
 - **Leads (`:134`)** fold into Three clues as one sentence (each place or person leads to more than one other, so none is a dead end), and the paragraph goes. Leads are clues, so they are written under Secrets (`kit/templates/campaign/story/dm-notes.md:48`, "Note any clues already planted and where").
 - **Dungeon frameworks (`:140`)** open with where a designed site or route is written: under `## Ideas for what comes next` (`dm-notes.md:58`) until play reaches it.
-- `kit/skills/dmc-campaign-full-save/SKILL.md:47` (Clocks): "give them a next move" becomes "give them a next move, as step 4a's Fronts say", so a front's next move is its next portent. One pointer; the rule's home stays § 4a (Development 6).
+- `kit/skills/dmc-campaign-full-save/SKILL.md:47` (Clocks): "give them a next move" becomes "give them a next move (in a homebrew campaign, their next grim portent)", inlined so a due clock does not load § 4a; `:44` also lists impulse, portents, doom and three clues among what a plan lacks, so an arc under way gets them (code review).
 - `tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1539` `NewCampaignCarriesTheArcGuidanceInStepFourA`: also check the four `###` headings and "three-act structure"; its XML doc comment updated.
 - `.docs/roadmap.md`: the new row says "no slip test, by the player's ruling" instead of "the slip test, whose pass line is not fixed yet".
 
@@ -43,8 +43,8 @@ Cut as over-building after review: the separate Leads paragraph, folded into Thr
 ## Cost (Development 1)
 
 - `kit/dm-rules.md`: 0 bytes.
-- `kit/skills/dmc-new-campaign/SKILL.md`: +3,439 bytes so far (`wc -c`: 17,185 on `origin/main`, 20,624 at `efb320e`). The fixes above should net about -150 (Leads paragraph out, three pointers in); measured again when built. Paid when the skill loads (a new campaign) and when the full save reads § 4a (`dmc-campaign-full-save/SKILL.md:44-45`), not every turn.
-- `kit/skills/dmc-campaign-full-save/SKILL.md`: about +25 bytes, paid each full save.
+- `kit/skills/dmc-new-campaign/SKILL.md`: +3,546 bytes (`wc -c`: 17,185 on `origin/main`, 20,731 built). Paid when the skill loads (a new campaign) and when the full save plans or revises an arc (`dmc-campaign-full-save/SKILL.md:44-45`), not every turn.
+- `kit/skills/dmc-campaign-full-save/SKILL.md`: +154 bytes, paid each full save.
 - **Resume:** `dm-notes.md` is read whole at each resume (`src/Dmc.Cli/Size/Budgets.cs:17-18`, budget 16,000). Fronts and three clues make it grow: an estimate of 3 antagonists × 5 portents × about 80 bytes, plus 3 clues × about 60 bytes per needed secret, is roughly 1.5 to 2k bytes. Unverified; `dmc size` was not run, since no campaign has been planned with the new text yet.
 
 ## Migration (Development 2) and slip test
@@ -71,5 +71,5 @@ Core 1: no state outside existing `dm-notes.md` sections. Core 2: threats that m
 
 ## Decisions the maintainer took (2026-12-05)
 
-1. **Template fields for portents and clues, with a migration: yes.** The template's Antagonists comment (`kit/templates/campaign/story/dm-notes.md:32`) asks for the impulse, grim portents and impending doom, and the Secrets comment (`:48`) for at least three clues, each pointing to step 4a (the rule's home). Migration 013 (`kit/migrations/013-fronts-and-clues.md`) replaces the older comments the way migration 008 did, and adds the template's where a section has none; its check `fronts-and-clues-guidance-current` (`src/Dmc.Cli/Campaign/MigrationChecks.cs`) fails on either older comment or a missing section. Fixture `tests/Dmc.Tests/Fixtures/migrations/013/` starts from 012's `after/`: one comment replaced, one added, no content line changed. Template cost: +293 bytes, read at every resume in each campaign's copy. The live run (`.docs/development.md` § Changing a campaign-file standard, step 5) needs `dmc play` and was not done in the cloud session.
-2. **Portents on sessions, for now.** A front's next move keeps its `by sN`; the full save's Clocks points to step 4a's Fronts.
+1. **Template fields for portents and clues, with a migration: yes.** The template's Antagonists comment (`kit/templates/campaign/story/dm-notes.md:32`) asks for the impulse, grim portents and impending doom, and the Secrets comment (`:48`) for at least three clues, each pointing to step 4a (the rule's home). Migration 013 (`kit/migrations/013-fronts-and-clues.md`) replaces the older comments the way migration 008 did, and adds the template's where a section has none; its check `fronts-and-clues-guidance-current` (`src/Dmc.Cli/Campaign/MigrationChecks.cs`) fails on either older comment or a missing section. Fixture `tests/Dmc.Tests/Fixtures/migrations/013/` starts from 012's `after/`: one comment replaced, one added, no content line changed. Template cost: +282 bytes, read at every resume in each campaign's copy. The live run (`.docs/development.md` § Changing a campaign-file standard, step 5) needs `dmc play` and was not done in the cloud session.
+2. **Portents on sessions, for now.** A front's next move keeps its `by sN`.

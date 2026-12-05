@@ -47,7 +47,7 @@ Last played (as of s5): fight s5.1, check s5.2, puzzle s3.1.
 
 ## Antagonists
 
-<!-- For each: what they want (its impulse), what they are doing right now offscreen, their next move and the session by which it happens (`by s14`), the grim portents after it in order (three to five in all, the next move first) and the impending doom when the last lands, as `dmc-new-campaign` step 4a's Fronts say, what they know about the PC, and the names the party knows them by. Speak only those names to the player. -->
+<!-- For each: what they want (its impulse), what they are doing right now offscreen, their next move and the session by which it happens (`by s14`), three to five grim portents in order, the first being the next move, and the impending doom when the last lands, as `dmc-new-campaign` step 4a's Fronts say, what they know about the PC, and the names the party knows them by. Speak only those names to the player. -->
 
 - **The Drowned King**: wants the Marrow; knows Wren by her boat-hook.
 

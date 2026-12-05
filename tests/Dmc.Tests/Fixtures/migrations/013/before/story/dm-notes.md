@@ -59,6 +59,8 @@ Last played (as of s5): fight s5.1, check s5.2, puzzle s3.1.
 
 ## Secrets
 
+<!-- Things the player has not discovered. Note any clues already planted and where. -->
+
 - Mara's brother rows the King's boat to buy her safety.
 
 ## Open threads

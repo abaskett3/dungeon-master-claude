@@ -1,7 +1,6 @@
 using System.Globalization;
 using Dmc.Calendar;
 using Dmc.Campaign;
-using Dmc.States;
 
 namespace Dmc.Commands;
 
@@ -85,7 +84,7 @@ through festival days, years in DR.
             case "today":
             {
                 Only(given, 1, "today <campaign>");
-                string? date = StateFile.Has(root) ? StateFile.Read(root, out _)?.Date : TodayFromMarkdown(root);
+                string? date = TodayFromMarkdown(root);
                 if (Harptos.First(date) is not { } today)
                     throw new DmcException($"{campaign}'s game state has no in-world date with its year");
                 io.Out.WriteLine(Full(root, campaign, today));
@@ -154,11 +153,11 @@ through festival days, years in DR.
             ? Harptos.FullText(date, reference)
             : $"{Harptos.Text(date)} (no weekday: {campaign} has no weekday reference in {CalendarFile.Name})";
 
-    /// <summary>The in-world date line of a <c>game-state.md</c>, for a campaign before the game-state migration.</summary>
+    /// <summary>The in-world date line of the campaign's <c>game-state.md</c>, or null when it has none.</summary>
     /// <param name="root">The campaign folder.</param>
     static string? TodayFromMarkdown(string root)
     {
-        string path = Path.Combine(root, StateFile.MarkdownName);
+        string path = Path.Combine(root, "game-state.md");
         return File.Exists(path)
             ? File.ReadLines(path).FirstOrDefault(l => l.Contains("In-world date", StringComparison.OrdinalIgnoreCase))
             : null;

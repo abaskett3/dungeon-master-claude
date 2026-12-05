@@ -6,13 +6,13 @@
 
 The kit states the Harptos calendar and the date's form. A new `dmc calendar` command drafts a change list from a
 campaign's files by anchor dates and applies the lines the player approved; it is the one writer allowed in a closed
-campaign, on the player's `--yes`, with a backup before and a new closing backup after. Migration 013 drives it.
+campaign, on the player's `--yes`, with a backup before and a new closing backup after. Migration 012 drives it.
 
 ## Technical Context
 
 - C# on .NET 10, Native AOT (`src/Dmc.Cli`); MSTest (`tests/Dmc.Tests`). No new package.
-- Spec 036 has merged (migration 011, `RecordDates`). Spec 050 (PR #327, migration 012, `States/InWorldDate`,
-  `GameStateText.Lines`) merges first (D3); this work is built on its branch and rebased on `main` when it merges.
+- Spec 036 has merged (migration 011, `RecordDates`). This work goes to `main` alone as migration 012 (D3, reversed on
+  2026-12-05); spec 050 (PR #327) lands after it and reads its dates through `Calendar/Harptos`.
 - One PR for the kit calendar, `dmc`'s full dates and the conversion of both closed campaigns (D1).
 - The read-only prototype of the draft is `D:\Claude\037-calendar\calscan.py` (outside the repository); its output
   for both campaigns, `changes.md`, is what the player reviewed on 2026-11-28.
@@ -27,8 +27,8 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
   year), so the 30th of Eleint, Highharvestide and the 1st of Marpenoth compare in that order.
 - The weekday (FR-010): a day count from the campaign's weekday reference, mod 7; weeks run through festival days and
   Shieldmeet. `dmc` never refuses a weekday.
-- `RecordDates.Months` and its regexes read their lists from here, with the festival names; spec 050's `InWorldDate`
-  becomes a thin wrapper over this type (one calendar for records and the state, FR-007).
+- `RecordDates.Months` and its regexes read their lists from here, with the festival names; spec 050's `InWorldDate`, when it
+  lands, becomes a thin wrapper over this type (one calendar for records and the state, FR-007).
 
 ### Full dates on the way out (FR-010)
 
@@ -38,7 +38,7 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
   rows), `dmc records show`, `dmc recall` and `dmc lookup` hits. Files on disk are never changed by a read.
 - `calendar.json` gains `"weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" }`; a campaign without
   one prints dates without weekdays. `dmc-new-campaign` writes one (a sequel copies its predecessor's).
-- The write check (spec 036's date rule, and spec 050's state check) also refuses a date that is not in Harptos: a
+- The write check (spec 036's date rule, and spec 050's state check when it lands) also refuses a date that is not in Harptos: a
   day above 30, an ordinal on a festival day.
 
 ### The old calendar and the anchors (`src/Dmc.Cli/Calendar/OldCalendar.cs`, `Anchors.cs`)
@@ -94,7 +94,7 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
   the months, festival days, Shieldmeet, the weeks, DR).
 - `kit/templates/campaign/game-state.md`: the date line's comment shows the form with a year.
 - `dmc-new-campaign`: the first in-world date has a year.
-- `kit/migrations/013-harptos-calendar.md`, standard 13: ask the player for each span's anchor and year (an open
+- `kit/migrations/012-harptos-calendar.md`, standard 12: ask the player for each span's anchor and year (an open
   campaign) or apply the rulings recorded in its `calendar.json`; run the draft; put the groups and every `?` to the
   player; write `approved:`; run `apply`; rewrite the canon calendar lines and the lines the player ruled; check.
 
@@ -112,6 +112,6 @@ campaign, on the player's `--yes`, with a backup before and a new closing backup
 
 ## Slip test
 
-Migration 013 changes campaign files and `kit/dm-rules.md`, so it counts. The two campaigns are closed and no
+Migration 012 changes campaign files and `kit/dm-rules.md`, so it counts. The two campaigns are closed and no
 campaign is in play; the date rule's effect on play can be tested only in a later campaign. The PR will say so and
 what was run instead: the draft and the run on scratch copies of both campaigns, with the accounting checked.

@@ -92,18 +92,6 @@ internal sealed partial class Trial
     public string? ContextFile(string arm, string point) =>
         Context.TryGetValue(arm, out string? folder) ? Path.Combine(folder, point + ".md") : null;
 
-    /// <summary>
-    /// The overlay folders (spec 050 plan R7, <see cref="PointOverlay"/>): for each arm that has one, the full path of the
-    /// folder that holds a <c>&lt;point id&gt;/</c> tree for every point, laid over the copy after its restore.
-    /// </summary>
-    public IReadOnlyDictionary<string, string> Overlay { get; init; } = new Dictionary<string, string>();
-
-    /// <summary>The overlay tree of an arm at a point, or null when the arm has no overlay.</summary>
-    /// <param name="arm">The arm's name.</param>
-    /// <param name="point">The point id.</param>
-    public string? OverlayTree(string arm, string point) =>
-        Overlay.TryGetValue(arm, out string? folder) ? Path.Combine(folder, point) : null;
-
     /// <summary>Reads and checks every input file of a work folder.</summary>
     /// <param name="work">The work folder.</param>
     /// <exception cref="SlipTestException">A file is missing or malformed; the message names the file and, for a table, the line.</exception>
@@ -169,7 +157,6 @@ internal sealed partial class Trial
 
         var points = ReadPoints(Path.Combine(work, "points.tsv"));
         var context = ReadContext(json, work, mode, arms, points);
-        var overlay = ReadOverlay(json, work, mode, arms, points);
         return new Trial
         {
             Work = work,
@@ -185,7 +172,6 @@ internal sealed partial class Trial
             Key = ReadKey(Path.Combine(work, "key.tsv"), points),
             Allow = ReadAllow(Path.Combine(work, "allow.tsv")),
             Context = context,
-            Overlay = overlay,
         };
     }
 
@@ -250,38 +236,6 @@ internal sealed partial class Trial
             context[name] = full;
         }
         return context;
-    }
-
-    /// <summary>Reads <c>overlay</c> of <c>trial.json</c>, which is optional (spec 050 plan R7): an arm's name to its overlay folder.</summary>
-    /// <param name="json">The trial.</param>
-    /// <param name="work">The work folder.</param>
-    /// <param name="mode">The mode.</param>
-    /// <param name="arms">The arms.</param>
-    /// <param name="points">The fork points.</param>
-    /// <exception cref="SlipTestException">The mode is not fork, an arm is unknown, a folder or a point's tree is missing, or a path leaves <c>adventures/</c>.</exception>
-    static Dictionary<string, string> ReadOverlay(JsonObject json, string work, string mode, IReadOnlyList<Arm> arms, IReadOnlyList<ForkPoint> points)
-    {
-        var overlay = new Dictionary<string, string>();
-        if (json["overlay"] is null)
-            return overlay;
-        if (json["overlay"] is not JsonObject map)
-            throw new SlipTestException("trial.json: overlay must map an arm to a folder");
-        if (mode != "fork")
-            throw new SlipTestException("trial.json: overlay needs fork mode (a fresh-mode arm is an overlay already)");
-        foreach (var (name, value) in map)
-        {
-            if (!arms.Any(a => a.Name == name))
-                throw new SlipTestException($"trial.json: overlay names arm {name}, which arms does not list");
-            string? source = value is JsonValue v && v.TryGetValue(out string? s) ? s : null;
-            if (string.IsNullOrWhiteSpace(source))
-                throw new SlipTestException($"trial.json: overlay of arm {name} must name a folder");
-            string full = Path.GetFullPath(Path.Combine(work, source));
-            if (!Directory.Exists(full))
-                throw new SlipTestException($"trial.json: overlay of arm {name}: no folder at {full}");
-            PointOverlay.Check(name, full, points);
-            overlay[name] = full;
-        }
-        return overlay;
     }
 
     /// <summary>A string property that must be present and not blank.</summary>
@@ -365,17 +319,13 @@ internal sealed partial class Trial
 
     /// <summary>
     /// The SHA-256 of each locked file, as lowercase hexadecimal, by its path relative to the work folder with
-    /// <c>/</c>: <see cref="LockedFiles"/>, then every context file (spec 029 FR-004), then every file of each overlay
-    /// (spec 050 plan R7), then each arm's own dmc program (spec 044).
+    /// <c>/</c>: <see cref="LockedFiles"/>, then every context file (spec 029 FR-004), then each arm's own dmc program (spec 044).
     /// </summary>
     Dictionary<string, string> Hashes()
     {
         var files = LockedFiles.Select(f => Path.Combine(Work, f)).ToList();
         foreach (var (arm, _) in Context.OrderBy(c => c.Key, StringComparer.Ordinal))
             files.AddRange(Points.Select(p => ContextFile(arm, p.Id)!));
-        // An overlay is locked file by file, so a state changed after the pass line was posted is refused (spec 050 plan R7).
-        foreach (var (arm, _) in Overlay.OrderBy(o => o.Key, StringComparer.Ordinal))
-            files.AddRange(Points.SelectMany(p => PointOverlay.Files(OverlayTree(arm, p.Id)!).Select(f => f.Full)));
         // An arm's own dmc program is locked too, so a rebuild between the pilot and the runs is refused (spec 044).
         files.AddRange(Arms.Where(a => a.Dmc is not null).Select(a => Path.Combine(a.Dmc!, ArmDmc.ProgramName)));
         return files.Distinct().ToDictionary(

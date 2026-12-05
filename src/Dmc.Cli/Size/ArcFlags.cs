@@ -182,11 +182,14 @@ internal static partial class ArcFlags
         return titles;
     }
 
-    /// <summary>The game state's current session (<see cref="States.GameStateText"/>), or null when it is missing or has none.</summary>
+    /// <summary><c>game-state.md</c>'s current session, or null when it is missing or has none.</summary>
     /// <param name="root">The campaign folder.</param>
     static int? SessionNow(string root)
     {
-        foreach (var line in States.GameStateText.Lines(root))
+        string path = Path.Combine(root, "game-state.md");
+        if (!File.Exists(path))
+            return null;
+        foreach (var line in Measurement.ReadLines(path))
             if (CurrentSession().Match(line.Text) is { Success: true } match)
                 return int.Parse(match.Groups[1].ValueSpan);
         return null;

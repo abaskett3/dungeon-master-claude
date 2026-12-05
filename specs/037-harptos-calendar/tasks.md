@@ -1,6 +1,6 @@
 # Tasks: The Harptos calendar, with a year on every date
 
-**Input**: [spec.md](spec.md), [plan.md](plan.md). Spec 036 has merged; built on spec 050's branch (PR #327), which merges first (D3).
+**Input**: [spec.md](spec.md), [plan.md](plan.md). Spec 036 has merged; on `main` alone (D3, reversed on 2026-12-05).
 
 ## Phase 1: Setup
 
@@ -29,16 +29,16 @@
 ## Phase 4: The kit (User Story 3)
 
 - [X] T011 `kit/templates/calendar.md` (installed as `templates/calendar.md`; `kit/` has no other place for it); `kit/dm-rules.md` § Time and distance (no weekday written, take it from `dmc`); the game-state template's date line; `dmc-new-campaign`'s first date with a year and the weekday reference in `calendar.json` (a sequel copies its predecessor's)
-- [X] T012 `kit/migrations/013-harptos-calendar.md` (standard 13), with the canon lines the player ruled, the weekday reference and the quarter-day rule, and its golden fixture
+- [X] T012 `kit/migrations/012-harptos-calendar.md` (standard 12), with the canon lines the player ruled, the weekday reference and the quarter-day rule, and its golden fixture
 - [X] T013 `calendar.json` for both campaigns from the player's rulings, given to the run with `draft --calendar` (written to the project files, not the repository: campaign facts)
 
 ## Phase 5: Polish
 
 - [X] T014 Docs: `.docs/campaign-files.md`, `dmc-reference.md`, `decisions.md`, `roadmap.md`
 - [ ] T015 Publish, `dotnet test`, CI
-- [ ] T016 Run migration 013 on scratch copies of both campaigns; then, on the player's word, on the real ones
+- [ ] T016 Run migration 012 on scratch copies of both campaigns; then, on the player's word, on the real ones
 - [ ] T017 The slip test: state in #302 whether it can run (no campaign is in play; the Highharvestide sequel is the first) and what runs instead; any counted run only on the player's OK, one a night on the player's PC
 - [ ] T018 `/speckit-converge` until a pass adds no tasks; the code review on the PR
-- [X] T019 Merge spec 050's branch after it kept `game-state.md` (its FR-019): resolve the kit and docs with its line
-  shapes, read its clock time and sunrise table through `InWorldDate` (a festival day takes the month before), rebuild
-  migration 013's fixture on 012's new output, and list `quest-history.json` in the migration's `touches`
+- [X] T019 Merge spec 050's branch after it kept `game-state.md` (its FR-019)
+- [X] T020 Off spec 050 and onto `main` alone (the player, 2026-12-05): without `States/` and `dmc state`; migration
+  012 with its fixture on 011's output; `dmc calendar today` reads `game-state.md`'s In-world date line

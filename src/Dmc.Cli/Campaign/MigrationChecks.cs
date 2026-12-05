@@ -47,7 +47,6 @@ internal static partial class MigrationChecks
         ["wardrobe-sections-in-place"] = WardrobeSectionsInPlace,
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
-        ["state-checked"] = StateChecked,
         ["calendar-in-place"] = CalendarInPlace,
     };
 
@@ -291,29 +290,6 @@ internal static partial class MigrationChecks
         if (input.New.TryGetValue(Canon, out string? canon) && Section(canon, Retrieval.Register.PeopleHeading) is { } people)
             foreach (string line in people.Where(l => l.Contains("(also:", StringComparison.OrdinalIgnoreCase)))
                 yield return $"{Canon} People: an entry still has (also: …): {(line.Length > 80 ? line[..80] + "..." : line.Trim())}";
-    }
-
-    /// <summary>
-    /// <c>state-checked</c> (the game-state migration, spec 050 FR-009, FR-019): <c>game-state.md</c> has its checked
-    /// shape (the <c>## Places</c> section) and passes the rules of its lines (<see cref="States.StateRules"/>, with every
-    /// scene taken as found and no person check, as <see cref="RecordsInPlace"/> checks records).
-    /// </summary>
-    /// <param name="input">The campaign before and after.</param>
-    static IEnumerable<string> StateChecked(CheckInput input)
-    {
-        if (!input.New.TryGetValue(GameState, out var text))
-        {
-            yield return $"no {GameState}";
-            yield break;
-        }
-        if (!Dmc.States.StateFile.IsChecked(text))
-        {
-            yield return $"{GameState} has no ## {Dmc.States.StateMarkdown.Places} section: give each person one place there";
-            yield break;
-        }
-        Dmc.States.StateFile.Parse(text, out var state);
-        foreach (string line in Dmc.States.StateRules.Check(PersonRecords.SceneBook.Lenient(), state!, Dmc.States.StateRules.Persons.None))
-            yield return line;
     }
 
     /// <summary>

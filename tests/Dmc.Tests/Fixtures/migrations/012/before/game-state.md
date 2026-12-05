@@ -8,10 +8,10 @@ The present moment only. History goes in `story/sessions/`.
 
 ## Scene
 
-- **Location**: the Marrow ford (s5.2)
+- **Location**: the Marrow ford
 - **In-world date and time**: 15 Flamerule, dusk
 - **Present**: Wren, Mara
-- **What is happening**: the ferry is late again (s5.2)
+- **What is happening**: the ferry is late again
 - **The player was about to**: ask the toll-keeper about the fog
 
 ## Party status
@@ -28,28 +28,6 @@ The present moment only. History goes in `story/sessions/`.
 
 - Tobin, a rescued miner: HP 9 / 9
 
-## Combat tracker
-
-No fight in progress.
-
-## Plan and standing orders
-
-- Mara keeps watch on the ferry rope until the ferry lands (s5.2)
-
-## Quests
-
-### Active
-
-- Clear Mara's brother's name (s3.1)
-
-### Completed
-
-- none
-
-### Failed or abandoned
-
-- none
-
 ## Pending
 
-- Tobin fetches his cousin's boat by the 17th (s5.1)
+- none

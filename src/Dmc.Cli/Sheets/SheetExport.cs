@@ -50,9 +50,8 @@ internal static class SheetExport
         string campaign = SizeReport.Target(dmcFolder, request.Campaign, "dmc sheet --campaign NAME");
         string root = Path.Combine(dmcFolder, "adventures", campaign);
         var files = SheetFiles(root);
-        var stateLines = States.GameStateText.Lines(root);
-        var state = stateLines.Count > 0
-            ? SheetText.Sections(SheetText.LinesWithoutComments(string.Join("\n", stateLines.Select(l => l.Text))))
+        var state = File.Exists(Path.Combine(root, "game-state.md"))
+            ? SheetText.Sections(SheetText.LinesWithoutComments(ReadText(Path.Combine(root, "game-state.md"))))
             : [];
         var blocks = PartyBlocks(state);
 
@@ -62,7 +61,7 @@ internal static class SheetExport
         var archives = new Lazy<List<OtherPrint>>(() => RecordArchives.Printed(root));
         var sheets = chosen.Select(f => Read(root, f, blocks, request.History, records, archives)).ToList();
 
-        var result = SheetCheck.Run(sheets, States.GameStateText.FileRead(root));
+        var result = SheetCheck.Run(sheets);
         var lines = Capped([.. result.Findings, .. result.Warnings]);
         if (request.Check)
             return new SheetOutcome(lines, null, null);
@@ -207,7 +206,7 @@ internal static class SheetExport
                     skipped.Add(block);
             }
             return chosen.Count > 0 ? chosen
-                : throw new DmcException($"no block under Party status in {campaign}'s game state names a sheet in character-sheets/");
+                : throw new DmcException($"no block under Party status in {campaign}/game-state.md names a sheet in character-sheets/");
         }
         if (request.Names.Count == 0)
         {

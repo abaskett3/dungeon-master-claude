@@ -1,13 +1,4 @@
 # 012: made with dmc campaign verify --list of after/ against a backup of before/.
-# game-state.md is reshaped in place: a line that changed shape is anchored on the words that now hold it; the
-# Present line on ## Places, the Plan heading on ## Quests, and the Completed and Failed headings that went are dropped.
-83ee87ebca39	reworded	the 15th of Flamerule, 1492 DR, dusk
-7ffa793c81de	reworded	## Places
-806e8bfcc9fa	reworded	- the ferry is late again (s5.2)
-dfb47939fcaf	reworded	- **HP**: 31 / 31 (s5.2)
-36a0be89c24f	reworded	- **HP**: 22 / 22 (s5.2)
-11a19059fe1d	reworded	## Quests
-fcb52b76053f	reworded	Keep watch on the ferry rope until the ferry lands
-22a970d2e5b1	dropped:state-standing-line	an empty quest list's heading
-2595781aa687	dropped:state-standing-line	an empty quest list's heading
-44838105acde	reworded	Fetch his cousin's boat
+# The game state's date had no year: the player gave it (1492 DR) and confirmed its weekday, and the migration wrote
+# calendar.json with that weekday reference.
+83ee87ebca39	reworded	**In-world date and time**: the 15th of Flamerule, 1492 DR

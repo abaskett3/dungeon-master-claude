@@ -38,7 +38,7 @@ backups/ are never searched. It changes nothing and stores nothing.
 
   NAME      a campaign folder in adventures/, when it names one and words follow (default: the active campaign)
   WORDS     what to search for
-  --scene   no words: the canon lines for the scene in the game state, outside canon's always-read sections, best
+  --scene   no words: the canon lines for the scene in game-state.md, outside canon's always-read sections, best
             first, within about 4,800 tokens; a small canon prints that it is to be read whole
   --folder  the DMC folder (default: the one dmc folder prints)
 """.Replace("\r\n", "\n");

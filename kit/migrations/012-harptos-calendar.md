@@ -1,8 +1,8 @@
 ---
-standard: 13
+standard: 12
 title: Dates move into the Harptos calendar, each with its year, and the campaign gets its weekday reference
 shipped: spec 037
-touches: [calendar.json, story/, records/, character-sheets/, digests/, game-state.md, quest-history.json, dm-notes.md]
+touches: [calendar.json, story/, records/, character-sheets/, digests/, game-state.md, dm-notes.md]
 drops: []
 checks: [calendar-in-place]
 ---

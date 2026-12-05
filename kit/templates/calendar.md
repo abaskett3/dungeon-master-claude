@@ -42,7 +42,7 @@ weekday reference, and every other weekday is counted from it.
 
 ## Converting another calendar
 
-A campaign that kept another calendar is converted by migration 013 from a `calendar.json` the player's rulings fill:
+A campaign that kept another calendar is converted by migration 012 from a `calendar.json` the player's rulings fill:
 
 ```json
 {

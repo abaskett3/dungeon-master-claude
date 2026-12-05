@@ -11,7 +11,7 @@ The campaign folder is `adventures/<name>/`, where `<name>` is in `adventures/.a
 
 ## 1. Game state
 
-Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line. Once the file has a `## Places` section (migration 012), run `dmc state check <campaign>` and settle each line it lists: take off what the player was about to do from an earlier session (only what they said this session is written again); write another line from an earlier session again with this session's scene if it still holds, or take it off; close a goal that play finished or called off (`; done sN.M` or `; dropped sN.M`, under Closed this session), answer each quest past its check-by time, and mark one past its deadline done if it was done in time; take off a worn item whose time has passed, or set a new end; and name a quest a log or note restates by its id. Then run `dmc state archive <campaign>`, which moves the closed quests and those past their deadline to `quest-history.json`.
+Follow the `dmc-update-game-state` skill so `game-state.md` matches this exact moment, including a fight in progress. This file is read whole at every resume: after the update, keep it within the budget `dmc size` checks in step 7, one fact per line, with anything that is history (it belongs in the session log) cut. Keep a Legacies folded line.
 
 ## 2. Character sheets
 

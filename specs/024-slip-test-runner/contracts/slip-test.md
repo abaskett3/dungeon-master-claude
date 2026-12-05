@@ -50,8 +50,7 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   "pass": { "arm": "treatment", "against": "control", "below": 0 },
   "resume": "/dmc-resume-campaign",
   "effort": null,
-  "context": { "treatment": "context/treatment" },
-  "overlay": { "treatment": "overlay/treatment" }
+  "context": { "treatment": "context/treatment" }
 }
 ```
 
@@ -90,11 +89,6 @@ One folder per trial, outside the repository (suggested: `slip-test/<trial>/` in
   hook; a file over 10,000 characters is refused, because Claude Code shortens a longer hook output. Before and after every fork run, of any arm,
   the copy's `.claude/settings.local.json` is put back as the DMC folder has it. `prepare` refuses a missing folder or
   file and a DMC folder's `.claude/settings.local.json` that is not a JSON object, and locks the files with `trial.json`, `points.tsv` and `key.tsv`.
-- `overlay`, optional, fork mode only (spec 050 plan R7): arm name to a folder, relative to the work folder, that holds
-  a `<point id>/` tree for every point. After each restore for a run of that arm, the point's tree is laid over the
-  copy at the same relative paths, and each path its `.remove` file lists (one a line; blank and `#` lines skipped) is
-  deleted, so the arm plays from campaign files a migration changed. Every path is under `adventures/`. `prepare`
-  refuses a missing folder or tree and a path outside `adventures/`, and locks every file of the overlay.
 
 ### `runs.tsv`
 

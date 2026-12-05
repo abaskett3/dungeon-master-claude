@@ -193,36 +193,17 @@ internal static class LogRewriter
     }
 
     /// <summary>
-    /// The text replacements for the folder path: the path as given; on Windows the same with <c>/</c>, since tools write
-    /// both forms; and, for a path on a drive, the shells' spellings of it (<c>/cygdrive/d/…</c>, <c>/mnt/d/…</c>, and Git
-    /// Bash's <c>/d/…</c>, which replays used in their own commands and so read the DMC folder's present files: spec 050's
-    /// quick check, 2026-12-01). The longer spellings come first, so <c>/d/…</c> never cuts into <c>/mnt/d/…</c>.
+    /// The text replacements for the folder path: the path as given, and on Windows the same with <c>/</c>, since
+    /// tools write both forms.
     /// </summary>
     /// <param name="folder">The DMC folder.</param>
     /// <param name="copy">The copy folder.</param>
-    internal static List<(string From, string To)> PathPairs(string folder, string copy)
+    static List<(string From, string To)> PathPairs(string folder, string copy)
     {
         var pairs = new List<(string, string)> { (folder, copy) };
         if (folder.Contains('\\'))
             pairs.Add((folder.Replace('\\', '/'), copy.Replace('\\', '/')));
-        var (from, to) = (ShellForms(folder), ShellForms(copy));
-        if (from.Count > 0 && to.Count > 0)
-            pairs.AddRange(from.Zip(to));
         return pairs;
-    }
-
-    /// <summary>
-    /// A Windows drive path's spellings in Unix shells on Windows, longest first: Cygwin's <c>/cygdrive/d/…</c>, WSL's
-    /// <c>/mnt/d/…</c> and Git Bash's (MSYS) <c>/d/…</c>, the drive letter in lower case; none for any other path.
-    /// </summary>
-    /// <param name="path">The path.</param>
-    internal static List<string> ShellForms(string path)
-    {
-        if (path.Length < 3 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] is not ('\\' or '/'))
-            return [];
-        string rest = path[3..].Replace('\\', '/').TrimEnd('/');
-        string drive = char.ToLowerInvariant(path[0]).ToString();
-        return [$"/cygdrive/{drive}/{rest}", $"/mnt/{drive}/{rest}", $"/{drive}/{rest}"];
     }
 
     /// <summary>A copy of a node with the folder path replaced in every string value and property name (the file history's snapshots name files by path).</summary>

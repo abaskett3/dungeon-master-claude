@@ -97,7 +97,7 @@ Before the first scene, write down enough that you will stay consistent later:
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
 - `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
 - `calendar.json`: the weekday reference, `{ "weekday": { "date": "<the first in-world date>", "is": "<its weekday>" } }`, so `dmc` gives every date its weekday (`templates/calendar.md`). A sequel copies its Continues campaign's `weekday` line, so the weeks run on; otherwise ask the player the first day's weekday.
-- `game-state.md`: starting location, the full in-world date and time (Harptos, with its year, no weekday) with a clock time, the PC's place under Places, current HP and resources, the opening quest hook if there is one, as `state-format.md` of `dmc-update-game-state` lays it out, each line with the source `(setup)`.
+- `game-state.md`: starting location, the full in-world date (Harptos, with its year, no weekday) and time, the PC's current HP and resources, the opening quest hook if there is one.
 - `story/summary.md`: a two or three sentence premise.
 - `story/sessions/session-001.md` from `templates/session-log.md`.
 

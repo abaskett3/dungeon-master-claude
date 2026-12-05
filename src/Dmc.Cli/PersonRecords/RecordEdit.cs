@@ -7,9 +7,7 @@ namespace Dmc.PersonRecords;
 /// The check after each edit (spec 032 FR-006 and FR-007 class 4, research R3, contracts/dmc-records.md § edited): what
 /// <c>dmc records edited</c> decides for one <c>PostToolUse</c> hook input. A record edit is refused when any record of
 /// the campaign breaks a rule, or when it adds a quotation of the player that is not in the player's typed messages; an
-/// Edit of a campaign Markdown file is refused when it changes the text and credits the player in the same edit; an edit of
-/// <c>game-state.md</c> whose lines are checked is decided by <see cref="States.StateEdit"/> (spec 050 FR-007, FR-019), and one of
-/// <c>quest-history.json</c> by <see cref="States.QuestHistory.Decide"/> (FR-016). A new
+/// Edit of a campaign Markdown file is refused when it changes the text and credits the player in the same edit. A new
 /// usage that gives one speaker one word for two persons stands, with a note. Anything else is let through.
 /// </summary>
 internal static partial class RecordEdit
@@ -57,10 +55,6 @@ internal static partial class RecordEdit
         string? newText = RecordFiles.String(tool, "new_string");
         string records = Path.Combine(campaignFolder, RecordFiles.Folder) + Path.DirectorySeparatorChar;
 
-        if (string.Equals(path, States.StateFile.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && States.StateFile.Has(campaignFolder))
-            return States.StateEdit.Decide(folder, campaign, campaignFolder, tool, toolName, root.TryGetProperty("tool_response", out var stateResponse) ? stateResponse : null);
-        if (string.Equals(path, States.QuestHistory.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase))
-            return States.QuestHistory.Decide(folder, campaign, campaignFolder, tool, toolName, root.TryGetProperty("tool_response", out var historyResponse) ? historyResponse : null);
         if (path.StartsWith(records, StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             return Record(folder, campaign, campaignFolder, path, tool, toolName, root.TryGetProperty("tool_response", out var response) ? response : null, RecordFiles.String(root, "transcript_path"));
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
@@ -223,7 +217,7 @@ internal static partial class RecordEdit
     /// the hook's input does too is unverified, so everything here works without it.
     /// </summary>
     /// <param name="response">The hook's <c>tool_response</c>, if any.</param>
-    internal static string? OriginalFile(JsonElement? response) =>
+    static string? OriginalFile(JsonElement? response) =>
         response is { ValueKind: JsonValueKind.Object } r && r.TryGetProperty("originalFile", out var original)
             ? original.ValueKind switch { JsonValueKind.String => original.GetString(), JsonValueKind.Null => "", _ => null }
             : null;
@@ -245,7 +239,7 @@ internal static partial class RecordEdit
     /// <param name="now">The file's text now.</param>
     /// <param name="tool">The hook's <c>tool_input</c>.</param>
     /// <param name="toolName">The tool's name.</param>
-    internal static string Undone(string now, JsonElement tool, string toolName)
+    static string Undone(string now, JsonElement tool, string toolName)
     {
         if (Edits(tool, toolName) is not { } edits)
             return "";

@@ -5,7 +5,8 @@
 **Created**: 2026-11-28
 
 **Status**: Draft (specify, clarify, plan and tasks; the player's rulings below; updated 2026-12-01 for spec 050 and
-the Highharvestide sequel, with the player's rulings on D1 to D3). Issue #302.
+the Highharvestide sequel, with the player's rulings on D1 to D3; on 2026-12-05 D3 was reversed: this spec goes to
+`main` alone, as migration 012). Issue #302.
 
 **Input**: The player's rulings of 2026-11-28, made while ruling on spec 036's ASSUMED choices: every date needs a
 year, so memories can tell one year's Midwinter from the next ("Shale is soon to have another midwinter in
@@ -68,7 +69,8 @@ Uktar), with Shieldmeet after Midsummer every fourth year. Years are counted DR.
 - Q: Rorn's Landing's dates? → A: All move by the Midsummer anchor, the dedication feast and the broken Midsummer
   with them.
 - Q: Where does it go? → A: Its own spec and migration, with a backup of each of the two closed campaigns. (Planned
-  as 012; spec 050, PR #327, now holds 012, so this spec takes **013**, renumbered if it merges first.)
+  as 012; spec 050, PR #327, now holds 012, so this spec takes **013**, renumbered if it merges first.
+  It did: on 2026-12-05 it goes first, as **012**, and spec 050 renumbers.)
 
 - Q: The 41 days? Harptos puts Midsummer 41 days later in the year than the old calendar (the 213th day, not the
   172nd), so the two anchors stretch the time between The Silver Egg's end and Rorn's Landing's start from 135 days
@@ -140,6 +142,9 @@ The design choices put to the player, and the rulings:
 - **D3, which lands first, spec 050 or this one** → A (the player, 2026-12-01): spec 050. The question was: spec 050 first (it is further
   along, with its trial planned), this spec rebased on it as migration 013, converting the game state
   where a campaign has one. If this spec lands first it takes 012 and spec 050 renumbers.
+  **Reversed (the player, 2026-12-05)**: "I want the calendar to go by itself before 327." Spec 050's trial missed its
+  cost bound and it is parked; this spec goes to `main` alone as migration 012, without spec 050's code, and spec 050
+  reads its dates through `Calendar/Harptos` when it lands.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -230,9 +235,9 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
   weekday reference in the campaign's `calendar.json` ("the 1st of Hammer, 1494 DR" is a Tuesday; a sequel copies its
   predecessor's, a new campaign gets one at creation). Weeks run through festival days and Shieldmeet. The model never
   works out a weekday or a year from a file; how much time passes in play stays the model's to say.
-- **FR-008 (the game state, after spec 050)**: The conversion covers `game-state.md` in either shape, before and after
-  spec 050's checked lines, and the quests' `due` and `ask` dates in it and in `quest-history.json`. Spec 050's clock
-  time and sunrise table read the day through this spec's calendar: a festival day takes the month before it.
+- **FR-008 (the game state)**: The conversion covers `game-state.md`, and `dmc calendar today` reads its In-world
+  date line. When spec 050 lands after this spec, its date reader, quests and sunrise table read the day through
+  `Calendar/Harptos` (a festival day takes the month before it), and its conversion covers its files.
 - **FR-009 (before the sequel)**: Rorn's Landing is converted before the Highharvestide sequel is made, so the
   sequel's digest and recall hold Harptos dates only.
 
@@ -250,7 +255,7 @@ their names, and never writes a 29th of a month as the last day or Harvestmoon.
 
 ## Assumptions
 
-- Spec 036 has merged (PR #304, PR #305; migration 011). Spec 050 is migration 012 (PR #327); this spec is 013 (D3).
+- Spec 036 has merged (PR #304, PR #305; migration 011). This spec is migration 012, on `main` alone (D3, reversed 2026-12-05); spec 050 (PR #327) renumbers.
 - The two closed campaigns are below standard 10 (spec 043): they have no records, so the conversion works on their
   Markdown, and SC-003 applies to their records only once they have some.
 - The session logs and canon are where the dates are; imported transcripts (`import/`) are kept as they are, a

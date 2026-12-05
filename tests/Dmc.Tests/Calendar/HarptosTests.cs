@@ -1,6 +1,5 @@
 using Dmc.Calendar;
 using Dmc.PersonRecords;
-using Dmc.States;
 
 namespace Dmc.Tests.Calendar;
 
@@ -82,15 +81,15 @@ public sealed class HarptosTests
     }
 
     [TestMethod]
-    public void TheStatesDatesOrderAcrossAFestivalDay()
+    public void DatesOrderAcrossAFestivalDay()
     {
-        var due = InWorldDate.Of("the 1st of Marpenoth, 1493 DR")!.Value;
-        var festival = InWorldDate.Of("Highharvestide, 1493 DR, noon")!.Value;
-        var after = InWorldDate.Of("the 2nd of Marpenoth, 1493 DR")!.Value;
-        Assert.IsFalse(due.IsBefore(festival), "not past due on the festival");
-        Assert.IsTrue(due.IsBefore(after), "past due on the 2nd");
-        Assert.IsTrue(InWorldDate.Of("the 30th of Eleint, 1493 DR")!.Value.IsBefore(festival));
-        Assert.AreEqual(festival, InWorldDate.Of("Highharvestide, 1493 DR"));
+        var due = Harptos.First("the 1st of Marpenoth, 1493 DR")!.Value;
+        var festival = Harptos.First("Highharvestide, 1493 DR, noon")!.Value;
+        var after = Harptos.First("the 2nd of Marpenoth, 1493 DR")!.Value;
+        Assert.IsTrue(festival.CompareTo(due) < 0, "the festival comes before the 1st of Marpenoth");
+        Assert.IsTrue(due.CompareTo(after) < 0);
+        Assert.IsTrue(Harptos.First("the 30th of Eleint, 1493 DR")!.Value.CompareTo(festival) < 0);
+        Assert.AreEqual(festival, Harptos.First("Highharvestide, 1493 DR"));
     }
 
     [TestMethod]
@@ -113,6 +112,6 @@ public sealed class HarptosTests
     [TestMethod]
     public void AFestivalNameWithNoYearDoesNotHideTheDateAfterIt()
     {
-        Assert.AreEqual(new InWorldDate(1492, Harptos.FromMonth(1492, 7, 30)!.Value.DayOfYear), InWorldDate.Of("the eve of Midsummer, the 30th of Flamerule, 1492 DR"));
+        Assert.AreEqual(Harptos.FromMonth(1492, 7, 30), Harptos.First("the eve of Midsummer, the 30th of Flamerule, 1492 DR"));
     }
 }

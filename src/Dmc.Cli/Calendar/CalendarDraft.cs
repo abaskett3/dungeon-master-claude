@@ -245,7 +245,7 @@ internal static class CalendarDraft
             if (line.StartsWith(ApprovedPrefix, StringComparison.Ordinal))
             {
                 string value = line[ApprovedPrefix.Length..].Trim();
-                // Only a date is an approval (migration 013 step 6): "no", "not yet" or "pending" are not (code review of PR 330).
+                // Only a date is an approval (migration 012 step 6): "no", "not yet" or "pending" are not (code review of PR 330).
                 approved = Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}\b", RegexOptions.CultureInvariant) ? value : null;
             }
             else if (line.StartsWith("## ", StringComparison.Ordinal))

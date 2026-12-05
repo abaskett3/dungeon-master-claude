@@ -2,30 +2,18 @@
 
 The present moment only. History goes in `story/sessions/`. Resume reads this whole file, so keep it short: the full save checks its size with `dmc size`.
 
-<!-- Every line ends with its source in brackets: a scene (s3.2), (setup), (player: "…") or (inference). dmc checks each line after every edit; the shapes are in state-format.md of the dmc-update-game-state skill. -->
-
-- **Campaign**: (the campaign's name) (setup)
-- **Current session**: 1 (setup) <!-- the number only; earlier sessions are in story/sessions/ and summary.md -->
-- **Last full save**: never (setup) <!-- A full save writes: date and time, session number, "through scene N" (the last scene of the session log it covers). -->
+- **Campaign**:
+- **Current session**: 1 <!-- the number only; earlier sessions are in story/sessions/ and summary.md -->
+- **Last full save**: never <!-- A full save writes: date and time, session number, "through scene N" (the last scene of the session log it covers). -->
 
 ## Scene
 
 - **Location**:
-- **In-world date and time**: <!-- a full date and one clock time beside the words: the 1st of Hammer, 1492 DR, dawn (about 8:50 AM) -->
+- **In-world date and time**:
 - **Conditions** (weather, light):
-- **The player was about to**: <!-- only what the player said -->
-
-### What is happening
-
-<!-- One event a line. -->
-
-- none
-
-## Places
-
-<!-- Where each person is, one line a person: "- Full Name: here (s1.1)" for everyone in the scene (they move with it), or the place they are in. No place is written anywhere else in this file. -->
-
-- none
+- **Present**:
+- **What is happening**:
+- **The player was about to**:
 
 ## Party status
 
@@ -33,17 +21,17 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 
 ### (character name)
 
-- **HP**: 0 / 0 (temp 0) (setup)
-- **Hit dice left**: 0 / 0 (setup)
-- **Spell slots left**: none (setup)
-- **Class resources**: none (setup)
-- **Conditions**: none (setup)
-- **Concentrating on**: nothing (setup)
-- **Exhaustion**: 0 (setup)
-- **Death saves**: 0 successes, 0 failures (setup)
-- **Inspiration**: no (setup)
-- **Gold**: 0 gp (setup)
-- **Consumables**: none (setup)
+- **HP**: 0 / 0 (temp 0)
+- **Hit dice left**: 0 / 0
+- **Spell slots left**: none
+- **Class resources**: none
+- **Conditions**: none
+- **Concentrating on**: nothing
+- **Exhaustion**: 0
+- **Death saves**: 0 successes, 0 failures
+- **Inspiration**: no
+- **Gold**: 0 gp
+- **Consumables**: none
 
 ### With the party, not companions
 
@@ -54,7 +42,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 ## Combat tracker
 
 <!--
-While a fight is running, replace "No fight in progress." with this block. Whenever it changes, rewrite the whole block in one edit:
+While a fight is running, replace "No fight in progress." with this block. Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
 
 - **Round**: 1
 - **Current turn**: (name): movement 0 ft used, 30 ft left; action, bonus action, reaction and object interaction unused
@@ -68,30 +56,28 @@ Enemy stat blocks in use: AC, HP, speed, save DCs, traits, then every attack wit
   - bite: +7, 1d6+4 piercing, reach 5 ft
   - hurl stone: +7, 2d6+4 bludgeoning, range 30/60 ft, needs a stone in hand
 
-A plan for the fight (who does what on which trigger) is a quest each, under Quests.
+Plan and standing orders: an agreed plan for a fight or a scene, one line per person, trigger → action. Delete a line once it is done or called off.
 -->
 
 No fight in progress.
 
-## Standing rules
+## Plan and standing orders
 
-<!-- A rule with nothing to carry out (a watch rota, a signal code, camp rules) while the party is where it holds. A plan, an errand, a promise or a goal is a quest. -->
+<!-- Only orders for where the party is now or for what is about to happen. A standing order not in play (camp rules, a signal code) goes in story/canon.md. -->
 
 - none
 
 ## Quests
 
-<!-- One line a quest: "- q1: by → to: what is to be done; with names; due the 2nd of Hammer, 1492 DR, noon (about 1 PM) (s1.2)". Close one by adding "; done s1.4", "; dropped s1.4" or "; missed s1.4" to its line where it stands; dmc state show sorts it, and dmc state archive moves it to quest-history.json at the full save. -->
-
 ### Active
 
 - none
 
-### Missed
+### Completed
 
 - none
 
-### Closed this session
+### Failed or abandoned
 
 - none
 

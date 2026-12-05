@@ -37,13 +37,10 @@ public sealed partial class ToolkitTests
     static string[] SkillNames() =>
         Directory.GetDirectories(Path.Combine(TestEnv.Root, "kit", "skills")).Select(d => Path.GetFileName(d)!).Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>
-    /// The folder names under <c>.claude/skills</c>, in ordinal order: the developer skills. The <c>speckit-*</c> skills are
-    /// installed by Spec Kit (#51), not written here, so they are left out.
-    /// </summary>
+    /// <summary>The folder names under <c>.claude/skills</c>, in ordinal order: the developer skills.</summary>
     static string[] DeveloperSkillNames() =>
         Directory.GetDirectories(Path.Combine(TestEnv.Root, ".claude", "skills")).Select(d => Path.GetFileName(d)!)
-            .Where(n => !n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
+            .Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>Every Markdown file under a folder of the repository, relative to the root, with forward slashes, in ordinal order.</summary>
     static string[] MarkdownUnder(string folder) =>
@@ -53,9 +50,9 @@ public sealed partial class ToolkitTests
     /// <summary>The prompts a DMC folder gets, as files of <c>kit/</c>: the rules, the skills, the templates and the migrations. DMC reads these in play.</summary>
     static string[] KitPrompts() => ["kit/dm-rules.md", .. MarkdownUnder("kit/skills"), .. MarkdownUnder("kit/templates"), .. MarkdownUnder("kit/migrations")];
 
-    /// <summary>The prompts that stay in the repository: the developer <c>CLAUDE.md</c>, the README and the developer skills (not Spec Kit's).</summary>
+    /// <summary>The prompts that stay in the repository: the developer <c>CLAUDE.md</c>, the README and the developer skills.</summary>
     static string[] DeveloperPrompts() =>
-        ["CLAUDE.md", "README.md", .. MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal))];
+        ["CLAUDE.md", "README.md", .. MarkdownUnder(".claude/skills")];
 
     /// <summary>Every prompt, of the kit and of the repository.</summary>
     static string[] PromptFiles() => [.. KitPrompts(), .. DeveloperPrompts()];
@@ -165,7 +162,7 @@ public sealed partial class ToolkitTests
             }
         }
         // The developer skills run dmc from the developer's own session.
-        foreach (string file in MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal)))
+        foreach (string file in MarkdownUnder(".claude/skills"))
         {
             foreach (string command in DmcCommand().Matches(Read(file)).Select(m => m.Value.TrimEnd()).Where(c => !PlayerCommands.Contains(c.Split(' ')[1])))
             {
@@ -236,7 +233,6 @@ public sealed partial class ToolkitTests
                 Assert.IsTrue(Denied(tool, $"dmc {command} --all"), $"{tool}: dmc {command} --all");
             }
         }
-        Assert.IsFalse(denied.Any(r => r.Contains("speckit", StringComparison.OrdinalIgnoreCase)), "a DMC folder has no Spec Kit to hide");
         Assert.IsNull(Settings(KitSettings)["enabledPlugins"], "the maintainer's own plugin setting is meaningless to players");
     }
 
@@ -789,9 +785,9 @@ public sealed partial class ToolkitTests
         Assert.IsTrue(args.Success, "claude-code-review.yml has no claude_args block");
         var prompt = Regex.Match(args.Groups[2].Value, @"--append-system-prompt\s+(""(?:[^""\\]|\\.)+""|'[^']+')");
         Assert.IsTrue(prompt.Success, "claude-code-review.yml passes no --append-system-prompt");
-        foreach (string part in new[] { "Development 4", ".specify/memory/constitution.md", "path:line", "unverified", "subagent" })
+        foreach (string part in new[] { "Development 4", ".docs/constitution.md", "path:line", "unverified", "subagent" })
             StringAssert.Contains(prompt.Groups[1].Value, part, $"the review's appended prompt must name {part}");
-        StringAssert.Contains(Read(".specify/memory/constitution.md"), "### Development 4. Grounded in the code",
+        StringAssert.Contains(Read(".docs/constitution.md"), "### Development 4. Grounded in the code",
             "the prompt points at Development 4, which the constitution must still hold");
     }
 
@@ -925,7 +921,7 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void TheRepositorysSkillsHoldNoPlayerSkill()
     {
-        CollectionAssert.AreEqual(new[] { "review-feedback", "review-transcript" }, DeveloperSkillNames());
+        CollectionAssert.AreEqual(new[] { "build-change", "plan-change", "review-feedback", "review-transcript" }, DeveloperSkillNames());
         Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, "templates")), "templates/ moved into kit/");
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, ".claude", "play-settings.json")), "play-settings.json moved into kit/settings.json");
     }
@@ -939,7 +935,7 @@ public sealed partial class ToolkitTests
         foreach (string folder in new[] { "kit/skills", ".claude/skills" })
         {
             foreach (string name in Directory.GetDirectories(Path.Combine(TestEnv.Root, folder)).Select(d => Path.GetFileName(d)!)
-                         .Where(n => !n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+                         .Order(StringComparer.Ordinal))
             {
                 var match = Regex.Match(Read($"{folder}/{name}/SKILL.md"), @"^---\n(.*?)\n---\n(.*)$", RegexOptions.Singleline);
                 Assert.IsTrue(match.Success, $"{name}: SKILL.md must start with a --- front matter block");
@@ -967,36 +963,44 @@ public sealed partial class ToolkitTests
         }
     }
 
-    /// <summary>The <c>speckit-*</c> skill folders under <c>.claude/skills</c>, in ordinal order: Spec Kit's, not DMC's.</summary>
-    static string[] SpecKitSkillNames() =>
-        Directory.GetDirectories(Path.Combine(TestEnv.Root, ".claude", "skills")).Select(d => Path.GetFileName(d)!)
-            .Where(n => n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
-
     /// <summary>
-    /// Every Spec Kit skill sets <c>disable-model-invocation: true</c>, so it never adds a description to the developer's
-    /// context unasked. The value may be quoted, as Spec Kit writes its own front matter (<c>name: "speckit-plan"</c>). This
-    /// catches an upgrade or a preset command that silently resets the flag.
+    /// The planning skills (<c>.docs/development.md</c> § Planning a change) load only when the maintainer runs them, so they
+    /// cost an idle session nothing: each sets <c>disable-model-invocation: true</c> and stays within 4 KB. <c>plan-change</c> gives its
+    /// reviewer constitution Development 4 and the path of the whole constitution (<c>CLAUDE.md</c> § Review), and the plan
+    /// stays within 8 KB. <c>build-change</c> waits for the maintainer's OK and publishes before it tests.
     /// </summary>
     [TestMethod]
-    public void EverySpecKitSkillDisablesModelInvocation()
+    public void ThePlanningSkillsLoadOnlyWhenRunAndPointAtTheConstitution()
     {
-        foreach (string name in SpecKitSkillNames())
+        foreach (string name in new[] { "plan-change", "build-change" })
         {
-            var match = Regex.Match(Read($".claude/skills/{name}/SKILL.md"), @"^---\n(.*?)\n---\n", RegexOptions.Singleline);
+            string path = $".claude/skills/{name}/SKILL.md";
+            var match = Regex.Match(Read(path), @"^---\n(.*?)\n---\n", RegexOptions.Singleline);
             Assert.IsTrue(match.Success, $"{name}: SKILL.md must start with a --- front matter block");
-            var fields = match.Groups[1].Value.Split('\n').Where(l => l.Contains(':') && !l.StartsWith(' '))
-                .ToDictionary(l => l[..l.IndexOf(':')], l => l[(l.IndexOf(':') + 1)..].Trim().Trim('"', '\''));
-            Assert.AreEqual("true", fields.GetValueOrDefault("disable-model-invocation"), $"{name}: must set disable-model-invocation: true");
+            StringAssert.Contains(match.Groups[1].Value, "disable-model-invocation: true", $"{name} must load only when run");
+            Assert.IsLessThanOrEqualTo(4096L, new FileInfo(Path.Combine(TestEnv.Root, path)).Length, $"{name} is over 4 KB");
+            StringAssert.Contains(Read(path), ".docs/development.md` § Planning a change", $"{name} must point at the rule's home");
         }
+        string plan = Read(".claude/skills/plan-change/SKILL.md");
+        foreach (string part in new[] { ".docs/constitution.md", "Development 4", "path:line", "unverified", "at most 8 KB" })
+            StringAssert.Contains(plan, part, $"plan-change must name {part}");
+        string build = Read(".claude/skills/build-change/SKILL.md");
+        StringAssert.Contains(build, "OK", "build-change must wait for the maintainer's OK");
+        StringAssert.Contains(build, "Publish, then test", "build-change must publish before it tests");
+        StringAssert.Contains(Read(".docs/constitution.md"), "### Development 4. Grounded in the code", "plan-change points at Development 4");
     }
 
     /// <summary>
-    /// Spec Kit is a developer's tool and never reaches a DMC folder: it leaves no hook in the developer's settings, no
-    /// <c>SPECKIT START</c> block in <c>CLAUDE.md</c>, and nothing of it in the kit.
+    /// Spec Kit was removed (see <c>.docs/decisions.md</c>, "Spec Kit is removed; a change is planned on its issue"): no
+    /// <c>.specify/</c> folder, no <c>speckit-*</c> skill, no <c>SPECKIT START</c> block in <c>CLAUDE.md</c>, and nothing of it
+    /// in the developer settings or the kit. A <c>specify init</c> run by habit fails here instead of quietly returning.
     /// </summary>
     [TestMethod]
-    public void SpecKitAddsNoHookAndNoClaudeMdBlockAndNothingInTheKit()
+    public void SpecKitStaysRemoved()
     {
+        Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, ".specify")), ".specify/ must not come back");
+        Assert.IsEmpty(DeveloperSkillNames().Where(n => n.StartsWith("speckit-", StringComparison.Ordinal)).ToArray(),
+            ".claude/skills must hold no speckit-* skill");
         string settings = Read(DevSettings);
         Assert.IsFalse(settings.Contains("speckit", StringComparison.OrdinalIgnoreCase)
             || settings.Contains(".specify", StringComparison.OrdinalIgnoreCase), "settings.json must have no Spec Kit hook");
@@ -1228,8 +1232,7 @@ public sealed partial class ToolkitTests
         string transcript = Read(".claude/skills/review-transcript/SKILL.md");
         StringAssert.Contains(transcript, "kit/templates/feedback.md");
         StringAssert.Contains(transcript, "review-feedback");
-        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal)
-                     && !f.StartsWith(".claude/skills/review-feedback/", StringComparison.Ordinal))))
+        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/review-feedback/", StringComparison.Ordinal))))
         {
             Assert.IsFalse(Regex.IsMatch(Read(file), @"\bgh (issue|pr)\b"), $"{file} mentions gh issue or gh pr; only review-feedback acts on feedback");
         }

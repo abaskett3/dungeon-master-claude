@@ -96,6 +96,7 @@ This document is for anyone who wants to know what is finished, what comes next 
 | Split the combat tracker into `combat.md` | Not planned unless needed | |
 | A Stop hook that warns about unshown rolls | Not planned unless needed | |
 | Gatekeeper and SmartScreen checks on fresh machines | Skipped | The user's call; see [decisions.md](decisions.md). |
+| Arc design as narrative, campaign and dungeon frameworks, issue #331 | In progress (draft PR) | `dmc-new-campaign` step 4a groups its guidance into narrative frameworks (Five Commandments, Hero's Journey, and the new three-act structure), campaign frameworks (situations not plots, three clues, leads, fronts, threat by tier) and dungeon frameworks (five-room dungeon, many ways through, points and paths). Still to come: the `dm-notes.md` template and its migration, the full save, `dmc-draw-map`, and the slip test, whose pass line is not fixed yet. |
 
 ## Done
 

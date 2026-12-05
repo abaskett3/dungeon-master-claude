@@ -1311,3 +1311,11 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** A memory has to tell one year's Midwinter from the next, so every date needs a year; the campaigns' own 13-month calendar had none and a month Harptos lacks. The model counted weekdays and could slip; the player ruled that `dmc` holds the computation "so that the model doesn't guess", and that the application only reads the data and returns it, making no decision. The 41 days the anchors add between the campaigns, and Midwinter 1493 falling on the road home, were accepted. The closed campaigns are changed as an exception the player granted. The calendar went first so it does not wait on spec 050; spec 050's date reader learns festival days from `Calendar/Harptos` when it lands.
 - **Source:** Issue #302; `specs/037-harptos-calendar/` (the player's rulings of 2026-11-28 and 2026-12-01).
 
+## Arc design draws on named frameworks in three kinds
+
+- **Date:** 2026-12-05
+- **Decision:** `dmc-new-campaign` step 4a groups its arc guidance into narrative frameworks, which give the arc its shape and are named on the Arc plan's first line (the Five Commandments, still the default; the Hero's Journey; and the three-act structure), campaign frameworks (plan situations, not plots; three clues per needed conclusion; leads between nodes; fronts with grim portents; threat by tier of play) and dungeon frameworks (the five-room dungeon; loops and a second way in; points and paths for travel). Budgets, milestones, revising and the rule after a module are unchanged, under "Running the plan". Part of issue #331; the template, the full save, the map skill and a migration follow.
+- **Reason:** The player asked to keep the Five Commandments and the Hero's Journey and to lay out the frameworks a DM can use by kind, with the three-act structure added. Each framework is a published GM method: Johnn Four's five-room dungeon, Justin Alexander's Three Clue Rule, node-based design and Xandering, Chris Kutalik's pointcrawl, Dungeon World's fronts, and Syd Field's three-act structure. The research and its sources are in issue #331.
+- **Cost:** about 3.7k bytes more in `dmc-new-campaign`, read at a new campaign and by the full save when it plans or revises an arc; nothing in `kit/dm-rules.md`.
+- **Source:** Issue #331; the player's request of 2026-12-05.
+

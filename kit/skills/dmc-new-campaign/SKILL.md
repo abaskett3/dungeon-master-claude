@@ -103,7 +103,9 @@ Before the first scene, write down enough that you will stay consistent later:
 
 ## 4a. Designing the arc
 
-A homebrew arc is built on a story structure, named on the Arc plan's first line. The full save reads this step when it plans the next arc or revises one.
+A homebrew arc draws on three kinds of framework. A **narrative framework** gives the arc its shape: name it on the Arc plan's first line. **Campaign frameworks** shape what drives the arc: who wants what, what the player can learn, and what the opposition does next. **Dungeon frameworks** shape the sites and journeys inside it. Pick one narrative framework for each arc, and use the others where they fit. The full save reads this step when it plans the next arc or revises one.
+
+### Narrative frameworks
 
 **The Five Commandments** (Shawn Coyne, *The Story Grid*), the default. One stage per beat, except progressive complication, which may take one to three stages, each costing more than the last:
 
@@ -115,7 +117,35 @@ A homebrew arc is built on a story structure, named on the Arc plan's first line
 
 **The Hero's Journey** (Joseph Campbell; Christopher Vogler's twelve stages), for an arc that is the character's own change: the ordinary world, the call, the refusal, the mentor, the threshold; tests, allies and enemies, the approach, the ordeal, the reward; the road back, the resurrection, the return with the elixir. Group them into five to seven stages, each naming the journey stages it covers. Its stages also suit a character arc inside a Five Commandments arc.
 
+**The three-act structure** (Syd Field, *Screenplay*, 1979), for a short arc of three stages:
+
+- **Act one, setup**: the people, places and wants the arc turns on. An inciting incident late in the act leads to a first turning point that ends it and asks the arc's question, usually as a call to act.
+- **Act two, confrontation**: the longest stage. Each attempt to answer the question makes things worse, and the character needs new skills or allies, until a crisis, the lowest point.
+- **Act three, resolution**: the climax answers the question, and the arc's threads close.
+
+The acts map onto the Five Commandments: setup and inciting incident; progressive complication to the crisis; climax and resolution.
+
+### Campaign frameworks
+
 **Plan situations, not plots.** Each stage says what changes and who wants what, never how the party gets there. Put each character arc's test on a turning point or the crisis, so the main plot forces it. The five beats also shape a good scene (something upsets it, things get harder, a choice, its answer, what follows): use them to make scenes turn, not to script them.
+
+**Three clues** (Justin Alexander's Three Clue Rule). For each conclusion the main plot needs the player to reach, plant at least three clues, in different places or people, and note them under Secrets. A clue can be missed, misread or never looked for; three give a plan and two backups. A clever way to learn something that no planned clue covers still works. When the player stalls, bring a clue to them: someone arrives, something happens.
+
+**Leads, not a chain** (node-based design). For an investigation, think of the places, people and events as nodes linked by leads: clues that point to another node. Give each node leads to more than one other, so the player can take them in any order and no node is a dead end.
+
+**Fronts** (Dungeon World). Give each antagonist an impulse (the drive behind it), the next three to five things it will do if nobody stops it, in order (its grim portents), and the impending doom when the last one lands. The next move in Antagonists is the next portent not yet passed. Advance them slowly, and leave the party openings to push them back: a front that moves too fast leaves the player always behind.
+
+**Threat by tier.** Fit the arc's threat to the party's level: levels 1 to 4, local trouble; 5 to 10, the realm; 11 to 16, the realm's masters; 17 to 20, the world.
+
+### Dungeon frameworks
+
+**The five-room dungeon** (Johnn Four). Build a site the arc needs from five beats, which may be rooms, scenes or encounters: an entrance and guardian that explains why the place is untouched; a puzzle or roleplaying challenge that steel cannot solve; a trick or setback that puts success in doubt; the climax, the big fight or conflict; and the reward, a revelation or a twist that hooks the next stage. The rooms need not sit in a line: a fork or a loop lets the player skip or reorder them.
+
+**Many ways through** (Justin Alexander's Xandering). Give a dungeon at least one loop and a second way in, a far area that is hard to reach, and a few landmarks the player can steer by. Not every path connects: too many links make the choice meaningless.
+
+**Points and paths** (Chris Kutalik's pointcrawl). For travel and cities, keep a short list of places and the routes between them, each with its travel time. On each trip, the player picks a route, you check for an encounter, and they arrive.
+
+### Running the plan
 
 **Budgets.** Give each stage a rough number of sessions, from how long this player's stages have run (About this player); a crisis or a resolution is usually one or two. A budget is a measure of pace, never a reason to rush the player.
 

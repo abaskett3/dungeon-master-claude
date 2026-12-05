@@ -1520,7 +1520,8 @@ public sealed partial class ToolkitTests
     /// <summary>
     /// Spec 015 (FR-002, FR-004 to FR-006): the template's Arc plan comment names the Five Commandments and points at
     /// <c>dmc-new-campaign</c> step 4a, and asks for a session budget per stage and milestones with an equivalent; its
-    /// Antagonists comment asks for each next move, timed in sessions.
+    /// Antagonists comment asks for each next move, timed in sessions. Plan 053: it also asks for grim portents, and the
+    /// Secrets comment for three clues.
     /// </summary>
     [TestMethod]
     public void TheDmNotesTemplatePlansArcsOnAStructureAndTimesAntagonistsInSessions()
@@ -1532,11 +1533,14 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(arc, "about 4 sessions", "spec 015 FR-006");
         StringAssert.Contains(arc, "or a victory of the same weight", "spec 015 FR-005");
         StringAssert.Contains(SectionOf(template, "Antagonists"), "next move", "spec 015 FR-004");
+        StringAssert.Contains(SectionOf(template, "Antagonists"), "grim portents", "plan 053");
+        StringAssert.Contains(SectionOf(template, "Secrets"), "at least three clues", "plan 053");
     }
 
     /// <summary>
     /// Spec 015 FR-001: <c>dmc-new-campaign</c> carries the arc guidance in step 4a, on the Five Commandments and the
-    /// Hero's Journey, and step 4 points to it.
+    /// Hero's Journey, and step 4 points to it. Plan 053: step 4a groups its frameworks into narrative, campaign and
+    /// dungeon kinds, then Running the plan, and names the three-act structure.
     /// </summary>
     [TestMethod]
     public void NewCampaignCarriesTheArcGuidanceInStepFourA()
@@ -1545,6 +1549,9 @@ public sealed partial class ToolkitTests
         string guidance = SectionOf(skill, "4a. Designing the arc");
         StringAssert.Contains(guidance, "Five Commandments", "spec 015 FR-001");
         StringAssert.Contains(guidance, "Hero's Journey", "spec 015 FR-001");
+        foreach (string kind in new[] { "Narrative frameworks", "Campaign frameworks", "Dungeon frameworks", "Running the plan" })
+            StringAssert.Contains(guidance, $"\n### {kind}\n", "plan 053: step 4a groups the frameworks by kind");
+        StringAssert.Contains(guidance, "three-act structure", "plan 053");
         StringAssert.Contains(SectionOf(skill, "4. The world behind the curtain"), "step 4a", "step 4 points at step 4a");
     }
 

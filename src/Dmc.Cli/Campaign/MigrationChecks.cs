@@ -48,6 +48,7 @@ internal static partial class MigrationChecks
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
         ["calendar-in-place"] = CalendarInPlace,
+        ["fronts-and-clues-guidance-current"] = FrontsAndCluesGuidanceCurrent,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -551,6 +552,29 @@ internal static partial class MigrationChecks
             yield return $"{DmNotes} has no ## {Antagonists} section";
         else if (!GuidanceCurrent(antagonists, "For each: what they want", "next move"))
             yield return $"{DmNotes}'s {Antagonists} has an older template comment";
+    }
+
+    /// <summary>The <c>## Secrets</c> heading of <c>story/dm-notes.md</c>.</summary>
+    const string Secrets = "Secrets";
+
+    /// <summary>
+    /// <c>fronts-and-clues-guidance-current</c> (migration 013, plan 053): <c>story/dm-notes.md</c>'s
+    /// <c>## Antagonists</c> comment asks for grim portents, and its <c>## Secrets</c> comment asks for three clues. Only
+    /// comments count, as in <see cref="ArcPlanGuidanceCurrent"/>. A campaign with no <c>dm-notes.md</c> is not checked.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> FrontsAndCluesGuidanceCurrent(CheckInput input)
+    {
+        if (!input.New.TryGetValue(DmNotes, out string? text))
+            yield break;
+        if (RawSection(text, Antagonists) is not { } antagonists)
+            yield return $"{DmNotes} has no ## {Antagonists} section";
+        else if (!GuidanceCurrent(antagonists, "For each: what they want", "portents"))
+            yield return $"{DmNotes}'s {Antagonists} comment does not ask for portents";
+        if (RawSection(text, Secrets) is not { } secrets)
+            yield return $"{DmNotes} has no ## {Secrets} section";
+        else if (!GuidanceCurrent(secrets, "Things the player has not discovered", "three clues"))
+            yield return $"{DmNotes}'s {Secrets} comment does not ask for three clues";
     }
 
     /// <summary>

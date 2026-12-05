@@ -11,6 +11,7 @@ These documents are for anyone who wants to understand Dungeon Master Claude as 
 | [campaign-files.md](campaign-files.md) | The campaign folder, what each file holds, which file wins, the map format and module folders |
 | [development.md](development.md) | Building, tests, CI, the git and PR process, and the conventions for writing prompts |
 | [releases.md](releases.md) | How a release is cut, signed and published, how the install line and `dmc update` check it, the release keys and the repository settings they need, the platforms, and what to do when a release fails |
+| [constitution.md](constitution.md) | The principles every toolkit change is planned and reviewed against (core, development, Dungeon Master, documentation) |
 | [decisions.md](decisions.md) | A log of the main decisions, with dates, reasons and sources |
 | [roadmap.md](roadmap.md) | What is done, what comes next and what has been set aside |
 

@@ -216,10 +216,9 @@ kit/                 the source of everything dmc writes into a DMC folder, embe
   settings.json        permissions and hooks (become .claude/settings.json there)
   skills/dmc-*/        the player skills (become .claude/skills/dmc-*/ there)
   templates/           blank campaign files and character sheets (become templates/ there)
-.claude/skills/      review-feedback and review-transcript, and Spec Kit's speckit- planning commands (toolkit work only)
+.claude/skills/      review-feedback, review-transcript, plan-change and build-change (toolkit work only)
 .claude/settings.json  permissions for toolkit work
-.specify/            Spec Kit's templates, scripts and install state (toolkit work only)
-specs/               specs, plans and task lists Spec Kit writes, one folder per change (toolkit work only)
+specs/               one plan per change (plan.md), and the specs of earlier changes (toolkit work only)
 tools/               install.ps1 and install.sh: the install line, attached to every release
 src/Dmc.Cli/         dmc's source code (C#, .NET 10)
 tests/Dmc.Tests/     checks that dmc, the skills and the settings still work

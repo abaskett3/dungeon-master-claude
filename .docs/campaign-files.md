@@ -26,6 +26,7 @@ adventures/
   <campaign>/
     .standard                the campaign's standard: one whole number (no file means 1); written by dmc campaign verify and standard --init
     .closed                  only in a closed campaign: when it was closed and its closing backup; written by dmc campaign close --yes, never removed
+    calendar.json            the weekday reference every weekday is counted from, and in a converted campaign its old calendar and spans (spec 037); see The calendar
     backups/                 backups of the campaign taken before a migration (dmc campaign backup); never exported
       <campaign>_backup_<yyyyMMddHHmmss>.zip   a whole campaign export, checked when written
       <campaign>_closed_<yyyyMMddHHmmss>.zip   only in a closed campaign: the closing backup, never counted, pruned or removed
@@ -160,6 +161,33 @@ last, so a failure, or the close being stopped part-way, leaves the campaign ope
 A sequel is a new campaign whose `player-options.md` Continues line names the closed one. It starts by importing the
 closed campaign into a brief, folded into its own files, and a digest ([A digest](#a-digest)); `dmc recall` searches
 the digest first and the closed campaign's own files last, and nothing writes to them.
+
+## The calendar
+
+Every campaign keeps the Harptos calendar (spec 037, issue #302; `templates/calendar.md`), and writes each date with
+its year and no weekday (`the 30th of Eleint, 1493 DR`, `Highharvestide, 1493 DR`). `calendar.json`, at the top of the
+campaign folder, holds the **weekday reference**, one date whose weekday is known
+(`{ "weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" } }`); `dmc` counts every other weekday from it
+and gives it to each date it returns. `dmc-new-campaign` writes it, a sequel copying its Continues campaign's so the
+weeks run on. Migration 012 writes it into an older campaign.
+
+A campaign that kept another calendar also holds, after migration 012, the `old` calendar, its `spans` with their
+anchors, the `lines` rules and the `holidays` it was converted by, as a record of the player's rulings
+(`templates/calendar.md` § Converting another calendar). The conversion is `dmc calendar draft` and `apply`
+([dmc-reference.md](dmc-reference.md#calendar)): a change list in `backups/<campaign>.calendar-draft.md` that the
+player approves, then the run.
+
+| File | What reads and writes it |
+|---|---|
+| `calendar.json` | Written by `dmc-new-campaign`, by migration 012, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar`, `records show`, `recall` and `lookup`, and by the check `calendar-in-place`. |
+| `backups/<campaign>.calendar-draft.md` | Written by `dmc calendar draft`; DMC writes the player's rulings and approval into it. Read by `apply`. Outside what `verify` compares. |
+| `backups/<campaign>.calendar.json` | Written by `draft --calendar`; `apply` installs it as `calendar.json`. |
+
+**The closed-campaign exception.** The player, the creator of the project and lone player of the two closed campaigns,
+granted on 2026-11-28 that their calendar may be converted after they closed. Only `dmc calendar apply`, on the
+player's word, writes in a closed campaign: it checks the campaign against its closing backup first, backs it up,
+writes the approved changes and `calendar.json`, and closes it again with a new closing backup in `backups/` and
+`exports/` and the mark naming it. The old closing backups stay. The campaign keeps its standard.
 
 ## Linked campaigns
 

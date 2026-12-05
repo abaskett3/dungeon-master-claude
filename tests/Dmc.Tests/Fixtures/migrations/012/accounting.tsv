@@ -1,0 +1,4 @@
+# 012: made with dmc campaign verify --list of after/ against a backup of before/.
+# The game state's date had no year: the player gave it (1492 DR) and confirmed its weekday, and the migration wrote
+# calendar.json with that weekday reference.
+83ee87ebca39	reworded	**In-world date and time**: the 15th of Flamerule, 1492 DR

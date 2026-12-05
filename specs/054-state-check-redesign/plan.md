@@ -78,12 +78,17 @@ Bytes, `git show <ref>:<path> | wc -c`, main (2e5cc89) against 4079fcf:
 
 ## Slip test
 
-Changes play. Draft pass line, fixed on #326 before any run:
-- **Arms:** t02 to t21, 3 runs a point an arm; control at `main`, treatment at this branch; an overlay per point and arm.
-- **Setup:** each point reaches `current` in its arm (open decision below); backups dated after the point removed
-  in both arms (`BackupFolder.cs:33`); `dmc campaign standard` prints `current` in both before any run; hashed.
-- **Pass:** T050's rules 1 to 5 (comment 7387228380).
-- **Cost:** 120 runs as T050. As a share of the player's window: unverified; reported from T050's logs before the OK.
+Changes play. Draft pass line, fixed on #326 before any run. No run before next weekend (ruling 2026-12-05).
+- **Setup:** migrations run only on the copies in the test-campaign folder, never on the live closed campaigns
+  (ruling). Each point reaches `current` in its arm (below); backups dated after the point removed in both arms
+  (`BackupFolder.cs:33`); `dmc campaign standard` prints `current` in both before any run; hashed.
+- **Quick test (ruling):** 5 points × 2 runs an arm, scored. Go only if (c)+(d) ratio ≤ 0.38 and cost ≥ 4% under
+  the control. About 98 min, 0.71 to 0.88 of a 5-hour window (`D:\Claude\quick\quick-test-sizing\results.md`,
+  from T050's runs; a lower bound on window size). The thresholds assume T050's spread: unverified.
+- **Full trial, after a go:** t02 to t21, 3 runs a point an arm; T050's rules 1 to 5 (comment 7387228380); about
+  3.2 to 3.9 windows (T050's $332 at $85 to $104 a window, same source).
+- **If it fails:** cost: stop, then the summary.md trim fix, then a hook for the `dmc` list or `dmc state close`;
+  touched-quests-only is the player's call. Quality (rules 1, 2): park 050 again. Rule 3 as written.
 
 ## Tests and documents
 
@@ -97,15 +102,9 @@ Changes 1 and 4 and the simpler ways above, for the reasons given there.
 
 ## Decisions for the maintainer
 
-- **Settled by the player 2026-12-05 (this thread, posted on #326 with the plan):** every open quest is asked at
-  every save, answered in one message. No trial before the weekly limit resets.
-- **Open: how each point reaches `current`.** The chain to 13 asks the player for rulings (014 rules on every line
-  with no scene, `012-game-state-lines.md` at 4079fcf), and a fresh model migration adds starting errors T050's
-  hand-fixed states did not have (7387676601: t08, t11, t18, t20, t21). Recommendation: both arms run 009 to 013
-  once a point by the migrate skill; the treatment then runs 014 the same way (`.standard` 14), and its
-  `game-state.md` is compared with T050's hashed state for that point, each difference fixed or kept and listed.
-  Rulings come from the logs, listed on #326 for the player to check before any run. Each point's start standard
-  is read first (8 is unverified past rorns-landing). Cost of the setup runs: unverified,
-  measured on one point first.
-- **Open: one trial or two.** Recommendation: one, the slip test above, with no separate cost-only rerun, since the
-  fixed setup removes the setup bug from both arms either way.
+- **Settled by the player 2026-12-05:** every open quest asked at every save, answered in one message; the quick
+  test and setup folder above; no run before next weekend.
+- **Open: how each point reaches `current`.** Recommendation: both arms run 009 to 013 by the migrate skill, the
+  treatment then 014 (`.standard` 14); its `game-state.md` is compared with T050's hashed state for the point
+  (7387676601), each difference fixed or kept and listed. Rulings the migrations ask for come from the logs and are
+  listed on #326 for the player to check. Start standards read first (8 unverified past rorns-landing).

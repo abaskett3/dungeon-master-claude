@@ -1,0 +1,17 @@
+---
+name: build-change
+description: Build one toolkit change from the plan the maintainer approved on its issue, test it, check it against the plan, and open the pull request. Run only after the maintainer's OK.
+disable-model-invocation: true
+---
+
+# Build a change
+
+Toolkit work, not play. Input: an issue number whose plan (`specs/NNN-<short-name>/plan.md`, on branch `NNN-<short-name>`) the maintainer approved on the issue. If you cannot find the maintainer's OK in the issue's comments, stop and say so. The rules are `.docs/development.md` § Planning a change and `CLAUDE.md` § Git and GitHub.
+
+1. **Read.** The plan, the issue and its comments; the maintainer's answers there override the plan's recommendations. Check out the plan's branch and bring it up to date with `origin/main`.
+2. **Implement** what the plan lists, with its tests and documents: XML doc comments, script headers, `.docs/` pages, `.docs/roadmap.md`, and a `.docs/decisions.md` entry for each decision taken and each of the maintainer's rulings. Nothing the plan does not list; if the code shows the plan is wrong, fix the plan in the same commit and say so in the pull request.
+3. **Test.** Publish, then test, as `.docs/development.md` § Tests says (the black-box tests need a fresh `artifacts/bin/dmc`). Fix and rerun only what failed, at most three rounds; then stop and report what still fails.
+4. **Converge.** Compare the diff with the plan and the documents: every planned change made, nothing unplanned, every document current. Close the gaps; at most two rounds.
+5. **Pull request.** Push and open it with a full description as `CLAUDE.md` § Pull requests says, `Closes #N`, and a "Decisions taken" list. Check the body with `gh api repos/{owner}/{repo}/pulls/<n> --jq .body`.
+6. **Review.** The CI review on the pull request is the one review. Check each finding against the code, fix the real ones, list them in the description, and reply to the rest with what you traced.
+7. **Stop** when CI passes. Tell the maintainer the pull request is ready. The maintainer merges.

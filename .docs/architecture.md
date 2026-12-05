@@ -28,7 +28,7 @@ The toolkit is two things that are kept apart: this repository, where DMC is dev
 | | The repository (development) | A DMC folder (play) |
 |---|---|---|
 | Rules loaded into a session | `CLAUDE.md`: developer instructions only | `CLAUDE.md`: the Dungeon Master rules, from `kit/dm-rules.md` |
-| Skills | `review-feedback`, `review-transcript` | the twelve `dmc-*` player skills |
+| Skills | `review-feedback`, `review-transcript`, `plan-change`, `build-change` | the twelve `dmc-*` player skills |
 | Settings | `.claude/settings.json`: what development needs | `.claude/settings.json`: the play settings, from `kit/settings.json` |
 | Changed by | a developer, in a branch | `dmc install`, `dmc refresh`, `dmc play` and `dmc update`, and by nothing else (a session is denied edits to them) |
 

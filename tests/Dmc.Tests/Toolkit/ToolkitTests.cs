@@ -921,7 +921,7 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void TheRepositorysSkillsHoldNoPlayerSkill()
     {
-        CollectionAssert.AreEqual(new[] { "review-feedback", "review-transcript" }, DeveloperSkillNames());
+        CollectionAssert.AreEqual(new[] { "build-change", "plan-change", "review-feedback", "review-transcript" }, DeveloperSkillNames());
         Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, "templates")), "templates/ moved into kit/");
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, ".claude", "play-settings.json")), "play-settings.json moved into kit/settings.json");
     }
@@ -961,6 +961,33 @@ public sealed partial class ToolkitTests
             foreach (Match m in Regex.Matches(Read(file), @"`/([a-z]+(?:-[a-z]+)+)`"))
                 Assert.Contains(m.Groups[1].Value, real, $"{file} mentions /{m.Groups[1].Value}, which is not a skill");
         }
+    }
+
+    /// <summary>
+    /// The planning skills (<c>.docs/development.md</c> § Planning a change) load only when the maintainer runs them, so they
+    /// cost an idle session nothing: each sets <c>disable-model-invocation: true</c> and stays within 4 KB. <c>plan-change</c>'s
+    /// reviewer is pointed at constitution Development 4, not given a copy of it (Development 6), and the plan stays within
+    /// 8 KB. <c>build-change</c> waits for the maintainer's OK and publishes before it tests.
+    /// </summary>
+    [TestMethod]
+    public void ThePlanningSkillsLoadOnlyWhenRunAndPointAtTheConstitution()
+    {
+        foreach (string name in new[] { "plan-change", "build-change" })
+        {
+            string path = $".claude/skills/{name}/SKILL.md";
+            var match = Regex.Match(Read(path), @"^---\n(.*?)\n---\n", RegexOptions.Singleline);
+            Assert.IsTrue(match.Success, $"{name}: SKILL.md must start with a --- front matter block");
+            StringAssert.Contains(match.Groups[1].Value, "disable-model-invocation: true", $"{name} must load only when run");
+            Assert.IsLessThanOrEqualTo(4096L, new FileInfo(Path.Combine(TestEnv.Root, path)).Length, $"{name} is over 4 KB");
+            StringAssert.Contains(Read(path), ".docs/development.md` § Planning a change", $"{name} must point at the rule's home");
+        }
+        string plan = Read(".claude/skills/plan-change/SKILL.md");
+        foreach (string part in new[] { ".docs/constitution.md", "Development 4", "path:line", "unverified", "at most 8 KB" })
+            StringAssert.Contains(plan, part, $"plan-change must name {part}");
+        string build = Read(".claude/skills/build-change/SKILL.md");
+        StringAssert.Contains(build, "OK", "build-change must wait for the maintainer's OK");
+        StringAssert.Contains(build, "Publish, then test", "build-change must publish before it tests");
+        StringAssert.Contains(Read(".docs/constitution.md"), "### Development 4. Grounded in the code", "plan-change points at Development 4");
     }
 
     /// <summary>

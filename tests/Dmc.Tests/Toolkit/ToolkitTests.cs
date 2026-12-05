@@ -965,9 +965,9 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// The planning skills (<c>.docs/development.md</c> § Planning a change) load only when the maintainer runs them, so they
-    /// cost an idle session nothing: each sets <c>disable-model-invocation: true</c> and stays within 4 KB. <c>plan-change</c>'s
-    /// reviewer is pointed at constitution Development 4, not given a copy of it (Development 6), and the plan stays within
-    /// 8 KB. <c>build-change</c> waits for the maintainer's OK and publishes before it tests.
+    /// cost an idle session nothing: each sets <c>disable-model-invocation: true</c> and stays within 4 KB. <c>plan-change</c> gives its
+    /// reviewer constitution Development 4 and the path of the whole constitution (<c>CLAUDE.md</c> § Review), and the plan
+    /// stays within 8 KB. <c>build-change</c> waits for the maintainer's OK and publishes before it tests.
     /// </summary>
     [TestMethod]
     public void ThePlanningSkillsLoadOnlyWhenRunAndPointAtTheConstitution()

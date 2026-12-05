@@ -9,7 +9,7 @@ disable-model-invocation: true
 Toolkit work, not play. Input: an issue number. The rule this follows is `.docs/development.md` § Planning a change; the git rules are `CLAUDE.md` § Git and GitHub. Write no code, and change nothing outside the plan's branch.
 
 1. **Read.** The issue and its comments (`gh api repos/{owner}/{repo}/issues/N` and `.../comments`), the issues it links, `.docs/constitution.md`, and the `.docs/decisions.md` entries it touches. Read the code it concerns. Do not delegate the reading.
-2. **Number and branch.** NNN is one more than the highest number under `specs/` on `origin/main` and on every open pull request's branch. Make the branch `NNN-<short-name>` from an up-to-date `origin/main`.
+2. **Number and branch.** NNN is one more than the highest number under `specs/` on `origin/main`, on every open pull request's branch, and in the name of any `NNN-*` branch on `origin` (`git ls-remote --heads origin`). Make the branch `NNN-<short-name>` from an up-to-date `origin/main`.
 3. **Write `specs/NNN-<short-name>/plan.md`**, at most 8 KB, in this order:
    - Goal and done line, from the issue, each testable.
    - The changes, file by file, each claim with a path:line.

@@ -190,7 +190,7 @@ public sealed class InstallTests
         Assert.AreEqual(0, CommandLine.Run(["install", "--path", folder], new Io(new StringReader(""), output, new StringWriter()), [command]));
         foreach (string expected in new[] { "CLAUDE.md", ".claude/settings.json", ".claude/skills/dmc-resume-campaign/SKILL.md", "templates/feedback.md", ".dmc/manifest.json" })
             Assert.IsTrue(File.Exists(Path.Combine(folder, expected.Replace('/', Path.DirectorySeparatorChar))), expected);
-        foreach (string absent in new[] { "src", "tests", ".docs", ".claude/skills/review-feedback", ".claude/skills/speckit-plan", "kit", "specs" })
+        foreach (string absent in new[] { "src", "tests", ".docs", ".claude/skills/review-feedback", "kit", "specs" })
             Assert.IsFalse(Path.Exists(Path.Combine(folder, absent.Replace('/', Path.DirectorySeparatorChar))), absent);
     }
 

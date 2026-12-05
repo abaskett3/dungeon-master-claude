@@ -2,8 +2,8 @@
 
 This constitution governs changes to the toolkit: `dmc`, the launchers, the skills, the templates and the prompts.
 It states principles of its own. Where a rule already has a home elsewhere, a principle points at it instead of
-copying it. Each principle gives its rule, its check and a one-line reason, so `/speckit-plan` and
-`/speckit-analyze` have something to check a feature against.
+copying it. Each principle gives its rule, its check and a one-line reason, so a plan and a review have something
+to check a change against (`.docs/development.md` § Planning a change).
 
 ## Core Principles
 
@@ -132,8 +132,8 @@ updates its documentation.
 - Git and GitHub rules (branches, personal and copyrighted files, commits, pull requests, linking issues, one
   review per PR, merging) are in `CLAUDE.md` § Git and GitHub, summarised in `.docs/development.md` § Git and pull
   requests.
-- Which changes go through Spec Kit, how a spec relates to its issue, and when a spec is frozen are in
-  `.docs/development.md` § Spec-driven changes ("How a change goes through it").
+- How a change is planned (its issue, its plan, and which changes need none) is in `.docs/development.md`
+  § Planning a change.
 - The toolkit tests check the prompts: commands, paths and skill names a prompt names must be real. Source:
   `.docs/development.md` § Writing prompts.
 - A PR that changes how DMC plays states its slip-test result, or why it has none. The rule's home is `CLAUDE.md`
@@ -144,10 +144,11 @@ updates its documentation.
 The constitution may state principles of its own. A rule with a home elsewhere is pointed at, not copied, and a
 change to that rule is made in its home file. Each principle keeps to its rule, its check and a one-line reason.
 An amendment goes through a pull request under `CLAUDE.md` § Git and GitHub; its PR description says why the
-constitution changed, and `.docs/decisions.md` records the decision. Its version follows Spec Kit's convention:
-MAJOR for a principle removed or redefined, MINOR for a principle or section added, PATCH for clarifications.
-A removed principle's number is not reused, so the numbers older specs cite keep their meaning.
-`/speckit-plan` and `/speckit-analyze` check each feature against every principle, and a plan that breaks one says
-why. The constitution's origin is described in `.docs/development.md` § Spec-driven changes.
+constitution changed, and `.docs/decisions.md` records the decision. Its version is MAJOR for a principle
+removed or redefined, MINOR for a principle or section added, PATCH for clarifications. A removed principle's
+number is not reused, so the numbers older specs and issues cite keep their meaning.
+Every plan is checked against each principle, and a plan that breaks one says why. The constitution was first
+written for GitHub Spec Kit (issue #62) and moved here from `.specify/memory/constitution.md` when Spec Kit was
+removed; see `.docs/decisions.md`.
 
-**Version**: 5.1.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-11-26
+**Version**: 5.1.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-05

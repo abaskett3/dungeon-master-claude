@@ -100,10 +100,8 @@ superseded in part), `roadmap.md`.
 6. **What a made-up calendar can hold**: any months and named days, one leap day every N years, a week that runs
    through the year, restarts each month, or is absent. Moons and other leap rules wait for a player who needs them.
 
-## For the maintainer
+## The maintainer's rulings (2026-12-08)
 
 1. **Slip test**: none. Play changes for existing campaigns are `dm-rules.md:91` (+5 bytes), the resume line, and
-   `calendar.md` losing a table only new-campaign and 012 point to (`grep -rn "calendar.md" kit`); `dmc` and hook
-   output are pinned by done line 1. No play log uses another calendar. Recommended:
-   none, as `.docs/development.md` § The slip test allows a PR to say why.
-2. **Branch**: `claude/project-thread-onwin4` (this session's), not `056-campaign-calendar`.
+   `calendar.md` losing a table only new-campaign and 012 point to; `dmc` and hook output are pinned by done line 1.
+2. **Branch**: `337-calendar-generalization`.

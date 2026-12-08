@@ -209,6 +209,19 @@ public sealed class RecordSheetTests
         }, lines);
     }
 
+    /// <summary>Spec 055: a minor NPC is matched on their whole name only, so another person who shares a word of it is not taken for them.</summary>
+    [TestMethod]
+    public void TheHookMatchesAMinorNpcOnTheirWholeNameOnly()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Tom Ferris", "role": "a carter", "where": "the road", "trait": "whistles", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        Assert.IsFalse(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Tom Baker, at the ford").Any(p => p.Title == "Tom Ferris"));
+        Assert.IsTrue(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: tom ferris, at the ford").Any(p => p.Title == "Tom Ferris"));
+    }
+
     [TestMethod]
     public void RecallFindsAFactThatIsOnlyInARecordsPrint()
     {

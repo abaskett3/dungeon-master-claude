@@ -608,13 +608,24 @@ public sealed class MigrationChecksTests
             "party-words-in-place: game-state.md still has the block \"With the party, not companions\"",
             "party-words-in-place: game-state.md still says \"No fight in progress.\"",
             "party-words-in-place: maps/ford.json has a token of kind \"ally\", now \"party\"",
-            "party-words-in-place: story/dm-notes.md's Arc plan comment does not say when an ally gets a character arc",
+            "party-words-in-place: story/dm-notes.md's Arc plan comment still has the earlier Character arcs line, which does not say when an ally gets a character arc",
         }, Run("party-words-in-place", now: new()
         {
             ["game-state.md"] = "# Game state\n\n## Party status\n\n### With the party, not companions\n\n- Tobin\n\n## Combat\n\nNo fight in progress.\n",
             ["maps/ford.json"] = "{ \"tokens\": [ { \"id\": \"M\", \"kind\" :\"ally\", \"at\": \"C2\" } ] }",
             ["maps/live.json"] = "{ \"tokens\": [] }",
-            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion. -->\n",
+            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it.\n-->\n",
+        }));
+
+    /// <summary>
+    /// An Arc plan comment that opens with the template's words but whose Character arcs line was reworded passes: step 4
+    /// replaces only the earlier template's line and keeps any other comment word for word.
+    /// </summary>
+    [TestMethod]
+    public void ARewordedArcPlanCommentPasses() =>
+        Assert.IsEmpty(Run("party-words-in-place", now: new()
+        {
+            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion, and whatever the player adds.\n-->\n",
         }));
 
     // ---------- wardrobe-sections-in-place (migration 009, spec 030) ----------

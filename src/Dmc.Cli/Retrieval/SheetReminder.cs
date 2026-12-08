@@ -150,7 +150,8 @@ internal static partial class SheetReminder
         }
         foreach (var (name, line) in MinorRows(root))
         {
-            int at = ReadSet.MentionAt(presentText, name);
+            // The whole name only: a minor NPC's first or last word alone ("Tom") would print one stranger's row for another.
+            int at = ReadSet.WholeWordAt(presentText, name);
             if (at >= 0 && !people.Any(p => string.Equals(p.Title, name, StringComparison.OrdinalIgnoreCase)))
                 people.Add(new Person(PersonRecords.RecordArchives.MinorFile, name, at, [line]));
         }

@@ -49,7 +49,10 @@ public abstract partial class SequelCommandContract
     /// <summary>The minor table the closed campaign holds in the tests of <c>--start</c>'s copy (spec 055).</summary>
     static readonly string MinorFixture = Path.Combine(Dmc.Tests.Support.TestEnv.Root, "tests", "Dmc.Tests", "Fixtures", "migrations", "013", "after", "records", "minor-npcs.json");
 
-    /// <summary>Spec 055: <c>--start</c> copies the closed campaign's <c>records/minor-npcs.json</c> byte for byte into the sequel, and says so after the plan.</summary>
+    /// <summary>
+    /// Spec 055: <c>--start</c> copies the closed campaign's <c>records/minor-npcs.json</c> over the sequel's empty template
+    /// table (which <c>dmc-new-campaign</c> writes first), naming the closed campaign in each scene source, and says so after the plan.
+    /// </summary>
     [TestMethod]
     public void StartCopiesTheClosedCampaignsMinorTable()
     {
@@ -59,13 +62,23 @@ public abstract partial class SequelCommandContract
             Directory.CreateDirectory(Path.Combine(campaign, "records"));
             File.Copy(MinorFixture, Path.Combine(campaign, "records", "minor-npcs.json"));
         });
+        string template = Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(template)!);
+        File.Copy(Path.Combine(Dmc.Tests.Support.TestEnv.Root, "kit", "templates", "campaign", "records", "minor-npcs.json"), template);
         var result = Sequel("--start");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
         Assert.AreEqual($"copied {ClosedName}'s records/minor-npcs.json to {SequelName}", result.StdoutLines[^1], result.Stdout);
-        CollectionAssert.AreEqual(File.ReadAllBytes(MinorFixture), File.ReadAllBytes(Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json")));
+        string copied = File.ReadAllText(template);
+        StringAssert.Contains(copied, "\"Old Tob\"");
+        StringAssert.Contains(copied, $"\"source\": \"{ClosedName} s1.1\"", "a scene of the closed campaign names it, so the sequel's check finds it");
+        StringAssert.Contains(copied, $"\"met\": \"{ClosedName} s1.1\"");
+        Assert.IsNull(Dmc.PersonRecords.RecordArchives.ParseMinor(copied, out _));
     }
 
-    /// <summary>Spec 055: a sequel that already has a minor table keeps it, and <c>--start</c> says it left it.</summary>
+    /// <summary>A sequel's own minor table with a row, which <c>--start</c> keeps.</summary>
+    const string OwnTable = "{ \"notes\": [], \"minor\": [ { \"name\": \"Pell\", \"role\": \"a guard\", \"where\": \"the gate\", \"trait\": \"yawns\", \"attitude\": \"bored\", \"met\": \"s1.1\", \"source\": \"s1.1\" } ] }\n";
+
+    /// <summary>Spec 055: a sequel whose minor table has rows keeps it, and <c>--start</c> says it left it.</summary>
     [TestMethod]
     public void StartLeavesTheSequelsOwnMinorTable()
     {
@@ -77,11 +90,11 @@ public abstract partial class SequelCommandContract
         });
         string own = Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json");
         Directory.CreateDirectory(Path.GetDirectoryName(own)!);
-        File.WriteAllText(own, "[]\n");
+        File.WriteAllText(own, OwnTable);
         var result = Sequel("--start");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
         Assert.AreEqual($"records/minor-npcs.json exists in {SequelName}: left as it is", result.StdoutLines[^1], result.Stdout);
-        Assert.AreEqual("[]\n", File.ReadAllText(own));
+        Assert.AreEqual(OwnTable, File.ReadAllText(own));
     }
 
     /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>

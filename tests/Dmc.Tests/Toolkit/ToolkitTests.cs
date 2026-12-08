@@ -1181,7 +1181,7 @@ public sealed partial class ToolkitTests
         }
         string resume = Read("kit/skills/dmc-resume-campaign/SKILL.md");
         StringAssert.Contains(resume, "Read any other sheet down to its history, not through it");
-        StringAssert.Contains(resume, "A companion's sheet with a `## Play card` section", "spec 013 FR-004");
+        StringAssert.Contains(resume, "A party member's sheet with a `## Play card` section", "spec 013 FR-004");
         string save = Read("kit/skills/dmc-campaign-full-save/SKILL.md");
         StringAssert.Contains(save, "with targeted reads");
         StringAssert.Contains(save, "never one Edit per line");
@@ -1436,7 +1436,7 @@ public sealed partial class ToolkitTests
         string read = SectionOf(Read("kit/skills/dmc-resume-campaign/SKILL.md"), "2. Read, in this order");
         string step = read.Split('\n').Single(l => l.StartsWith("5. ", StringComparison.Ordinal));
         StringAssert.StartsWith(step, "5. Sheets", "spec 022 FR-003: resume step 2.5 is no longer the sheets");
-        StringAssert.Contains(step, "A companion's sheet with a `## Play card` section: Read from the top to the line before the next `## ` heading after the card", "spec 022 FR-003");
+        StringAssert.Contains(step, "A party member's sheet with a `## Play card` section: Read from the top to the line before the next `## ` heading after the card", "spec 022 FR-003");
         StringAssert.Contains(step, "Read any other sheet down to its history, not through it", "spec 022 FR-003");
     }
 

@@ -14,14 +14,7 @@ The goal is to fix #335's three causes: a passive DM, checks that depend on conf
 ## Changes
 
 **A. `kit/dm-rules.md`**
-- **New § Running the story**, after `:5-10`. One home for steering in play. The full save's Mix check (`kit/skills/dmc-campaign-full-save/SKILL.md:48`) will point to it, not repeat it. Today nothing checks the Arc plan during play (`:44,48` run at the full save only). The section says:
-  - The world moves toward the current stage's unplayed beats. NPCs, companions and antagonists act on their wants without being prompted.
-  - At a scene's end, the next scene goes toward an unplayed beat.
-  - Cut away to a scene without the PC when the beat belongs to others.
-  - Play an arc's in-between beats as you go.
-  - Summarise errands and fights that serve no beat.
-  - The player's choices can change or drop a beat. The plan is then revised as 4a's Revising says (`kit/skills/dmc-new-campaign/SKILL.md`, § Running the plan). This keeps Dungeon Master 4 and `:115` ("Do not railroad").
-  - In a module campaign, this applies to Character arcs only. The module drives the rest (Dungeon Master 3).
+- **New § Running the story**, after `:5-10`. One home for steering in play: the stage's unplayed beats, antagonists' next moves, scenes toward a beat, cutaways (party members' arcs first), in-between beats, summarised errands, the player's choices win (Revising, `kit/skills/dmc-new-campaign/SKILL.md`; Dungeon Master 4, `:115`). Module campaigns: Character arcs only (Dungeon Master 3). The full save's Mix check (`kit/skills/dmc-campaign-full-save/SKILL.md:48`) points to it. Approved text: #335's cut-list comment.
 - **One standing check.** `:69` becomes its one home: "Before every reply, check what it uses (people, places, items, numbers, rules) against these sources, in this order:". Hook lines first, then `dmc recall` or `dmc lookup rules`. `:71`'s "Check them instead of trusting your recollection…" goes. `:73`'s confidence clause goes. `:78`'s "recall it first" becomes part of the standing check, which has one home at `:69`. A published monster's block comes from `dmc lookup rules <name>`, with its source written in the tracker (`:91`). Whether the local reference matches the campaign's edition is **unverified**, because `dmc lookup` takes no edition argument (`src/Dmc.Cli/Commands/LookupCommand.cs`). Without a reference, the edition's SRD by web search is used, as `:73` already says.
 - **§ Sizing fights rewritten** (`:89-100`) on the SRD's encounter budget, as a floor and a ceiling. The text is in #335's cut-list comment.
 - **Cuts and rewordings the maintainer chose line by line**: listed with reasons in #335's cut-list comment, their one home. Vocabulary and its knock-ons: #335's vocabulary comment.

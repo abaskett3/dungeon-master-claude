@@ -247,10 +247,18 @@ public sealed class MapCheckingTests
     [TestMethod]
     public void AnyTokenMaySitOnAnyMap()
     {
-        var tokens = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "C2"), ("kind", "ally")),
+        var tokens = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "C2"), ("kind", "party")),
             Obj(("id", "N"), ("at", "D2"), ("kind", "neutral")), Obj(("id", "1"), ("at", "E2"), ("kind", "enemy")));
         foreach (int cellFt in MapRules.Scales)
             Assert.HasCount(4, Checked(("cell_ft", cellFt), WithTokens(tokens)).Tokens, $"cell_ft {cellFt}");
+    }
+
+    /// <summary>Spec 055: a map from before the rename still draws, its <c>ally</c> token read as <c>party</c>.</summary>
+    [TestMethod]
+    public void AnOlderMapsAllyTokenIsReadAsParty()
+    {
+        var tokens = Arr(Obj(("id", "K"), ("at", "C2"), ("kind", MapRules.OldPartyKind)));
+        Assert.AreEqual("party", Checked(WithTokens(tokens)).Tokens.Single().Kind);
     }
 
     [TestMethod]
@@ -506,7 +514,7 @@ public sealed class MapDistancesTests
     [TestMethod]
     public void DistanceLinesArePrintedAtEveryScaleForTwoOrMoreCreatures()
     {
-        var pair = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "E2"), ("kind", "ally")));
+        var pair = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "E2"), ("kind", "party")));
         foreach (int cellFt in MapRules.Scales)
         {
             var lines = Distances.DistanceLines(Checked(("cell_ft", cellFt), ("tokens", pair)));
@@ -518,7 +526,7 @@ public sealed class MapDistancesTests
     [TestMethod]
     public void TheDistanceHeadingGivesTheScaleOnce()
     {
-        var pair = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "E4"), ("kind", "ally")));
+        var pair = Arr(Obj(("id", "@"), ("at", "B2"), ("kind", "pc")), Obj(("id", "K"), ("at", "E4"), ("kind", "party")));
         var miles = Distances.DistanceLines(Checked(("cell_ft", 31680), ("tokens", pair)));
         Assert.AreEqual("Distances (1 cell = 6 miles, straight line, walls ignored):", miles[0]);
         Assert.IsTrue(miles[1].EndsWith(":  about 22 miles"), string.Join("\n", miles)); // 3 across, 2 down: 3.6 squares

@@ -185,6 +185,30 @@ public sealed class RecordSheetTests
         Assert.IsTrue(hessa.Lines.Any(l => l.Contains("Grey shawl", StringComparison.Ordinal)), string.Join("\n", hessa.Lines));
     }
 
+    /// <summary>
+    /// Spec 055: a minor NPC the Present line names gets one line from the minor table, their role, trait and attitude;
+    /// one it does not name gets none.
+    /// </summary>
+    [TestMethod]
+    public void TheHookPrintsAPresentMinorRowAndSkipsAnAbsentOne()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Old Brena", "role": "ferry-keeper, she/her", "where": "the ford", "trait": "hums while she poles", "attitude": "wary", "met": "s2.1", "source": "s2.1" },
+              { "name": "Tobb", "role": "a carter", "where": "the road", "trait": "", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        var people = Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Old Brena, at the ford");
+        var brena = people.Single(p => p.Title == "Old Brena");
+        Assert.IsFalse(people.Any(p => p.Title == "Tobb"), "a minor NPC not present is not printed");
+        var lines = Dmc.Retrieval.SheetReminder.Lines([brena]);
+        CollectionAssert.AreEqual(new[]
+        {
+            Dmc.Retrieval.SheetReminder.HeaderStart + "Old Brena" + Dmc.Retrieval.SheetReminder.HeaderEnd,
+            "records/minor-npcs.json | - **Old Brena**: ferry-keeper, she/her; hums while she poles; attitude: wary",
+        }, lines);
+    }
+
     [TestMethod]
     public void RecallFindsAFactThatIsOnlyInARecordsPrint()
     {

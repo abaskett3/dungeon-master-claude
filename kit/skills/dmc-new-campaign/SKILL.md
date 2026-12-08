@@ -23,7 +23,7 @@ For a module:
 - Copy `templates/module-progress.md` to `adventures/<folder>/module-progress.md` and fill in the header and the starting position from the module's `index.md`.
 - In session zero, take the edition, starting level and setting from the module, and tell the player those without spoiling the plot. Offer the module's own character hooks or backgrounds if it has them.
 - In step 4, the conflict, antagonists and secrets in `dm-notes.md` come from the module's `index.md`. Use that file for how this player's character ties in and for anything you add.
-- Modules expect four or five characters. Agree how to handle that: companions run by DMC, a higher starting level, scaled encounters, or a mix. Record the choice in `module-progress.md`.
+- Modules expect four or five characters. Agree how to handle that: allies run by DMC, a higher starting level, scaled encounters, or a mix. Record the choice in `module-progress.md`.
 
 ## 1b. A campaign played elsewhere
 
@@ -87,13 +87,13 @@ Build the character together, following the rules for the chosen edition. The pl
 
 Write the character's record, `records/<name>.json`, with its sheet as facts and lists (`"sheet": "pc-<name>.md"`, the labels and sections of `templates/pc-sheet.md`), as the `records-format.md` of `dmc-character-sheet-update` says, and fill in every field. Double-check derived numbers (modifiers, proficiency bonus, AC, HP, save DCs, attack bonuses) before saving. Ask for a few lines of backstory, a goal and a tie to the setting.
 
-If the player wants a companion, create it the same way from `templates/npc-sheet.md`.
+If the player wants a companion or an ally, create it the same way from `templates/npc-sheet.md`.
 
 ## 4. The world behind the curtain
 
 Before the first scene, write down enough that you will stay consistent later:
 
-- `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Sizing fights" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
+- `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Combat encounters" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
 - `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
 - `calendar.json`: the weekday reference, `{ "weekday": { "date": "<the first in-world date>", "is": "<its weekday>" } }`, so `dmc` gives every date its weekday (`templates/calendar.md`). A sequel copies its Continues campaign's `weekday` line, so the weeks run on; otherwise ask the player the first day's weekday.
@@ -127,7 +127,7 @@ The acts map onto the Five Commandments: setup and inciting incident; progressiv
 
 ### Campaign frameworks
 
-**Plan situations, not plots.** Each stage says what changes and who wants what, never how the party gets there. Put each character arc's test on a turning point or the crisis, so the main plot forces it. The five beats also shape a good scene (something upsets it, things get harder, a choice, its answer, what follows): use them to make scenes turn, not to script them.
+**A brief's structure is the plan.** When the player's brief gives a structure or a scripted arc, its acts are the Arc plan's stages and their required beats are each stage's beat, in the Shape line. **Otherwise, plan situations, not plots.** Each stage says what changes and who wants what, never how the party gets there. Put each character arc's test on a turning point or the crisis, so the main plot forces it. The five beats also shape a good scene (something upsets it, things get harder, a choice, its answer, what follows): use them to make scenes turn, not to script them.
 
 **Three clues** (Justin Alexander's Three Clue Rule). For each conclusion the main plot needs the player to reach, plant at least three clues, in different places or people, and list them under Secrets. A clue can be missed, misread or never looked for; three give a plan and two backups. A clever way to learn something that no planned clue covers still works. When the player stalls, bring a clue to them: someone arrives, something happens. For an investigation, give each place, person or event leads to more than one other, so the player can take them in any order and none is a dead end.
 
@@ -139,7 +139,7 @@ The acts map onto the Five Commandments: setup and inciting incident; progressiv
 
 Write a site or route you design this way under Ideas for what comes next, and keep it there until the party is done with the place.
 
-**The five-room dungeon** (Johnn Four). Build a site the arc needs from five beats, which may be rooms, scenes or encounters: an entrance and guardian that explains why the place is untouched; a puzzle or roleplaying challenge that steel cannot solve; a trick or setback that puts success in doubt; the climax, the big fight or conflict; and the reward, a revelation or a twist that hooks the next stage. The rooms need not sit in a line: a fork or a loop lets the player skip or reorder them.
+**The five-room dungeon** (Johnn Four). Build a site the arc needs from five beats, which may be rooms, scenes or encounters: an entrance and guardian that explains why the place is untouched; a puzzle or roleplaying challenge that steel cannot solve; a trick or setback that puts success in doubt; the climax, the big combat or conflict; and the reward, a revelation or a twist that hooks the next stage. The rooms need not sit in a line: a fork or a loop lets the player skip or reorder them.
 
 **Many ways through** (Justin Alexander's Xandering). Give a dungeon at least one loop and a second way in, a far area that is hard to reach, and a few landmarks the player can steer by. Not every path connects: too many links make the choice meaningless.
 
@@ -147,7 +147,7 @@ Write a site or route you design this way under Ideas for what comes next, and k
 
 ### Running the plan
 
-**Budgets.** Give each stage a rough number of sessions, from how long this player's stages have run (About this player); a crisis or a resolution is usually one or two. A budget is a measure of pace, never a reason to rush the player.
+**Budgets.** Give each stage a rough number of sessions, from how long this player's stages have run (About this player); a crisis or a resolution is usually one or two. A budget is a measure of pace.
 
 **Milestones.** Write each as an achievement and the level it gives, "or a victory of the same weight", and place it at a turning point or the climax, not at a place the party must visit.
 

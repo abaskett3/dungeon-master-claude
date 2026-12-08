@@ -19,8 +19,17 @@ internal static partial class ReadSet
     /// <summary>The other older name of a sheet's history section.</summary>
     internal const string HistoryWithThePcHeading = "## History with the PC";
 
-    /// <summary>The Party status block that is not a companion.</summary>
-    internal const string NotCompanions = "With the party, not companions";
+    /// <summary>The Party status block of people with the party who are not in it (guests, wards, prisoners).</summary>
+    internal const string NotInParty = "With the party, not in it";
+
+    /// <summary>The same block's name before spec 055 (migration 014 renames it), still read so an older campaign works.</summary>
+    internal const string OldNotInParty = "With the party, not companions";
+
+    /// <summary>True for the heading of the block of people with the party who are not in it, under either name.</summary>
+    /// <param name="heading">A <c>### </c> heading under Party status.</param>
+    internal static bool IsNotInParty(string heading) =>
+        heading.Contains(NotInParty, StringComparison.OrdinalIgnoreCase)
+        || heading.Contains(OldNotInParty, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The words of the Last full save line that say which scene the save covers.</summary>
     internal const string ThroughScene = "through scene";
@@ -45,7 +54,7 @@ internal static partial class ReadSet
 
     /// <summary>Every marker above, which <c>dmc-resume-campaign</c> § 2 must contain (checked by <c>ToolkitTests</c>).</summary>
     internal static readonly string[] Markers =
-        [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotCompanions, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
+        [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotInParty, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
          PlayCardHeading, SceneOption];
 
     /// <summary>The history headings, without their <c>## </c>.</summary>
@@ -175,7 +184,7 @@ internal static partial class ReadSet
 
     /// <summary>
     /// The sheets the resume reads (step 2.5): every PC's; each companion's, a <c>### </c> block under Party status other
-    /// than <see cref="NotCompanions"/>; and each NPC's whose name is in the Scene block's Present line or the Combat
+    /// than <see cref="NotInParty"/>; and each NPC's whose name is in the Scene block's Present line or the Combat
     /// tracker. Each is read down to its history, and listed once. A companion block with no sheet is
     /// <see cref="EntryState.NotFound"/>. <c>minor-npcs.md</c> and the <c>&lt;sheet&gt;-history.md</c> files the full save
     /// moves old history to are never read.
@@ -272,13 +281,13 @@ internal static partial class ReadSet
         return words.Length <= 2 ? name : words[0] + " " + words[^1];
     }
 
-    /// <summary>The names of the <c>### </c> blocks under Party status, except <see cref="NotCompanions"/> and a placeholder in brackets.</summary>
+    /// <summary>The names of the <c>### </c> blocks under Party status, except <see cref="NotInParty"/> and a placeholder in brackets.</summary>
     /// <param name="gameState">The lines of <c>game-state.md</c>.</param>
     internal static IEnumerable<string> CompanionBlocks(IReadOnlyList<Line> gameState) =>
         OutsideComments(Measurement.SectionLines(gameState, "Party status"))
             .Where(t => t.StartsWith("### ", StringComparison.Ordinal))
             .Select(t => t[4..].Trim())
-            .Where(name => name.Length > 0 && !name.Contains(NotCompanions, StringComparison.OrdinalIgnoreCase)
+            .Where(name => name.Length > 0 && !IsNotInParty(name)
                            && !(name.StartsWith('(') && name.EndsWith(')'))); // the template's "(character name)" placeholder
 
     /// <summary>

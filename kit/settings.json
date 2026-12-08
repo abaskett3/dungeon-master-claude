@@ -104,7 +104,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"DMC campaign in progress. In the summary, preserve exactly: the active campaign folder name, the current scene and location, the in-world date and time, whose turn it is and the full combat tracker if a fight is running, any pending roll or unanswered question to the player, and every change to HP, spell slots, conditions, inventory, gold, quests or established facts that has not yet been written to the campaign files. List those unsaved changes explicitly under a heading UNSAVED CHANGES.\""
+            "command": "echo \"DMC campaign in progress. In the summary, preserve exactly: the active campaign folder name, the current scene and location, the in-world date and time, whose turn it is and the full combat tracker if combat is running, any pending roll or unanswered question to the player, and every change to HP, spell slots, conditions, inventory, gold, quests or established facts that has not yet been written to the campaign files. List those unsaved changes explicitly under a heading UNSAVED CHANGES.\""
           }
         ]
       }

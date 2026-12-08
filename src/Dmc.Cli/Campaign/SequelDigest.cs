@@ -51,7 +51,8 @@ internal enum UnitStatus
 /// parts of a sequel's import of the closed campaign it continues. The refusals common to every form; <c>--start</c>, which
 /// writes the digest's <c>index.md</c>, its <c>spine.md</c> and the copies of the digests the closed campaign holds, and prints
 /// the parts plan; the accounted units, read from the closing backup, never the live folder; <c>--list</c>; and <c>--check</c>,
-/// the whole proof. Only <c>--start</c> writes, and only under <c>adventures/NAME/digests/</c>; nothing is ever written to the
+/// the whole proof. Only <c>--start</c> writes: under <c>adventures/NAME/digests/</c>, and the sequel's <c>records/minor-npcs.json</c>
+/// when it has none (spec 055); nothing is ever written to the
 /// closed campaign (FR-016). The judgments (what goes under which subject, what is merged or dropped) are DMC's.
 /// </summary>
 internal static partial class SequelDigest
@@ -161,8 +162,9 @@ internal static partial class SequelDigest
 
     /// <summary>
     /// <c>--start</c>: writes the digest's <c>index.md</c> (keeping a Carried line already there), its <c>spine.md</c> from the
-    /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds, then returns the
-    /// started line and the parts plan.
+    /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
+    /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>); then
+    /// returns the started line, the parts plan and the minor table's line.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -206,7 +208,32 @@ internal static partial class SequelDigest
                 $"started {source.DigestLabel} (spine: {sessions} sessions, {scenes} scenes; chain: {(chain.Count == 0 ? "none" : string.Join(", ", chain))})"),
         };
         output.AddRange(Plan(source.Files));
+        if (CopyMinor(source) is { } minor)
+            output.Add(minor);
         return output;
+    }
+
+    /// <summary>The minor table's path in a campaign, with <c>/</c> separators.</summary>
+    static readonly string MinorPath = $"{PersonRecords.RecordFiles.Folder}/{PersonRecords.RecordArchives.MinorFile}";
+
+    /// <summary>
+    /// Spec 055: copies the closed campaign's minor table, <c>records/minor-npcs.json</c> from its closing backup, byte for
+    /// byte into the sequel's <c>records/</c>, so each row keeps its <c>met</c> and <c>source</c> and the hook can print a
+    /// returning minor NPC from the first session. A sequel that already has the file keeps it, and a closed campaign
+    /// without one copies nothing.
+    /// </summary>
+    /// <param name="source">The closed campaign and the sequel.</param>
+    /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
+    static string? CopyMinor(ClosedSource source)
+    {
+        if (!source.Files.TryGetValue(MinorPath, out byte[]? bytes))
+            return null;
+        string target = Path.Combine(source.SequelFolder, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
+        if (File.Exists(target))
+            return $"{MinorPath} exists in {source.Sequel}: left as it is";
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, bytes);
+        return $"copied {source.Name}'s {MinorPath} to {source.Sequel}";
     }
 
     /// <summary><c>--list</c>: each unaccounted unit, at most 40 without <paramref name="all"/>, or <c>nothing unaccounted</c>.</summary>

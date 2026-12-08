@@ -177,8 +177,11 @@ public sealed partial class ToolkitTests
             Assert.IsTrue(Allowed(AllowRules, "Bash", command), command);
             Assert.IsTrue(Allowed(AllowRules, "PowerShell", command), command);
         }
-        string rules = Read("kit/dm-rules.md");
-        StringAssert.Contains(rules, "tell the player to reinstall it by running the install line in a terminal (Windows PowerShell: `irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex`; Linux: `curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh`)");
+        // Spec 055: the rules point to the session-start note, which holds the install line, instead of repeating it.
+        StringAssert.Contains(Read("kit/dm-rules.md"), "the session-start note gives the install line");
+        string settings = Read("kit/settings.json");
+        StringAssert.Contains(settings, "irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex");
+        StringAssert.Contains(settings, "curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh");
     }
 
     [TestMethod]
@@ -905,14 +908,14 @@ public sealed partial class ToolkitTests
     public void TheDeveloperClaudeMdHoldsNoDungeonMasterSection()
     {
         string claude = Read("CLAUDE.md");
-        foreach (string heading in new[] { "## Dice", "## Sizing fights", "## Maps", "## Narration", "## Starting a session" })
+        foreach (string heading in new[] { "## Dice", "## Combat encounters", "## Maps", "## Narration", "## Starting a session" })
             Assert.DoesNotContain(heading, claude, $"CLAUDE.md still has {heading}");
         StringAssert.Contains(claude, "kit/dm-rules.md");
         StringAssert.Contains(claude, "## Git and GitHub");
         Assert.AreEqual(1, Regex.Matches(claude, "^# ", RegexOptions.Multiline).Count, "one title only");
         // The rules themselves moved whole.
         string rules = Read("kit/dm-rules.md");
-        foreach (string heading in new[] { "## Dice", "## Sizing fights", "## Maps", "## Narration", "## Starting a session" })
+        foreach (string heading in new[] { "## Dice", "## Combat encounters", "## Running the story", "## Maps", "## Narration", "## Starting a session" })
             StringAssert.Contains(rules, heading);
         Assert.DoesNotContain("## Git and GitHub", rules);
         StringAssert.Contains(rules, "offer to record it as feedback with `dmc-record-feedback`");
@@ -1130,7 +1133,7 @@ public sealed partial class ToolkitTests
         string skill = Read("kit/skills/dmc-record-feedback/SKILL.md");
         Assert.DoesNotContain("stopgap", skill, StringComparison.OrdinalIgnoreCase, "dmc-record-feedback must not write a second copy of feedback into a campaign");
         StringAssert.Contains(skill, "Never record such feedback by hand, or anywhere else");
-        StringAssert.Contains(Read("kit/dm-rules.md"), "has one route: invoke the `dmc-record-feedback` skill");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "Something wrong with DMC is feedback (`dmc-record-feedback`), never written into campaign files or player options.");
     }
 
     /// <summary>The prompt fixes from the first feedback review are in the files they belong in.</summary>
@@ -1139,7 +1142,7 @@ public sealed partial class ToolkitTests
     {
         string claude = Read("kit/dm-rules.md");
         StringAssert.Contains(claude, "Use Write only to create a new file");
-        StringAssert.Contains(claude, "no tool call after it, so the player's screen ends on the reply");
+        StringAssert.Contains(claude, "then the reply as one block with no tool call after it");
         StringAssert.Contains(claude, "Never list routine upkeep");
         StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "## Reserved by the player");
         StringAssert.Contains(Read("kit/templates/campaign/player-options.md"), "**Story timeline**");
@@ -1162,9 +1165,9 @@ public sealed partial class ToolkitTests
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
-        StringAssert.Contains(claude, "**How it ends**");
-        StringAssert.Contains(claude, "it does not do it");
-        StringAssert.Contains(claude, "flee for good at half strength");
+        StringAssert.Contains(claude, "**How it ends.** Know before initiative how the combat ends (to the end, fled for good, or caught)");
+        StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
+        StringAssert.Contains(claude, "flee for good");
     }
 
     /// <summary>Sheets end with their history, so that resume can read a sheet down to it, and the full save does not re-read whole files.</summary>
@@ -1213,8 +1216,8 @@ public sealed partial class ToolkitTests
     {
         string claude = Read("kit/dm-rules.md");
         StringAssert.Contains(claude, "A message that arrives while you are working is a new message");
-        StringAssert.Contains(claude, "A joke, sarcasm or complaint is never an event in the fiction");
-        StringAssert.Contains(claude, "never ask again what was answered");
+        StringAssert.Contains(claude, "Nothing said out of character is an action in the game.");
+        StringAssert.Contains(claude, "never asks again what was answered");
     }
 
     /// <summary>Resume and full save never load the feedback folder: play pays nothing in context for feedback once it is written.</summary>
@@ -1385,9 +1388,10 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// The line count of <c>kit/dm-rules.md</c>, which spec 009 (FR-022) let grow by two and which spec 013 (FR-028) holds
-    /// at what it was; spec 014 (FR-008) adds no line. Every always-loaded line is paid in every exchange of every session.
+    /// at what it was; spec 014 (FR-008) adds no line. Spec 055 rewrote the file and lowers the cap to its new length.
+    /// Every always-loaded line is paid in every exchange of every session.
     /// </summary>
-    const int DmRulesLines = 212;
+    const int DmRulesLines = 210;
 
     /// <summary>
     /// The byte cap of <c>kit/dm-rules.md</c>: spec 013 (FR-028) held it at 30,043; spec 014 (FR-008, at most 593)
@@ -1400,9 +1404,9 @@ public sealed partial class ToolkitTests
     /// left the recall fallback (-10) and ": it is closed for good" the closed-campaign rule (-23). Spec 035 (FR-008) kept it: the
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
-    /// under the cap, leaving the file at 32,503 bytes.
+    /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
     /// </summary>
-    const int DmRulesBytesAllowed = 32_510;
+    const int DmRulesBytesAllowed = 31_069;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1477,7 +1481,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(module, "**Leave the script, not the world.**", "spec 035 FR-001");
         StringAssert.Contains(module, "A party leaving its world turns back for a safe in-world reason", "spec 035 FR-002");
         StringAssert.Contains(module, "never an out-of-character no; a border the module closes holds.", "spec 035 FR-002, FR-003");
-        StringAssert.Contains(module, "Monsters and encounters are the module's; NPCs, races, spells and abilities from it first, then core rules or another module; invent only a minor NPC none of its fits.", "spec 035 FR-004, FR-005");
+        StringAssert.Contains(module, "Monsters and encounters are the module's; NPCs, species, spells and abilities come from it first, then core rules or another module; invent only a minor NPC none of its fit.", "spec 035 FR-004, FR-005");
         Assert.IsFalse(module.Contains("improvise in keeping with it", StringComparison.Ordinal), "spec 035 FR-001: the old line that let play leave the world is back");
         string arc = SectionOf(Read("kit/skills/dmc-new-campaign/SKILL.md"), "4a. Designing the arc");
         StringAssert.Contains(arc, "**After a module.**", "spec 035 FR-006");
@@ -1580,7 +1584,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(rules, "`dmc recall <campaign> <words>`", "the rules say how to recall a fact (FR-020)");
         StringAssert.Contains(rules, "`dmc lookup rules <entry>`", "the rules say how to look a rules entry up (FR-020)");
         StringAssert.Contains(rules, "`dmc lookup <module> <heading>`", "the rules say how to look a module section up (FR-020)");
-        StringAssert.Contains(rules, "If the recall does not hold it, read its sheet", "a recall that finds nothing is still followed by the sheet and a search (FR-021; spec 017 FR-004)");
+        StringAssert.Contains(rules, "`dmc recall` does not hold it, read its sheet", "a recall that finds nothing is still followed by the sheet and a search (FR-021; spec 017 FR-004)");
         StringAssert.Contains(rules, "a fact not found is not a fact denied", "not found is not untrue (FR-021)");
         StringAssert.Contains(Read("kit/skills/dmc-setup-rules/SKILL.md"), "`dmc lookup rules <entry>`");
     }
@@ -1612,14 +1616,14 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(step, "and nothing else of the module", "spec 012 FR-001");
         StringAssert.Contains(step, "the nearest heading", "spec 012 FR-003");
         StringAssert.Contains(Read("kit/templates/module-progress.md"), "chapters/NN-title.md § <the area's heading>", "spec 012 FR-002");
-        StringAssert.Contains(Read("kit/dm-rules.md"), "point \"Digest to read before continuing\" at the heading of the area the party is in", "spec 012 FR-002");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "point \"Digest to read before continuing\" at the area the party is in", "spec 012 FR-002");
         StringAssert.Contains(step, "a line that starts `none` names no digest", "spec 012 FR-003: as dmc size reads it");
     }
 
     [TestMethod]
     public void TheRulesSayWhatToDoWhenALookupInPlayFindsNoHeading() =>
         StringAssert.Contains(Read("kit/dm-rules.md"),
-            "if it finds no heading, try a nearest heading it lists, then Grep the module's files (never read one whole) and open the pages they cite in `source/`",
+            "If no heading matches, try the nearest one it lists, then Grep the module's files (never read one whole)",
             "spec 012 FR-015");
 
     [TestMethod]

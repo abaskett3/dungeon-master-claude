@@ -1,6 +1,6 @@
 ---
 name: dmc-generate-image-prompt
-description: Write a prompt for an image-generation model of a moment in the campaign, true to the campaign files and with nothing the character has not seen, in the player's chosen or saved style. Use whenever the player asks for an image prompt or a picture prompt of a scene, a moment, a pose or a character, and when they ask to save, switch, list, change or delete an image style.
+description: Write a prompt for an image-generation model of a moment in the campaign, true to the campaign files and with nothing the PC has not seen, in the player's chosen or saved style. Use whenever the player asks for an image prompt or a picture prompt of a scene, a moment, a pose or a character, and when they ask to save, switch, list, change or delete an image style.
 ---
 
 # Image prompt
@@ -20,7 +20,7 @@ With no campaign loaded, ask which campaign the picture is from, or write the pr
 
 - **When**: the current moment, from `game-state.md` (place, time, light, weather, who is present) and the end of the latest session log. For a past moment the player names ("the reunion at the Landing"), find it under `story/sessions/` by the place or the people, read that scene, and take who was there, their injuries and the time from it. Where a figure looked different then, the sheet's History says how, or `character-sheets/<sheet name>-history.md`, where the full save moves older history. Show nothing the character learned only later.
 - **Who and how wide**: unless the request says otherwise, everyone present, in a wide shot of the whole scene. The player may ask for fewer figures, a closer shot, a pose or another subject.
-- **Content the player supplies** ("Shale riding Kibil over the river") is kept. Every figure is still as the files describe them. Where the scene contradicts the story, say so in one line and offer the closest version that agrees ("Kibil can't carry Shale yet: he's hound-sized. Shale running beside him?").
+- **Content the player supplies** ("the hero riding her griffon over the river") is kept. Every figure is still as the files describe them. Where the scene contradicts the story, say so in one line and offer the closest version that agrees ("The griffon can't carry her yet: it's still hound-sized. Her running beside it?").
 
 ## Each figure
 
@@ -33,7 +33,7 @@ Describe every named figure from their sheet in `character-sheets/` (or, for a s
 
 ## What stays out
 
-The picture is something you tell the player, so the DM rules' "Say only what the listener could know" governs it: it holds only what the character has perceived at that moment. In a picture a spoiler takes these forms, and none of them appears, not even as a hint:
+The picture is something you tell the player, so the DM rules' "Say only what the listener could know" governs it: it holds only what the PC has perceived at that moment. In a picture a spoiler takes these forms, and none of them appears, not even as a hint:
 
 - an enemy the party has not spotted, or its shadow, eyes or tracks;
 - a disguised being's true form or colours;
@@ -42,7 +42,7 @@ The picture is something you tell the player, so the DM rules' "Say only what th
 - anything from `modules/`;
 - a scene that has not happened.
 
-Read `story/dm-notes.md` and the sheets' secrets only to know what to leave out. A part of the request that would show one of these is declined in one line that reveals nothing more ("Shale hasn't seen that yet"), and the rest of the picture is written as the character knows it.
+Read `story/dm-notes.md` and the sheets' secrets only to know what to leave out. A part of the request that would show one of these is declined in one line that reveals nothing more ("your hero hasn't seen that yet"), and the rest of the picture is written as the character knows it.
 
 ## Never assume
 

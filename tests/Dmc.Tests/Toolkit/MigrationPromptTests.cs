@@ -75,7 +75,7 @@ public sealed partial class ToolkitTests
         Assert.IsFalse(Regex.IsMatch(text, @"\b(three|3) backups\b|\bkeep(ing)? (the latest )?(two|three)\b", RegexOptions.IgnoreCase),
             "the backup count lives in dmc, which prints the question");
         StringAssert.Contains(text, "take no new backup", "an unfinished migration takes no backup");
-        StringAssert.Contains(text, "middle of a fight");
+        StringAssert.Contains(text, "middle of a combat");
         StringAssert.Contains(text, "roll pending");
         StringAssert.Contains(text, "Do not edit `.standard`, anything in `migrations/`, or anything in the campaign's\n`backups/` folder except the accounting file");
         StringAssert.Contains(text, "`skipped`", "a file left alone is named in the accounting file");

@@ -38,7 +38,7 @@ weekday reference, and every other weekday is counted from it.
   one yourself.
 - How much time passes is yours to say; the date it lands on is in this calendar: count the days through the festival
   days, and check with `dmc calendar day` when it matters.
-- A festival's name on its own (`Highharvestide is Kole's one day off`) is the holiday, not a date.
+- A festival's name on its own (`Highharvestide is the miller's one day off`) is the holiday, not a date.
 
 ## Converting another calendar
 

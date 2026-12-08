@@ -17,7 +17,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 
 ## Party status
 
-<!-- One block per PC and companion: everyone travelling with the party as one of its own, or directed by the player in a fight. Full sheets are in character-sheets/. Resume reads a sheet for each block here. Someone with the party who is not a companion (a rescued NPC, a prisoner, a guest) goes under "With the party, not companions" below instead. -->
+<!-- One block per party member: the PC, companions and allies, everyone travelling with the party as one of its own, or directed by the player in combat. Full sheets are in character-sheets/. Resume reads a sheet for each block here. Someone with the party who is not in it (a rescued NPC, a prisoner, a guest) goes under "With the party, not in it" below instead. -->
 
 ### (character name)
 
@@ -33,7 +33,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 - **Gold**: 0 gp
 - **Consumables**: none
 
-### With the party, not companions
+### With the party, not in it
 
 <!-- One line each: name, and what matters now (HP or condition). Their sheets are read at resume only when they are in the scene. -->
 
@@ -42,7 +42,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 ## Combat tracker
 
 <!--
-While a fight is running, replace "No fight in progress." with this block. Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
+While combat is running, replace "No combat in progress." with this block. Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
 
 - **Round**: 1
 - **Current turn**: (name): movement 0 ft used, 30 ft left; action, bonus action, reaction and object interaction unused
@@ -56,10 +56,10 @@ Enemy stat blocks in use: AC, HP, speed, save DCs, traits, then every attack wit
   - bite: +7, 1d6+4 piercing, reach 5 ft
   - hurl stone: +7, 2d6+4 bludgeoning, range 30/60 ft, needs a stone in hand
 
-Plan and standing orders: an agreed plan for a fight or a scene, one line per person, trigger → action. Delete a line once it is done or called off.
+Plan and standing orders: an agreed plan for a combat or a scene, one line per person, trigger → action. Delete a line once it is done or called off.
 -->
 
-No fight in progress.
+No combat in progress.
 
 ## Plan and standing orders
 

@@ -15,15 +15,15 @@ public sealed partial class ToolkitTests
         string log = Read("kit/templates/session-log.md");
         StringAssert.Contains(log, "- Present: everyone in the scene");
         StringAssert.Contains(log, "a reply that matters to a relationship is quoted, never summarised");
-        StringAssert.Contains(Read("kit/dm-rules.md"), "check the scene's Present line in the session log");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "An NPC knows only what they witnessed (the scene's Present line) or were told");
     }
 
-    /// <summary>The game-state template counts anyone the player directs in a fight as a companion (FR-032).</summary>
+    /// <summary>The game-state template counts anyone the player directs in combat as a party member (FR-032; spec 055 vocabulary).</summary>
     [TestMethod]
-    public void ACompanionIsAnyoneThePlayerDirectsInAFight()
+    public void APartyMemberIsAnyoneThePlayerDirectsInCombat()
     {
-        StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "as one of its own, or directed by the player in a fight");
-        StringAssert.Contains(Read("kit/skills/dmc-campaign-full-save/SKILL.md"), "whom the player directed in a fight this session is a companion");
+        StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "as one of its own, or directed by the player in combat");
+        StringAssert.Contains(Read("kit/skills/dmc-campaign-full-save/SKILL.md"), "whom the player directed in combat this session is in the party, an ally");
     }
 
     /// <summary>The full save fixes a sheet line this session overturned and runs the arc check without telling the player.</summary>
@@ -49,5 +49,17 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(rules, "Correct only the fact that was wrong");
         StringAssert.Contains(rules, "read the files and open your reply by quoting what they say, for and against");
         StringAssert.Contains(rules, "change no file until they agree; `game-state.md` may note the fix as waiting on them");
+    }
+
+    /// <summary>
+    /// Spec 055: a brief that gives a structure or a scripted arc is the campaign's plan, and its acts become the Arc plan's
+    /// stages; only without one does new-campaign plan situations instead of plots.
+    /// </summary>
+    [TestMethod]
+    public void ABriefsStructureIsThePlan()
+    {
+        string skill = Read("kit/skills/dmc-new-campaign/SKILL.md");
+        StringAssert.Contains(skill, "**A brief's structure is the plan.** When the player's brief gives a structure or a scripted arc, its acts are the Arc plan's stages");
+        StringAssert.Contains(skill, "**Otherwise, plan situations, not plots.**");
     }
 }

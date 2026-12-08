@@ -46,6 +46,44 @@ public abstract partial class SequelCommandContract
         Assert.IsEmpty(before.Except(DmcFolders.SnapshotAll(root.Folder)), "nothing removed or changed outside the digest");
     }
 
+    /// <summary>The minor table the closed campaign holds in the tests of <c>--start</c>'s copy (spec 055).</summary>
+    static readonly string MinorFixture = Path.Combine(Dmc.Tests.Support.TestEnv.Root, "tests", "Dmc.Tests", "Fixtures", "migrations", "013", "after", "records", "minor-npcs.json");
+
+    /// <summary>Spec 055: <c>--start</c> copies the closed campaign's <c>records/minor-npcs.json</c> byte for byte into the sequel, and says so after the plan.</summary>
+    [TestMethod]
+    public void StartCopiesTheClosedCampaignsMinorTable()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "records"));
+            File.Copy(MinorFixture, Path.Combine(campaign, "records", "minor-npcs.json"));
+        });
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual($"copied {ClosedName}'s records/minor-npcs.json to {SequelName}", result.StdoutLines[^1], result.Stdout);
+        CollectionAssert.AreEqual(File.ReadAllBytes(MinorFixture), File.ReadAllBytes(Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json")));
+    }
+
+    /// <summary>Spec 055: a sequel that already has a minor table keeps it, and <c>--start</c> says it left it.</summary>
+    [TestMethod]
+    public void StartLeavesTheSequelsOwnMinorTable()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "records"));
+            File.Copy(MinorFixture, Path.Combine(campaign, "records", "minor-npcs.json"));
+        });
+        string own = Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        File.WriteAllText(own, "[]\n");
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual($"records/minor-npcs.json exists in {SequelName}: left as it is", result.StdoutLines[^1], result.Stdout);
+        Assert.AreEqual("[]\n", File.ReadAllText(own));
+    }
+
     /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>
     [TestMethod]
     [DataRow("--list")]

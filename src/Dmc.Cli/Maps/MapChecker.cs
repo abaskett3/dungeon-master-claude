@@ -296,6 +296,8 @@ public static class MapChecker
                 throw Fail($"two tokens share the id \"{id}\".");
             string name = Py.Str(Get(token, "name", id));
             object? kindValue = Get(token, "kind", "neutral");
+            if (kindValue is MapRules.OldPartyKind)
+                kindValue = "party"; // a map from before spec 055: see MapRules.OldPartyKind
             if (kindValue is not string kind || MapRules.Kinds.All(k => k.Kind != kind))
             {
                 throw Fail($"token {id}: kind \"{Py.Str(kindValue)}\" must be one of "

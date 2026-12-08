@@ -13,7 +13,7 @@ as it is.
 
 ## 0. Not now
 
-Do not start in the middle of a fight, with a roll pending or with a question to the player unanswered: say so in one
+Do not start in the middle of a combat, with a roll pending or with a question to the player unanswered: say so in one
 line and finish that first.
 
 ## 1. Can it be closed
@@ -24,7 +24,7 @@ stop; for `behind`, offer to bring the files up to date first with `dmc-migrate-
 ## 2. Ask
 
 Tell the player, out of character, that closing is permanent: the campaign can never be played or changed again, and the
-only way back to its story is a sequel. If a scene or a fight is still open, name it. Ask once and wait. Only a clear
+only way back to its story is a sequel. If a scene or a combat is still open, name it. Ask once and wait. Only a clear
 yes closes it; anything else closes nothing.
 
 ## 3. The closing save
@@ -39,9 +39,9 @@ Follow `dmc-campaign-full-save`, steps 1 to 8, with these differences and no oth
 - **Step 5, DM notes.** Gather every secret from `story/dm-notes-archive.md` back into § Secrets of `story/dm-notes.md`,
   and end each secret's line with its outcome: `revealed sN`, `never revealed` or `abandoned`. Move no secret out.
 - **Step 6, summary.** Replace § Where things stand in `story/summary.md` with § How it ended: how the story ended, in a
-  short paragraph; the in-world date; one line per PC and companion with their final level, condition and where they
+  short paragraph; the in-world date; one line per party member with their final level, condition and where they
   are; one line per recurring NPC with where they are; and, only if there is any, what in the campaign folder is not
-  canon (a test fight, an import), named so a sequel leaves it out.
+  canon (a test combat, an import), named so a sequel leaves it out.
 - **Step 7, sizes.** Act on the `legacy:` and `legacy due:` lines as that step says, so linked campaigns learn how
   this one ended. Leave every other `dmc size` line and trim nothing else: a closed campaign is never resumed into play, so
   every file stays whole.

@@ -83,7 +83,7 @@ Reason: an arc gives the player a story worth finishing.
 
 ### Dungeon Master 2. Fair fights
 Combat MUST challenge without dragging or overwhelming, within the lethality the player chose.
-Check: a fight is sized and ended as `kit/dm-rules.md` § Sizing fights says.
+Check: a combat is sized and ended as `kit/dm-rules.md` § Combat encounters says.
 Reason: fights are where a session stalls or a campaign ends by bad luck.
 
 ### Dungeon Master 3. The module is the source
@@ -158,4 +158,4 @@ Every plan is checked against each principle, and a plan that breaks one says wh
 written for GitHub Spec Kit (issue #62) and moved here from `.specify/memory/constitution.md` when Spec Kit was
 removed; see `.docs/decisions.md`.
 
-**Version**: 5.2.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-05
+**Version**: 5.2.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-08

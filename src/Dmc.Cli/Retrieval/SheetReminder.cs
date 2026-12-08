@@ -120,7 +120,9 @@ internal static partial class SheetReminder
     /// <summary>
     /// The sheets of the people a Present text names, in the order it names them: every <c>character-sheets/*.md</c>
     /// except <c>minor-npcs.md</c>, the <c>*-history.md</c> files and a PC's, matched by <see cref="ReadSet.MentionAt"/>
-    /// as the resume matches them. A crowd or a name with no sheet matches nothing.
+    /// as the resume matches them; then each row of the minor table (<c>records/minor-npcs.json</c>) whose name it
+    /// names and who has no sheet, as one line of their role, trait and attitude (spec 055: a minor NPC's row was never
+    /// in front of DMC when they spoke). A crowd or a name with neither matches nothing.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="presentText">The Present line and Combat tracker (<see cref="ReadSet.PresentText"/>).</param>
@@ -146,7 +148,35 @@ internal static partial class SheetReminder
             if (at >= 0)
                 people.Add(new Person(file, title, at, FieldLines(lines), record));
         }
+        foreach (var (name, line) in MinorRows(root))
+        {
+            int at = ReadSet.MentionAt(presentText, name);
+            if (at >= 0 && !people.Any(p => string.Equals(p.Title, name, StringComparison.OrdinalIgnoreCase)))
+                people.Add(new Person(PersonRecords.RecordArchives.MinorFile, name, at, [line]));
+        }
         return people.OrderBy(p => p.At).ThenBy(p => p.File, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// The minor table's people who have a name, each with one line of what the hook prints for them: their role, trait
+    /// and attitude, each left out when empty (spec 055). A missing or unreadable table has none.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    internal static List<(string Name, string Line)> MinorRows(string root)
+    {
+        string file = Path.Combine(root, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
+        if (!File.Exists(file) || PersonRecords.RecordArchives.ParseMinor(File.ReadAllText(file), out var table) is not null || table is null)
+            return [];
+        var rows = new List<(string, string)>();
+        foreach (var row in table.Rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Name))
+                continue;
+            var parts = new[] { row.Role, row.Trait, row.Attitude is { Length: > 0 } a ? "attitude: " + a : null }
+                .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+            rows.Add((row.Name.Trim(), $"- **{row.Name.Trim()}**: {string.Join("; ", parts)}"));
+        }
+        return rows;
     }
 
     /// <summary>
@@ -192,7 +222,10 @@ internal static partial class SheetReminder
         int used = Recall.Bytes(HeaderStart + HeaderEnd);
         foreach (var person in people)
         {
-            var lines = person.Lines.Select(l => $"{SheetsFolder}/{person.File} | {l}").ToList();
+            string source = person.File == PersonRecords.RecordArchives.MinorFile
+                ? PersonRecords.MinorTable.Label
+                : $"{SheetsFolder}/{person.File}";
+            var lines = person.Lines.Select(l => $"{source} | {l}").ToList();
             int cost = lines.Sum(Recall.Bytes) + Encoding.UTF8.GetByteCount(person.Title) + (shown.Count > 0 ? NameSeparator.Length : 0);
             if (used + cost > cap)
                 continue;

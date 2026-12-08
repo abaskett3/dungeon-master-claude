@@ -585,6 +585,38 @@ public sealed class MigrationChecksTests
             "fronts-and-clues-guidance-current: story/dm-notes.md has no ## Secrets section",
         }, RunFronts("# DM notes\n\n## The central conflict\n"));
 
+    // ---------- party-words-in-place (migration 014, spec 055) ----------
+
+    /// <summary>The Arc plan comment of standard 14, as far as the check reads it.</summary>
+    const string PartyArcComment = "<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion. An ally gets one when the player builds it or asks for it. -->\n";
+
+    /// <summary>A campaign in the new words passes: the renamed block and placeholder, a <c>party</c> token, the new comment.</summary>
+    [TestMethod]
+    public void ACampaignInThePartyWordsPasses() =>
+        Assert.IsEmpty(Run("party-words-in-place", now: new()
+        {
+            ["game-state.md"] = "# Game state\n\n## Party status\n\n### With the party, not in it\n\n- Tobin\n\n## Combat\n\nNo combat in progress.\n",
+            ["maps/live.json"] = "{ \"tokens\": [ { \"id\": \"M\", \"kind\": \"party\", \"at\": \"C2\" } ] }",
+            ["story/dm-notes.md"] = $"# DM notes\n\n## Arc plan\n\n{PartyArcComment}\n- Character arcs: Wren: a ferry.\n",
+        }));
+
+    /// <summary>Each of the older words fails on its own line, a map in any spacing included; files a campaign lacks are not checked.</summary>
+    [TestMethod]
+    public void EachOlderWordFails() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "party-words-in-place: game-state.md still has the block \"With the party, not companions\"",
+            "party-words-in-place: game-state.md still says \"No fight in progress.\"",
+            "party-words-in-place: maps/ford.json has a token of kind \"ally\", now \"party\"",
+            "party-words-in-place: story/dm-notes.md's Arc plan comment does not say when an ally gets a character arc",
+        }, Run("party-words-in-place", now: new()
+        {
+            ["game-state.md"] = "# Game state\n\n## Party status\n\n### With the party, not companions\n\n- Tobin\n\n## Combat\n\nNo fight in progress.\n",
+            ["maps/ford.json"] = "{ \"tokens\": [ { \"id\": \"M\", \"kind\" :\"ally\", \"at\": \"C2\" } ] }",
+            ["maps/live.json"] = "{ \"tokens\": [] }",
+            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion. -->\n",
+        }));
+
     // ---------- wardrobe-sections-in-place (migration 009, spec 030) ----------
 
     /// <summary>A sheet with or without the wardrobe section before its history.</summary>

@@ -1,0 +1,5 @@
+# 014: made with dmc campaign verify --list of after/ against a backup of before/.
+# The game state's block heading and tracker placeholder are renamed; the map's token kind and the Arc plan's template
+# comment change too, but verify finds no content unit in either, so neither needs a line.
+40bf21c12d4c	reworded	### With the party, not in it
+9307f3c844bb	reworded	No combat in progress.

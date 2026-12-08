@@ -49,6 +49,7 @@ internal static partial class MigrationChecks
         ["sheets-in-records"] = SheetsInRecords,
         ["calendar-in-place"] = CalendarInPlace,
         ["fronts-and-clues-guidance-current"] = FrontsAndCluesGuidanceCurrent,
+        ["party-words-in-place"] = PartyWordsInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -575,6 +576,39 @@ internal static partial class MigrationChecks
             yield return $"{DmNotes} has no ## {Secrets} section";
         else if (!GuidanceCurrent(secrets, "Things the player has not discovered", "three clues"))
             yield return $"{DmNotes}'s {Secrets} comment does not ask for three clues";
+    }
+
+    /// <summary>A map token's kind as a map written before spec 055 named a party member.</summary>
+    [GeneratedRegex("\"kind\"\\s*:\\s*\"ally\"", RegexOptions.CultureInvariant)]
+    private static partial Regex OldPartyKind();
+
+    /// <summary>
+    /// <c>party-words-in-place</c> (migration 014, spec 055): the play rules' vocabulary. <c>game-state.md</c> has no
+    /// <c>### With the party, not companions</c> block and no "No fight in progress." line; no map under <c>maps/</c>
+    /// gives a token the kind <c>ally</c>; and <c>story/dm-notes.md</c>'s Arc plan comment, when it is the template's,
+    /// says when an ally gets a character arc. Only comments count for the Arc plan, as in
+    /// <see cref="ArcPlanGuidanceCurrent"/>. A file the campaign lacks is not checked.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> PartyWordsInPlace(CheckInput input)
+    {
+        if (input.New.TryGetValue(GameState, out string? state))
+        {
+            if (state.Contains("### " + ReadSet.OldNotInParty, StringComparison.OrdinalIgnoreCase))
+                yield return $"{GameState} still has the block \"{ReadSet.OldNotInParty}\"";
+            if (state.Contains("No fight in progress.", StringComparison.Ordinal))
+                yield return $"{GameState} still says \"No fight in progress.\"";
+        }
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith("maps/", StringComparison.Ordinal)
+                                                          && f.Key.EndsWith(".json", StringComparison.Ordinal))
+                                              .OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            if (OldPartyKind().IsMatch(text))
+                yield return $"{path} has a token of kind \"ally\", now \"party\"";
+        }
+        if (input.New.TryGetValue(DmNotes, out string? notes) && RawSection(notes, Flags.ArcPlan) is { } plan
+            && !GuidanceCurrent(plan, "The current arc of a homebrew campaign", "An ally gets one"))
+            yield return $"{DmNotes}'s {Flags.ArcPlan} comment does not say when an ally gets a character arc";
     }
 
     /// <summary>

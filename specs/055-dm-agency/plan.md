@@ -46,7 +46,7 @@ A Stop hook that recalls every name DMC writes would be a new layer. Instead, C 
 
 ## Migration (Development 2), install (Development 3)
 
-Development 2: one migration renames `game-state.md`'s "With the party, not companions" and the maps' `ally` kind (vocabulary comment). B adds no field: a brief's acts fill the Shape line (template `:16`), and the full save fills gaps (`dmc-campaign-full-save:44`). D affects only new sequels. Development 3: no new step.
+Development 2: migration 014 renames `game-state.md`'s "With the party, not companions" block and its "No fight in progress." placeholder, the maps' `ally` kind (vocabulary comment), and brings the Arc plan's Character arcs comment to the approved wording on allies' arcs (build: the template changed, so the migration carries it). B adds no field: a brief's acts fill the Shape line (template `:16`), and the full save fills gaps (`dmc-campaign-full-save:44`). D affects only new sequels. Development 3: no new step.
 
 ## Slip test
 

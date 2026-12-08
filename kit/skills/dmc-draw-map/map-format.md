@@ -41,7 +41,7 @@ are lettered A, B, C from the left and rows numbered 1, 2, 3 from the top, so `E
 A creature cannot stand in a wall or in empty space.
 
 A token needs `id` (one or two characters, unique) and `at` (its top-left cell). Optional: `name`, `kind` (`pc`,
-`ally`, `enemy` or `neutral`, the default), `size`, `note` (a short status the player can see), `down` (greys the
+`party`, `enemy` or `neutral`, the default), `size`, `note` (a short status the player can see), `down` (greys the
 creature out) and `aura` (see Auras and views). `size` is the width in cells (1 Medium or smaller, 2 Large, 3 Huge, 4 Gargantuan). Above 5 ft every
 creature fits in one square, so `size` counts as 1 for footprint, blocking and distance, and the legend panel only
 shows it (as 2×2).
@@ -62,7 +62,7 @@ only a name is drawn as floor with the symbol written on it.
 ## Scale
 
 Every map is drawn to scale: one square is the same distance everywhere. `"cell_ft"` is the feet in one square. It
-must be 5 (the default; a fight or close quarters), 30 (a larger place: one turn of movement at speed 30), or for
+must be 5 (the default; combat or close quarters), 30 (a larger place: one turn of movement at speed 30), or for
 overland maps 5280, 31680 or 316800 (1, 6 or 60 miles; shown as miles). Anything else, including `null`, is rejected.
 If a place is too big for 5 ft, draw only the part in play and describe the rest in `"edges"`, or use a larger scale;
 never squeeze or skip stretches.
@@ -78,9 +78,9 @@ is a "+N" badge, where N counts the fourth creature and every one after it and i
 no direction is established), `"edges"` (`{"top"|"bottom"|"left"|"right": text}`, a caption on that side), `"notes"`
 (a line under the title) and `"labels"` (`[{"at": "I3", "text": "..."}]`, text on a pale plate over a cell).
 
-## Turn order in a fight
+## Turn order in combat
 
-Two optional keys, for a scene (a place file has no fight):
+Two optional keys, for a scene (a place file has no combat):
 
 ```json
 "initiative": ["1", "@", "K"],
@@ -92,7 +92,7 @@ ids are unique), or as the `name` of a token when exactly one token has it. `"cu
 the same way and in the list. The picture then has a **Turn order** list at the top of the panel beside the grid,
 numbered, each creature with its token's colour and mark, and the current turn on a highlighted plate tagged `TURN`,
 in `live.html` and in `live.png`. Without `"initiative"` there is no list, and without `"current"` the list has no
-mark (between rounds); a map with neither is drawn exactly as before. When the fight ends, delete both keys.
+mark (between rounds); a map with neither is drawn exactly as before. When combat ends, delete both keys.
 
 The keys belong to the scene that holds them: a scene does not inherit them from its `"base"` place file, so a
 place file's own `"initiative"` and `"current"` are ignored when it is used as a base.

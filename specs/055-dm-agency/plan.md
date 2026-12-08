@@ -31,7 +31,7 @@ The goal is to fix #335's three causes: a passive DM, checks that depend on conf
   - OOC and sarcasm are not actions (`:180`)
   - "yes, and" and "no, but" (`:166`, Dungeon Master 4)
   - lethality and plot NPCs (`:167-169`, Dungeon Master 2)
-- **Left alone: `:85` and `:87`.** They do conflict. But #252 tested one merged procedure, and it failed: a one-reply rate of 0.476 against 0.524, and 8 false concessions against 1 (#252, Result). The hook repeats `:87` on every OOC message (`src/Dmc.Cli/ContextCheck/OocReminder.cs:13-15`). The PR states that both were kept, and why.
+- **Kept as two rules: `:85` and `:87`.** They do conflict. But #252 tested one merged procedure, and it failed: a one-reply rate of 0.476 against 0.524, and 8 false concessions against 1 (#252, Result). The hook repeats `:87` on every OOC message (`src/Dmc.Cli/ContextCheck/OocReminder.cs:13-15`). The PR states that both were kept, and why.
 
 **B. `dmc-new-campaign` 4a** (`:130`). A brief that gives a structure or a scripted arc is the plan. Its acts are the Arc plan's stages, and their required beats are each stage's beat, in the Shape line's existing fields (template `:16`). "Plan situations, not plots" applies where no brief gives a structure. `:150`'s "never a reason to rush the player" goes.
 

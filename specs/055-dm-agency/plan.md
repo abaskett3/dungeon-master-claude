@@ -37,11 +37,11 @@ The goal is to fix #335's three causes: a passive DM, checks that depend on conf
 
 **C. Minor rows in the hook.** Today `SheetReminder.Present` skips `minor-npcs.md` (`src/Dmc.Cli/Retrieval/SheetReminder.cs:120-124`). It will also match names on the Present line (read from `game-state.md`, `:105`) against the records' minor table (`src/Dmc.Cli/PersonRecords/RecordArchives.cs:132`). It prints each match's `role`, `trait` and `attitude` under the cap (`:21`). A row has no pronoun field (`RecordArchives.cs:33,79`). Hess's pronoun was in `role`; D keeps it there.
 
-**D. The sequel's minor rows.** `dmc campaign sequel --start` (`src/Dmc.Cli/Campaign/SequelDigest.cs:50-54`) also copies the closed campaign's minor table rows into the sequel's `records/minor-npcs.json`, keeping `met` and `source`. Today `--start` writes only under `digests/` (`:54`). That scope widens by one file, an open question for the maintainer.
+**D. The sequel's minor rows.** `dmc campaign sequel --start` (`src/Dmc.Cli/Campaign/SequelDigest.cs:50-54`) also copies the closed campaign's minor table rows into the sequel's `records/minor-npcs.json`, keeping `met` and `source`. Today `--start` writes only under `digests/` (`:54`); the scope widens by one file.
 
 ## The simpler way considered
 
-More sentences is how this happened (#335). A Stop hook that recalls every name DMC writes would be a new layer. Instead, C and D reuse the Present-line sheet part and the existing minor table, and A takes out more text than it adds.
+A Stop hook that recalls every name DMC writes would be a new layer. Instead, C and D reuse the Present-line sheet part and the existing minor table, and A takes out more text than it adds.
 
 ## Cost (Development 1, Core 3)
 

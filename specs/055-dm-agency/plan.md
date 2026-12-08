@@ -24,7 +24,7 @@ The goal is to fix #335's three causes: a passive DM, checks that depend on conf
   - In a module campaign, this applies to Character arcs only. The module drives the rest (Dungeon Master 3).
 - **One standing check.** `:71` ("Check them instead of trusting your recollection…") is reworded to: before every reply, check the files for each person, place, item, number and rule it uses. Use the hook's lines first, then `dmc recall` or `dmc lookup rules`. `:73`'s confidence clause goes. `:78`'s "recall it first" becomes part of the standing check, which has one home at `:71`. A published monster's block comes from `dmc lookup rules <name>`, with its source written in the tracker (`:91`). Whether the local reference matches the campaign's edition is **unverified**, because `dmc lookup` takes no edition argument (`src/Dmc.Cli/Commands/LookupCommand.cs`). Without a reference, the edition's SRD by web search is used, as `:73` already says.
 - **Fight sizing gets a lower bound** (`:93-99` has only upper bounds). A fight costs a party of this size, companions included, real HP or resources at the chosen difficulty. A fight that proves too easy changes the next one before initiative.
-- **Dropped at the maintainer's word**: `:55` (unenforced; `:57-61` stay), `:26`'s create clause (home: `dmc-new-campaign:66`), `:20`'s first sentence (repeats `:19`).
+- **Dropped at the maintainer's word**: `:55` (unenforced), `:26`'s create clause (new-campaign `:66`), `:20`'s first sentence (repeats `:19`), `:24`'s second (resume `:22` reads both). List: #335.
 - **Restraints cut.** Process guards go from § The player decides (`:150-157`), § Out of character (`:175-179`) and § Narration (`:195`). These are the asks, waits and confirms that only patch a past slip. What stays is any rule the constitution needs, or that states the player's own preference:
   - dice (`:121-144`)
   - never acting for the PC (`:148`)
@@ -46,7 +46,7 @@ A Stop hook that recalls every name DMC writes would be a new layer. Instead, C 
 ## Cost (Development 1, Core 3)
 
 - `kit/dm-rules.md`: about +1,600 bytes added, paid for by larger cuts. The net is negative in both bytes and lines (done line 1). The exact figures are **unverified** until the build.
-- `dmc-new-campaign`: about +250 bytes, minus `:150`'s clause. The full save: about -100 bytes (`:48` points to the new home).
+- `dmc-new-campaign`: about +250 bytes, minus `:150`'s clause. Full save: about -100 bytes.
 - The hook: one line for each minor person present, at each refresh (`SheetReminder.cs:24`), inside the cap of 10,000 bytes.
 - The standing check: each `dmc recall` prints up to 6,000 bytes (`src/Dmc.Cli/Retrieval/Recall.cs:19`). The cost per turn is **unverified**. It is measured on the replays: recall calls and bytes per reply, against attempt 1's logs.
 - `dmc size`: no resume read changes.

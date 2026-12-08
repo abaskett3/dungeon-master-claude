@@ -4,15 +4,14 @@
 
 Goal (#337; the player, 2026-12-07): a campaign keeps the calendar it started with, Harptos proper by default,
 Greyhawk's or the player's own as options; a sequel keeps its predecessor's. `dmc` holds no calendar in code. The
-player gains campaigns in any world, dated in its own calendar.
+player gains campaigns in any world, in its own calendar.
 
 Done when:
-
 1. Output tests, written first against today's code, pin `dmc calendar today` and `day`, `records show`, `recall`,
-   `lookup` and the record-date messages for a campaign with no `calendar` key; they pass unchanged after the change.
-2. `HarptosTests.cs` keeps every assertion against `harptos-seven-day`; only its calls change (instance, not static).
+   `lookup` and the record-date messages for a campaign with no `calendar` key; they pass unchanged after.
+2. `HarptosTests.cs` keeps every assertion against `harptos-seven-day`; only its calls change.
 3. New tests for `harptos`, `greyhawk` and a custom definition: year length, leap day, parse and print, refusals,
-   Greyhawk's weekday; a Harptos-proper date prints bare (`Midsummer, 1493 DR`).
+   Greyhawk's weekday (none on a festival day); a Harptos-proper date prints bare (`Midsummer, 1493 DR`).
 4. `grep -rnE "Hammer|Eleint|Midsummer|Highharvestide|Fireseek|DR\\b" src/` hits only comments and tests.
 5. A bad `calendar` (unknown name, broken definition) gets a one-line refusal from every command that reads dates.
 
@@ -21,15 +20,16 @@ Done when:
 **A definition** (JSON): `name`, `era` (required: a year is 3-4 digits with the era, or 4 digits, as
 `Harptos.cs:254` reads it today), `months` in order as `{ "name", "days" }` (a one-day entry is a named day, written
 by its name, never a number), optional `leap` `{ "name", "after", "every" }`, optional `week` `{ "days": [...] }`
-(weeks run through every day; no `week`, no weekday), with an optional `start` (year 1's first weekday). Three ship in `kit/templates/calendars/`: `templates/` is already generated
+(weeks run through every day, or with `"monthly": true` start again on each month's 1st, named days having no
+weekday; no `week`, no weekday). Three ship in `kit/templates/calendars/`: `templates/` is already generated
 (`src/Dmc.Cli/Kit/GeneratedFiles.cs:32`), a `kit/calendars/` would need a new table entry (`:28-35`), and the model can
 copy one to write the player's own. `dmc` reads them from its embedded `kit/` (`Dmc.Cli.csproj:70`).
 
 - `harptos.json`: the months and named days of `Harptos.cs:57-62`, Shieldmeet every 4 after Midsummer, no week.
 - `harptos-seven-day.json`: the same, week Monday to Sunday (`Harptos.cs:65`).
-- `greyhawk.json`: twelve 28-day months and four 7-day festivals (364 days), era CY, week Starday to Freeday,
-  `start` Starday. Source: greyhawkonline.com/greyhawkwiki/Month and /Week (unverified
-  against a printed book).
+- `greyhawk.json`: Needfest first, twelve 28-day months, four 6-day festivals (360 days), era CY, week Starday to
+  Freeday, monthly. Source: *Dungeon Master's Guide* (2024), p. 146 (months, festivals, weekdays) and the "576 CY
+  (Common Year)" of chapter 5; its wheel spells "Godmonth", which the file keeps.
 
 **Code** (`src/Dmc.Cli/Calendar/`):
 
@@ -53,10 +53,10 @@ copy one to write the player's own. `dmc` reads them from its embedded `kit/` (`
   the `SceneBook` (`RecordRules.cs:322-331`): `Lenient` takes an optional calendar, which `MigrationChecks.cs:280,355,
   370,390` load from the campaign; `DayNotes` (`RecordRules.cs:138`) gets the book from `Check`. Hook output goes the
   same way (`RecordEdit.cs:81`, `kit/settings.json:149`).
-- `OldCalendar.cs`, `CalendarDraft.cs` (migration 012) use the `harptos-seven-day` instance (`CalendarDraft.cs:136,
-  174-197` use `YearForm`, `Ordinal`, `Months`); converting into other calendars is out of scope (#337).
+- `OldCalendar.cs`, `CalendarDraft.cs` (migration 012; `CalendarDraft.cs:136,174-197`) use the `harptos-seven-day`
+  instance; converting into other calendars is out of scope (#337).
 
-**Kit** (bytes measured at build; estimates here):
+**Kit** (bytes measured at build):
 
 - `templates/calendar.md`: the Harptos table and week (`:5-31`, 1,019 bytes) go to the definitions. "Writing a date"
   stays, for any calendar, with `:36` saying `dmc` gives the weekday when the calendar has a week. A short section
@@ -66,7 +66,7 @@ copy one to write the player's own. `dmc` reads them from its embedded `kit/` (`
 - `dm-rules.md:91`: "(Harptos, no weekday)" becomes "(its calendar, no weekday)": +5 bytes.
 - `dmc-new-campaign/SKILL.md:99-100`: `calendar.json` names the calendar: the module's or setting's, else ask,
   Harptos by default, Greyhawk or the player's own (from a file in `templates/calendars/`); a weekday reference only
-  when the week has no `start`; a sequel copies its Continues campaign's `calendar` and `weekday`, and writes no
+  when the week is not monthly; a sequel copies its Continues campaign's `calendar` and `weekday`, and writes no
   `calendar` when it has none. `:100` "Harptos" becomes "its calendar". About +350 bytes.
 - `dmc-resume-campaign/SKILL.md:23`: "the in-world date with its weekday, and use that weekday" becomes "the
   in-world date, and use any weekday it gives": about +5 bytes. `dmc size` unchanged.
@@ -75,7 +75,7 @@ copy one to write the player's own. `dmc` reads them from its embedded `kit/` (`
 ## Simpler ways considered
 
 Named calendars in code: rejected by the player (a world's own calendar could not be played). One Harptos file plus a
-week in `calendar.json`: the default would need a week in code; two data files are simpler.
+week in `calendar.json`: the default would need a week in code.
 
 ## Migration
 
@@ -84,7 +84,7 @@ None proposed: `calendar` is a new optional field, and a file without it reads a
 
 ## Tests and documents
 
-Tests as the done line; `ToolkitTests` sees the three definitions generated. Documents: `.docs/campaign-files.md`,
+As the done line; `ToolkitTests` sees the definitions. Documents: `.docs/campaign-files.md`,
 `dmc-reference.md`, `user-guide.md`, `architecture.md`, `decisions.md` (new entry; "The Harptos calendar" marked
 superseded in part), `roadmap.md`.
 
@@ -93,10 +93,10 @@ superseded in part), `roadmap.md`.
 1. **No `calendar` means `harptos-seven-day`**: every campaign so far keeps it (`decisions.md` "The Harptos
    calendar"). New campaigns write `calendar`, so the default seen at a start is Harptos proper.
 2. **A one-day month is a named day**: Harptos's festivals and Greyhawk's festival weeks fit one list.
-3. **A week's `start`** lets Greyhawk need no question to the player; the skill would otherwise carry its weekday.
-4. **Weeks only run through the year.** The issue also named weeks that restart each month; Harptos proper prints
-   no weekday (the player, 2026-12-07), so nothing shipped needs it.
-5. **`era` is required**, so a year always reads as it does today.
+3. **A `monthly` week** fits Greyhawk: each 28-day month is four weeks (DMG 2024 p. 146) and its 360-day year is
+   no whole number of weeks, so each month's 1st is a Starday and no campaign needs a weekday reference.
+4. **Harptos proper has no `week`**: it prints no weekday (the player, 2026-12-07), so tendays need no support.
+5. **`era` is required**, so a year reads as today.
 
 ## For the maintainer
 
@@ -106,4 +106,4 @@ superseded in part), `roadmap.md`.
    `calendar.md` losing a table that only new-campaign and migration 012 point to (`grep -rn "calendar.md" kit`); the
    hook's and `dmc`'s output are pinned identical by done line 1. No play log uses another calendar. Recommended:
    none, as `.docs/development.md` § The slip test allows a PR to say why.
-3. **Branch**: `claude/project-thread-onwin4`, not `056-campaign-calendar`, the one this session can push.
+3. **Branch**: `claude/project-thread-onwin4` (this session's), not `056-campaign-calendar`.

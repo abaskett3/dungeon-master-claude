@@ -13,7 +13,7 @@ status: open | filed #N | released in X.Y.Z | fixed in X.Y.Z: no case in N play 
 category (pick one; the frontmatter above holds placeholders to replace):
   consistency  a name, number, count, distance, position or time that changed, or a fact the files held and DMC got wrong
   rules        a rule stated wrongly or applied differently the second time
-  combat       combat run against the procedure: fights sized wrongly, enemies that chase or heal without end, turns ended for the player
+  combat       combat run against the procedure: combat sized wrongly, enemies that chase or heal without end, turns ended for the player
   context      files read whole, files read again, a large resume, bookkeeping that costs more than the play it records
   pacing       quests or roleplay that never end, routine moments played out at length, rounds of "ready again"
   conduct      acting or rolling for the player's character, spoilers, advice that steered the player off their plan

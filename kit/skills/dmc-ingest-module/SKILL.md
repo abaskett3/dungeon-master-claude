@@ -51,7 +51,7 @@ Read the cover, table of contents, introduction and any "running the adventure" 
 
 - Title, publisher, rules edition (2014 or 2024), level range, intended party size, setting.
 - **Page offset**: the difference between the PDF page number and the printed page number. State which one all references in the digest use (use PDF page numbers, since that is what `dmc pdf` and the Read tool take).
-- A DM-only synopsis: the background, the villain's plan, how the adventure is expected to unfold and end.
+- A DM-only synopsis: the background, the antagonist's plan, how the adventure is expected to unfold and end.
 - Chapter list with page ranges and a one-line purpose for each.
 - Adventure flow: what leads to what, which parts are linear, which are open, level expectations per chapter.
 - Where the appendices are: monsters, magic items, NPCs, maps, handouts.

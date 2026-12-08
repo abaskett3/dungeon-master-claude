@@ -11,7 +11,7 @@ way back); you do the reading and rewriting, and the player decides.
 
 ## 0. Not now
 
-Do not start in the middle of a fight, with a roll pending or with a question to the player unanswered: say so in one
+Do not start in the middle of a combat, with a roll pending or with a question to the player unanswered: say so in one
 line and finish that first. Do not edit `.standard`, anything in `migrations/`, or anything in the campaign's
 `backups/` folder except the accounting file this skill names.
 

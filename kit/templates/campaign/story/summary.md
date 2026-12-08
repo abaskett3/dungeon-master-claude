@@ -4,7 +4,7 @@ A briefing for a DM taking over this campaign. Rewritten at every full save and 
 
 ## Premise
 
-<!-- Two or three sentences: the setting, the character, the central conflict as the player understands it. -->
+<!-- Two or three sentences: the setting, the PC, the central conflict as the player understands it. -->
 
 ## Earlier arcs
 
@@ -16,4 +16,4 @@ A briefing for a DM taking over this campaign. Rewritten at every full save and 
 
 ## Where things stand
 
-<!-- The immediate situation, the character's current goal, and the open questions on the player's mind. -->
+<!-- The immediate situation, the PC's current goal, and the open questions on the player's mind. -->

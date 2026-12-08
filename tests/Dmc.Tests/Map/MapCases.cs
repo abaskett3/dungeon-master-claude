@@ -69,7 +69,7 @@ public static partial class MapCases
     /// <summary>A number of creatures all in one cell, alternating enemy and ally, to crowd it.</summary>
     static List<object?> Crowd(int count, string at = "B2") =>
         Enumerable.Range(0, count).Select(n => (object?)Obj(("id", n.ToString()), ("name", $"Orc{n}"),
-            ("kind", n % 2 == 0 ? "enemy" : "ally"), ("at", at))).ToList();
+            ("kind", n % 2 == 0 ? "enemy" : "party"), ("at", at))).ToList();
 
     // ---------- the cases ----------
 
@@ -98,7 +98,7 @@ public static partial class MapCases
                 Obj(("id", "@"), ("name", "Thorin"), ("kind", "pc"), ("at", "B2")),
                 Obj(("id", "1"), ("name", "Goblin boss"), ("kind", "enemy"), ("at", "E2"), ("note", "bloodied")),
                 Obj(("id", "O"), ("name", "Ogre"), ("kind", "enemy"), ("at", "G2"), ("size", 2), ("note", "prone"), ("down", true)),
-                Obj(("id", "K2"), ("name", "Kira"), ("kind", "ally"), ("at", "C4")),
+                Obj(("id", "K2"), ("name", "Kira"), ("kind", "party"), ("at", "C4")),
                 Obj(("id", 7), ("at", "D4"))))));
 
         yield return Alone("every terrain", Hall(("grid", Arr("#.+=~^><To_,?X", "..............")), ("labels", Arr()),

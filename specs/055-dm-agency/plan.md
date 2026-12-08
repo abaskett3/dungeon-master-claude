@@ -14,7 +14,7 @@ The goal is to fix #335's three causes: a passive DM, checks that depend on conf
 ## Changes
 
 **A. `kit/dm-rules.md`**
-- **New § Running the story**, after `:5-10`. The one home for steering in play. The full save's Mix check (`kit/skills/dmc-campaign-full-save/SKILL.md:48`) will point to it, not repeat it. Today nothing checks the Arc plan during play (`:44,48` run at the full save only). The section says:
+- **New § Running the story**, after `:5-10`. One home for steering in play. The full save's Mix check (`kit/skills/dmc-campaign-full-save/SKILL.md:48`) will point to it, not repeat it. Today nothing checks the Arc plan during play (`:44,48` run at the full save only). The section says:
   - The world moves toward the current stage's unplayed beats. NPCs, companions and antagonists act on their wants without being prompted.
   - At a scene's end, the next scene goes toward an unplayed beat.
   - Cut away to a scene without the PC when the beat belongs to others.

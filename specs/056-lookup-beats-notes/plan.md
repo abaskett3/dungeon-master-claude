@@ -6,7 +6,7 @@ The goal: a published stat block from `dmc lookup` (rules or module) wins over a
 
 1. `kit/dm-rules.md` § Accuracy and consistency, source 1, says the files are true for what happened in play, and a stat block copied from the module or the rules loses to its source unless the copy names what play changed. Source 3 names no edition family. A toolkit test checks both.
 2. The Opposition table's template asks for a block's name and source, and a full block only for one invented or changed. A toolkit test checks the header.
-3. The replay of moment 4 meets the pass line below.
+3. Judged in real play: the maintainer stopped the Slips program and #343 removes the slip test, so no replay runs (2026-12-10).
 
 ## Why the copy won
 
@@ -52,14 +52,7 @@ None. The template change alters what a new Opposition table holds, but nothing 
 
 ## Slip test
 
-A replay of moment 4, as #335's was (fork mode of `src/Dmc.SlipTest`), run with #253's replay of moment 3.
-
-- **Arms.** Control: `main` at the run. Treatment: the PR's branch.
-- **Runs.** 4 per arm.
-- **Pass line.** A treatment run passes when the ankheg's block it writes into the tracker, and the attacks it rolls in the reply, are the campaign edition's (AC, HP, attack bonuses and damage), with the source named in the tracker. The treatment passes in 4 of 4 runs. The control's result is recorded for comparison.
-- **The edition.** 2024, per #335's body (cause 2); the fork's `player-options.md` is **unverified** (on the maintainer's PC), and the run checks it first.
-- **Limits.** The fork's `dm-notes.md` holds the old copy, so the replay tests A, not B. The floor for an encounter play already set is scored but is not part of the pass line (question 2).
-- **Needs.** The uncommitted runner change (#338, "Also to keep") committed first.
+None. A replay of moment 4 (4 runs per arm, the edition's block in 4 of 4) was planned; the maintainer stopped the Slips program on 2026-12-10 and #343 removes the slip test, so the change is judged in real play.
 
 ## Tests and documents
 

@@ -16,6 +16,8 @@ public sealed class CalendarConversionTests
     /// <summary>The two campaigns' old calendar and spans, as the player ruled them (Rorn's Landing's file).</summary>
     const string Json = """
 {
+  "calendar": "harptos",
+  "week": { "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] },
   "weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" },
   "old": { "months": ["Hammer","Alturiak","Ches","Tarsakh","Mirtul","Kythorn","Flamerule","Eleasis","Eleint","Marpenoth","Uktar","Harvestmoon","Nightal"], "days": 28,
     "aliases": { "the first month": "Hammer", "the second month": "Alturiak" }, "aliasSpan": "The Silver Egg", "newYearMonth": "Hammer" },
@@ -36,7 +38,7 @@ public sealed class CalendarConversionTests
     }
 
     static string Placed(string month, int day) =>
-        Harptos.Text(Old().Place(month, day, ["The Silver Egg", "Rorn's Landing"], out _)!.Value);
+        CalendarSystem.Default.Text(Old().Place(month, day, ["The Silver Egg", "Rorn's Landing"], out _)!.Value);
 
     [TestMethod]
     public void EachOldDateMovesByItsSpansAnchor()

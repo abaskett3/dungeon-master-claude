@@ -11,9 +11,9 @@ checks: [calendar-in-place]
 
 ## What changes
 
-Every campaign uses the Harptos calendar (`templates/calendar.md`): twelve months of 30 days, five festival days and
-Shieldmeet, seven-day weeks that run through festival days, years in DR. The campaign gets `calendar.json` with its
-weekday reference, one date whose weekday is known, so `dmc` can give every date its weekday and you never count one.
+The campaign keeps the Harptos calendar (`templates/calendars/harptos.json`): twelve months of 30 days, five festival
+days and Shieldmeet, years in DR, with seven-day weeks of its own that run through festival days. The campaign gets
+`calendar.json` naming that calendar and week, with its weekday reference, one date whose weekday is known, so `dmc` can give every date its weekday and you never count one.
 A campaign that kept another calendar (months of another length, a month Harptos does not have, dates with no year)
 has each of its dates moved to Harptos by an anchor date both calendars share, on a change list the player approves
 first.
@@ -26,7 +26,7 @@ before any file changes. Ask whether to go on now. On a no, stop: nothing has ch
 
 ## Steps
 
-Read `templates/calendar.md` before you start. Every step first checks whether it is needed.
+Read `templates/calendar.md` and `templates/calendars/harptos.json` before you start. Every step first checks whether it is needed.
 
 1. **Already done?** If the campaign has `calendar.json` and `dmc calendar today <campaign>` prints a date with its
    weekday, and the canon's calendar is Harptos, go to step 8.
@@ -35,13 +35,14 @@ Read `templates/calendar.md` before you start. Every step first checks whether i
    convert: go to step 3, then step 8. Otherwise go to step 4.
 3. **The weekday reference.** Take the game state's in-world date and the weekday the files give it (the last session
    log's in-world start, or the player). Ask the player to confirm it. Write `calendar.json` with Write:
-   `{ "weekday": { "date": "the 30th of Eleint, 1493 DR", "is": "Sunday" } }`. If a date in the files has no year, ask
+   `{ "calendar": "harptos", "week": { "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+   "Sunday"] }, "weekday": { "date": "the 30th of Eleint, 1493 DR", "is": "Sunday" } }`. If a date in the files has no year, ask
    the player the year and add it in the same words (`the 3rd of Eleint, 1493 DR`), one Edit for each.
 4. **The old calendar.** Ask the player, and write their answers into a file outside the campaign (in the DMC folder's
    `exports/`, say `exports/<campaign>.calendar.json`), as `templates/calendar.md` § Converting another calendar lays it
    out: the old months and their length, the other names a month has, each span of play with its anchor (a day both
    calendars have, such as New Year or Midsummer), the anchor's Harptos date with its year, which files or lines take
-   which span, the holiday words to review, and the weekday reference. If the player gives you a prepared file, use it.
+   which span, the holiday words to review, and the `calendar`, `week` and `weekday` of step 3. If the player gives you a prepared file, use it.
 5. **The change list.** Run `dmc calendar draft <campaign> --calendar <file>`. It writes
    `backups/<campaign>.calendar-draft.md`: every old date with its Harptos date, in groups, and each line with a
    holiday word, marked `keep`. Nothing in the campaign changes. Put to the player:
@@ -81,5 +82,5 @@ None: every changed line keeps its content with its date in Harptos, and is acco
 
 ## Done when
 
-The check passes: `calendar-in-place` (`calendar.json` is there with a weekday reference that reads, and when it
+The check passes: `calendar-in-place` (`calendar.json` is there, reads, and has the weekday reference its week needs, and when it
 records an old calendar, no date of that calendar is left without its year).

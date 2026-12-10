@@ -1405,8 +1405,10 @@ public sealed partial class ToolkitTests
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
     /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
+    /// Spec 056 lowers it by 9: the in-world date's "(Harptos, no weekday)" became "(no weekday)", as the campaign's
+    /// <c>calendar.json</c> names its calendar.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_069;
+    const int DmRulesBytesAllowed = 31_060;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

@@ -836,7 +836,7 @@ Who calls whom what, the relationships between persons, and each person's limits
 Spec 036 (issue #291) adds the rest of a sheet. `records/<name>-history.json` holds a sheet's archive and `records/minor-npcs.json` the minor table (T041, T042): `show <campaign> PERSON --history` and `show <campaign> --minor` print them with sources as the Markdown files they replace, `check` and the edit hook check their sources (a new quotation of the player against the session's messages too), dates and shape (one entry a name; no minor entry for a person whose record holds their sheet), recall and `dmc lookup` search their prints, and `campaign sequel` and the closing sample read them. A record may name its `sheet` (and its `title`, when the sheet's title adds a bracket to the person's name, which the print keeps) and hold `facts` (a key, one value, a source) and `lists` (a list's name, one fact's text, a source), each with an optional `section` and `card`. The checks refuse a second fact with a key the record has (ignoring case), a fact or entry with no source or a scene the logs lack, a score (`STR` to `CHA`) outside 1 to 30, a save, `Proficiency bonus` or `Passive Perception` that is not its number, a date with no year (a date is an ordinal next to a Harptos month name, `the 14th of Eleasis` or `Eleasis 14th`; any other ordinal is not one, and `the` and an ordinal from 1st to 30th with no month next to it, `on the 14th`, stands with a note asking for its month and year; a run with no ordinal from 1 to 30, `the 58th informant`, is no day and gets none, spec 047) in a fact, an entry, and, on a record that holds a sheet, a limit or a `when`, and a record with facts and no `sheet`. A new key or list name stands, with a note that lists the record's keys and lists and names any that shares a word with it. `show` adds a `Facts:` line and a line per list; `--card`, `--sheet` and `--all` print the record as its sheet, with sources, to the end of the play card, to History, or whole (a record with no sheet prints its text view). Where a sheet's Markdown file is gone, `dmc size`, the prompt hook's sheet lines, `dmc sheet` and `check`'s sample lines read the print without sources; `check` adds `sheet-and-record`, a Markdown sheet left beside the record that prints it. `dmc recall` and `dmc lookup` search the print with sources as a sheet: a hit names the sheet's path in `character-sheets/` and the print's line (`show --all`). `dmc size` measures the print with its source marks, as the resume reads it, and compares a budget without them (#262). `dmc campaign sequel` takes a closed campaign's records that hold sheets as sources, one unit for each fact and entry, worded as the print words it. `draft --sheets` writes migration 011's draft, `backups/<backup>.sheets-draft.json`: one entry per line of each person sheet, with its section, label, text, line, and a source where the line names one scene. The full contract: `specs/036-sheet-facts/contracts/dmc-records.md`.
 ## calendar
 
-Added by spec 037 (issue #302).
+Added by spec 037 (issue #302); any calendar since spec 056 (issue #337).
 
 ```
 dmc calendar today <campaign> [--folder PATH]
@@ -845,15 +845,20 @@ dmc calendar draft <campaign> [--calendar FILE] [--folder PATH]
 dmc calendar apply <campaign> --yes [--folder PATH]
 ```
 
-The Harptos calendar (`templates/calendar.md`): twelve months of 30 days, five festival days and Shieldmeet (every
-fourth year), seven-day weeks that run through festival days, years in DR. `dmc` holds the arithmetic and returns dates;
-it decides nothing (the player's ruling, 2026-12-01).
+The campaign's calendar, as its `calendar.json` names it (`templates/calendar.md`): `harptos` (the default, no
+weekdays), `greyhawk` (seven-day weeks that start again each month), or a calendar of its own, with any `week` of its
+own. `Calendar/CalendarSystem` builds a calendar from its definition: the shipped ones are `kit/templates/calendars/*.json`,
+embedded in `dmc`. `dmc` holds the arithmetic and returns dates; it decides nothing (the player's ruling, 2026-12-01).
 
-- `today` prints the game state's in-world date with its weekday (`Sunday the 30th of Eleint, 1493 DR`).
-- `day` prints any date with its weekday (`dmc calendar day rorns-landing "Highharvestide, 1493 DR"` prints `Monday,
-  Highharvestide, 1493 DR`), and refuses a date with no year or a day Harptos does not have (a 31st). The weekday is
-  counted from the campaign's weekday reference in `calendar.json`; without one, the date prints with a note and no
-  weekday.
+- `today` prints the game state's in-world date, with its weekday when the calendar has one (`Sunday the 30th of
+  Eleint, 1493 DR` in Harptos with seven-day weeks; `the 30th of Eleint, 1493 DR` in Harptos as written).
+- `day` prints any date the same way, and refuses a date with no year or a day the calendar does not have (`"the 31st
+  of Eleint, 1493 DR" is not a day of the Harptos calendar (a month has thirty days; Shieldmeet comes only in a year
+  divisible by four)`). A week that runs through the year is counted from the weekday reference in `calendar.json`;
+  without one, the date prints with a note and no weekday. A monthly week needs none; a festival has no weekday in it.
+- Both refuse, in one line, a `calendar.json` that does not read: not JSON, a calendar the kit does not ship, a
+  definition that is no calendar (no era, a name twice, a week of fewer than two days), or a weekday reference that
+  does not fit the calendar's week (one from before spec 056, with no `calendar`, names migration 015).
 - `draft` writes the change list of the campaign's old-calendar dates to `backups/<campaign>.calendar-draft.md` and
   changes nothing else, closed campaign or not. It reads every `.md` and `.json` file but `import/`, `backups/`,
   `exports/`, `maps/` and `calendar.json`; places each old date with no year after it by the spans of `calendar.json`
@@ -868,12 +873,15 @@ it decides nothing (the player's ruling, 2026-12-01).
   each changed line as `reworded` in the latest backup's accounting file. It prints the counts.
 
 **Full dates on the way out (FR-010).** `dmc records show`, `dmc recall` (and `--scene`) and `dmc
-lookup` on a campaign give each date that has its year its weekday, counted from the campaign's reference. A date
-that already has a weekday, or no year, is printed as written. Files are never changed by a read.
+lookup` on a campaign give each date that has its year its weekday, when the campaign's calendar has a week. A date
+that already has a weekday, or no year, or no weekday of its own, is printed as written, and so is every date of a
+campaign whose `calendar.json` does not read. Files are never changed by a read.
 
 **The date rule.** The check after each edit (spec 036's full-date rule) also refuses a day
-Harptos does not have: a day above 30 next to a month (`every month has thirty days`), or a day number on a festival
-(`the 2nd of Midsummer`). A festival's name alone is the holiday, not a date.
+the campaign's calendar does not have: a day past its longest month next to a month (`every month has thirty days` in
+Harptos, `no month has more than twenty-eight days` in Greyhawk), or a day number on a named day (`the 2nd of
+Midsummer`). A named day's name alone is the holiday, not a date. A year is three or four digits, or up to four with
+the calendar's era (`12 AT`).
 
 ## labels
 

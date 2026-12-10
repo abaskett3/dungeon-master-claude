@@ -1,0 +1,2 @@
+# 015: made with dmc campaign verify --list of after/ against a backup of before/.
+# calendar.json gains its calendar and week; verify finds no content unit in it, so it needs no line.

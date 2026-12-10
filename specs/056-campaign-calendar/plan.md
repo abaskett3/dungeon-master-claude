@@ -22,8 +22,7 @@ Done when:
 by its name, never a number), optional `leap` `{ "name", "after", "every" }`, optional `week` `{ "days": [...] }`
 (weeks run through every day, or with `"monthly": true` start again on each month's 1st, festivals having no
 weekday; no `week`, no weekday). Two ship in `kit/templates/calendars/`: `templates/` is already generated
-(`Kit/GeneratedFiles.cs:32`), `kit/calendars/` would need a table entry (`:28-35`), and the model can copy one
-for a campaign's own, inline in `calendar.json`. `dmc` reads them from its embedded `kit/` (`Dmc.Cli.csproj:70`).
+(`Kit/GeneratedFiles.cs:32`), and the model can copy one for a campaign's own. `dmc` reads them from its embedded `kit/` (`Dmc.Cli.csproj:70`).
 
 - `harptos.json`: the months and named days of `Harptos.cs:57-62`, Shieldmeet every 4 after Midsummer, no week.
 - `greyhawk.json`: Needfest first, twelve 28-day months, four 6-day festivals (360 days), era CY, week Starday to
@@ -59,16 +58,15 @@ for a campaign's own, inline in `calendar.json`. `dmc` reads them from its embed
 
 - `templates/calendar.md`: the Harptos table and week (`:5-31`, 1,019 bytes) go to the definitions. "Writing a date"
   stays, for any calendar, with `:36` saying `dmc` gives the weekday when the calendar has a week. A short section
-  names the two shipped and a made-up one's shape. About -600 bytes of 3,801.
+  names the two shipped and a made-up one's shape.
 - `migrations/012-harptos-calendar.md:14,29,37`: 012 writes migration 015's seven-day Harptos into `calendar.json`
   with the weekday (012 has not run on the closed campaigns, `.docs/roadmap.md:67`).
 - `migrations/015-campaign-calendar.md` (new): see Migration.
-- `dm-rules.md:91`: "(Harptos, no weekday)" becomes "(its calendar, no weekday)": +5 bytes.
 - `dmc-new-campaign/SKILL.md:99-100`: `calendar.json` names the calendar: the module's or setting's, else ask:
   Harptos by default, Greyhawk, or any the player makes up, written inline from their words; a weekday reference
-  only when the week runs through the year; a sequel copies its Continues campaign's `calendar` and `weekday`. `:100` "Harptos" becomes "its calendar". About +350 bytes.
+  only when the week runs through the year; a sequel copies its Continues campaign's `calendar` and `weekday`. `:100` "Harptos" becomes "its calendar".
 - `dmc-resume-campaign/SKILL.md:23`: "the in-world date with its weekday, and use that weekday" becomes "the
-  in-world date, and use any weekday it gives": about +5 bytes. `dmc size` unchanged.
+  in-world date, and use any weekday it gives". `dmc size` unchanged.
 - `records-format.md:85`: "Harptos" becomes "campaign's": +3 bytes.
 
 ## Simpler ways considered
@@ -79,9 +77,8 @@ shipped choice: rejected by the player (2026-12-08); it is one campaign's own ca
 ## Migration
 
 Migration 015, as #337 asked. Every campaign so far keeps Harptos with seven-day weeks (`decisions.md` "The Harptos
-calendar"), but a file with no `calendar` now reads as Harptos proper. 015 writes that calendar, as a definition the
-migration file holds, into each `calendar.json` that has a `weekday` and no `calendar`. Its check `calendar-named`
-passes when `dmc calendar today` reads the file. Until 015 runs, `dmc` refuses the file and names the migration.
+calendar"), but a file with no `calendar` now reads as Harptos proper. 015 writes that calendar into each `calendar.json`
+with a `weekday` and no `calendar`. Its check `calendar-named` passes when the file reads. Until 015 runs, `dmc` refuses the file and names the migration.
 
 ## Tests and documents
 
@@ -105,3 +102,10 @@ superseded in part), `roadmap.md`.
 1. **Slip test**: none. Play changes for existing campaigns are `dm-rules.md:91` (+5 bytes), the resume line, and
    `calendar.md` losing a table only new-campaign and 012 point to; `dmc` and hook output are pinned by done line 1.
 2. **Branch**: `337-calendar-generalization`.
+
+## Changed in the build
+
+- A campaign's `week` replaces its calendar's: seven-day Harptos is `"calendar": "harptos"` plus the week (two
+  lines for migration 015), not a whole definition. Migration 012 converts into the shipped `harptos`.
+- `dm-rules.md:91` says "(no weekday)": -9 bytes, cap lowered. `templates/calendar.md` grew to 4,254 bytes.
+- Only `dmc calendar` refuses a bad file; readers return dates as written. A year may be 1-4 digits with the era.

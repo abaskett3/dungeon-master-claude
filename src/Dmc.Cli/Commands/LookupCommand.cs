@@ -50,10 +50,11 @@ whose text holds the words. It changes nothing.
             return 0;
         }
         string folder = DmcFolder.FromOption(request.Folder);
-        // A campaign's dates come back full, weekday included (spec 037 FR-010); a module's or the rules' have no reference.
-        var reference = Calendar.CalendarFile.ReferenceForSource(folder, request.Source);
+        // A campaign's dates come back full, weekday included where its calendar gives one (spec 037 FR-010, spec 056); a
+        // module's or the rules' are returned as written.
+        var calendar = Calendar.CalendarFile.ForSource(folder, request.Source);
         foreach (string line in Lookup.Run(folder, request.Source, request.Heading))
-            io.Out.WriteLine(Calendar.Harptos.Full(line, reference));
+            io.Out.WriteLine(calendar is null ? line : calendar.Full(line));
         return 0;
     }
 }

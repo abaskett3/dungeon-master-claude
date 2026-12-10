@@ -18,11 +18,11 @@ Only `release.yml` uploads artifacts: `actions/upload-artifact` at `.github/work
 **A. New `.github/workflows/clean-artifacts.yml`**, with a header comment:
 - `on: schedule: - cron: "17 3 * * *"` (03:17 UTC, off the busy hour) and `workflow_dispatch:`.
 - `permissions: actions: write` at the top level, nothing else, so `contents` and the rest are `none`.
-- One job on `ubuntu-latest`, `timeout-minutes: 15`, no checkout (it needs no files). One `run` step with `GH_TOKEN: ${{ github.token }}`, using the `gh` that is on the runner image:
+- One job on `ubuntu-latest`, `timeout-minutes: 15`, no checkout. One `run` step with `GH_TOKEN: ${{ github.token }}`, using the `gh` that is on the runner image:
   1. Work out the cutoff: `cutoff=$(date -u -d '7 days ago' +%s)`. `gh --jq` takes no `--arg`, so the shell puts the number into a double-quoted filter.
   2. List first, then delete: `gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq` selecting `.expired | not` and `(.created_at | fromdateiso8601) < cutoff`, printing `id size name` lines to a temporary file. Listing everything before the first delete keeps the pages from shifting under the loop; the listing is not in `created_at` order, so paging while deleting would skip artifacts.
-  3. `gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"` for each, then one line: `Deleted N artifacts, B bytes.`
-  - `set -euo pipefail`: a failed list or delete fails the run, so a broken run is visible in the Actions tab; the next night's run picks up what was left. Counters are written `n=$((n + 1))`, not `((n++))`, which exits under `-e` when n is 0. A delete that answers 404 (the artifact expired or was deleted by hand since the listing) counts as done, not as a failure.
+  3. `gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" </dev/null` for each, then one line: `Deleted N artifacts, B bytes. Already gone: G. Failed: F.`
+  - `set -euo pipefail`: a failed list fails the run; a failed delete is logged, the loop goes on, and the run fails at the end, so a broken run is visible in the Actions tab without one bad artifact blocking the rest (changed in the build, after review). Counters are written `n=$((n + 1))`, not `((n++))`, which exits under `-e` when n is 0. A 404 (expired or deleted since the listing) counts as already gone.
 
 **B. Documents**
 - `.docs/development.md:23` (the `.github/workflows/` row): add `clean-artifacts.yml` (deletes artifacts older than 7 days, nightly).
@@ -54,7 +54,7 @@ No migration: no template or campaign file changes (Development 2). No slip test
 
 - **7 days, measured from `created_at`.** The issue's number; `updated_at` would let an artifact live on if something touched it.
 - **Every artifact, from every workflow and branch, including a release tag's.** A published release holds its files as release assets (`.docs/releases.md`), so its build artifacts are not needed after the run. Nothing is kept by name.
-- **Expired artifacts are skipped**, and **the run fails on the first error** other than 404: simpler, and the next night retries.
+- **Expired artifacts are skipped**; a failed delete other than 404 fails the run at the end, and the next night retries.
 
 ## Limits
 

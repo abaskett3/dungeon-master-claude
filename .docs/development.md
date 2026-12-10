@@ -20,7 +20,7 @@ This document is for contributors changing `dmc`, the kit (the Dungeon Master ru
 | `src/Dmc.Cli/` | `dmc`'s source (C#, .NET 10) |
 | `src/Dmc.SlipTest/` | `slip-test`, the replay runner that measures slips (spec 024), and the offline trial of `dmc labels check` (spec 039), which it references `dmc` for: developer tooling, built and tested with the solution, never released or run in CI (see [The slip test](#the-slip-test)) |
 | `tests/Dmc.Tests/` | The tests (MSTest and Playwright) |
-| `.github/workflows/` | `tests.yml` (CI) and `release.yml` (releases); `.github/release/sign.sh` signs a release's checksum list (see [releases.md](releases.md)) |
+| `.github/workflows/` | `tests.yml` (CI), `release.yml` (releases), and `clean-artifacts.yml`, which deletes workflow artifacts after a week, nightly (see [decisions.md](decisions.md#workflow-artifacts-are-deleted-after-7-days)); `.github/release/sign.sh` signs a release's checksum list (see [releases.md](releases.md)) |
 | `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `dmc.sln` | Shared build settings, centrally pinned package versions, the SDK pin, the solution |
 | `.docs/` | These documents |
 | `specs/` | One `plan.md` per change since Spec Kit was removed, and the specs, plans and task lists of the changes before it, kept as a record (see [Planning a change](#planning-a-change)) |

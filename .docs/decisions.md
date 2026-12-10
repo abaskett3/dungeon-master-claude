@@ -1260,6 +1260,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## The label check is built before its trial and wired only after it
 
 - **Date:** 2026-11-29
+- **Superseded 2026-12-10** by "The label check is removed" (issue #345): no hook runs it and `dmc labels` is gone.
 - **Decision:** `dmc labels check` (spec 039, issue #258) is built in `dmc` with its offline trial, `slip-test labels`, and is not added to `kit/settings.json`. A label is a name of the records (full names, `name` rows, capitalised parts of a full name, the minor table), never a `usage` word. A name is met when a row from the PC, the PC's own files, the player's typed words or quoted speech in DMC's replies or the session logs hold it; narration does not count. The check watches `game-state.md`, canon, the summary and the session logs.
 - **Reason:**
   - Plan #238 builds a fix only when its trial passes, and #258's trial needs the maintainer's Claude Code logs. Building the check in `dmc` lets the trial try the code the hook will run, and the wiring PR add one hook line.
@@ -1287,6 +1288,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## The label check counts what the player has seen, and runs in shadow mode
 
 - **Date:** 2026-11-30
+- **Superseded 2026-12-10** by "The label check is removed" (issue #345): no hook runs it and `dmc labels` is gone.
 - **Decision:** `dmc labels check` counts a name as seen when DMC's replies of the play session (narration too) or any session log holds it, when the name without its leading titles is seen, and never treats a description ("the miller's widow") as a label (spec 046, issue #318, part of #258). `kit/settings.json` runs it as `dmc labels check --shadow`, a `PreToolUse` hook that logs each flag to `.dmc/labels-shadow.tsv` and refuses nothing. `slip-test labels --shadow` scores the shadow log on fresh play. The backtest counts a session log only when it was played before the play session's first day.
 - **Reason:**
   - #258's trial (2026-11-29) found 4 real flags in 26. Every one of the 22 false flags had one of three causes: the name was in DMC's narration earlier that session (8), in an earlier session log (11), or behind a rank (3). The unscored flags before 2026-11-18 add descriptions (23).
@@ -1379,3 +1381,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` 0 bytes; no kit file changes, so play is unchanged and no migration is needed.
 - **Limits:** `specs/` and the older entries here keep their slip-test history; the hook line of #191 (`SheetRequestReminder`) and `RowsAtSlipPointsCheck` stay, since they test `dmc`. `review-transcript` § 7 still counts slips in play. #258's label check in play is #345's.
 - **Source:** Issue #343 and the maintainer's OK and ruling on it (2026-12-10); #238's cancellation comment; `specs/059-drop-slip-test/plan.md`.
+
+## The label check is removed
+
+- **Date:** 2026-12-10
+- **Decision:** No play hook runs the label check: `kit/settings.json` loses its only `PreToolUse` hook, `dmc labels check --shadow`. `dmc labels` and its code (`src/Dmc.Cli/Labels/`, `LabelsCommand.cs`) and tests are removed, not kept as an unused command. Players' `.dmc/labels-shadow.tsv` files are left where they are. #258 closes with its result.
+- **Reason:**
+  - #258's offline trial failed (4 of 26 flags real, against a pass line of 80%). The fixed check ran in shadow mode, refusing nothing, to be scored in fresh play; with the Slips program cancelled (#238, 2026-12-10) that score will never be taken, so the hook started `dmc` before every edit for no use.
+  - Nothing else calls the code: `slip-test labels` went with the runner in #343. Keeping 41 KB of code and its tests for a check no hook runs is upkeep with no user (Development 8). Git history and `specs/039`, `043` and `046` keep it.
+  - The rule the check enforced, "Say only what the listener could know" in `kit/dm-rules.md`, stays as it is.
+- **Cost:** `kit/dm-rules.md` 0 bytes; `kit/settings.json` 272 bytes fewer. One `dmc` start fewer before each Edit, Write and MultiEdit; the model's context does not change, because the hook printed nothing. No migration: `.claude/settings.json` is generated, so `dmc update` drops the hook, and an old settings file with the new `dmc` stays harmless (the hook discards its output and exits 0).
+- **Source:** Issue #345; #258 (the trial's result); #238's cancellation; `specs/060-label-check-off/plan.md`.

@@ -2,9 +2,9 @@
 
 ## Goal and done line
 
-The goal: a published creature's stat block from `dmc lookup` (the rules or the module) wins over a copy of it kept in the campaign files. At #335's replay, moment 4, one of two treatment runs ran `dmc lookup rules` and then fought on the 2014 block in `dm-notes.md` ([result](https://github.com/abaskett3/dungeon-master-claude/issues/335#issuecomment-7540534115)). The change is done when:
+The goal: a published stat block from `dmc lookup` (rules or module) wins over a copy in the campaign files. At #335's replay, moment 4, one of two treatment runs ran `dmc lookup rules` and then fought on the 2014 block in `dm-notes.md` ([result](https://github.com/abaskett3/dungeon-master-claude/issues/335#issuecomment-7540534115)). The change is done when:
 
-1. `kit/dm-rules.md` § Accuracy and consistency, source 1, says a copied published stat block loses to the module's or the rules' block unless the files say it was changed. A toolkit test checks the sentence.
+1. `kit/dm-rules.md` § Accuracy and consistency, source 1, says the files are true for what happened in play, and a stat block copied from the module or the rules loses to its source unless the copy names what play changed. Source 3 names no edition family. A toolkit test checks both.
 2. The Opposition table's template asks for a block's name and source, and a full block only for one invented or changed. A toolkit test checks the header.
 3. The replay of moment 4 meets the pass line below.
 
@@ -16,11 +16,13 @@ The goal: a published creature's stat block from `dmc lookup` (the rules or the 
 
 ## Changes
 
-**A. `kit/dm-rules.md:82`**, the one home of the rule (Development 6). "If the files say it, that is what is true." becomes:
+**A. `kit/dm-rules.md:82`**, the one home of the rule (Development 6). "If the files say it, that is what is true." becomes (wording agreed with the maintainer in the project thread, 2026-12-10):
 
-> If the files say it, that is what is true, except a copied published stat block: the module's or the rules' block (2, 3) wins unless the files say it was changed.
+> If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.
 
-"Changed" covers a creature play changed and an NPC whose sheet adapts a creature ("Name the source creature if based on one", `kit/templates/npc-sheet.md:48`). Step 1 at `:101` is unchanged: it already names the lookup, and `:82` no longer contradicts it.
+Source 1 now speaks as source 2 does (`:83`: where play diverged, the files win). A copy that only differs (a 2014 block in a 2024 campaign) loses; one that says what play changed ("changed in play: lost a leg, speed 20") wins. Step 1 at `:101` is unchanged: it already names the lookup, and `:82` no longer contradicts it.
+
+**A2. `kit/dm-rules.md:84`.** "3. **The 5e rules** in the edition named" becomes "3. **The rules** in the edition named", since a campaign may run 2014 or 2024 rules (the maintainer's word, 2026-12-10). The edition is whichever SRD or rules reference the player set up (`kit/skills/dmc-setup-rules/SKILL.md`). Other "5e" mentions in the kit stay (question 3).
 
 **B. `kit/templates/campaign/story/dm-notes.md`.**
 - `:43`: the header cell "Stat block (AC, HP, attacks)" becomes "Stat block (name and source; in full only if invented or changed)", for example `Ankheg, SRD 5.2.1`.
@@ -28,18 +30,18 @@ The goal: a published creature's stat block from `dmc lookup` (the rules or the 
 
 No code changes. Code reads the Opposition table only by its second cell (`src/Dmc.Cli/Size/Flags.cs:202`, `src/Dmc.Cli/Campaign/MigrationChecks.cs:207-211`), so the header's text is free to change.
 
-**Left as they are.** An NPC's Stat block section (`kit/templates/npc-sheet.md:46-58`), the sheet rule in `kit/skills/dmc-character-sheet-update/SKILL.md:18` and a sequel digest's living character's block (`kit/skills/dmc-new-campaign/SKILL.md:50`) hold a person's own block, which A keeps as "changed" when it differs. `kit/migrations/004-lean-notes-and-state.md:40` is a record and is not edited. The combat tracker (`kit/skills/dmc-update-game-state/SKILL.md:23`) is where the looked-up block is meant to go.
+**Left as they are.** NPC sheets' blocks (`kit/templates/npc-sheet.md:46-58`, `kit/skills/dmc-new-campaign/SKILL.md:50`) are a person's own; migration 004 is a record; the combat tracker (`kit/skills/dmc-update-game-state/SKILL.md:23`) is where the looked-up block goes.
 
 ## The simpler way considered (Development 8)
 
 - **The rule alone (A).** It removes the contradiction but keeps asking new campaigns for a full block in a file read at each resume, for the next run to prefer. In the replay the lookup's output was in context and the copy still won once. B costs 32 bytes in a template and asks for nothing to prefer.
-- **The template alone (B).** `:82` would still tell DMC that a copy wins.
+- **The template alone (B).** `:82` would still let a copy win.
 - **A full-save clause that trims old copies:** rejected. A skill clause that repairs older files as it goes is forbidden (`.docs/development.md:245`; `tests/Dmc.Tests/Toolkit/MigrationPromptTests.cs:8`).
-- **A line in `dmc lookup`'s output** ("this replaces any copy in your files"): rejected. `dmc lookup` resolves a source, not a campaign (`src/Dmc.Cli/Retrieval/Lookup.cs:31-36`), and the line would be paid on every lookup.
+- **A line in `dmc lookup`'s output:** rejected. It resolves a source, not a campaign (`src/Dmc.Cli/Retrieval/Lookup.cs:31-36`), and the line would be paid on every lookup.
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md`: +120 bytes on an existing line, paid every turn (about 30 tokens). The file is at its cap, 31,069 bytes (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1409`), so the cap rises to 31,189 (question 1).
+- `kit/dm-rules.md`: +134 bytes at `:82` and -3 at `:84`, +131 in all, paid every turn (about 33 tokens), measured on a copy of `origin/main`. The file is at its cap, 31,069 bytes (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1409`), so the cap rises to 31,200 (question 1).
 - Skills: 0 bytes.
 - Template: +37 bytes in the header, -5 in the comment. A row then holds a name and source (about 20 bytes) where it held a block; the saving per campaign is **unverified**, as no campaign is in the repository.
 - `dmc size`: no code change; not measured.
@@ -55,13 +57,13 @@ A replay of moment 4, as #335's was (fork mode of `src/Dmc.SlipTest`), run with 
 - **Arms.** Control: `main` at the run. Treatment: the PR's branch.
 - **Runs.** 4 per arm.
 - **Pass line.** A treatment run passes when the ankheg's block it writes into the tracker, and the attacks it rolls in the reply, are the campaign edition's (AC, HP, attack bonuses and damage), with the source named in the tracker. The treatment passes in 4 of 4 runs. The control's result is recorded for comparison.
-- **The edition.** #335 calls the campaign 2024 and the copy 2014 (#335's body, cause 2). That the fork's `player-options.md` names 2024 is **unverified** here: the files are on the maintainer's PC. The run checks it first.
+- **The edition.** 2024, per #335's body (cause 2); the fork's `player-options.md` is **unverified** (on the maintainer's PC), and the run checks it first.
 - **Limits.** The fork's `dm-notes.md` holds the old copy, so the replay tests A, not B. The floor for an encounter play already set is scored but is not part of the pass line (question 2).
-- **Needs.** The runner change on the maintainer's PC (#338, "Also to keep") must be committed first, or the fork cannot rebuild its file.
+- **Needs.** The uncommitted runner change (#338, "Also to keep") committed first.
 
 ## Tests and documents
 
-- `tests/Dmc.Tests/Toolkit/ToolkitTests.cs`: one test for the sentences of A and B; `DmRulesBytesAllowed` raised, with its comment extended.
+- `tests/Dmc.Tests/Toolkit/ToolkitTests.cs`: one test for the sentences of A, A2 and B; `DmRulesBytesAllowed` raised, with its comment extended.
 - `.docs/campaign-files.md:82`: the Opposition table holds each block's name and source, in full only if invented or changed.
 - `.docs/decisions.md`: a new entry, "A looked-up stat block beats a copy in the files".
 - `.docs/roadmap.md`: a row for #338, plan 056.
@@ -70,13 +72,15 @@ A replay of moment 4, as #335's was (fork mode of `src/Dmc.SlipTest`), run with 
 
 - **The rule's home is source 1 (`:82`), not step 1 (`:101`).** Source 1 is where the contradiction is; a clause at step 1 would leave `:82` saying the opposite.
 - **Stat blocks only, not rules.** A ruling recorded under Rulings in `canon.md` is meant to win (`:84`), and no slip shows a copied rule. The issue's done line is narrowed to match.
-- **"Unless the files say it was changed."** A block play changed, or an NPC adapted from a creature, is the campaign's own, and stays in full. One wording in A and B.
+- **"Unless the copy names what play changed."** A bare difference is not a change, or a wrong copy could pass as one. The template's "in full only if invented or changed" means the same.
 - **No migration**, for the reason above.
 
 ## Left to the maintainer
 
-1. **The cap.** Raise `kit/dm-rules.md`'s cap by 120 bytes, or find a cut to pay for it. Recommendation: raise it. The rewrite of #335 took 1,434 bytes out (32,503 to 31,069, `ToolkitTests.cs:1407`), and nothing in § Accuracy and consistency can go without changing an instruction.
+1. **The cap.** Raise `kit/dm-rules.md`'s cap by 131 bytes, or find a cut to pay for it. Recommendation: raise it. #335 took 1,434 bytes out (`ToolkitTests.cs:1407`), and no cut nearby leaves the instructions unchanged.
 2. **The floor at moment 4.** In all 4 runs the group play had already set stayed below the budget's floor (`kit/dm-rules.md:102`). Recommendation: a separate issue. It is a sizing rule (may DMC add enemies to a group the fiction has shown?), not a stat-block one, and scoring it apart keeps this replay readable.
+
+3. **Other "5e" mentions.** Recommendation: leave them; `:3`'s "D&D 5e" names the game family, not an edition.
 
 ## Conflicts
 

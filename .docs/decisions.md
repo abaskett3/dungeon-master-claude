@@ -1055,7 +1055,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** With `--fork-session`, Claude Code 2.1.317 hands the UserPromptSubmit hook the fork's own new log before writing it, so `dmc context-check` read nothing and printed nothing in every fork of #263's first pilot, in both arms, while play had output at every point (#289's defect 1, found again in fresh mode). Resuming in place gives the hook a log that exists, as in play. Fresh mode's arms resume their own base sessions, so their thinking counts differ by design; Claude Code drops all of each base's thinking blocks on resume.
 - **Rejected:** A wrapper that hands the hook another log (#289's interim fix, outside the repository); `--fork-session` with a copy of the base log under the fork's id (the id is not known before the run).
 - **Cost:** Each run re-writes its arm's base context to the prompt cache, as the forks did (about $1.1 to $1.6 a run on #263's base at API prices).
-- **Source:** Issues #289, #290, #263; `src/Dmc.SlipTest/ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`.
+- **Source:** Issues #289, #290, #263; `src/Dmc.SlipTest/ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`. The runner was removed by #343.
 
 ## The slip test's base log leaves out the fork turn's request records, and the copy folder must be trusted (issue #289, spec 040)
 
@@ -1065,7 +1065,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Also (T007's pilot, 2026-11-29):** the arm's rules never reached a fork's request. Claude Code (2.1.33x) keeps an attachment's text as sent in the record's `rendered` property, and on resume sends that text as it is, rendering the attachment again only when `rendered` is missing. The runner replaced only the recorded file's content, so every fork sent play's rules, and #252's rebuilt pilot read the treatment's whole first request from the control's cache. The runner now replaces the rules in `rendered` too (or removes it when play's rules are not found whole), and the pilot's rules check looks there. Fork-mode trials that compared rules files before this fix compared nothing. A second local check confirmed it: each treatment run now writes its own cache. That check also found why #252's c1 lost play's canon reminder: the play campaign's `.closed` mark, made after that play, has no file-history backup and was copied as it is now, and the canon reminder prints nothing for a closed campaign. The copy now drops any closed mark made after the fork. Other files that file history does not track are still copied as they are now.
 - **Rejected:** Changing Claude Code's config to trust the copy (the trust step stays the maintainer's, FR-003); matching any record whose text contains the message (an assistant reply that quotes a short message would go); putting the count in `runs.tsv` (its columns are fixed by the contract).
 - **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
-- **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
+- **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`. The runner was removed by #343.
 
 ## Each slip-test run keeps its file changes as a diff (spec 048)
 
@@ -1075,7 +1075,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** Copying the changed files whole into a folder per run (a scorer reads a diff faster, and an added file's diff already holds it whole); comparing the whole copy (the files the arm lays over it are the runner's, and the campaign files are what a pass line scores); `git diff --no-index` (one more program the maintainer's computer must have).
 - **Limits:** Only `adventures/` is compared. A fresh base session's files are kept whole in `base/<arm>-adventures/`, as before, with no diff. When the arms' campaign files differ (a fresh overlay with its own `adventures/`), the diffs' paths and context can tell the arms apart, so a blind score of such a trial leaves them out or states the limit. Every file under `adventures/` is read twice a run; campaign folders are text and small, so no hashing is done first.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
-- **Source:** Issue #315; #262; `specs/048-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`.
+- **Source:** Issue #315; #262; `specs/048-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`. The runner was removed by #343.
 
 ## A failed slip-test call is recorded and never scored (spec 045)
 
@@ -1083,7 +1083,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Decision:** A Claude Code call of a run or base session that fails (no start, an error exit with no output, no result, or an error result: `is_error`, a `subtype` other than `success`, or a result starting `API Error` or `Claude AI usage limit reached`) is a row of `failures.tsv`, with its output kept beside the run's files. It is not a row of `runs.tsv`, so the next `run` repeats it. `export` refuses a `runs.tsv` row whose saved output reports an error, and `score` reports the failed calls and their cost.
 - **Reason:** In the #307 kit pilot on the maintainer's computer, a run failed with what looked like a usage limit; the runner stopped and kept nothing of it, and a rerun went through. A trial's cost and its failures should be on record, and a usage-limit result Claude Code may not mark as an error must never be scored as a reply.
 - **Rejected:** Recording a failure as a `runs.tsv` row with a flag (every reader of `runs.tsv` would have to leave it out, and the repeat would need a second row).
-- **Source:** `specs/045-slip-test-fresh-dmc/` (user story 2); `src/Dmc.SlipTest/Failures.cs`, `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs`.
+- **Source:** `specs/045-slip-test-fresh-dmc/` (user story 2); `src/Dmc.SlipTest/Failures.cs`, `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs`. The runner was removed by #343.
 
 ## A dmc per arm works in fresh mode too (spec 045)
 
@@ -1092,7 +1092,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** T029, the slip test of spec 036 (#291), compares the released `dmc` 0.4.3 on a standard-8 campaign with spec 036's `dmc` on the migrated campaign (standard 11, with records). Fork mode restores both arms' campaign files to play's moment, before any record existed, so only fresh mode's overlays can give the treatment its files. The maintainer approved fresh mode for T029.
 - **Rejected:** Fork mode as it is (the treatment's `dmc` would find no records); fresh mode with one `dmc` (the control would not be the released program, and main's `dmc` would see the control's campaign as behind).
 - **Limits:** As in fork mode, the trace shows the `UserPromptSubmit` hooks' shell only; the maintainer's check of spec 044 (SC-003) found the turn's own commands get the same `dmc`.
-- **Source:** `specs/045-slip-test-fresh-dmc/`; `src/Dmc.SlipTest/Trial.cs`, `Runner.cs`, `PilotCheck.cs`, `ArmDmc.cs`.
+- **Source:** `specs/045-slip-test-fresh-dmc/`; `src/Dmc.SlipTest/Trial.cs`, `Runner.cs`, `PilotCheck.cs`, `ArmDmc.cs`. The runner was removed by #343.
 
 ## A fork-mode arm may be a whole kit (spec 044)
 
@@ -1102,7 +1102,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** Fresh mode for #307 (its forks start from a resume, not from play's moments); leaving the history's skill loads as play's (a skill loaded before the fork would keep its old text in the treatment).
 - **And a dmc per arm:** `trial.json`'s `dmc` may give an arm a folder with its own `dmc` program, put first on the `PATH` of that arm's runs, for the slip test of spec 036 (#291), whose control is the released `dmc` 0.4.3 (kit standard 8) and whose treatment is spec 036's. A `UserPromptSubmit` hook added for the run (the event `dmc context-check` runs on) writes where its shell found `dmc` and that one's version to a trace file, and prints nothing; the pilot's `dmc` row fails a run whose hook found another folder or version. The program is locked with the trial's files. Rejected: a wrapper program that logs each call (it would have to be a `.exe` for PowerShell and a script for Bash on Windows, and would change how arguments reach `dmc`); a hook that prints the version (the model would see it).
 - **Limits:** The skill listing's descriptions and a skill's other files read earlier stay as play has them. The trace shows the hooks' shell; the replayed turn's own commands inherit the same `PATH`, but a shell profile that rewrites `PATH` could change what they find, which the maintainer's check confirms. The load's shape is read from Claude Code 2.1.332's code; the maintainer's pilot checks it.
-- **Source:** `specs/044-slip-test-kit-arms/`; `src/Dmc.SlipTest/ArmKit.cs`, `ArmDmc.cs`, `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `LogRewriter.cs`, `PilotCheck.cs`, `ContextHook.cs`.
+- **Source:** `specs/044-slip-test-kit-arms/`; `src/Dmc.SlipTest/ArmKit.cs`, `ArmDmc.cs`, `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `LogRewriter.cs`, `PilotCheck.cs`, `ContextHook.cs`. The runner was removed by #343.
 
 ## Every speaker's own words print before the rest of anyone's block (issue #290, spec 032)
 

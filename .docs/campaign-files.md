@@ -310,7 +310,7 @@ Each kind of fact has one home, so that two files cannot disagree about it:
 When sources still disagree, this order decides, from `CLAUDE.md`:
 
 1. **Player options:** the campaign's file, then the general file, then the defaults in `CLAUDE.md`.
-2. **Facts:** the campaign files, then the module as written (where play has not diverged from it), then the 5e rules in the campaign's edition, then new invention, which must not contradict the others. Among the campaigns of a linked set, a campaign's own canon wins over a digest of an earlier one, a digest over that campaign's own folder, and every campaign over a module as printed; recall ranks them so.
+2. **Facts:** what happened in play, as the campaign files say it (a stat block copied from the module or the rules loses to its source unless the copy names what changed), then the module as written (where play has not diverged from it), then the rules in the campaign's edition, then new invention, which must not contradict the others. Among the campaigns of a linked set, a campaign's own canon wins over a digest of an earlier one, a digest over that campaign's own folder, and every campaign over a module as printed; recall ranks them so.
 3. **Files against memory:** the files win over DMC's recollection, over the player's recollection, and over a compacted summary of the conversation. A line marked `(inference)` is not a fact but DMC's guess: DMC asks the player or keeps it vague (issue #261).
 4. **Files against each other:** when `dmc-resume-campaign` or the full save's consistency check finds two files that disagree, DMC tells the player what disagrees, proposes the most likely truth, and fixes the files only once the player confirms. It never picks one silently.
 

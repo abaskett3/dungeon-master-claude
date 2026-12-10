@@ -1355,7 +1355,6 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** No slip test: the maintainer stopped the Slips trials (2026-12-07). The replay of the first attempt's failed moments, a check rather than a trial, costs money and waits on the maintainer's OK. Migration 014 was not run live with a model here; its golden fixture and check are tested.
 - **Source:** Issue #335 and its comments (the cut list, the vocabulary, the approval); `specs/055-dm-agency/plan.md`; the maintainer's rulings in the review thread, 2026-12-06 to 2026-12-07.
 
-
 ## A looked-up stat block beats a copy in the files
 
 - **Date:** 2026-12-10

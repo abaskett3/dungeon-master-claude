@@ -117,6 +117,7 @@ public abstract class SheetReminderContract
         CollectionAssert.AreEqual(new[]
         {
             Header(Both, "Tam Birch", "Hala Rornsdottir"),
+            Dmc.Retrieval.SheetReminder.KnowsRule,
             "character-sheets/npc-tam-birch.md | - **Appearance**: flour to the elbows",
             "character-sheets/npc-tam-birch.md | - **Usually found**: the bakery ovens",
             "character-sheets/npc-tam-birch.md | - **Traits**: cannot swim",

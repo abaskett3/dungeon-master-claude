@@ -42,6 +42,12 @@ internal static partial class SheetReminder
     public const string KnowsHeading = "What they know";
 
     /// <summary>
+    /// The line after the header when any "What they know" lines print (#253, after the #335 replay: in all four runs a
+    /// companion stated a fact from the brief that he never learned in play, with his knowledge lines silent on it).
+    /// </summary>
+    public const string KnowsRule = "A person knows only their \"What they know\" lines and what they saw or were told in play; the brief, the summary and the DM's notes are not theirs to know.";
+
+    /// <summary>
     /// The fields printed, in order; each is the labels that may hold it, the play card's first and the older shape's
     /// second. The first line of the sheet with any of a field's labels is the one printed, so a sheet with a play card
     /// prints the card's Voice, not the Voice of Playing them.
@@ -309,7 +315,8 @@ internal static partial class SheetReminder
     /// of #253: at a point with seven people, the field lines filled the cap and no knowledge printed). A person whose
     /// looks and voice do not fit is left out, header and lines, so a later message tries again. A person with neither
     /// is shown in the later passes when their lines fit. A person named in the header whose knowledge or other lines did
-    /// not fit is not shown them again in this scene.
+    /// not fit is not shown them again in this scene. When any knowledge prints, <see cref="KnowsRule"/> follows the
+    /// header, its bytes counted with the first knowledge that fits.
     /// </summary>
     /// <param name="people">The people due, in the Present text's order.</param>
     /// <param name="scene">The scene's key (<see cref="SceneKey"/>).</param>
@@ -323,13 +330,16 @@ internal static partial class SheetReminder
         int NameCost(Person person) => shown.Contains(person) ? 0 : Encoding.UTF8.GetByteCount(person.Title) + (shown.Count > 0 ? NameSeparator.Length : 0);
 
         // Adds a person's lines when they fit, with the person's name in the header if it is not there yet.
-        void Add(Person person, List<string> lines)
+        // Whether a knowledge block has been added, so the rule line after the header is counted once.
+        bool rule = false;
+        void Add(Person person, List<string> lines, bool knows = false)
         {
             if (lines.Count == 0)
                 return;
-            int cost = lines.Sum(l => Recall.Bytes(PrefixOf(person) + l)) + NameCost(person);
+            int cost = lines.Sum(l => Recall.Bytes(PrefixOf(person) + l)) + NameCost(person) + (knows && !rule ? Recall.Bytes(KnowsRule) : 0);
             if (used + cost > cap)
                 return;
+            rule |= knows;
             if (!shown.Contains(person))
                 shown.Add(person);
             if (!printed.TryGetValue(person, out var list))
@@ -343,13 +353,15 @@ internal static partial class SheetReminder
         foreach (var person in people)
             Add(person, person.Lines.Where(IsFirst).ToList());
         foreach (var person in people.Where(Open))
-            Add(person, KnowsBlock(person));
+            Add(person, KnowsBlock(person), knows: true);
         foreach (var person in people.Where(Open))
             Add(person, person.Lines.Where(l => !IsFirst(l)).ToList());
         if (shown.Count == 0)
             return [];
         var ordered = people.Where(shown.Contains).ToList();
         var output = new List<string> { HeaderStart + scene + HeaderMiddle + string.Join(NameSeparator, ordered.Select(p => p.Title)) };
+        if (rule)
+            output.Add(KnowsRule);
         foreach (var person in ordered)
         {
             var lines = printed[person];

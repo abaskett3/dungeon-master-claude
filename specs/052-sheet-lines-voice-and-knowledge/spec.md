@@ -66,6 +66,10 @@ of what she knows, from her sheet or her record, as well as her looks and the re
   not count (spec 049's `Reads`, `ShowsIn` and their tests are removed).
 - **FR-005**: The header MUST be `Sheets, scene <key> (lines from their sheets, which can be out of date; read the
   sheet for more): <names>`.
+- **FR-007** (2026-12-10, after the #335 replay): when any "What they know" lines print, the line
+  `SheetReminder.KnowsRule` MUST follow the header once ("A person knows only their "What they know" lines and what
+  they saw or were told in play; the brief, the summary and the DM's notes are not theirs to know."), its bytes counted
+  in the cap with the first knowledge that fits; with no knowledge printed it MUST NOT print.
 - **FR-006**: The documents: `.docs/dmc-reference.md` § context-check, `.docs/architecture.md`,
   `.docs/decisions.md`, `.docs/roadmap.md`.
 

@@ -25,5 +25,8 @@ description: "Task list for spec 052, Voice and what a person knows in the hook'
 - [X] T013 The quick check (comment of 2026-12-01 on #253): no go, F+V 0.87x, e 13 against 12, delivery 62%.
 - [X] T014 The delivery fix: three passes in `Lines` (looks and voice, knowledge, the rest); tests
   `VoiceAndKnowledgeComeBeforeNumbersAndItems` and the cap test updated (FR-003).
-- [ ] T015 The quick check again on the fix.
+- [ ] T015 The quick check again on the fix: now the #335 replay's moments 3 and 4 (the maintainer, 2026-12-10).
+- [X] T016 Main merged in (spec 055's minor rows join the three passes, printed with the minor table's label).
+- [X] T017 FR-007, the knows rule line after the header; test `TheKnowsRulePrintsOnceAndOnlyWithKnowledge` and the
+  tests that print knowledge updated.
 - [ ] T012 `/speckit-converge` (the maintainer starts it).

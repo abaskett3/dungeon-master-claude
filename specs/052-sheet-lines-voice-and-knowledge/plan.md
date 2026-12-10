@@ -34,3 +34,12 @@ process) and `tests/Dmc.Tests/ContextCheck/SheetReminderContract.cs` (the hook, 
 
 Changes how DMC plays (a `dmc` output play calls), so the PR states the slip test. It runs on the maintainer's
 computer; the draft pass line and the design are in the PR and go on #253 before the run.
+
+## Addendum, 2026-12-10: the knows rule line (FR-007)
+
+The #335 replay (issue #335, comment of 2026-12-09) failed its moment 3 in all four runs: a companion stated who made a
+bracelet, which only the brief, `story/summary.md` and `story/dm-notes.md` held; his record's seven "What they know"
+lines said nothing of it. A list of what someone knows does not say what they do not, so `SheetReminder.Lines` adds one
+line, `KnowsRule`, after the header when any knowledge prints (about 150 bytes once a scene, inside the cap). The
+simpler way, a rule in `kit/dm-rules.md`, was tried in effect by spec 055's standing check, which did not fire there.
+The check is the replay of moments 3 and 4 on the maintainer's computer, control main and treatment this branch.

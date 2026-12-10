@@ -1,0 +1,2 @@
+# 015: made with dmc campaign verify --list of after/ against a backup of before/.
+# Only story/secrets.json is added; no content line is reworded or dropped, so none needs a line.

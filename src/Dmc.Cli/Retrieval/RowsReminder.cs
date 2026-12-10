@@ -57,10 +57,13 @@ internal static partial class RowsReminder
         if (index.Records.Count == 0)
             return [];
         string gameState = Path.Combine(root, "game-state.md");
-        string presentText = File.Exists(gameState) ? ReadSet.PresentText(Measurement.ReadLines(gameState)) : "";
+        var stateLines = File.Exists(gameState) ? Measurement.ReadLines(gameState) : [];
+        string presentText = ReadSet.PresentText(stateLines);
+        // The Scene section, where a secret's place or thing is found (plan 058).
+        string sceneText = string.Join("\n", ReadSet.OutsideComments(Measurement.SectionLines(stateLines, "Scene")));
         var (_, log) = HookInput.Field(input, "transcript_path");
         var shown = string.IsNullOrEmpty(log) ? new HashSet<string>(StringComparer.Ordinal) : Shown(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()));
-        return Lines(index, prompt, presentText, shown, room);
+        return Lines(index, prompt, presentText, shown, room, Secrets.Read(root), sceneText);
     }
 
     /// <summary>
@@ -113,7 +116,9 @@ internal static partial class RowsReminder
     /// <param name="presentText">The Present text.</param>
     /// <param name="shown">The <c>key|person</c> pairs the log's current part already shows.</param>
     /// <param name="room">The most bytes the part may print with the "says" and limits lines; the word lines and the rest of the blocks stay within the smaller of it and <see cref="CapBytes"/>.</param>
-    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes)
+    /// <param name="secrets">The campaign's ledger of secrets (<see cref="Secrets"/>), for each block's "does not know" line, which prints with the rest; none by default.</param>
+    /// <param name="sceneText">The game state's Scene section, searched with the Present text and the message for a secret's place or thing; none by default.</param>
+    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes, IReadOnlyList<Secrets.Entry>? secrets = null, string sceneText = "")
     {
         var output = new List<string>();
         int cap = Math.Min(CapBytes, room);
@@ -131,7 +136,7 @@ internal static partial class RowsReminder
         var scene = present.Concat(index.Named(prompt)).Distinct(StringComparer.Ordinal).ToList();
         string key = SceneKey(present);
         var due = scene.Where(p => !shown.Contains(key + "|" + p)).ToList();
-        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene))).Where(b => b.Lines.Count > 0).ToList();
+        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene, secrets, $"{sceneText}\n{presentText}\n{prompt}"))).Where(b => b.Lines.Count > 0).ToList();
         var printed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         used += Bytes(HeaderStart + key + HeaderMiddle);
 
@@ -202,12 +207,15 @@ internal static partial class RowsReminder
 
     /// <summary>
     /// A person's block: what they say for the others in the scene, what they are called and by whom, their
-    /// relationships, and their limits; empty when the record says none of these.
+    /// relationships, their limits, and the secrets about someone in the scene that they do not know (plan 058); empty
+    /// when the record and the ledger say none of these.
     /// </summary>
     /// <param name="index">The index.</param>
     /// <param name="person">The person.</param>
     /// <param name="scene">Everyone present or named.</param>
-    internal static List<string> Block(RecordIndex index, string person, IReadOnlyList<string> scene)
+    /// <param name="secrets">The campaign's ledger of secrets; none by default.</param>
+    /// <param name="text">The scene's text and the message, for a secret about a place or thing (<see cref="Secrets.NotKnownBy"/>).</param>
+    internal static List<string> Block(RecordIndex index, string person, IReadOnlyList<string> scene, IReadOnlyList<Secrets.Entry>? secrets = null, string text = "")
     {
         var lines = new List<string>();
         var says = index.BySpeaker(person).Where(e => e.Person != person && scene.Contains(e.Person) && e.Row.Kind == RowKind.Usage)
@@ -231,6 +239,9 @@ internal static partial class RowsReminder
         var limits = record.Limits.Where(l => !string.IsNullOrWhiteSpace(l.Text)).Select(l => $"{l.Text!.Trim()} ({l.Source})").ToList();
         if (limits.Count > 0)
             lines.Add(LimitsStart(person) + string.Join(" ", limits));
+        var unknown = Secrets.NotKnownBy(index, secrets ?? [], person, scene, text).Select(e => $"{e.Text} ({e.Source})").ToList();
+        if (unknown.Count > 0)
+            lines.Add($"- {person}, does not know: {string.Join("; ", unknown)}");
         return lines;
     }
 

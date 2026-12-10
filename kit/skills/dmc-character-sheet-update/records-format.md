@@ -88,6 +88,28 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   give the full date outside them.
 - **Every fact and entry has a source**, as a row does.
 
+## Secrets
+
+`story/secrets.json` holds each secret or backstory fact that not everyone in play knows, once, with who knows it:
+
+```json
+{ "secrets": [
+  { "text": "Old Tobin carved Hessa's ring.", "about": ["Hessa Kettering"], "knownBy": ["Hessa Kettering", "Old Tobin"], "source": "brief" }
+] }
+```
+
+- **One entry is one fact, cut where knowledge differs.** What anyone can see (Hessa wears a ring) is not a secret;
+  who carved it is. A further layer only some know is its own entry.
+- **`about`**: the people, places or things it concerns; none for a secret about nothing (a trap's trigger), which the
+  hook never prints. **`knownBy`**: everyone who knows it; anyone not listed does not, the PC included. Name people in
+  full, as records do; someone with no record may be named too.
+- **`source`**: as a row's, or `brief` for the player's brief.
+- **When someone learns it in play**, add them to `knownBy` in the same reply. `dmc` refuses an edit that takes
+  anyone out of it.
+- **A new secret** (one you invent, or a backstory fact the files hold) gets an entry when it is set down.
+
+The hook prints, once a scene, what each person there does not know about the others there.
+
 ## A sheet's archive and the minor table
 
 The older history the full save moves off a sheet is the person's archive, `records/<name>-history.json`, which

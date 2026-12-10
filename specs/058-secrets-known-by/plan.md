@@ -32,14 +32,14 @@ fork (see Slip test), and B is worth doing only if A works.
 - **Its check** (new `src/Dmc.Cli/Retrieval/Secrets.cs`: a parser and a check). `RecordEdit.Decide` routes an edit of
   `story/secrets.json` to it, next to the records route (`RecordEdit.cs:56-59`). The check is:
   - each entry has text and a source;
-  - `about` is not empty;
+  - `about` is optional and may name people, places or things (the maintainer, 2026-12-10, after the plan);
   - against the file as it was (`tool_response.originalFile`, as `RecordEdit.cs:91-99` reads it), no name leaves
     `knownBy`.
 
   A bad file prints no hook lines.
 - **The hook line.** `RowsReminder.Block` (`src/Dmc.Cli/Retrieval/RowsReminder.cs:210-235`) adds
   `- <person>, does not know: <text>; …` for each secret that names someone in `scene` (`:131`) in `about` and does not
-  have `<person>` in `knownBy`.
+  have `<person>` in `knownBy`. A place or thing in `about` matches as a whole word of the game state's Scene section, the Present text or the message; a secret about nothing never prints.
   - It covers everyone in the scene, the PC included, as `kit/dm-rules.md:92` says no character knows a fact until play
     shows it.
   - It prints in the third pass, within `CapBytes` 2,400 (`:24`, `:158-159`), not in the second pass's `room`

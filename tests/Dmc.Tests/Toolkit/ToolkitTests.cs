@@ -1405,8 +1405,10 @@ public sealed partial class ToolkitTests
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
     /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
+    /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
+    /// could know" bullet), leaving the file at 31,157.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_069;
+    const int DmRulesBytesAllowed = 31_157;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

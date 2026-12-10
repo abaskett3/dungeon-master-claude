@@ -50,6 +50,7 @@ internal static partial class MigrationChecks
         ["calendar-in-place"] = CalendarInPlace,
         ["fronts-and-clues-guidance-current"] = FrontsAndCluesGuidanceCurrent,
         ["party-words-in-place"] = PartyWordsInPlace,
+        ["secrets-ledger-in-place"] = SecretsLedgerInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -612,6 +613,19 @@ internal static partial class MigrationChecks
         if (input.New.TryGetValue(DmNotes, out string? notes) && RawSection(notes, Flags.ArcPlan) is { } plan
             && Comment.Matches(plan).Any(c => c.Value.Split('\n').Any(l => l.Trim() == OldCharacterArcsLine)))
             yield return $"{DmNotes}'s {Flags.ArcPlan} comment still has the earlier Character arcs line, which does not say when an ally gets a character arc";
+    }
+
+    /// <summary>
+    /// <c>secrets-ledger-in-place</c> (migration 015, plan 058): the campaign has <c>story/secrets.json</c>, and it reads
+    /// as <see cref="Retrieval.Secrets.Parse"/> reads it. An empty ledger passes: a campaign may have no secret yet.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> SecretsLedgerInPlace(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Retrieval.Secrets.Label, out string? ledger))
+            yield return $"{Retrieval.Secrets.Label} is missing";
+        else if (Retrieval.Secrets.Parse(ledger, out _) is { } bad)
+            yield return bad;
     }
 
     /// <summary>

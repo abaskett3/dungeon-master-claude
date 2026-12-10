@@ -16,13 +16,13 @@ The goal: a published stat block from `dmc lookup` (rules or module) wins over a
 
 ## Changes
 
-**A. `kit/dm-rules.md:82`**, the one home of the rule (Development 6). "If the files say it, that is what is true." becomes (wording agreed with the maintainer in the project thread, 2026-12-10):
+**A. `kit/dm-rules.md:82`**, the one home of the rule (Development 6). "If the files say it, that is what is true." and its heading "The campaign files" become (the maintainer's wording and heading, project thread, 2026-12-10):
 
-> If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.
+> 1. **What happened in play.** If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.
 
 Source 1 now speaks as source 2 does (`:83`: where play diverged, the files win). A copy that only differs (a 2014 block in a 2024 campaign) loses; one that says what play changed ("changed in play: lost a leg, speed 20") wins. Step 1 at `:101` is unchanged: it already names the lookup, and `:82` no longer contradicts it.
 
-**A2. `kit/dm-rules.md:84`.** "3. **The 5e rules** in the edition named" becomes "3. **The rules** in the edition named", since a campaign may run 2014 or 2024 rules (the maintainer's word, 2026-12-10). The edition is whichever SRD or rules reference the player set up (`kit/skills/dmc-setup-rules/SKILL.md`). Other "5e" mentions in the kit stay (question 3).
+**A2. `kit/dm-rules.md:84`.** "3. **The 5e rules** in the edition named" becomes "3. **The rules** in the edition named", since a campaign may run 2014 or 2024 rules (the maintainer's word, 2026-12-10). The edition is whichever SRD or rules reference the player set up (`kit/skills/dmc-setup-rules/SKILL.md`). Other "5e" mentions stay (question 3).
 
 **B. `kit/templates/campaign/story/dm-notes.md`.**
 - `:43`: the header cell "Stat block (AC, HP, attacks)" becomes "Stat block (name and source; in full only if invented or changed)", for example `Ankheg, SRD 5.2.1`.
@@ -41,7 +41,7 @@ No code changes. Code reads the Opposition table only by its second cell (`src/D
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md`: +134 bytes at `:82` and -3 at `:84`, +131 in all, paid every turn (about 33 tokens), measured on a copy of `origin/main`. The file is at its cap, 31,069 bytes (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1409`), so the cap rises to 31,200 (question 1).
+- `kit/dm-rules.md`: +137 bytes at `:82` (heading +3) and -3 at `:84`, +134 in all, paid every turn (about 34 tokens). The file is at its cap, 31,069 bytes (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1409`), so the cap rises to 31,203 (question 1).
 - Skills: 0 bytes.
 - Template: +37 bytes in the header, -5 in the comment. A row then holds a name and source (about 20 bytes) where it held a block; the saving per campaign is **unverified**, as no campaign is in the repository.
 - `dmc size`: no code change; not measured.
@@ -77,7 +77,7 @@ A replay of moment 4, as #335's was (fork mode of `src/Dmc.SlipTest`), run with 
 
 ## Left to the maintainer
 
-1. **The cap.** Raise `kit/dm-rules.md`'s cap by 131 bytes, or find a cut to pay for it. Recommendation: raise it. #335 took 1,434 bytes out (`ToolkitTests.cs:1407`), and no cut nearby leaves the instructions unchanged.
+1. **The cap.** Raise `kit/dm-rules.md`'s cap by 134 bytes, or find a cut to pay for it. Recommendation: raise it. #335 took 1,434 bytes out (`ToolkitTests.cs:1407`), and no cut nearby leaves the instructions unchanged.
 2. **The floor at moment 4.** In all 4 runs the group play had already set stayed below the budget's floor (`kit/dm-rules.md:102`). Recommendation: a separate issue. It is a sizing rule (may DMC add enemies to a group the fiction has shown?), not a stat-block one, and scoring it apart keeps this replay readable.
 
 3. **Other "5e" mentions.** Recommendation: leave them; `:3`'s "D&D 5e" names the game family, not an edition.

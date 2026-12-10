@@ -1355,6 +1355,21 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** No slip test: the maintainer stopped the Slips trials (2026-12-07). The replay of the first attempt's failed moments, a check rather than a trial, costs money and waits on the maintainer's OK. Migration 014 was not run live with a model here; its golden fixture and check are tested.
 - **Source:** Issue #335 and its comments (the cut list, the vocabulary, the approval); `specs/055-dm-agency/plan.md`; the maintainer's rulings in the review thread, 2026-12-06 to 2026-12-07.
 
+
+## A looked-up stat block beats a copy in the files
+
+- **Date:** 2026-12-10
+- **Decision:**
+  - `kit/dm-rules.md` § Accuracy and consistency, source 1, is "What happened in play": "If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed." It is the rule's one home; Combat encounters step 1 already takes the block from `dmc lookup` and is unchanged.
+  - Source 3 is "The rules in the edition named in `player-options.md`", without "5e": the edition is whichever SRD or rules reference the player set up. The kit's other "5e" mentions stay; `:3`'s "D&D 5e" names the game family.
+  - The Opposition table's template asks for "Stat block (name and source; in full only if invented or changed)", and its comment says groups, not stat blocks, are sized for the party.
+  - Stat blocks only, not rules: a ruling recorded under Rulings in `canon.md` is meant to win.
+  - No migration: no code reads the table's header (it reads the second cell), an old copy loses to its source under source 1, and old rows leave the table when their combat ends.
+  - `kit/dm-rules.md`'s byte cap rises by 134, to 31,203.
+- **Reason:** At #335's replay, moment 4, a treatment run ran `dmc lookup rules` for the ankheg and then fought on the 2014 block copied into `dm-notes.md`. Source 1 said "If the files say it, that is what is true", so a copy in a planning file outranked the edition's block; the template asked for a full block, which `dmc-new-campaign` fills before any lookup. A copy that only differs from its source cannot pass as a change, so a change must be named. The heading says what source 1 means, and keeps `dm-notes.md` out of it: its template says nothing there is true until it appears in play. Rewording the source list to "what happened in play" puts source 1 in the same terms as source 2, where play's divergence from a module already wins.
+- **Limits:** The replay forks hold the old copy, so they test source 1, not the template. A copy that names a change it never had would still win. The floor for an encounter play already set (moment 4's other miss) is not addressed here.
+- **Source:** Issue #338; `specs/056-lookup-beats-notes/plan.md`; the maintainer's wording, the "5e" removal, the heading and the OK in the project thread, 2026-12-10.
+
 ## Workflow artifacts are deleted after 7 days
 
 - **Date:** 2026-12-10

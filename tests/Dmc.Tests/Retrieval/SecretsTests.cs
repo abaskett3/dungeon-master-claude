@@ -31,6 +31,7 @@ public sealed class SecretsTests
         return entries;
     }
 
+    /// <summary>A ledger with its four keys reads, and the template's empty one does too.</summary>
     [TestMethod]
     public void AGoodLedgerReads()
     {
@@ -42,6 +43,7 @@ public sealed class SecretsTests
         Assert.IsNull(Secrets.Parse("""{ "secrets": [] }""", out _), "the template's empty ledger reads");
     }
 
+    /// <summary>Each kind of bad ledger is refused in one line that names the secret and the problem.</summary>
     [TestMethod]
     public void ABadLedgerIsRefusedInOneLine()
     {
@@ -59,6 +61,7 @@ public sealed class SecretsTests
             Secrets.Parse("""{ "secrets": [ { "text": "x", "about": ["Hala"], "knownBy": [], "source": "s1.1", "who": 1 } ] }""", out _));
     }
 
+    /// <summary>An edit may add a knower but not drop one; without the file as it was, only the new file is checked.</summary>
     [TestMethod]
     public void NoOneLeavesASecretsKnownBy()
     {
@@ -71,6 +74,7 @@ public sealed class SecretsTests
         Assert.IsNull(Secrets.CheckEdit(dropped, ""), "a new file");
     }
 
+    /// <summary>A person in the scene who is not in a secret's knownBy gets its line when someone it is about is there.</summary>
     [TestMethod]
     public void APersonInTheSceneWhoDoesNotKnowASecretAboutSomeoneThereGetsItsLine()
     {
@@ -78,6 +82,7 @@ public sealed class SecretsTests
         CollectionAssert.Contains(block, "- Kibil Rornson, does not know: Perrin made Hala's bracelet. (brief)");
     }
 
+    /// <summary>The PC gets the line too (kit/dm-rules.md); someone in knownBy does not.</summary>
     [TestMethod]
     public void ThePcGetsTheLineAndSomeoneWhoKnowsDoesNot()
     {
@@ -86,6 +91,7 @@ public sealed class SecretsTests
         Assert.IsFalse(RowsReminder.Block(Index(), "Hala Rornsdottir", scene, Entries()).Any(l => l.Contains("does not know", StringComparison.Ordinal)));
     }
 
+    /// <summary>A secret about someone not in the scene prints nothing.</summary>
     [TestMethod]
     public void NoLineWhenNoOneTheSecretIsAboutIsInTheScene()
     {
@@ -93,6 +99,7 @@ public sealed class SecretsTests
         Assert.IsFalse(block.Any(l => l.Contains("does not know", StringComparison.Ordinal)));
     }
 
+    /// <summary>Many secrets stay within the part's cap, and the line prints once a scene, with the block.</summary>
     [TestMethod]
     public void TheLineStaysWithinThePartsCapAndPrintsOnceAScene()
     {
@@ -109,6 +116,7 @@ public sealed class SecretsTests
             "shown once a scene, with the block");
     }
 
+    /// <summary>The edit hook refuses a write that drops a knower, with the file as it was from the tool's response.</summary>
     [TestMethod]
     public void AnEditThatDropsAKnowerIsRefusedByTheEditHook()
     {
@@ -150,5 +158,43 @@ public sealed class SecretsTests
             "- Kibil Rornson, does not know: The vault's third step is a pit. (s2.1)");
         Assert.IsFalse(RowsReminder.Block(Index(), "Kibil Rornson", scene, [vault], "- **Location**: the ferry").Any(l => l.Contains("does not know", StringComparison.Ordinal)));
         Assert.IsFalse(RowsReminder.Block(Index(), "Kibil Rornson", scene, none, "- **Location**: anywhere x y").Any(l => l.Contains("does not know", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The code review of PR #342: rewording a secret in the same edit does not hide a dropped knower.</summary>
+    [TestMethod]
+    public void RewordingASecretDoesNotHideADroppedKnower()
+    {
+        string both = Ledger.Replace("bracelet.\"", "bracelet\"").Replace("[\"Hala\", \"Perrin Dace\"]", "[\"Hala\"]");
+        StringAssert.StartsWith(Secrets.CheckEdit(both, Ledger), "story/secrets.json: \"Perrin Dace\" left the knownBy");
+    }
+
+    /// <summary>The code review of PR #342: a person named only in a bracketed note (away) does not trigger a secret about them.</summary>
+    [TestMethod]
+    public void APersonAwayInABracketedNoteDoesNotTriggerTheirSecret()
+    {
+        var lines = RowsReminder.Lines(Index(), "They wave.", "- **Present**: Kibil, Wren (Hala is at the market)", new HashSet<string>(), RowsReminder.CapBytes, Entries(),
+            "- **Present**: Kibil, Wren (Hala is at the market)");
+        Assert.IsFalse(lines.Any(l => l.Contains("does not know", StringComparison.Ordinal)), string.Join("\n", lines));
+    }
+
+    /// <summary>The code review of PR #342: a long "does not know" line never keeps out the rest of a block.</summary>
+    [TestMethod]
+    public void ALongUnknownLineNeverKeepsOutTheRestOfABlock()
+    {
+        var index = new RecordIndex([
+            new PersonRecord("c", "hala.json", "Hala Rornsdottir", null, [new Row("name", "anyone", "Hala", null, null, "setup", [])], [], []),
+            new PersonRecord("c", "kibil.json", "Kibil Rornson", null, [new Row("name", "anyone", "Kibil", null, null, "setup", []), new Row("relationship", "Hala Rornsdottir", "brother", null, null, "setup", [])], [], []),
+        ]);
+        var long1 = new Secrets.Entry(new string('s', 2_300), ["Hala"], ["Hala"], "s1.1");
+        var lines = RowsReminder.Lines(index, "They wave.", "Hala, Kibil", new HashSet<string>(), RowsReminder.CapBytes, [long1]);
+        Assert.IsTrue(lines.Any(l => l.StartsWith("- Kibil Rornson: ", StringComparison.Ordinal)), "the relationship line still prints: " + string.Join("\n", lines));
+    }
+
+    /// <summary>The code review of PR #342: a knower named by a record's own name row counts.</summary>
+    [TestMethod]
+    public void AKnowerNamedByANameRowCounts()
+    {
+        var secret = new Secrets.Entry("x", ["Hala"], ["kibil"], "s1.1");
+        Assert.IsFalse(RowsReminder.Block(Index(), "Kibil Rornson", ["Kibil Rornson", "Hala Rornsdottir"], [secret]).Any(l => l.Contains("does not know", StringComparison.Ordinal)));
     }
 }

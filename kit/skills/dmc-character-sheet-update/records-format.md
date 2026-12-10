@@ -108,7 +108,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   anyone out of it.
 - **A new secret** (one you invent, or a backstory fact the files hold) gets an entry when it is set down.
 
-The hook prints, once a scene, what each person there does not know about the others there.
+The hook prints, once a scene, what each person there does not know about the people, places or things in it.
 
 ## A sheet's archive and the minor table
 

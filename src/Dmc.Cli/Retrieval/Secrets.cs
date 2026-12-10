@@ -88,8 +88,9 @@ internal static class Secrets
 
     /// <summary>
     /// Checks an edit of the ledger: the new file reads (<see cref="Parse"/>), and no one has left the <c>knownBy</c> of a
-    /// secret whose text the file as it was also holds. A name dropped by an edit is more likely a slip than a person
-    /// forgetting. Without the file as it was, only the new file is checked.
+    /// secret, found in the new file by its text, or else at the same place in the list (so rewording a secret in the
+    /// same edit does not hide a dropped name). A name dropped by an edit is more likely a slip than a person forgetting.
+    /// Without the file as it was, or when it did not read, only the new file is checked.
     /// </summary>
     /// <param name="newText">The file after the edit.</param>
     /// <param name="oldText">The file before it; null or empty for a new file or none given.</param>
@@ -100,9 +101,10 @@ internal static class Secrets
             return bad;
         if (string.IsNullOrEmpty(oldText) || Parse(oldText, out var before) is not null)
             return null;
-        foreach (var old in before)
+        for (int i = 0; i < before.Count; i++)
         {
-            var same = now.FirstOrDefault(e => string.Equals(e.Text, old.Text, StringComparison.Ordinal));
+            var old = before[i];
+            var same = now.FirstOrDefault(e => string.Equals(e.Text, old.Text, StringComparison.Ordinal)) ?? (i < now.Count ? now[i] : null);
             if (same is null)
                 continue;
             if (old.KnownBy.FirstOrDefault(k => !same.KnownBy.Contains(k, StringComparer.OrdinalIgnoreCase)) is { } gone)
@@ -113,26 +115,28 @@ internal static class Secrets
 
     /// <summary>
     /// The secrets a person in a scene does not know: each whose <c>about</c> names someone in the scene, or a place or
-    /// thing the scene's text names as a whole word (the game state's Scene, the Combat tracker, the player's message),
-    /// and whose <c>knownBy</c> does not name the person. A secret about nothing is never printed. Names of people match
-    /// as the rows part matches a message (<see cref="RecordIndex.Named"/>: in full, or by a word whose rows all mean one
-    /// person), or exactly, ignoring case.
+    /// thing (a name that means no person with a record) that the scene's text names as a whole word, and whose
+    /// <c>knownBy</c> does not name the person. A secret about nothing is never printed. Names of people match as the
+    /// rows part matches a message (<see cref="RecordIndex.Named"/>: in full, or by a word whose rows all mean one
+    /// person), exactly, ignoring case, or by a record's own name row (every person whose record has that name).
     /// </summary>
     /// <param name="index">The campaign's records.</param>
     /// <param name="secrets">The ledger.</param>
     /// <param name="person">The person.</param>
     /// <param name="scene">Everyone present or named.</param>
-    /// <param name="text">The scene's text and the player's message, searched for places and things.</param>
+    /// <param name="text">The game state's Scene section, the Present text without its bracketed notes, and the player's message, searched for places and things.</param>
     public static List<Entry> NotKnownBy(RecordIndex index, IReadOnlyList<Entry> secrets, string person, IReadOnlyList<string> scene, string text = "") =>
         [.. secrets.Where(s => (Means(index, s.About).Any(p => scene.Contains(p, StringComparer.Ordinal))
-                                || s.About.Any(a => text.Length > 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))
+                                || s.About.Any(a => text.Length > 0 && Means(index, [a]).Count == 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))
                                && !Means(index, s.KnownBy).Contains(person, StringComparer.Ordinal))];
 
     /// <summary>The persons with records that a list of names means.</summary>
     /// <param name="index">The campaign's records.</param>
     /// <param name="names">The names.</param>
     static List<string> Means(RecordIndex index, IReadOnlyList<string> names) =>
-        [.. names.SelectMany(n => index.Named(n).Concat(index.Records.Select(r => r.Person).Where(p => string.Equals(p, n.Trim(), StringComparison.OrdinalIgnoreCase))))
+        [.. names.SelectMany(n => index.Named(n)
+                .Concat(index.Records.Select(r => r.Person).Where(p => string.Equals(p, n.Trim(), StringComparison.OrdinalIgnoreCase)))
+                .Concat(index.Records.Where(r => r.Rows.Any(w => w.Kind == "name" && string.Equals(w.Word, n.Trim(), StringComparison.OrdinalIgnoreCase))).Select(r => r.Person)))
             .Distinct(StringComparer.Ordinal)];
 
     /// <summary>A string property, or null.</summary>

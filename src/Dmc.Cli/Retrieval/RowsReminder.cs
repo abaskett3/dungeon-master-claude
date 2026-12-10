@@ -77,13 +77,20 @@ internal static partial class RowsReminder
     /// <param name="presentText">The Present line and Combat tracker (<see cref="ReadSet.PresentText"/>).</param>
     internal static List<string> Present(RecordIndex index, string presentText)
     {
-        string text = presentText;
+        string text = WithoutNotes(presentText);
+        return text.Trim().Length == 0 ? [] : index.Named(text);
+    }
+
+    /// <summary>A text with every bracketed note left out, nested ones included, where play writes who is away.</summary>
+    /// <param name="text">The text.</param>
+    static string WithoutNotes(string text)
+    {
         for (string before = ""; before != text;)
         {
             before = text;
             text = Bracketed().Replace(text, " ");
         }
-        return text.Trim().Length == 0 ? [] : index.Named(text);
+        return text;
     }
 
     /// <summary>Text in round brackets with no bracket inside; applied until nothing changes, it takes nested ones from the inside out.</summary>
@@ -105,7 +112,8 @@ internal static partial class RowsReminder
     /// passes: first every person's "says" line, what they call the others here (short, and what keeps a speaker's
     /// words right), then every person's limits line (US3, T057), each line on its own within <paramref name="room"/>,
     /// so one person's long limits never keep out another's words; then the rest of each block (what they are called,
-    /// their relationships), whole, while the part stays within <see cref="CapBytes"/>. Each person's
+    /// their relationships), whole, while the part stays within <see cref="CapBytes"/>; then each "does not know" line
+    /// (plan 058), whole, within the same cap, so a long one never keeps out the rest of a block. Each person's
     /// lines print in their block's order. In one pass, within the part's cap, a long block left no room for those
     /// after it: in SC-003's run (2026-11-27) one person's block, most of it what others call them, crowded out the main
     /// risk speaker's in every treatment run. A person is named in the header when any line of theirs is printed, so a
@@ -136,7 +144,7 @@ internal static partial class RowsReminder
         var scene = present.Concat(index.Named(prompt)).Distinct(StringComparer.Ordinal).ToList();
         string key = SceneKey(present);
         var due = scene.Where(p => !shown.Contains(key + "|" + p)).ToList();
-        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene, secrets, $"{sceneText}\n{presentText}\n{prompt}"))).Where(b => b.Lines.Count > 0).ToList();
+        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene, secrets, WithoutNotes($"{sceneText}\n{presentText}") + "\n" + prompt))).Where(b => b.Lines.Count > 0).ToList();
         var printed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         used += Bytes(HeaderStart + key + HeaderMiddle);
 
@@ -161,7 +169,10 @@ internal static partial class RowsReminder
         foreach (var (person, lines) in blocks)
             Add(person, lines.Where(l => l.StartsWith(LimitsStart(person), StringComparison.Ordinal)).ToList(), room);
         foreach (var (person, lines) in blocks)
-            Add(person, lines.Where(l => !IsFirst(person, l)).ToList(), cap);
+            Add(person, lines.Where(l => !IsFirst(person, l) && !l.StartsWith(UnknownStart(person), StringComparison.Ordinal)).ToList(), cap);
+        // A fourth pass for the "does not know" lines (plan 058), so a long one never keeps out the rest of a block.
+        foreach (var (person, lines) in blocks)
+            Add(person, lines.Where(l => l.StartsWith(UnknownStart(person), StringComparison.Ordinal)).ToList(), cap);
         var included = due.Where(printed.ContainsKey).ToList();
         if (included.Count > 0)
         {
@@ -181,6 +192,10 @@ internal static partial class RowsReminder
     /// <summary>The start of a person's "says" line in their block.</summary>
     /// <param name="person">The person.</param>
     static string SaysStart(string person) => $"- {person} says: ";
+
+    /// <summary>The start of a person's "does not know" line in their block (plan 058).</summary>
+    /// <param name="person">The person.</param>
+    static string UnknownStart(string person) => $"- {person}, does not know: ";
 
     /// <summary>The start of a person's limits line in their block.</summary>
     /// <param name="person">The person.</param>
@@ -241,7 +256,7 @@ internal static partial class RowsReminder
             lines.Add(LimitsStart(person) + string.Join(" ", limits));
         var unknown = Secrets.NotKnownBy(index, secrets ?? [], person, scene, text).Select(e => $"{e.Text} ({e.Source})").ToList();
         if (unknown.Count > 0)
-            lines.Add($"- {person}, does not know: {string.Join("; ", unknown)}");
+            lines.Add(UnknownStart(person) + string.Join("; ", unknown));
         return lines;
     }
 

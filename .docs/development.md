@@ -153,7 +153,7 @@ The sheets quote play, so the work folder must be outside the DMC folder and is 
 
 `CLAUDE.md` § Git and GitHub is the home of these rules; in short:
 
-- **Branches.** Never commit to `main`. Each change starts on its own branch from an up-to-date `origin/main`. Branch names are <#issue-number>-<issue-title-or-short-description>. Delete the branch once its PR has merged.
+- **Branches.** Never commit to `main`. Each change starts on its own branch from an up-to-date `origin/main`. Delete the branch once its PR has merged.
 - **Never add personal or copyrighted files.** `adventures/`, `exports/`, `feedback/`, `modules/` and `rules/` are ignored; never force-add them.
 - **Commits.** Only when asked or as part of an agreed plan. Never skip hooks or signing, never rewrite pushed history.
 - **Pull requests** have a full description: what changed, why, the sources it rests on, how it was tested, and which documents it changed or why none needed to. After opening one, check with `gh pr view <n> --json body` that the description really landed. This applies to PRs opened by subagents too; one PR's body once came out as `-`.

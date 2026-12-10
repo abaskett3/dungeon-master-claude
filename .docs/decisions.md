@@ -886,6 +886,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** going on as before; a hold with no end date (the slip test may slip, and the player loses small fixes for good).
 - **Limits:** The hold applies to the review, not to play; DMC still records feedback the same way. Fewer small fixes reach the player for some weeks. A held change that the slip test cannot run (a rule about pacing, say) is proposed again after the end date with no result, as before the hold.
 - **Source:** Issue #248 (Phase 0 of #238); `specs/023-hold-word-only-fixes/`; decision D5 accepted by the maintainer on 2026-11-24.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": the hold is back, with no end date; a fix that adds words changes the kit only on the maintainer's word on its own issue.
 
 ## The slip test is a C# program that forks real play, scored over fork points (issue #249, spec 024)
 
@@ -893,8 +894,9 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Decision:** The slip test is `slip-test`, a console program in `src/Dmc.SlipTest/` beside `dmc`, built and tested with the solution and never released. A fork-mode replay continues a copy of the play log, rewritten by the runner, with `--fork-session`; the arm's rules go into the log's recorded `CLAUDE.md`, both arms get a rewrite, and the copy's campaign files are restored from Claude Code's file history to the fork's moment. The unit of every interval is the fork point: a bootstrap over points, paired between arms, seed 249. The runs, the pass line and the key are locked by hash before the first run.
 - **Reason:** A continued conversation keeps the instructions its log records (#237's pilot), so the log is where a change to the rules has to go; a live probe (spec 024 research R1) showed an edited log is continued and its edit reaches the model. An edit before a thinking block drops that block (R3), which is why the control is rewritten too and the pilot compares thinking between arms. Runs from one base session are not independent and slips come in groups (#240 rule 4), so runs are not the unit. A C# program can be tested in CI on invented logs, which the parsing, the restore and the statistics need; the maintainer writes C#.
 - **Rejected:** a PowerShell script beside `tools/recall-test.ps1` (no tests in CI for about ten times its size); a `dmc` subcommand (it would ship to every player); a Wilson interval over runs (treats runs as independent).
-- **Limits:** The maintainer's log and file-history format is checked by the pilot, not by the tests: this container keeps no file history for `-p` runs. A dry run here found that Claude Code records the rules without their trailing newline and records them again as changed when the text differs, so the runner records them trimmed; and that the environment notice of a cloud session names a scratchpad folder per session, which a fork always changes. The limits of #249 are in [development.md](development.md#the-slip-test).
+- **Limits:** The maintainer's log and file-history format is checked by the pilot, not by the tests: this container keeps no file history for `-p` runs. A dry run here found that Claude Code records the rules without their trailing newline and records them again as changed when the text differs, so the runner records them trimmed; and that the environment notice of a cloud session names a scratchpad folder per session, which a fork always changes. The limits of #249 are in `specs/024-slip-test-runner/` (the runner, removed by #343).
 - **Source:** Issue #249 (Phase 1 of #238); `specs/024-slip-test-runner/`.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `src/Dmc.SlipTest/` and its tests are removed, and with them every later decision on the runner (specs 026, 029, 040, 043, 044, 045, 048).
 
 ## Every story session's slips are counted, conduct slips included (issue #251, spec 025)
 
@@ -931,6 +933,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** keeping the hold with a later end date (it pauses the loop but does not change it); no words ever (a contradiction in the rules is a real cause that only words can fix).
 - **Limits:** The kind is the reviewer's reading of the evidence. Telling kind 4 from kind 2 needs the log, which the digest gives; without it the skill names no kind and says what it would need to read. The hold of spec 023 ended when `.docs/roadmap.md` showed the slip test done (PR #275), so this rule takes over from it with no gap.
 - **Source:** Issue #266 (Phase 4 of #238); `specs/027-cause-kinds/`; decision D5 of #238 and spec 023.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": a kind-1 fix that makes a file longer is held, not tried with the slip test. The four kinds stand.
 
 ## "Fixed" means the slip stopped (issue #267, spec 028)
 
@@ -940,6 +943,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** a rate test against the rate before the release (an entry's occurrences give no count of the fault before it); a new entry for a slip that came back (it starts from zero, which is what hid the failed fixes); a migration of old entries (the skills read the old word).
 - **Limits:** A fault rarer than 1 in 100 turns can still pass when it was never fixed: the condition shows the fault is rare, not gone. Whether a slip is "the entry's fault" is the reviewer's judgment.
 - **Source:** Issue #267 (Phase 4 of #238); `specs/028-fixed-condition/`; #250's baseline; spec 025.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `filed #N` no longer waits for the PR to state a slip-test result. The rest stands.
 
 ## A PR that changes play states its slip-test result (issue #268, constitution 5.1.0)
 
@@ -949,6 +953,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** a PR template (the repository has none, and the rule would have two homes); requiring a run for every change (a document or a test changes no reply).
 - **Limits:** A trial costs about $1.30 for a fork point's first run on Opus, and $0.10 to $0.20 for later runs while the cache lasts (#249's base rate), and its points need the maintainer's logs, so a PR from the cloud states the trial and the maintainer runs it. PRs merged before 2026-11-26 need no statement, the cutoff `review-feedback` § 2 already uses for a filed entry (spec 028). Applied on the maintainer's word from a reviewed draft, not with `/speckit-constitution`.
 - **Source:** Issue #268 (Phase 4 of #238); #237; #249.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": no PR states a slip-test result; `CLAUDE.md` and the constitution (6.0.0) drop the rule.
 
 ## The oracle arm's text arrives as a hook output (issue #284, spec 029)
 
@@ -1277,6 +1282,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - The records are today's, not each day's (spec 039 research R4); the summary says so, so the result on #258 says so too.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
 - **Source:** Issue #310; #258; `specs/043-labels-records-from/`.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `slip-test labels` is removed with the runner.
 
 ## The label check counts what the player has seen, and runs in shadow mode
 
@@ -1362,3 +1368,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** On 2026-12-10 the four release builds of PR #339 failed because the account's Actions artifact storage was full. Only `release.yml` uploads artifacts, about 170 MB a run (four archives of 21 to 22 MB and an 87 MB dry-run bundle), kept 90 days by default; 691 artifacts older than 7 days, about 20 GB, were deleted by hand. The maintainer asked for a nightly job that deletes artifacts older than 7 days. Changing the retention setting alone would not have reached the artifacts already stored.
 - **Limits:** The sweep bounds artifacts by age, not size: the artifacts of the week to 2026-12-10 total about 1.6 GB, and the account's quota was not checked. GitHub recalculates storage use some hours after a delete. A scheduled run can only be tried after the merge, from the default branch.
 - **Source:** Issue #340; `specs/057-nightly-artifact-cleanup/plan.md`; the maintainer's request and OK in the project thread, 2026-12-10.
+
+## The slip test is dropped (issue #343, constitution 6.0.0)
+
+- **Date:** 2026-12-10
+- **Decision:** No rule asks for a slip test. `CLAUDE.md` § Git and GitHub loses its **Slip test** bullet, and the constitution's Development Workflow loses the bullet that pointed at it (6.0.0). The `plan-change`, `build-change` and `review-feedback` skills lose their slip-test steps, and `.docs/development.md` loses § The slip test. The runner, `src/Dmc.SlipTest/` with `slip-test labels`, is removed with its 127 tests (`tests/Dmc.Tests/SlipTest/`, `tests/Dmc.Tests/Labels/LabelBacktestTests.cs`). A kind-1 feedback fix that makes a file longer is held: `review-feedback` lists it under "Held: adds words" with its byte cost, and it changes the kit only on the maintainer's word on its own issue.
+- **Reason:** The maintainer cancelled the Slips program (#238) on 2026-12-10. Across the scored trials no shipped change showed a measured drop in slips, and a full trial cost about $300 and 7 hours (spec 050's third trial: $332.17 for 120 runs). The maintainer asked for the runner to be removed, not kept as an optional tool. The hold on fixes that only add words is what #238's cancellation kept: no added sentence showed a measured gain.
+- **Rejected:** keeping the runner as an optional tool (its tests would still run on every CI pass, for a tool nobody runs); letting a fix that adds words through like any kind-1 fix (the kit would grow again with no check). #248 had rejected a hold with no end date because the slip test would end it; nothing will now, so the maintainer chose the hold.
+- **Version:** MAJOR, 5.2.1 to 6.0.0. § Governance names MAJOR for a principle removed and gives no bump for removing a workflow bullet; this removes a requirement every PR that changed play had to meet, so it takes the removal kind, and no reader of 5.x takes the rule as still holding.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no kit file changes, so play is unchanged and no migration is needed.
+- **Limits:** `specs/` and the older entries here keep their slip-test history; the hook line of #191 (`SheetRequestReminder`) and `RowsAtSlipPointsCheck` stay, since they test `dmc`. `review-transcript` § 7 still counts slips in play. #258's label check in play is #345's.
+- **Source:** Issue #343 and the maintainer's OK and ruling on it (2026-12-10); #238's cancellation comment; `specs/059-drop-slip-test/plan.md`.

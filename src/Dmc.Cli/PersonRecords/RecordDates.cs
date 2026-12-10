@@ -4,7 +4,7 @@ namespace Dmc.PersonRecords;
 
 /// <summary>
 /// The full-date rule (spec 036 FR-005, data-model.md § Full dates): a date in a record's text holds its year, and is a
-/// day of the campaign's calendar (spec 037 FR-007, spec 056: no day past a month's last, no day number on a named day).
+/// day of the campaign's calendar (spec 037 FR-007, spec 056: no day past its own month's last, no day number on a named day).
 /// A date is an ordinal day next to a month of that calendar: <c>the 14th of Eleasis</c>, <c>14th Eleasis</c>,
 /// <c>Eleasis 14th</c>, or a range that ends in one (<c>the 8th to the 10th of Flamerule</c>); it needs a year after it
 /// (<c>the 14th of Eleasis, 1493 DR</c>). Any other ordinal is not a date (<c>5th level</c>, <c>the 58th informant</c>,
@@ -28,7 +28,7 @@ internal static partial class RecordDates
         new Regex(@"^,?\s+(?:of\s+)?(?:" + (c.NamedDays.Count > 0 ? c.NamedDayNames : "(?!)") + @")\b", RegexOptions.CultureInvariant),
         new Regex(@"^,?\s+(?:of\s+)?(?:" + c.MonthNames + @")\b", RegexOptions.CultureInvariant),
         new Regex(@"\b(?:" + c.MonthNames + @")\s+(?:the\s+)?$", RegexOptions.CultureInvariant),
-        new Regex(@"^(?:[,\s]+[\p{L}'’]+){0,3}?[,\s]+(?:\d{3,4}\b|\d{1,4}\s*" + Regex.Escape(c.Era) + @"\b)", RegexOptions.CultureInvariant)));
+        new Regex(@"^(?:[,\s]+[\p{L}'’]+){0,3}?[,\s]+(?:\d{3,4}\b|\d{1,4}\s*" + c.EraPattern + @")", RegexOptions.CultureInvariant)));
 
     /// <summary>An ordinal day: one or two digits and <c>st</c>, <c>nd</c>, <c>rd</c> or <c>th</c>, as a whole word.</summary>
     [GeneratedRegex(@"(?<![\w.])(?<day>\d{1,2}(?:st|nd|rd|th))\b", RegexOptions.CultureInvariant)]
@@ -68,11 +68,14 @@ internal static partial class RecordDates
             string after = text[(last.Index + last.Length)..];
             if (festivalAfter.Match(after) is { Success: true } festival)
                 return $"\"{Quote(first, last, text)}{festival.Value}\" is not a {c.Name} date: a festival day has no day number (write \"{Bare(festival.Value)}{YearOf(after[festival.Length..], c)}\")";
-            bool nextToMonth = monthAfter.IsMatch(after) || monthBefore.IsMatch(text[..first.Index]);
-            if (nextToMonth && Enumerable.Range(0, days.Count).Where(k => days[k].Index >= first.Index && days[k].Index <= last.Index).Any(k => !IsDay(days[k], c)))
+            // The month next to the days, after them or before them, and how many days it has.
+            string? monthName = monthAfter.Match(after) is { Success: true } next ? Bare(next.Value)
+                : monthBefore.Match(text[..first.Index]) is { Success: true } prior ? Regex.Replace(prior.Value, @"\s+(?:the\s+)?$", "") : null;
+            int length = monthName is null ? 0 : c.DaysOfMonth(c.MonthIndex(monthName));
+            if (length > 0 && Enumerable.Range(0, days.Count).Where(k => days[k].Index >= first.Index && days[k].Index <= last.Index).Any(k => !IsDay(days[k], length)))
                 return $"\"{Quote(first, last, text)}\" is not a {c.Name} date: " + (c.EvenMonths
                     ? $"every month has {Calendar.CalendarSystem.Words(c.LongestMonth)} days"
-                    : $"no month has more than {Calendar.CalendarSystem.Words(c.LongestMonth)} days");
+                    : $"{c.Months[c.MonthIndex(monthName!) - 1]} has {Calendar.CalendarSystem.Words(length)} days");
             if (monthAfter.Match(after) is { Success: true } month)
             {
                 // A range with a month at both ends ("the 5th of Flamerule to the 9th of Eleasis, 1493 DR") takes its year at its end.
@@ -120,7 +123,7 @@ internal static partial class RecordDates
             string before = text[..first.Index];
             // No month of the calendar is longer than its longest, so a larger ordinal is not a day ("the 58th informant",
             // #303): a run with no day in it is no date.
-            if (!Enumerable.Range(start, i - start + 1).Any(k => IsDay(days[k], c)))
+            if (!Enumerable.Range(start, i - start + 1).Any(k => IsDay(days[k], c.LongestMonth)))
                 continue;
             if (names.MonthAfter.IsMatch(text[(last.Index + last.Length)..]) || names.MonthBefore.IsMatch(before) || !TheBefore().IsMatch(before))
                 continue;
@@ -130,11 +133,11 @@ internal static partial class RecordDates
         return null;
     }
 
-    /// <summary>Whether an ordinal can be a day of a month: from 1 to the calendar's longest month.</summary>
+    /// <summary>Whether an ordinal can be a day of a month that has a number of days: from 1 to that number.</summary>
     /// <param name="ordinal">The ordinal's match.</param>
-    /// <param name="calendar">The calendar.</param>
-    static bool IsDay(Match ordinal, Calendar.CalendarSystem calendar) =>
-        int.TryParse(ordinal.Groups["day"].Value[..^2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int day) && day >= 1 && day <= calendar.LongestMonth;
+    /// <param name="days">The month's days: its own, or the calendar's longest month for any month.</param>
+    static bool IsDay(Match ordinal, int days) =>
+        int.TryParse(ordinal.Groups["day"].Value[..^2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int day) && day >= 1 && day <= days;
 
     /// <summary>A named day's words without the comma, <c>of</c> and spaces before them: <c>, of Midsummer</c> → <c>Midsummer</c>.</summary>
     /// <param name="matched">The words as matched after a day.</param>

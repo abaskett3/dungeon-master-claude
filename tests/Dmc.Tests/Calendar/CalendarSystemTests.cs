@@ -31,6 +31,7 @@ public sealed class CalendarSystemTests
     /// <param name="args">The arguments.</param>
     static ProcessResult Dmc(params string[] args) => DmcRunner.InProcess(args);
 
+    /// <summary>The kit ships Harptos and Greyhawk, and Harptos is the calendar of a campaign that names none.</summary>
     [TestMethod]
     public void TheKitShipsHarptosAndGreyhawkAndHarptosIsTheDefault()
     {
@@ -39,6 +40,7 @@ public sealed class CalendarSystemTests
         Assert.AreEqual("Harptos", CampaignCalendar.Default.System.Name);
     }
 
+    /// <summary>Harptos proper has no week, so a date comes back with no weekday.</summary>
     [TestMethod]
     public void HarptosProperHasNoWeekdayAndItsDatesComeBackAsWritten()
     {
@@ -52,6 +54,7 @@ public sealed class CalendarSystemTests
         Assert.AreEqual("met on the 28th of Eleint, 1493 DR", h.Full("met on the 28th of Eleint, 1493 DR", null));
     }
 
+    /// <summary>A campaign with no <c>calendar.json</c> keeps Harptos proper, and the commands return its dates with no weekday.</summary>
     [TestMethod]
     public void ACampaignWithNoCalendarFileGetsBareDatesFromTheCommands()
     {
@@ -62,6 +65,7 @@ public sealed class CalendarSystemTests
         Assert.AreEqual("the 15th of Flamerule, 1492 DR", Dmc("calendar", "today", MigrationRoot.Name).StdoutLines[0]);
     }
 
+    /// <summary>Greyhawk's year is twelve months and four festivals, 360 days, as the 2024 DMG gives it.</summary>
     [TestMethod]
     public void GreyhawksYearIsSixteenEntriesOfThreeHundredSixtyDays()
     {
@@ -80,6 +84,7 @@ public sealed class CalendarSystemTests
         Assert.IsNull(g.First("the 7th of Needfest, 576 CY"), "a festival has six");
     }
 
+    /// <summary>Greyhawk's week starts each month on Starday, and its festival weeks have no weekday.</summary>
     [TestMethod]
     public void GreyhawksWeekStartsEachMonthOnStardayAndLeavesTheFestivalsOut()
     {
@@ -94,18 +99,33 @@ public sealed class CalendarSystemTests
             g.Full("on the 1st of Fireseek, 576 CY, and the 3rd of Growfest, 576 CY", null));
     }
 
+    /// <summary>A Greyhawk campaign needs no weekday reference, since its week starts again each month.</summary>
     [TestMethod]
     public void AGreyhawkCampaignGetsItsWeekdaysWithNoReference()
     {
         using var root = CalendarOutputTests.Campaign("""{ "calendar": "greyhawk" }""");
         Assert.AreEqual("Moonday the 3rd of Wealsun, 576 CY", Dmc("calendar", "day", MigrationRoot.Name, "the 3rd of Wealsun, 576 CY").StdoutLines[0]);
         Assert.AreEqual("the 2nd of Richfest, 576 CY", Dmc("calendar", "day", MigrationRoot.Name, "the 2nd of Richfest, 576 CY").StdoutLines[0]);
-        Assert.AreEqual("dmc calendar: \"the 29th of Wealsun, 576 CY\" is not a day of the Greyhawk calendar (no month has more than twenty-eight days)",
+        Assert.AreEqual("dmc calendar: \"the 29th of Wealsun, 576 CY\" is not a day of the Greyhawk calendar (Wealsun has twenty-eight days)",
             Dmc("calendar", "day", MigrationRoot.Name, "the 29th of Wealsun, 576 CY").Stderr.Trim());
+        Assert.AreEqual("dmc calendar: \"the 7th of Needfest, 576 CY\" is not a day of the Greyhawk calendar (Needfest has six days)",
+            Dmc("calendar", "day", MigrationRoot.Name, "the 7th of Needfest, 576 CY").Stderr.Trim());
         Assert.AreEqual("dmc calendar: \"the 3rd of Wealsun\" has no year: write it with its year (<year> CY)",
             Dmc("calendar", "day", MigrationRoot.Name, "the 3rd of Wealsun").Stderr.Trim());
     }
 
+    /// <summary>An era that ends in a point (<c>A.R.</c>) is read before a comma and at the end of a line.</summary>
+    [TestMethod]
+    public void AnEraThatEndsInAPointIsRead()
+    {
+        var c = CalendarFile.Parse("""{ "calendar": { "name": "Frost", "era": "A.R.", "months": [ { "name": "Frost", "days": 30 }, { "name": "Thaw", "days": 30 } ] } }""").System;
+        Assert.AreEqual("the 3rd of Frost, 412 A.R.", c.Text(c.First("on the 3rd of Frost, 412 A.R., we left")!.Value));
+        Assert.IsNotNull(c.First("the 3rd of Frost, 412 A.R."));
+        Assert.IsNull(RecordDates.Error("on the 3rd of Frost, 412 A.R., we left", c));
+        Assert.IsNull(RecordDates.Error("on the 3rd of Frost, 412 A.R.", c));
+    }
+
+    /// <summary>A calendar the player writes out counts its own leap day and week.</summary>
     [TestMethod]
     public void ACalendarAPlayerMakesUpCountsItsLeapDayAndWeek()
     {
@@ -123,6 +143,7 @@ public sealed class CalendarSystemTests
         Assert.AreEqual(t.FromMonth(13, 1, 1), t.AddDays(t.FromMonth(12, 2, 20)!.Value, 1));
     }
 
+    /// <summary>A campaign can give a shipped calendar a week of its own.</summary>
     [TestMethod]
     public void ACampaignCanGiveAShippedCalendarAWeekOfItsOwn()
     {
@@ -134,6 +155,7 @@ public sealed class CalendarSystemTests
         Assert.AreEqual(365, c.System.DaysIn(1493));
     }
 
+    /// <summary>A <c>calendar.json</c> that does not read is refused in one line that says what is wrong.</summary>
     [TestMethod]
     public void ACalendarFileThatDoesNotReadIsRefusedInOneLine()
     {
@@ -162,6 +184,7 @@ public sealed class CalendarSystemTests
         StringAssert.StartsWith(Refusal("{"), "calendar.json: not JSON");
     }
 
+    /// <summary>The calendar commands refuse a <c>calendar.json</c> that does not read, and the other commands return dates as written.</summary>
     [TestMethod]
     public void TheCalendarCommandsRefuseAFileThatDoesNotReadAndTheOthersReturnTheTextAsWritten()
     {
@@ -172,12 +195,16 @@ public sealed class CalendarSystemTests
         StringAssert.Contains(Dmc("lookup", MigrationRoot.Name + "/story/canon.md", "People").Stdout, "since Highharvestide, 1493 DR (s1.3)");
     }
 
+    /// <summary>The record date rule reads the campaign's own calendar, its months and its days.</summary>
     [TestMethod]
     public void TheRecordRuleReadsTheCampaignsCalendar()
     {
         var g = CalendarSystem.Shipped("greyhawk")!;
         Assert.IsNull(RecordDates.Error("met on the 28th of Fireseek, 576 CY", g));
-        Assert.AreEqual("\"the 29th\" is not a Greyhawk date: no month has more than twenty-eight days", RecordDates.Error("met on the 29th of Fireseek, 576 CY", g));
+        Assert.AreEqual("\"the 29th\" is not a Greyhawk date: Fireseek has twenty-eight days", RecordDates.Error("met on the 29th of Fireseek, 576 CY", g));
+        Assert.AreEqual("\"the 20th\" is not a Greyhawk date: Needfest has six days", RecordDates.Error("born the 20th of Needfest, 591 CY", g));
+        Assert.AreEqual("\"the 7th\" is not a Greyhawk date: Needfest has six days", RecordDates.Error("born Needfest the 7th, 591 CY", g));
+        Assert.IsNull(RecordDates.Error("born the 6th of Needfest, 591 CY", g));
         Assert.AreEqual("\"the 4th of Planting\" has no year: write the full in-world date with its year (<year> CY)", RecordDates.Error("the 4th of Planting", g));
         Assert.IsNull(RecordDates.Error("the 3rd of Harvester", null), "not a Harptos month");
         Assert.AreEqual("\"the 28th\" has no month: if it is a date, write its month and year (the 28th of <month>, <year> CY)", RecordDates.Warning("back on the 28th", g));

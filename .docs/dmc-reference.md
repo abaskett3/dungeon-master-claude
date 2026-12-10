@@ -862,7 +862,8 @@ embedded in `dmc`. `dmc` holds the arithmetic and returns dates; it decides noth
 - `draft` writes the change list of the campaign's old-calendar dates to `backups/<campaign>.calendar-draft.md` and
   changes nothing else, closed campaign or not. It reads every `.md` and `.json` file but `import/`, `backups/`,
   `exports/`, `maps/` and `calendar.json`; places each old date with no year after it by the spans of `calendar.json`
-  (or of `--calendar FILE`, kept as `backups/<campaign>.calendar.json` for the run to install); lists each line with a
+  (or of `--calendar FILE`, kept as `backups/<campaign>.calendar.json` for the run to install; the file must name its
+  `calendar`, and give the weekday reference its week needs); lists each line with a
   holiday word as `keep`; and marks `?` a date no span holds. Each line is `` `file:line:column`: old → new ``; DMC
   writes the player's rulings into it, and `approved:` takes the date of the player's approval.
 - `apply --yes` rewrites the lines of the approved list. It refuses a list not approved, one with a `?` left, and one
@@ -878,10 +879,10 @@ that already has a weekday, or no year, or no weekday of its own, is printed as 
 campaign whose `calendar.json` does not read. Files are never changed by a read.
 
 **The date rule.** The check after each edit (spec 036's full-date rule) also refuses a day
-the campaign's calendar does not have: a day past its longest month next to a month (`every month has thirty days` in
-Harptos, `no month has more than twenty-eight days` in Greyhawk), or a day number on a named day (`the 2nd of
-Midsummer`). A named day's name alone is the holiday, not a date. A year is three or four digits, or up to four with
-the calendar's era (`12 AT`).
+the campaign's calendar does not have: a day past the last of the month next to it (`every month has thirty days` in
+Harptos, `Needfest has six days` in Greyhawk), or a day number on a named day (`the 2nd of Midsummer`). A named day's
+name alone is the holiday, not a date. A year is three or four digits, or up to four with the calendar's era (`12 AT`,
+`412 A.R.`). `dmc calendar day` names the month's own length the same way.
 
 ## labels
 

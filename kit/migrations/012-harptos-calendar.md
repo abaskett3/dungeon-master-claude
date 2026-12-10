@@ -82,5 +82,5 @@ None: every changed line keeps its content with its date in Harptos, and is acco
 
 ## Done when
 
-The check passes: `calendar-in-place` (`calendar.json` is there, reads, and has the weekday reference its week needs, and when it
+The check passes: `calendar-in-place` (`calendar.json` is there, reads, names its calendar, and has the weekday reference its week needs, and when it
 records an old calendar, no date of that calendar is left without its year).

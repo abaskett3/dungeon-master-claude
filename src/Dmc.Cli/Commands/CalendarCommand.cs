@@ -103,8 +103,8 @@ greyhawk) or one of its own, with any week of its own.
                 if (found.Length == 0)
                     throw new DmcException($"\"{text}\" is not a {system.Name} date ({Examples(system)})");
                 if (found.Date is not { } date)
-                    throw new DmcException(found.HasYear || (found.Festival is null && found.Day > system.LongestMonth)
-                        ? $"\"{text}\" is not a day of the {system.Name} calendar ({Rule(system)})"
+                    throw new DmcException(found.HasYear || (found.Festival is null && found.Day > system.DaysOfMonth(found.Month))
+                        ? $"\"{text}\" is not a day of the {system.Name} calendar ({Rule(system, found.Festival is null ? found.Month : 0)})"
                         : $"\"{text}\" has no year: write it with its year (<year> {system.Era})");
                 io.Out.WriteLine(Full(calendar, campaign, date));
                 return 0;
@@ -120,6 +120,8 @@ greyhawk) or one of its own, with any week of its own.
                     string given2 = File.ReadAllText(calendarOption);
                     try
                     {
+                        if (!CalendarFile.NamesCalendar(given2))
+                            throw new DmcException("no \"calendar\": name the calendar the campaign converts into (migration 012 step 3)");
                         if (CalendarFile.Parse(given2) is { Reference: null, System.NeedsReference: true })
                             throw new DmcException("no \"weekday\" reference");
                     }
@@ -170,15 +172,22 @@ greyhawk) or one of its own, with any week of its own.
     /// <param name="system">The calendar.</param>
     static string Examples(CalendarSystem system)
     {
-        string month = $"the {CalendarSystem.Ordinal(system.LongestMonth)} of {system.Months[^1]}, <year> {system.Era}";
+        string month = $"the {CalendarSystem.Ordinal(system.DaysOfMonth(system.Months.Count))} of {system.Months[^1]}, <year> {system.Era}";
         return system.NamedDays.Count > 0 ? $"{month}; {system.NamedDays[0]}, <year> {system.Era}" : month;
     }
 
-    /// <summary>What days a calendar has, in words: <c>a month has thirty days; Shieldmeet comes only in a year divisible by four</c>.</summary>
+    /// <summary>
+    /// What days a calendar has, in words: <c>a month has thirty days; Shieldmeet comes only in a year divisible by
+    /// four</c>. In a calendar whose months differ in length, the month the date names is given its own: <c>Needfest
+    /// has six days</c>.
+    /// </summary>
     /// <param name="system">The calendar.</param>
-    static string Rule(CalendarSystem system)
+    /// <param name="month">The month the refused date names, from 1, or 0 for none.</param>
+    static string Rule(CalendarSystem system, int month)
     {
-        string months = system.EvenMonths ? $"a month has {CalendarSystem.Words(system.LongestMonth)} days" : $"no month has more than {CalendarSystem.Words(system.LongestMonth)} days";
+        string months = system.EvenMonths ? $"a month has {CalendarSystem.Words(system.LongestMonth)} days"
+            : month > 0 ? $"{system.Months[month - 1]} has {CalendarSystem.Words(system.DaysOfMonth(month))} days"
+            : $"no month has more than {CalendarSystem.Words(system.LongestMonth)} days";
         return system.LeapName is { } leap ? $"{months}; {leap} comes only in a year divisible by {CalendarSystem.Words(system.LeapEvery)}" : months;
     }
 

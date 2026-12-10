@@ -55,6 +55,7 @@ public sealed class CalendarOutputTests
     static string Line(ProcessResult result, string text) =>
         result.StdoutLines.FirstOrDefault(l => l.Contains(text, StringComparison.Ordinal)) ?? $"(no line with \"{text}\" in: {result})";
 
+    /// <summary>A campaign that gives Harptos a seven-day week of its own gets the same weekdays from every command as before spec 056.</summary>
     [TestMethod]
     public void TheCommandsReturnTheSevenDayWeekdays()
     {
@@ -67,6 +68,7 @@ public sealed class CalendarOutputTests
         StringAssert.Contains(Line(Dmc("lookup", MigrationRoot.Name + "/story/canon.md", "People"), "sworn companion"), "since Saturday, Highharvestide, 1493 DR");
     }
 
+    /// <summary>A day the calendar does not have is refused with the calendar's name and the days its month has.</summary>
     [TestMethod]
     public void TheRefusalsOfADayNameTheCalendar()
     {

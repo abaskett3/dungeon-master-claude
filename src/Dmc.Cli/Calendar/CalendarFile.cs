@@ -88,6 +88,24 @@ internal static class CalendarFile
         }
     }
 
+    /// <summary>
+    /// Whether the text of a <c>calendar.json</c> names its calendar (<c>calendar</c>), as a converted campaign's must, so a
+    /// conversion never falls to the default calendar unseen. A text that is not a JSON object names none.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    public static bool NamesCalendar(string text)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("calendar", out _);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>A calendar from a parsed <c>calendar.json</c>.</summary>
     /// <param name="root">The file's root element.</param>
     /// <exception cref="DmcException">As <see cref="Load"/>.</exception>

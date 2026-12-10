@@ -297,7 +297,7 @@ internal static partial class MigrationChecks
 
     /// <summary>
     /// <c>calendar-in-place</c> (the calendar migration, spec 037 FR-010 and FR-002; spec 056): <c>calendar.json</c> is there,
-    /// reads, and has the weekday reference its week needs, and when it records an old calendar, no date of that calendar is left without its
+    /// reads, names its calendar, and has the weekday reference its week needs, and when it records an old calendar, no date of that calendar is left without its
     /// year in the files a draft reads (a holiday word is the player's to rule, and not checked).
     /// </summary>
     /// <param name="input">The campaign before and after.</param>
@@ -315,7 +315,7 @@ internal static partial class MigrationChecks
             using var doc = System.Text.Json.JsonDocument.Parse(text);
             problem = Calendar.CalendarFile.Of(doc.RootElement) is { Reference: null, System.NeedsReference: true }
                 ? "no \"weekday\" reference"
-                : null;
+                : !Calendar.CalendarFile.NamesCalendar(text) ? "no \"calendar\": name the calendar the campaign converts into" : null;
             old = Calendar.OldCalendar.Parse(doc.RootElement);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or DmcException)

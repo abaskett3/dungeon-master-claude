@@ -149,4 +149,28 @@ public sealed class CalendarConversionTests
         Calendar("draft", MigrationRoot.Name);
         Assert.IsFalse(File.ReadAllLines(DraftPath(root)).Any(l => l.StartsWith("- `", StringComparison.Ordinal) && !l.EndsWith("→ keep", StringComparison.Ordinal)));
     }
+    /// <summary>
+    /// A conversion file that names no calendar is refused by <c>draft --calendar</c> and by the migration's check, so a
+    /// converted campaign never falls to the default calendar, and loses its weekdays, unseen (spec 056, code review).
+    /// </summary>
+    [TestMethod]
+    public void AConversionThatNamesNoCalendarIsRefused()
+    {
+        using var root = ClosedWithOldDates();
+        using var doc = JsonDocument.Parse(Json);
+        var bare = string.Join(",\n", doc.RootElement.EnumerateObject()
+            .Where(p => p.Name is not ("calendar" or "week" or "weekday")).Select(p => $"\"{p.Name}\": {p.Value.GetRawText()}"));
+        string file = Path.Combine(Path.GetTempPath(), $"dmc-no-calendar-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, "{\n" + bare + "\n}");
+        try
+        {
+            var result = Calendar("draft", MigrationRoot.Name, "--calendar", file);
+            Assert.AreEqual(1, result.ExitCode, result.ToString());
+            StringAssert.Contains(result.Stderr, "no \"calendar\": name the calendar the campaign converts into");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }

@@ -173,8 +173,8 @@ internal sealed class CalendarSystem
         MonthNames = Alternation(Months);
         NamedDayNames = string.Join('|', NamedDays.OrderByDescending(n => n.Length).Select(n =>
             n.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? @"(?:the\s+)?" + Pattern(n[4..]) : Pattern(n)));
-        string eraPattern = Pattern(Era);
-        YearForm = @"(?:[,\s]+[\p{L}'’]+){0,3}?,?\s+(?<y>\d{1,4})\s*" + eraPattern + @"\b|,?\s+(?<y>\d{4})(?=\s*(?:$|[,.;:)\]]))";
+        string eraPattern = EraPattern;
+        YearForm = @"(?:[,\s]+[\p{L}'’]+){0,3}?,?\s+(?<y>\d{1,4})\s*" + eraPattern + @"|,?\s+(?<y>\d{4})(?=\s*(?:$|[,.;:)\]]))";
         string weekdayNames = weekdays.Count > 0 ? Alternation(weekdays) : "(?!)";
         string named = NamedDays.Count > 0 ? NamedDayNames : "(?!)";
         _dateInText = new Regex(
@@ -185,9 +185,15 @@ internal sealed class CalendarSystem
             @"(?<year>" + YearForm + ")?",
             RegexOptions.CultureInvariant);
         _rangeBefore = new Regex(
-            @"(?:\d{1,2}(?:st|nd|rd|th)|\b(?:" + MonthNames + "|" + named + @"))(?:,?\s+(?:\d{1,4}\s*" + eraPattern + @"\b|\d{3,4}))?\s*(?:\bto|\bthrough|\band|\bor|-|–|—)\s*$",
+            @"(?:\d{1,2}(?:st|nd|rd|th)|\b(?:" + MonthNames + "|" + named + @"))(?:,?\s+(?:\d{1,4}\s*" + eraPattern + @"|\d{3,4}))?\s*(?:\bto|\bthrough|\band|\bor|-|–|—)\s*$",
             RegexOptions.CultureInvariant);
     }
+
+    /// <summary>
+    /// The era as a regular expression, ending where the era does: its words as <see cref="Pattern"/> writes them, then no
+    /// letter or digit, so an era that ends in a point (<c>A.R.</c>) is read before a comma or the end of a line.
+    /// </summary>
+    internal string EraPattern => Pattern(Era) + @"(?!\w)";
 
     /// <summary>A name as a regular expression: escaped, any run of spaces matching any whitespace.</summary>
     /// <param name="name">The name.</param>
@@ -322,6 +328,11 @@ internal sealed class CalendarSystem
     /// <summary>The slots of a year.</summary>
     /// <param name="year">The year.</param>
     List<Slot> SlotsOf(int year) => IsLeap(year) ? _leap : _common;
+
+    /// <summary>How many days a month has, or 0 when there is no such month.</summary>
+    /// <param name="month">The month, from 1 (<see cref="Months"/>).</param>
+    public int DaysOfMonth(int month) =>
+        month < 1 || month > Months.Count ? 0 : _common.First(s => s.Month == month).Entry.Days;
 
     /// <summary>The date of a day of a month, or null when there is no such day.</summary>
     /// <param name="year">The year.</param>

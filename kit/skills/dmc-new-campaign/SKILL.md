@@ -23,7 +23,7 @@ For a module:
 - Copy `templates/module-progress.md` to `adventures/<folder>/module-progress.md` and fill in the header and the starting position from the module's `index.md`.
 - In session zero, take the edition, starting level and setting from the module, and tell the player those without spoiling the plot. Offer the module's own character hooks or backgrounds if it has them.
 - In step 4, the conflict, antagonists and secrets in `dm-notes.md` come from the module's `index.md`. Use that file for how this player's character ties in and for anything you add.
-- Modules expect four or five characters. Agree how to handle that: companions run by DMC, a higher starting level, scaled encounters, or a mix. Record the choice in `module-progress.md`.
+- Modules expect four or five characters. Agree how to handle that: allies run by DMC, a higher starting level, scaled encounters, or a mix. Record the choice in `module-progress.md`.
 
 ## 1b. A campaign played elsewhere
 
@@ -87,22 +87,25 @@ Build the character together, following the rules for the chosen edition. The pl
 
 Write the character's record, `records/<name>.json`, with its sheet as facts and lists (`"sheet": "pc-<name>.md"`, the labels and sections of `templates/pc-sheet.md`), as the `records-format.md` of `dmc-character-sheet-update` says, and fill in every field. Double-check derived numbers (modifiers, proficiency bonus, AC, HP, save DCs, attack bonuses) before saving. Ask for a few lines of backstory, a goal and a tie to the setting.
 
-If the player wants a companion, create it the same way from `templates/npc-sheet.md`.
+If the player wants a companion or an ally, create it the same way from `templates/npc-sheet.md`.
 
 ## 4. The world behind the curtain
 
 Before the first scene, write down enough that you will stay consistent later:
 
-- `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Sizing fights" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
+- `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Combat encounters" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
 - `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
-- `game-state.md`: starting location, date and time, the PC's current HP and resources, the opening quest hook if there is one.
+- `calendar.json`: the weekday reference, `{ "weekday": { "date": "<the first in-world date>", "is": "<its weekday>" } }`, so `dmc` gives every date its weekday (`templates/calendar.md`). A sequel copies its Continues campaign's `weekday` line, so the weeks run on; otherwise ask the player the first day's weekday.
+- `game-state.md`: starting location, the full in-world date (Harptos, with its year, no weekday) and time, the PC's current HP and resources, the opening quest hook if there is one.
 - `story/summary.md`: a two or three sentence premise.
 - `story/sessions/session-001.md` from `templates/session-log.md`.
 
 ## 4a. Designing the arc
 
-A homebrew arc is built on a story structure, named on the Arc plan's first line. The full save reads this step when it plans the next arc or revises one.
+A homebrew arc draws on three kinds of framework. A **narrative framework** gives the arc its shape: name it on the Arc plan's first line. **Campaign frameworks** shape what drives the arc: who wants what, what the player can learn, and what the opposition does next. **Dungeon frameworks** shape the sites and journeys inside it. Pick one narrative framework for each arc, and use the others where they fit. The full save reads this step when it plans the next arc or revises one.
+
+### Narrative frameworks
 
 **The Five Commandments** (Shawn Coyne, *The Story Grid*), the default. One stage per beat, except progressive complication, which may take one to three stages, each costing more than the last:
 
@@ -114,9 +117,37 @@ A homebrew arc is built on a story structure, named on the Arc plan's first line
 
 **The Hero's Journey** (Joseph Campbell; Christopher Vogler's twelve stages), for an arc that is the character's own change: the ordinary world, the call, the refusal, the mentor, the threshold; tests, allies and enemies, the approach, the ordeal, the reward; the road back, the resurrection, the return with the elixir. Group them into five to seven stages, each naming the journey stages it covers. Its stages also suit a character arc inside a Five Commandments arc.
 
-**Plan situations, not plots.** Each stage says what changes and who wants what, never how the party gets there. Put each character arc's test on a turning point or the crisis, so the main plot forces it. The five beats also shape a good scene (something upsets it, things get harder, a choice, its answer, what follows): use them to make scenes turn, not to script them.
+**The three-act structure** (Syd Field, *Screenplay*, 1979), for a short arc of three stages:
 
-**Budgets.** Give each stage a rough number of sessions, from how long this player's stages have run (About this player); a crisis or a resolution is usually one or two. A budget is a measure of pace, never a reason to rush the player.
+- **Act one, setup**: the people, places and wants the arc turns on. An inciting incident late in the act leads to a first turning point that ends it and asks the arc's question, usually as a call to act.
+- **Act two, confrontation**: the longest stage. Each attempt to answer the question makes things worse, and the character needs new skills or allies, until a crisis, the lowest point.
+- **Act three, resolution**: the climax answers the question, and the arc's threads close.
+
+The acts map onto the Five Commandments: setup and inciting incident; progressive complication to the crisis; climax and resolution.
+
+### Campaign frameworks
+
+**A brief's structure is the plan.** When the player's brief gives a structure or a scripted arc, its acts are the Arc plan's stages and their required beats are each stage's beat, in the Shape line. **Otherwise, plan situations, not plots.** Each stage says what changes and who wants what, never how the party gets there. Put each character arc's test on a turning point or the crisis, so the main plot forces it. The five beats also shape a good scene (something upsets it, things get harder, a choice, its answer, what follows): use them to make scenes turn, not to script them.
+
+**Three clues** (Justin Alexander's Three Clue Rule). For each conclusion the main plot needs the player to reach, plant at least three clues, in different places or people, and list them under Secrets. A clue can be missed, misread or never looked for; three give a plan and two backups. A clever way to learn something that no planned clue covers still works. When the player stalls, bring a clue to them: someone arrives, something happens. For an investigation, give each place, person or event leads to more than one other, so the player can take them in any order and none is a dead end.
+
+**Fronts** (Dungeon World). Under Antagonists, give each antagonist an impulse (the drive behind it), the next three to five things it will do if nobody stops it, in order (its grim portents), and the impending doom when the last one lands. Its next move is the next portent not yet passed, timed in sessions like any next move. When the last lands, the doom happens in the world: revise the plan as Revising says. Leave the party openings to push a front back: one that moves too fast leaves the player always behind.
+
+**Threat by tier.** Fit the arc's threat to the party's level: levels 1 to 4, local trouble; 5 to 10, the realm; 11 to 16, the realm's masters; 17 to 20, the world.
+
+### Dungeon frameworks
+
+Write a site or route you design this way under Ideas for what comes next, and keep it there until the party is done with the place.
+
+**The five-room dungeon** (Johnn Four). Build a site the arc needs from five beats, which may be rooms, scenes or encounters: an entrance and guardian that explains why the place is untouched; a puzzle or roleplaying challenge that steel cannot solve; a trick or setback that puts success in doubt; the climax, the big combat or conflict; and the reward, a revelation or a twist that hooks the next stage. The rooms need not sit in a line: a fork or a loop lets the player skip or reorder them.
+
+**Many ways through** (Justin Alexander's Xandering). Give a dungeon at least one loop and a second way in, a far area that is hard to reach, and a few landmarks the player can steer by. Not every path connects: too many links make the choice meaningless.
+
+**Points and paths** (Chris Kutalik's pointcrawl). For travel and cities, keep a short list of places and the routes between them, each with its travel time. On each trip, the player picks a route, you check for an encounter, and they arrive.
+
+### Running the plan
+
+**Budgets.** Give each stage a rough number of sessions, from how long this player's stages have run (About this player); a crisis or a resolution is usually one or two. A budget is a measure of pace.
 
 **Milestones.** Write each as an achievement and the level it gives, "or a victory of the same weight", and place it at a turning point or the climax, not at a place the party must visit.
 

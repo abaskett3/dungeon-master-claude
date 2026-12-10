@@ -185,6 +185,44 @@ public sealed class RecordSheetTests
         Assert.IsTrue(hessa.Lines.Any(l => l.Contains("Grey shawl", StringComparison.Ordinal)), string.Join("\n", hessa.Lines));
     }
 
+    /// <summary>
+    /// Spec 055: a minor NPC the Present line names gets one line from the minor table, their role, trait and attitude;
+    /// one it does not name gets none.
+    /// </summary>
+    [TestMethod]
+    public void TheHookPrintsAPresentMinorRowAndSkipsAnAbsentOne()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Old Brena", "role": "ferry-keeper, she/her", "where": "the ford", "trait": "hums while she poles", "attitude": "wary", "met": "s2.1", "source": "s2.1" },
+              { "name": "Tobb", "role": "a carter", "where": "the road", "trait": "", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        var people = Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Old Brena, at the ford");
+        var brena = people.Single(p => p.Title == "Old Brena");
+        Assert.IsFalse(people.Any(p => p.Title == "Tobb"), "a minor NPC not present is not printed");
+        string scene = Dmc.Retrieval.SheetReminder.SceneKey(["Old Brena"]);
+        var lines = Dmc.Retrieval.SheetReminder.Lines([brena], scene);
+        CollectionAssert.AreEqual(new[]
+        {
+            Dmc.Retrieval.SheetReminder.HeaderStart + scene + Dmc.Retrieval.SheetReminder.HeaderMiddle + "Old Brena",
+            "records/minor-npcs.json | - **Old Brena**: ferry-keeper, she/her; hums while she poles; attitude: wary",
+        }, lines);
+    }
+
+    /// <summary>Spec 055: a minor NPC is matched on their whole name only, so another person who shares a word of it is not taken for them.</summary>
+    [TestMethod]
+    public void TheHookMatchesAMinorNpcOnTheirWholeNameOnly()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Tom Ferris", "role": "a carter", "where": "the road", "trait": "whistles", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        Assert.IsFalse(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Tom Baker, at the ford").Any(p => p.Title == "Tom Ferris"));
+        Assert.IsTrue(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: tom ferris, at the ford").Any(p => p.Title == "Tom Ferris"));
+    }
+
     [TestMethod]
     public void RecallFindsAFactThatIsOnlyInARecordsPrint()
     {

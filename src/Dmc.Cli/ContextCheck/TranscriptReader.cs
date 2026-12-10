@@ -76,7 +76,7 @@ public static class TranscriptReader
         return size == 0 ? default : new ContextReading(size, BaselineOf(path, size));
     }
 
-    /// <summary>The words every offer of a break holds: the full save's command (<c>kit/dm-rules.md</c> § Context).</summary>
+    /// <summary>The words every offer of a break holds: the full save's command (<c>kit/dm-rules.md</c> § Compaction and long sessions).</summary>
     public const string OfferMarker = "dmc-campaign-full-save";
 
     /// <summary>

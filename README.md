@@ -70,7 +70,9 @@ Two more skills, `/review-transcript` and `/review-feedback`, are for working on
 
 - **In character**: just say what you do or say.
 - **Out of character**: start with `ooc:` or ask a plain question ("what are my odds?", "what can I do on my turn?", "remind me who that was"). DMC steps out of the story, answers frankly and steps back in. Asking about an option does not commit your character to it.
-- **Changing how the game runs**: tell DMC ("hide the dice math", "make fights harder", "shorter descriptions"). It records the change in your player options.
+- **Changing how the game runs**: tell DMC ("hide the dice math", "make combat harder", "shorter descriptions"). It records the change in your player options.
+
+DMC drives the story and you steer it. Between your choices it moves the campaign toward its next beat: antagonists act on their own schedule, the next scene goes somewhere, and short cutaways move your companions' and allies' own stories when your PC is elsewhere. Your choices always win, and the plan changes to follow them. Before every reply it checks the people, places, items, numbers and rules it uses against your files and the rules reference.
 
 DMC will not act for your character or end your turn without asking.
 
@@ -216,10 +218,9 @@ kit/                 the source of everything dmc writes into a DMC folder, embe
   settings.json        permissions and hooks (become .claude/settings.json there)
   skills/dmc-*/        the player skills (become .claude/skills/dmc-*/ there)
   templates/           blank campaign files and character sheets (become templates/ there)
-.claude/skills/      review-feedback and review-transcript, and Spec Kit's speckit- planning commands (toolkit work only)
+.claude/skills/      review-feedback, review-transcript, plan-change and build-change (toolkit work only)
 .claude/settings.json  permissions for toolkit work
-.specify/            Spec Kit's templates, scripts and install state (toolkit work only)
-specs/               specs, plans and task lists Spec Kit writes, one folder per change (toolkit work only)
+specs/               one plan per change (plan.md), and the specs of earlier changes (toolkit work only)
 tools/               install.ps1 and install.sh: the install line, attached to every release
 src/Dmc.Cli/         dmc's source code (C#, .NET 10)
 tests/Dmc.Tests/     checks that dmc, the skills and the settings still work

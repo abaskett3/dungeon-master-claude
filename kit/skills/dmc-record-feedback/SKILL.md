@@ -9,7 +9,7 @@ Feedback is something wrong with how DMC itself operates, which DMC should chang
 
 ## 1. Classify
 
-A player option is a preference about their own game that the player wants changed (HP always shown, shorter replies, fights harder). Feedback is something wrong with DMC. The test: would the same behaviour have been wrong for a different player with different preferences?
+A player option is a preference about their own game that the player wants changed (HP always shown, shorter replies, harder combat). Feedback is something wrong with DMC. The test: would the same behaviour have been wrong for a different player with different preferences?
 
 - **No**: it is a player option. Write it as a one-line preference, never the incident behind it, in the campaign's `player-options.md`, or in `adventures/player-options.md` if it applies to every campaign (CLAUDE.md § Player options; ask "this campaign or all of them?" if unclear). Stop here.
 - **Yes**: it is feedback. Go on.

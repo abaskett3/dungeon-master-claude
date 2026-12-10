@@ -21,8 +21,8 @@ Settings for this campaign only. The player's general preferences (dice, how to 
 
 - **Lethality**: balanced
   <!--
-  story:    the character will not die unless the player agrees it suits the story; defeat means setbacks
-  balanced: fights are real and resources matter; bad luck alone should not end the campaign, recklessness can
+  story:    the PC will not die unless the player agrees it suits the story; defeat means setbacks
+  balanced: combat is real and resources matter; bad luck alone should not end the campaign, recklessness can
   gritty:   the dice fall where they fall; death is always possible
   -->
 - **Combat difficulty**: medium <!-- easy / medium / hard -->

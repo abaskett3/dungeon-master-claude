@@ -67,7 +67,7 @@ public sealed class ContextCheckCommand : ICommand
         string input = io.In.ReadToEnd();
         var reading = ContextOfHook(input);
         string line = BreakReminder.For(reading.Size, reading.Baseline);
-        // One offer per band (kit/dm-rules.md § Context): once a reply in this band has offered the break, the line
+        // One offer per band (kit/dm-rules.md § Compaction and long sessions): once a reply in this band has offered the break, the line
         // is spent, whether the player declined or played on. On any failure the line prints as before.
         if (line.Length > 0 && Quietly(() => TranscriptReader.OfferedSince(TranscriptPath(input)!,
                 BreakReminder.BandOf(reading.Size, reading.Baseline)), false))

@@ -17,8 +17,8 @@ public sealed class AuraViewTests
     static List<object?> Creatures(string stone) => Arr(
         Obj(("id", "@"), ("name", "Thorin"), ("kind", "pc"), ("at", "B2")),
         Obj(("id", "1"), ("name", "Grey stone"), ("kind", "enemy"), ("at", stone), ("aura", Obj(("ft", 5), ("name", "rime")))),
-        Obj(("id", "2"), ("name", "Kibil"), ("kind", "ally"), ("at", "F3")),
-        Obj(("id", "3"), ("name", "Pip"), ("kind", "ally"), ("at", "I4")));
+        Obj(("id", "2"), ("name", "Kibil"), ("kind", "party"), ("at", "F3")),
+        Obj(("id", "3"), ("name", "Pip"), ("kind", "party"), ("at", "I4")));
 
     /// <summary>The <c>rect</c> the aura is drawn as, by its tooltip.</summary>
     static XElement AuraRect(string svg) =>

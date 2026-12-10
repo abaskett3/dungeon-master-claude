@@ -37,13 +37,10 @@ public sealed partial class ToolkitTests
     static string[] SkillNames() =>
         Directory.GetDirectories(Path.Combine(TestEnv.Root, "kit", "skills")).Select(d => Path.GetFileName(d)!).Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>
-    /// The folder names under <c>.claude/skills</c>, in ordinal order: the developer skills. The <c>speckit-*</c> skills are
-    /// installed by Spec Kit (#51), not written here, so they are left out.
-    /// </summary>
+    /// <summary>The folder names under <c>.claude/skills</c>, in ordinal order: the developer skills.</summary>
     static string[] DeveloperSkillNames() =>
         Directory.GetDirectories(Path.Combine(TestEnv.Root, ".claude", "skills")).Select(d => Path.GetFileName(d)!)
-            .Where(n => !n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
+            .Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>Every Markdown file under a folder of the repository, relative to the root, with forward slashes, in ordinal order.</summary>
     static string[] MarkdownUnder(string folder) =>
@@ -53,9 +50,9 @@ public sealed partial class ToolkitTests
     /// <summary>The prompts a DMC folder gets, as files of <c>kit/</c>: the rules, the skills, the templates and the migrations. DMC reads these in play.</summary>
     static string[] KitPrompts() => ["kit/dm-rules.md", .. MarkdownUnder("kit/skills"), .. MarkdownUnder("kit/templates"), .. MarkdownUnder("kit/migrations")];
 
-    /// <summary>The prompts that stay in the repository: the developer <c>CLAUDE.md</c>, the README and the developer skills (not Spec Kit's).</summary>
+    /// <summary>The prompts that stay in the repository: the developer <c>CLAUDE.md</c>, the README and the developer skills.</summary>
     static string[] DeveloperPrompts() =>
-        ["CLAUDE.md", "README.md", .. MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal))];
+        ["CLAUDE.md", "README.md", .. MarkdownUnder(".claude/skills")];
 
     /// <summary>Every prompt, of the kit and of the repository.</summary>
     static string[] PromptFiles() => [.. KitPrompts(), .. DeveloperPrompts()];
@@ -165,7 +162,7 @@ public sealed partial class ToolkitTests
             }
         }
         // The developer skills run dmc from the developer's own session.
-        foreach (string file in MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal)))
+        foreach (string file in MarkdownUnder(".claude/skills"))
         {
             foreach (string command in DmcCommand().Matches(Read(file)).Select(m => m.Value.TrimEnd()).Where(c => !PlayerCommands.Contains(c.Split(' ')[1])))
             {
@@ -180,8 +177,11 @@ public sealed partial class ToolkitTests
             Assert.IsTrue(Allowed(AllowRules, "Bash", command), command);
             Assert.IsTrue(Allowed(AllowRules, "PowerShell", command), command);
         }
-        string rules = Read("kit/dm-rules.md");
-        StringAssert.Contains(rules, "tell the player to reinstall it by running the install line in a terminal (Windows PowerShell: `irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex`; Linux: `curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh`)");
+        // Spec 055: the rules point to the session-start note, which holds the install line, instead of repeating it.
+        StringAssert.Contains(Read("kit/dm-rules.md"), "the session-start note gives the install line");
+        string settings = Read("kit/settings.json");
+        StringAssert.Contains(settings, "irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex");
+        StringAssert.Contains(settings, "curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh");
     }
 
     [TestMethod]
@@ -236,7 +236,6 @@ public sealed partial class ToolkitTests
                 Assert.IsTrue(Denied(tool, $"dmc {command} --all"), $"{tool}: dmc {command} --all");
             }
         }
-        Assert.IsFalse(denied.Any(r => r.Contains("speckit", StringComparison.OrdinalIgnoreCase)), "a DMC folder has no Spec Kit to hide");
         Assert.IsNull(Settings(KitSettings)["enabledPlugins"], "the maintainer's own plugin setting is meaningless to players");
     }
 
@@ -789,9 +788,9 @@ public sealed partial class ToolkitTests
         Assert.IsTrue(args.Success, "claude-code-review.yml has no claude_args block");
         var prompt = Regex.Match(args.Groups[2].Value, @"--append-system-prompt\s+(""(?:[^""\\]|\\.)+""|'[^']+')");
         Assert.IsTrue(prompt.Success, "claude-code-review.yml passes no --append-system-prompt");
-        foreach (string part in new[] { "Development 4", ".specify/memory/constitution.md", "path:line", "unverified", "subagent" })
+        foreach (string part in new[] { "Development 4", ".docs/constitution.md", "path:line", "unverified", "subagent" })
             StringAssert.Contains(prompt.Groups[1].Value, part, $"the review's appended prompt must name {part}");
-        StringAssert.Contains(Read(".specify/memory/constitution.md"), "### Development 4. Grounded in the code",
+        StringAssert.Contains(Read(".docs/constitution.md"), "### Development 4. Grounded in the code",
             "the prompt points at Development 4, which the constitution must still hold");
     }
 
@@ -909,14 +908,14 @@ public sealed partial class ToolkitTests
     public void TheDeveloperClaudeMdHoldsNoDungeonMasterSection()
     {
         string claude = Read("CLAUDE.md");
-        foreach (string heading in new[] { "## Dice", "## Sizing fights", "## Maps", "## Narration", "## Starting a session" })
+        foreach (string heading in new[] { "## Dice", "## Combat encounters", "## Maps", "## Narration", "## Starting a session" })
             Assert.DoesNotContain(heading, claude, $"CLAUDE.md still has {heading}");
         StringAssert.Contains(claude, "kit/dm-rules.md");
         StringAssert.Contains(claude, "## Git and GitHub");
         Assert.AreEqual(1, Regex.Matches(claude, "^# ", RegexOptions.Multiline).Count, "one title only");
         // The rules themselves moved whole.
         string rules = Read("kit/dm-rules.md");
-        foreach (string heading in new[] { "## Dice", "## Sizing fights", "## Maps", "## Narration", "## Starting a session" })
+        foreach (string heading in new[] { "## Dice", "## Combat encounters", "## Running the story", "## Maps", "## Narration", "## Starting a session" })
             StringAssert.Contains(rules, heading);
         Assert.DoesNotContain("## Git and GitHub", rules);
         StringAssert.Contains(rules, "offer to record it as feedback with `dmc-record-feedback`");
@@ -925,7 +924,7 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void TheRepositorysSkillsHoldNoPlayerSkill()
     {
-        CollectionAssert.AreEqual(new[] { "review-feedback", "review-transcript" }, DeveloperSkillNames());
+        CollectionAssert.AreEqual(new[] { "build-change", "plan-change", "review-feedback", "review-transcript" }, DeveloperSkillNames());
         Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, "templates")), "templates/ moved into kit/");
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, ".claude", "play-settings.json")), "play-settings.json moved into kit/settings.json");
     }
@@ -939,7 +938,7 @@ public sealed partial class ToolkitTests
         foreach (string folder in new[] { "kit/skills", ".claude/skills" })
         {
             foreach (string name in Directory.GetDirectories(Path.Combine(TestEnv.Root, folder)).Select(d => Path.GetFileName(d)!)
-                         .Where(n => !n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+                         .Order(StringComparer.Ordinal))
             {
                 var match = Regex.Match(Read($"{folder}/{name}/SKILL.md"), @"^---\n(.*?)\n---\n(.*)$", RegexOptions.Singleline);
                 Assert.IsTrue(match.Success, $"{name}: SKILL.md must start with a --- front matter block");
@@ -967,36 +966,44 @@ public sealed partial class ToolkitTests
         }
     }
 
-    /// <summary>The <c>speckit-*</c> skill folders under <c>.claude/skills</c>, in ordinal order: Spec Kit's, not DMC's.</summary>
-    static string[] SpecKitSkillNames() =>
-        Directory.GetDirectories(Path.Combine(TestEnv.Root, ".claude", "skills")).Select(d => Path.GetFileName(d)!)
-            .Where(n => n.StartsWith("speckit-", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
-
     /// <summary>
-    /// Every Spec Kit skill sets <c>disable-model-invocation: true</c>, so it never adds a description to the developer's
-    /// context unasked. The value may be quoted, as Spec Kit writes its own front matter (<c>name: "speckit-plan"</c>). This
-    /// catches an upgrade or a preset command that silently resets the flag.
+    /// The planning skills (<c>.docs/development.md</c> § Planning a change) load only when the maintainer runs them, so they
+    /// cost an idle session nothing: each sets <c>disable-model-invocation: true</c> and stays within 4 KB. <c>plan-change</c> gives its
+    /// reviewer constitution Development 4 and the path of the whole constitution (<c>CLAUDE.md</c> § Review), and the plan
+    /// stays within 8 KB. <c>build-change</c> waits for the maintainer's OK and publishes before it tests.
     /// </summary>
     [TestMethod]
-    public void EverySpecKitSkillDisablesModelInvocation()
+    public void ThePlanningSkillsLoadOnlyWhenRunAndPointAtTheConstitution()
     {
-        foreach (string name in SpecKitSkillNames())
+        foreach (string name in new[] { "plan-change", "build-change" })
         {
-            var match = Regex.Match(Read($".claude/skills/{name}/SKILL.md"), @"^---\n(.*?)\n---\n", RegexOptions.Singleline);
+            string path = $".claude/skills/{name}/SKILL.md";
+            var match = Regex.Match(Read(path), @"^---\n(.*?)\n---\n", RegexOptions.Singleline);
             Assert.IsTrue(match.Success, $"{name}: SKILL.md must start with a --- front matter block");
-            var fields = match.Groups[1].Value.Split('\n').Where(l => l.Contains(':') && !l.StartsWith(' '))
-                .ToDictionary(l => l[..l.IndexOf(':')], l => l[(l.IndexOf(':') + 1)..].Trim().Trim('"', '\''));
-            Assert.AreEqual("true", fields.GetValueOrDefault("disable-model-invocation"), $"{name}: must set disable-model-invocation: true");
+            StringAssert.Contains(match.Groups[1].Value, "disable-model-invocation: true", $"{name} must load only when run");
+            Assert.IsLessThanOrEqualTo(4096L, new FileInfo(Path.Combine(TestEnv.Root, path)).Length, $"{name} is over 4 KB");
+            StringAssert.Contains(Read(path), ".docs/development.md` § Planning a change", $"{name} must point at the rule's home");
         }
+        string plan = Read(".claude/skills/plan-change/SKILL.md");
+        foreach (string part in new[] { ".docs/constitution.md", "Development 4", "path:line", "unverified", "at most 8 KB" })
+            StringAssert.Contains(plan, part, $"plan-change must name {part}");
+        string build = Read(".claude/skills/build-change/SKILL.md");
+        StringAssert.Contains(build, "OK", "build-change must wait for the maintainer's OK");
+        StringAssert.Contains(build, "Publish, then test", "build-change must publish before it tests");
+        StringAssert.Contains(Read(".docs/constitution.md"), "### Development 4. Grounded in the code", "plan-change points at Development 4");
     }
 
     /// <summary>
-    /// Spec Kit is a developer's tool and never reaches a DMC folder: it leaves no hook in the developer's settings, no
-    /// <c>SPECKIT START</c> block in <c>CLAUDE.md</c>, and nothing of it in the kit.
+    /// Spec Kit was removed (see <c>.docs/decisions.md</c>, "Spec Kit is removed; a change is planned on its issue"): no
+    /// <c>.specify/</c> folder, no <c>speckit-*</c> skill, no <c>SPECKIT START</c> block in <c>CLAUDE.md</c>, and nothing of it
+    /// in the developer settings or the kit. A <c>specify init</c> run by habit fails here instead of quietly returning.
     /// </summary>
     [TestMethod]
-    public void SpecKitAddsNoHookAndNoClaudeMdBlockAndNothingInTheKit()
+    public void SpecKitStaysRemoved()
     {
+        Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, ".specify")), ".specify/ must not come back");
+        Assert.IsEmpty(DeveloperSkillNames().Where(n => n.StartsWith("speckit-", StringComparison.Ordinal)).ToArray(),
+            ".claude/skills must hold no speckit-* skill");
         string settings = Read(DevSettings);
         Assert.IsFalse(settings.Contains("speckit", StringComparison.OrdinalIgnoreCase)
             || settings.Contains(".specify", StringComparison.OrdinalIgnoreCase), "settings.json must have no Spec Kit hook");
@@ -1126,7 +1133,7 @@ public sealed partial class ToolkitTests
         string skill = Read("kit/skills/dmc-record-feedback/SKILL.md");
         Assert.DoesNotContain("stopgap", skill, StringComparison.OrdinalIgnoreCase, "dmc-record-feedback must not write a second copy of feedback into a campaign");
         StringAssert.Contains(skill, "Never record such feedback by hand, or anywhere else");
-        StringAssert.Contains(Read("kit/dm-rules.md"), "has one route: invoke the `dmc-record-feedback` skill");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "Something wrong with DMC is feedback (`dmc-record-feedback`), never written into campaign files or player options.");
     }
 
     /// <summary>The prompt fixes from the first feedback review are in the files they belong in.</summary>
@@ -1135,7 +1142,7 @@ public sealed partial class ToolkitTests
     {
         string claude = Read("kit/dm-rules.md");
         StringAssert.Contains(claude, "Use Write only to create a new file");
-        StringAssert.Contains(claude, "no tool call after it, so the player's screen ends on the reply");
+        StringAssert.Contains(claude, "then the reply as one block with no tool call after it");
         StringAssert.Contains(claude, "Never list routine upkeep");
         StringAssert.Contains(Read("kit/templates/campaign/game-state.md"), "## Reserved by the player");
         StringAssert.Contains(Read("kit/templates/campaign/player-options.md"), "**Story timeline**");
@@ -1158,9 +1165,9 @@ public sealed partial class ToolkitTests
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
-        StringAssert.Contains(claude, "**How it ends**");
-        StringAssert.Contains(claude, "it does not do it");
-        StringAssert.Contains(claude, "flee for good at half strength");
+        StringAssert.Contains(claude, "**How it ends.** Know before initiative how the combat ends (to the end, fled for good, or caught)");
+        StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
+        StringAssert.Contains(claude, "flee for good");
     }
 
     /// <summary>Sheets end with their history, so that resume can read a sheet down to it, and the full save does not re-read whole files.</summary>
@@ -1174,7 +1181,7 @@ public sealed partial class ToolkitTests
         }
         string resume = Read("kit/skills/dmc-resume-campaign/SKILL.md");
         StringAssert.Contains(resume, "Read any other sheet down to its history, not through it");
-        StringAssert.Contains(resume, "A companion's sheet with a `## Play card` section", "spec 013 FR-004");
+        StringAssert.Contains(resume, "A party member's sheet with a `## Play card` section", "spec 013 FR-004");
         string save = Read("kit/skills/dmc-campaign-full-save/SKILL.md");
         StringAssert.Contains(save, "with targeted reads");
         StringAssert.Contains(save, "never one Edit per line");
@@ -1209,8 +1216,8 @@ public sealed partial class ToolkitTests
     {
         string claude = Read("kit/dm-rules.md");
         StringAssert.Contains(claude, "A message that arrives while you are working is a new message");
-        StringAssert.Contains(claude, "A joke, sarcasm or complaint is never an event in the fiction");
-        StringAssert.Contains(claude, "never ask again what was answered");
+        StringAssert.Contains(claude, "Nothing said out of character is an action in the game.");
+        StringAssert.Contains(claude, "never asks again what was answered");
     }
 
     /// <summary>Resume and full save never load the feedback folder: play pays nothing in context for feedback once it is written.</summary>
@@ -1228,8 +1235,7 @@ public sealed partial class ToolkitTests
         string transcript = Read(".claude/skills/review-transcript/SKILL.md");
         StringAssert.Contains(transcript, "kit/templates/feedback.md");
         StringAssert.Contains(transcript, "review-feedback");
-        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/speckit-", StringComparison.Ordinal)
-                     && !f.StartsWith(".claude/skills/review-feedback/", StringComparison.Ordinal))))
+        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/review-feedback/", StringComparison.Ordinal))))
         {
             Assert.IsFalse(Regex.IsMatch(Read(file), @"\bgh (issue|pr)\b"), $"{file} mentions gh issue or gh pr; only review-feedback acts on feedback");
         }
@@ -1382,9 +1388,10 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// The line count of <c>kit/dm-rules.md</c>, which spec 009 (FR-022) let grow by two and which spec 013 (FR-028) holds
-    /// at what it was; spec 014 (FR-008) adds no line. Every always-loaded line is paid in every exchange of every session.
+    /// at what it was; spec 014 (FR-008) adds no line. Spec 055 rewrote the file and lowers the cap to its new length.
+    /// Every always-loaded line is paid in every exchange of every session.
     /// </summary>
-    const int DmRulesLines = 212;
+    const int DmRulesLines = 210;
 
     /// <summary>
     /// The byte cap of <c>kit/dm-rules.md</c>: spec 013 (FR-028) held it at 30,043; spec 014 (FR-008, at most 593)
@@ -1397,9 +1404,9 @@ public sealed partial class ToolkitTests
     /// left the recall fallback (-10) and ": it is closed for good" the closed-campaign rule (-23). Spec 035 (FR-008) kept it: the
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
-    /// under the cap, leaving the file at 32,503 bytes.
+    /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
     /// </summary>
-    const int DmRulesBytesAllowed = 32_510;
+    const int DmRulesBytesAllowed = 31_069;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1429,7 +1436,7 @@ public sealed partial class ToolkitTests
         string read = SectionOf(Read("kit/skills/dmc-resume-campaign/SKILL.md"), "2. Read, in this order");
         string step = read.Split('\n').Single(l => l.StartsWith("5. ", StringComparison.Ordinal));
         StringAssert.StartsWith(step, "5. Sheets", "spec 022 FR-003: resume step 2.5 is no longer the sheets");
-        StringAssert.Contains(step, "A companion's sheet with a `## Play card` section: Read from the top to the line before the next `## ` heading after the card", "spec 022 FR-003");
+        StringAssert.Contains(step, "A party member's sheet with a `## Play card` section: Read from the top to the line before the next `## ` heading after the card", "spec 022 FR-003");
         StringAssert.Contains(step, "Read any other sheet down to its history, not through it", "spec 022 FR-003");
     }
 
@@ -1474,7 +1481,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(module, "**Leave the script, not the world.**", "spec 035 FR-001");
         StringAssert.Contains(module, "A party leaving its world turns back for a safe in-world reason", "spec 035 FR-002");
         StringAssert.Contains(module, "never an out-of-character no; a border the module closes holds.", "spec 035 FR-002, FR-003");
-        StringAssert.Contains(module, "Monsters and encounters are the module's; NPCs, races, spells and abilities from it first, then core rules or another module; invent only a minor NPC none of its fits.", "spec 035 FR-004, FR-005");
+        StringAssert.Contains(module, "Monsters and encounters are the module's; NPCs, species, spells and abilities come from it first, then core rules or another module; invent only a minor NPC none of its fit.", "spec 035 FR-004, FR-005");
         Assert.IsFalse(module.Contains("improvise in keeping with it", StringComparison.Ordinal), "spec 035 FR-001: the old line that let play leave the world is back");
         string arc = SectionOf(Read("kit/skills/dmc-new-campaign/SKILL.md"), "4a. Designing the arc");
         StringAssert.Contains(arc, "**After a module.**", "spec 035 FR-006");
@@ -1517,7 +1524,8 @@ public sealed partial class ToolkitTests
     /// <summary>
     /// Spec 015 (FR-002, FR-004 to FR-006): the template's Arc plan comment names the Five Commandments and points at
     /// <c>dmc-new-campaign</c> step 4a, and asks for a session budget per stage and milestones with an equivalent; its
-    /// Antagonists comment asks for each next move, timed in sessions.
+    /// Antagonists comment asks for each next move, timed in sessions. Plan 053: it also asks for grim portents, and the
+    /// Secrets comment for three clues.
     /// </summary>
     [TestMethod]
     public void TheDmNotesTemplatePlansArcsOnAStructureAndTimesAntagonistsInSessions()
@@ -1529,11 +1537,14 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(arc, "about 4 sessions", "spec 015 FR-006");
         StringAssert.Contains(arc, "or a victory of the same weight", "spec 015 FR-005");
         StringAssert.Contains(SectionOf(template, "Antagonists"), "next move", "spec 015 FR-004");
+        StringAssert.Contains(SectionOf(template, "Antagonists"), "grim portents", "plan 053");
+        StringAssert.Contains(SectionOf(template, "Secrets"), "at least three clues", "plan 053");
     }
 
     /// <summary>
     /// Spec 015 FR-001: <c>dmc-new-campaign</c> carries the arc guidance in step 4a, on the Five Commandments and the
-    /// Hero's Journey, and step 4 points to it.
+    /// Hero's Journey, and step 4 points to it. Plan 053: step 4a groups its frameworks into narrative, campaign and
+    /// dungeon kinds, then Running the plan, and names the three-act structure.
     /// </summary>
     [TestMethod]
     public void NewCampaignCarriesTheArcGuidanceInStepFourA()
@@ -1542,6 +1553,9 @@ public sealed partial class ToolkitTests
         string guidance = SectionOf(skill, "4a. Designing the arc");
         StringAssert.Contains(guidance, "Five Commandments", "spec 015 FR-001");
         StringAssert.Contains(guidance, "Hero's Journey", "spec 015 FR-001");
+        foreach (string kind in new[] { "Narrative frameworks", "Campaign frameworks", "Dungeon frameworks", "Running the plan" })
+            StringAssert.Contains(guidance, $"\n### {kind}\n", "plan 053: step 4a groups the frameworks by kind");
+        StringAssert.Contains(guidance, "three-act structure", "plan 053");
         StringAssert.Contains(SectionOf(skill, "4. The world behind the curtain"), "step 4a", "step 4 points at step 4a");
     }
 
@@ -1570,7 +1584,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(rules, "`dmc recall <campaign> <words>`", "the rules say how to recall a fact (FR-020)");
         StringAssert.Contains(rules, "`dmc lookup rules <entry>`", "the rules say how to look a rules entry up (FR-020)");
         StringAssert.Contains(rules, "`dmc lookup <module> <heading>`", "the rules say how to look a module section up (FR-020)");
-        StringAssert.Contains(rules, "If the recall does not hold it, read its sheet", "a recall that finds nothing is still followed by the sheet and a search (FR-021; spec 017 FR-004)");
+        StringAssert.Contains(rules, "`dmc recall` does not hold it, read its sheet", "a recall that finds nothing is still followed by the sheet and a search (FR-021; spec 017 FR-004)");
         StringAssert.Contains(rules, "a fact not found is not a fact denied", "not found is not untrue (FR-021)");
         StringAssert.Contains(Read("kit/skills/dmc-setup-rules/SKILL.md"), "`dmc lookup rules <entry>`");
     }
@@ -1602,14 +1616,14 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(step, "and nothing else of the module", "spec 012 FR-001");
         StringAssert.Contains(step, "the nearest heading", "spec 012 FR-003");
         StringAssert.Contains(Read("kit/templates/module-progress.md"), "chapters/NN-title.md § <the area's heading>", "spec 012 FR-002");
-        StringAssert.Contains(Read("kit/dm-rules.md"), "point \"Digest to read before continuing\" at the heading of the area the party is in", "spec 012 FR-002");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "point \"Digest to read before continuing\" at the area the party is in", "spec 012 FR-002");
         StringAssert.Contains(step, "a line that starts `none` names no digest", "spec 012 FR-003: as dmc size reads it");
     }
 
     [TestMethod]
     public void TheRulesSayWhatToDoWhenALookupInPlayFindsNoHeading() =>
         StringAssert.Contains(Read("kit/dm-rules.md"),
-            "if it finds no heading, try a nearest heading it lists, then Grep the module's files (never read one whole) and open the pages they cite in `source/`",
+            "If no heading matches, try the nearest one it lists, then Grep the module's files (never read one whole)",
             "spec 012 FR-015");
 
     [TestMethod]

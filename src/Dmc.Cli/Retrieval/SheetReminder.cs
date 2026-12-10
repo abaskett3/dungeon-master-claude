@@ -135,7 +135,10 @@ internal static partial class SheetReminder
     /// <summary>
     /// The sheets of the people a Present text names, in the order it names them: every <c>character-sheets/*.md</c>
     /// except <c>minor-npcs.md</c>, the <c>*-history.md</c> files and a PC's, and every sheet a record prints (spec 036),
-    /// matched by <see cref="ReadSet.MentionAt"/> as the resume matches them. A crowd or a name with no sheet matches nothing.
+    /// matched by <see cref="ReadSet.MentionAt"/> as the resume matches them; then each row of the minor table
+    /// (<c>records/minor-npcs.json</c>) whose name it names and who has no sheet, as one line of their role, trait and
+    /// attitude (spec 055: a minor NPC's row was never in front of DMC when they spoke). A crowd or a name with neither
+    /// matches nothing.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="presentText">The Present line and Combat tracker (<see cref="ReadSet.PresentText"/>).</param>
@@ -164,7 +167,36 @@ internal static partial class SheetReminder
                 people.Add(new Person(file, title, at, FieldLines(lines), knows, left));
             }
         }
+        foreach (var (name, line) in MinorRows(root))
+        {
+            // The whole name only: a minor NPC's first or last word alone ("Tom") would print one stranger's row for another.
+            int at = ReadSet.WholeWordAt(presentText, name);
+            if (at >= 0 && !people.Any(p => string.Equals(p.Title, name, StringComparison.OrdinalIgnoreCase)))
+                people.Add(new Person(PersonRecords.RecordArchives.MinorFile, name, at, [line], []));
+        }
         return people.OrderBy(p => p.At).ThenBy(p => p.File, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// The minor table's people who have a name, each with one line of what the hook prints for them: their role, trait
+    /// and attitude, each left out when empty (spec 055). A missing or unreadable table has none.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    internal static List<(string Name, string Line)> MinorRows(string root)
+    {
+        string file = Path.Combine(root, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
+        if (!File.Exists(file) || PersonRecords.RecordArchives.ParseMinor(File.ReadAllText(file), out var table) is not null || table is null)
+            return [];
+        var rows = new List<(string, string)>();
+        foreach (var row in table.Rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Name))
+                continue;
+            var parts = new[] { row.Role, row.Trait, row.Attitude is { Length: > 0 } a ? "attitude: " + a : null }
+                .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+            rows.Add((row.Name.Trim(), $"- **{row.Name.Trim()}**: {string.Join("; ", parts)}"));
+        }
+        return rows;
     }
 
     /// <summary>
@@ -248,9 +280,10 @@ internal static partial class SheetReminder
         return cut.ToString().TrimEnd() + Ellipsis;
     }
 
-    /// <summary>The prefix of each printed line of a sheet: <c>character-sheets/&lt;file&gt; | </c>.</summary>
+    /// <summary>The prefix of each printed line of a person: <c>character-sheets/&lt;file&gt; | </c>, or the minor table's label for a minor row (spec 055).</summary>
     /// <param name="file">The sheet's file name.</param>
-    static string Prefix(string file) => $"{SheetsFolder}/{file} | ";
+    static string Prefix(string file) =>
+        (file == PersonRecords.RecordArchives.MinorFile ? PersonRecords.MinorTable.Label : $"{SheetsFolder}/{file}") + " | ";
 
     /// <summary>The line that says how many earlier "What they know" lines were left out.</summary>
     /// <param name="left">How many.</param>

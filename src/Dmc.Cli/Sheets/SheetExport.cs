@@ -27,8 +27,6 @@ internal static class SheetExport
     /// <summary>The file name of a page of several characters that is not the party.</summary>
     public const string SeveralFile = "sheets.html";
 
-    /// <summary>The Party status block that holds people with the party who are not companions (<c>ReadSet.NotCompanions</c>).</summary>
-    const string NotCompanions = "With the party, not companions";
 
     /// <summary>A sheet file as found in <c>character-sheets/</c>, before it is chosen.</summary>
     /// <param name="File">The file name.</param>
@@ -139,13 +137,13 @@ internal static class SheetExport
 
     /// <summary>
     /// The <c>### </c> blocks under <c>## Party status</c>, in order, with their lines: every one but
-    /// "With the party, not companions" and the template's bracketed placeholder.
+    /// "With the party, not in it" (or its name before spec 055) and the template's bracketed placeholder.
     /// </summary>
     /// <param name="state">The sections of <c>game-state.md</c>.</param>
     static List<(string Name, IReadOnlyList<string> Lines)> PartyBlocks(IReadOnlyList<SheetSection> state) =>
         SheetText.Find(state, "Party status") is { } party
             ? [.. party.Subsections.Where(s => s.Heading.Length > 0
-                                              && !s.Heading.Contains(NotCompanions, StringComparison.OrdinalIgnoreCase)
+                                              && !ReadSet.IsNotInParty(s.Heading)
                                               && !(s.Heading.StartsWith('(') && s.Heading.EndsWith(')')))]
             : [];
 

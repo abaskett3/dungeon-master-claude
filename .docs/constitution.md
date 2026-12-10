@@ -143,8 +143,6 @@ updates its documentation.
   § Planning a change.
 - The toolkit tests check the prompts: commands, paths and skill names a prompt names must be real. Source:
   `.docs/development.md` § Writing prompts.
-- A PR that changes how DMC plays states its slip-test result, or why it has none. The rule's home is `CLAUDE.md`
-  § Git and GitHub ("Slip test").
 
 ## Governance
 
@@ -158,4 +156,4 @@ Every plan is checked against each principle, and a plan that breaks one says wh
 written for GitHub Spec Kit (issue #62) and moved here from `.specify/memory/constitution.md` when Spec Kit was
 removed; see `.docs/decisions.md`.
 
-**Version**: 5.2.1 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-08
+**Version**: 6.0.0 | **Ratified**: 2026-10-22 | **Last Amended**: 2026-12-10

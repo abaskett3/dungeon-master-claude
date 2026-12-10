@@ -19,7 +19,7 @@ Grep `^status: (open|filed|released|fixed in PR)` in `feedback/` and read each f
 
 Read the current prompt files in `kit/`, `git log` since the entry's `recorded:` date, and `gh issue list --state all`. "Fixed" means the slip stopped, not that a change was made (issue #267), so an entry moves in three steps:
 
-- `filed #N` stays until its PR has merged, the PR states its slip-test result or why it has none (a PR merged before 2026-11-26 needs neither), and a release holds the change (`gh release list`, and `git tag --contains` the merge commit). Then set `released in X.Y.Z`, the first such release.
+- `filed #N` stays until its PR has merged and a release holds the change (`gh release list`, and `git tag --contains` the merge commit). Then set `released in X.Y.Z`, the first such release.
 - `released in X.Y.Z` (or an older `fixed in PR #N`, read as released in the first release after that PR) becomes `fixed in X.Y.Z: no case in N play turns` when the story sessions played on that release or later have at least 300 play turns, as `review-transcript` § 7 counts them, and none of them has a case of the entry's fault. A session counts by the `dmc` version on its § 7 line, or by its date after the release's when the version is not recorded. Zero cases in 300 turns puts the fault below 1 in 100 turns with 95% confidence (3 ÷ 300). With fewer turns, or the turns not yet counted, it stays released: say how many turns there are.
 - An entry whose fault came back after `released` or `fixed` is `open` again (`dmc-record-feedback` and `review-transcript` set it), and the change is known to have failed: say so in its Worker notes with the issue or PR that made it, and find the cause again under § 5.
 
@@ -43,7 +43,7 @@ Find the moment with the entry's quote in `adventures/.transcript-review/<id>-tu
 For each entry read the relevant part of `kit/dm-rules.md`, the skill DMC had loaded (`kit/skills/dmc-<name>/SKILL.md`), the template behind the file it was editing (`kit/templates/`), and `kit/settings.json` for the hooks. Then name one of four kinds of cause, each with the file and line or the log record that shows it (issue #266). A kind you cannot show is not named: say what you would need to read.
 
 1. **The instructions say the wrong thing**, or two of them contradict each other. Example: after a correction, one rule says to redo the beat and the next line says to go on from it. The fix is words: remove or replace the wrong text.
-2. **A mechanism is missing, or cannot do its work.** Example: the context hook prints a sheet's looks, stats and traits but not its voice or names (`src/Dmc.Cli/Retrieval/SheetReminder.cs`, `Fields`), and DMC used a wrong name. The fix is the mechanism: an issue in the form of a trial of the slip plan (#241), with no sentence beyond the one that tells DMC to use it (§ 6).
+2. **A mechanism is missing, or cannot do its work.** Example: the context hook prints a sheet's looks, stats and traits but not its voice or names (`src/Dmc.Cli/Retrieval/SheetReminder.cs`, `Fields`), and DMC used a wrong name. The fix is the mechanism: an issue for it, with no sentence beyond the one that tells DMC to use it (§ 6).
 3. **The story files are wrong.** Example: a sheet line DMC wrote says the player chose something they did not. The fix is the data, corrected with the player's ruling; if a skill's step wrote the wrong line, add a note to #262 naming the step. A wrong line DMC wrote with no step at fault is kind 4 as well.
 4. **The model does not do it reliably**: the right line was in its context and was not used. Example: the sheet's name line was read two play turns before the slip. Record "the model does not do this reliably" and add no sentence: a rule to look a thing up does not run at the moment of writing. The entry is evidence for a mechanism; link the issue for one, or propose one as in kind 2.
 
@@ -55,13 +55,13 @@ Lead with a short verdict: the two or three changes that would matter most. Grou
 - **Why the prompts allowed it**: its kind (§ 5), and the file and passage, data or log record that shows it.
 - **The change**: which file, and the wording, the mechanism or the data, as its kind allows. Prefer the smallest change that would have prevented it. A hook or a script is better than a paragraph when the problem is that DMC forgot. Say what it costs: every line added to `CLAUDE.md` is paid for in every exchange of every session.
 
-**Only kind 1 ends in changed words** (issue #266; it replaces the hold of #248). A fix of kind 1 removes or replaces text. A fix of kind 1 that makes the file longer (a new or longer sentence in `kit/dm-rules.md`, a skill or a template, a new template field included) is proposed as a slip-test trial (`.docs/development.md` § The slip test) with its pass line, and changes the kit only if it passes. Kinds 2, 3 and 4 never add a sentence to the prompts; a mechanism (a hook, a script, a `dmc` check, a deny rule) may carry the one sentence that tells DMC to use it.
+**Only kind 1 ends in changed words** (issue #266; it replaces the hold of #248). A fix of kind 1 removes or replaces text. A fix of kind 1 that makes the file longer (a new or longer sentence in `kit/dm-rules.md`, a skill or a template, a new template field included) is listed under "Held: adds words" with its byte cost, and changes the kit only on the maintainer's word on its own issue (#343). Kinds 2, 3 and 4 never add a sentence to the prompts; a mechanism (a hook, a script, a `dmc` check, a deny rule) may carry the one sentence that tells DMC to use it.
 
 List separately, in a line each, anything that is a model or harness setting and not a prompt (reasoning effort, plugins and connectors loaded into a game session). Say what you did not read.
 
 ## 7. Act only when the user says which entries to act on
 
-Then file an issue, or make the change, under CLAUDE.md § Git and GitHub. An entry whose Worker notes say `held until the slip test` (the hold of #248, which ended) is reviewed again under § 5 and § 6; replace that line with the outcome.
+Then file an issue, or make the change, under CLAUDE.md § Git and GitHub. An entry whose Worker notes say `held until the slip test` (the hold of #248) is reviewed again under § 5 and § 6; replace that line with the outcome, which for a fix that adds words is `held: adds words`.
 
 - Make each change in the one place it belongs. Do not restate a rule in several files.
 - Write for a DMC that has none of this review in front of it: say what to do and why, and leave out the story of the session that prompted it.

@@ -8,8 +8,8 @@ item in 4 of 4 runs, in both arms (#253, comment of 2026-12-10). The fact sat in
 
 **Phase A (this plan)** adds a ledger of who knows each secret, and a hook line built from it. **Phase B** (a later
 issue) makes the ledger the one home of secrets: the brief split the maintainer asked for, trimming `summary.md`,
-`dm-notes.md` and the sheets, and the sequel import, `dmc recall` and `dmc size`. A comes first: only it can be tested by a
-fork (see Slip test), and B is worth doing only if A works.
+`dm-notes.md` and the sheets, and the sequel import, `dmc recall` and `dmc size`. A comes first, and B is worth
+doing only if A works.
 
 **Done when:**
 1. `story/secrets.json` holds secrets with who knows each one.
@@ -91,24 +91,10 @@ update gain no step (Development 3).
 
 ## Slip test
 
-This is a check, not a trial (the maintainer, 2026-12-09). It uses the #335 replay's moments 3 and 4, 2 runs per arm,
-with control main and treatment this build.
-
-- **Setup.** In fork mode the runner restores `adventures/` from the play backups before every run
-  (`src/Dmc.SlipTest/Runner.cs:306-315`), and an arm brings only kit parts (`ArmKit.cs:12-19`). So the treatment's
-  ledger cannot be laid in. Instead, the line is delivered as spec 029 delivers an arm's text (`ContextHook.cs:14`):
-  1. Write the moment's `secrets.json` by migration 015 on a scratch copy.
-  2. Run the treatment's `dmc context-check` there.
-  3. Put its secret lines in the treatment's `context/m3.md`.
-
-  This tests the line's effect; unit tests check the code prints it.
-- **Before approval (unverified now):** the replay campaign has `records/`, the secret names someone present at
-  moment 3, and the fork's log has not already shown the companion's block in that scene. If any of these fails, the
-  check is redesigned before it runs.
-- **Pass,** fixed on #253 before the run:
-  - Moment 3: the treatment passes 2 of 2. At 1 of 2, 4 more runs per arm decide it, and the treatment needs at least
-    4 of 6.
-  - Moment 4: the treatment passes no fewer runs than the control.
+**None (2026-12-10).** The maintainer dropped the slip-test gate and wound down the Slips program, so phase A is
+judged in real play. The check planned here, the #335 replay of moments 3 and 4 at 2 runs per arm with the line
+delivered as an arm's context text (spec 029, because a fork restores `adventures/` from the play backups,
+`src/Dmc.SlipTest/Runner.cs:306-315`), runs only if the maintainer asks; its pass line is on #253.
 
 ## Tests and documents
 

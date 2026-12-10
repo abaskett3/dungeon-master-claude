@@ -15,7 +15,7 @@ Toolkit work, not play. Input: an issue number. The rule this follows is `.docs/
    - The changes, file by file, each claim with a path:line.
    - The simpler way considered, and why this one (Development 8).
    - The cost count Development 1 asks for: bytes added to or removed from `kit/dm-rules.md` and each skill, and `dmc size` where a resume changes. "0 bytes, no kit file changes" when true.
-   - The migration, or why none (Development 2). The slip test's pass line, or why none (`CLAUDE.md` § Slip test).
+   - The migration, or why none (Development 2).
    - Tests and documents.
    - Decisions taken, each with its reason. Decisions left for the maintainer: only those that change what the player sees or what campaign files hold, go against a past ruling, change scope, cost money, or that the review could not settle.
 4. **Review.** Launch one reviewer subagent. Give it the plan's path, the issue number, and this rule: read `.docs/constitution.md` whole, and check the plan against every principle, Development 4 above all (every claim rests on the code: a path:line or a command, or "unverified"); check every path:line in the plan against the code; look for over-building and under-counted cost. It returns findings ranked blocking, major, minor, each with evidence. Do not give it your conclusions.

@@ -47,8 +47,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Dmc.Tests" />
-    <!-- slip-test labels runs the label check of spec 039 on past edits (src/Dmc.SlipTest/LabelBacktest.cs). -->
-    <InternalsVisibleTo Include="slip-test" />
   </ItemGroup>
 
   <ItemGroup>

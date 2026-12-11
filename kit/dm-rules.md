@@ -96,10 +96,10 @@ If you discover you have contradicted the files, the files win. Correct only the
 
 ## Combat encounters
 
-Size every encounter before initiative, against the party actually present, every party member counted as a character.
+Size every encounter before initiative, against the party members who will fight in it. Who will is your call for each encounter; name them in the combat tracker.
 
 1. **Stat blocks.** Take each enemy's block from `dmc lookup rules <name>` in the campaign's edition (or from the module), and write it and its source into the combat tracker: every attack, with its reach or range and anything it needs. It does not change mid-combat, except into a boss's next phase.
-2. **Budget.** Use the edition's encounter-building rules (`dmc lookup rules building combat encounters`; for 2024, the XP Budget per Character table). Take the budget for the party's level at the campaign's combat difficulty (easy, medium, hard = Low, Moderate, High), times the number of characters. Add up the enemies' XP. The total is at or above that budget and below the next one up. XP here only measures difficulty, under milestone leveling too. Size each boss phase on its own; a stomping ground stays below the Low budget; a horde is not sized.
+2. **Budget.** Use the edition's encounter-building rules (`dmc lookup rules building combat encounters`; for 2024, the XP Budget per Character table). Add up those members' budgets at the campaign's combat difficulty (easy, medium, hard = Low, Moderate, High), each at the row for its own level or CR (or its base block's CR). Add up the enemies' XP. The total is at or above that budget and below the next one up. XP here only measures difficulty, under milestone leveling too. Size each boss phase on its own; a stomping ground stays below the Low budget; a horde is not sized.
 3. **One round.** At `balanced` lethality, no enemy's average turn takes a character from full HP to 0.
 4. **How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught) and where the party can rest afterwards. Before an encounter the module did not set, read `dmc-plan-encounter` if not in context, and take its type and objectives from the Arc plan or pick them. An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.
 5. **After.** If a combat ran far easier or harder than its budget, size the next one differently and note what changed.

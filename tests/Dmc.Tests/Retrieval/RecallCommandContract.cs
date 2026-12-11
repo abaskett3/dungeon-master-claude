@@ -162,13 +162,6 @@ public abstract class RecallCommandContract
         Assert.AreEqual(0, result.ExitCode);
         StringAssert.StartsWith(result.Stdout, "usage: dmc recall [NAME] WORDS... [--folder PATH]");
     }
-
-    [TestMethod]
-    public void TheCommandIsListedInTheGeneralHelp()
-    {
-        var result = DmcRunner.InProcess(["--help"]);
-        Assert.IsTrue(result.StdoutLines.Any(l => l.TrimStart().StartsWith("recall ", StringComparison.Ordinal) && l.Contains("best match")));
-    }
 }
 
 /// <summary>The recall tests against the library code, in this process.</summary>

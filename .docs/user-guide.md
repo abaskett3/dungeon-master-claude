@@ -213,7 +213,7 @@ Settings you can change:
 
 | Setting | Choices (default first) |
 |---|---|
-| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign), `story` (no death without your agreement), `gritty` (the dice decide) |
+| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign, except in a boss battle DMC warns you of), `story` (no death without your agreement), `gritty` (the dice decide) |
 | Combat difficulty, per campaign | `medium`, `easy`, `hard` |
 | Edition, per campaign | 5e 2014, 5e 2024 |
 | Who rolls | you roll for your character and party checks, or DMC rolls everything |
@@ -247,6 +247,12 @@ DMC knows the 5e rules, but reading them is more reliable than remembering them.
 
 A Markdown or text copy works too and is faster to search. The SRD lacks most subclasses and some spells and monsters; for those DMC falls back to a web lookup or a ruling, which it records so it is applied the same way next time.
 
+## When the story stalls
+
+If the game starts to feel adrift (you are the one driving the story, nothing the story needs happens, and DMC slips more than usual), ask DMC to check the campaign: say `/dmc-check-campaign`, or "check the campaign". DMC runs `dmc campaign check`, tells you in a few lines out of character what it found, without spoilers, and then reviews three things: whether the story plan still fits what you have played and where it goes next, whether the characters are right (companions levelled with you, a sheet for everyone who has been in recent scenes), and whether the files are tidy. It proposes each change and writes only what you agree to, then play goes on.
+
+DMC also runs the measure at every full save. When it says the story has drifted, the save report ends with one line offering the check; DMC never runs it without your word. A stretch with no fight is not drift: DMC adds an encounter (a fight, a chase, a tense talk, a puzzle or a hazard) only where the story leads to one.
+
 ## Giving feedback about DMC
 
 There are two kinds of input, and they go to different places.
@@ -256,7 +262,7 @@ There are two kinds of input, and they go to different places.
 
 To give DMC feedback, say it in play, in your own words or after "feedback:". DMC records it with the `dmc-record-feedback` skill as one file in `feedback/`, `feedback/YYYY-MM-DD-<slug>.md`, with the version of `dmc` in its `dmc:` key, and answers with one line out of character. Nothing is written into the campaign, and DMC does not change the toolkit mid-game. If you raise the same problem again, DMC adds a line to the same file instead of starting a new one, which also shows how much it matters.
 
-Entries quote you and can contain spoilers, so `feedback/` is not in git. Each one makes sense without the adventure.
+Entries quote you and can contain spoilers, so `feedback/` is not in git. Each one makes sense without the adventure. Next to each entry, `dmc` saves a trace in `feedback/traces/`: which session it happened in, what DMC had read at that moment, and a short excerpt of the game. It is for whoever fixes the problem, and it keeps the entry useful after Claude Code deletes old session logs (after 30 days, unless you change that).
 
 To act on the entries, work on the toolkit (not in a game): start Claude Code in a clone of the toolkit's repository and ask for `/review-feedback`, naming your DMC folder (by default it uses the one `dmc folder` prints). It lists the open entries, checks whether each is already fixed, finds the cause in `kit/` (the source of the rules, skills, settings and templates `dmc` writes into a DMC folder), and reports. Players get a change through a newer `dmc`. It files issues or makes changes only once you say which entries to act on, and marks each entry `filed #N`, then `released in X.Y.Z` once a release holds the fix, and `fixed` only once 300 play turns on that release show no case of it; an entry whose problem comes back is open again. It never deletes an entry. It names the kind of each cause, and only a wrong instruction is fixed with more words, and only once the toolkit's maintainer approves it.
 

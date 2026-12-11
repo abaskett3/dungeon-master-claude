@@ -1,3 +1,5 @@
 {
+  "calendar": "harptos",
+  "week": { "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] },
   "weekday": { "date": "the 15th of Flamerule, 1492 DR", "is": "Thursday" }
 }

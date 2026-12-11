@@ -1405,10 +1405,12 @@ public sealed partial class ToolkitTests
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
     /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
-    /// Spec 056 (issue #338) raised it by 134 for source 1, what happened in play, against a copied stat block (+131),
-    /// and its heading (+3), less 3 for "5e" leaving source 3 (about 34 more tokens per turn).
+    /// Spec 056 lowers it by 9: the in-world date's "(Harptos, no weekday)" became "(no weekday)", as the campaign's
+    /// <c>calendar.json</c> names its calendar. Spec 062 (issue #338) raises it by 134 for source 1, what happened in
+    /// play, against a copied stat block (+131), and its heading (+3), less 3 for "5e" leaving source 3 (about 34 more
+    /// tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_203;
+    const int DmRulesBytesAllowed = 31_194;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1492,7 +1494,7 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// Spec 056 (issue #338): a stat block copied into the campaign files from the module or the rules loses to its
+    /// Spec 062 (issue #338): a stat block copied into the campaign files from the module or the rules loses to its
     /// source unless the copy names what play changed, source 3 names no edition family, and the Opposition table's
     /// template asks for a block's name and source, in full only if invented or changed.
     /// </summary>
@@ -1500,11 +1502,11 @@ public sealed partial class ToolkitTests
     public void ALookedUpStatBlockBeatsACopyInTheFiles()
     {
         string accuracy = SectionOf(Read("kit/dm-rules.md"), "Accuracy and consistency");
-        StringAssert.Contains(accuracy, "1. **What happened in play.** If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.", "spec 056 A");
-        StringAssert.Contains(accuracy, "3. **The rules** in the edition named in `player-options.md`.", "spec 056 A2");
+        StringAssert.Contains(accuracy, "1. **What happened in play.** If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.", "spec 062 A");
+        StringAssert.Contains(accuracy, "3. **The rules** in the edition named in `player-options.md`.", "spec 062 A2");
         string notes = Read("kit/templates/campaign/story/dm-notes.md");
-        StringAssert.Contains(notes, "| Stat block (name and source; in full only if invented or changed) |", "spec 056 B");
-        Assert.IsFalse(notes.Contains("Stat block (AC, HP, attacks)", StringComparison.Ordinal), "spec 056 B: the template asks for a full copy again");
+        StringAssert.Contains(notes, "| Stat block (name and source; in full only if invented or changed) |", "spec 062 B");
+        Assert.IsFalse(notes.Contains("Stat block (AC, HP, attacks)", StringComparison.Ordinal), "spec 062 B: the template asks for a full copy again");
     }
 
     /// <summary>

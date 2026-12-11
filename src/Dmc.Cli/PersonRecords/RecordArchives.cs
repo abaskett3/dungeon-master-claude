@@ -177,7 +177,7 @@ internal static partial class RecordArchives
                 yield return $"{where}: no text";
             if (RecordRules.SourceError(scenes, entry.Source) is { } source)
                 yield return $"{where}: {source}";
-            if (RecordDates.Error(entry.Text) is { } date)
+            if (RecordDates.Error(entry.Text, scenes.Calendar) is { } date)
                 yield return $"{where}: {date}";
         }
     }
@@ -214,7 +214,7 @@ internal static partial class RecordArchives
             if (RecordRules.SourceError(scenes, row.Source) is { } source)
                 yield return $"{where}: {source}";
             foreach (string? text in new[] { row.Role, row.Where, row.Trait, row.Attitude, row.Met })
-                if (RecordDates.Error(text) is { } date)
+                if (RecordDates.Error(text, scenes.Calendar) is { } date)
                 {
                     yield return $"{where}: {date}";
                     break;

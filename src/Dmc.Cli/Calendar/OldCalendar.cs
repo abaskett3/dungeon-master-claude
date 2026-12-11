@@ -54,7 +54,7 @@ internal sealed record OldCalendar(
     /// <param name="day">The day.</param>
     /// <param name="spans">The spans this line may take, in order; the first that holds the date places it.</param>
     /// <param name="span">The span that placed it.</param>
-    public HarptosDate? Place(string month, int day, IEnumerable<string> spans, out Span? span)
+    public CalendarDate? Place(string month, int day, IEnumerable<string> spans, out Span? span)
     {
         span = null;
         if (IndexOf(month) < 0 || day < 1 || day > Days)
@@ -67,7 +67,7 @@ internal sealed record OldCalendar(
                 continue;
             span = s;
             int offset = Mod(p - s.From, YearDays) - Mod(s.Anchor - s.From, YearDays);
-            return s.To.AddDays(offset);
+            return CalendarSystem.Default.AddDays(s.To, offset);
         }
         return null;
     }
@@ -164,7 +164,7 @@ internal sealed record OldCalendar(
     {
         string name = Text(e, "name") ?? throw new DmcException($"{CalendarFile.Name}: a span has no name");
         int Old(string key) => OldDate(Text(e, key)) ?? throw new DmcException($"{CalendarFile.Name}: span \"{name}\": \"{key}\" is not an old date");
-        var to = Harptos.First(Text(e, "to")) ?? throw new DmcException($"{CalendarFile.Name}: span \"{name}\": \"to\" is not a Harptos date with its year");
+        var to = CalendarSystem.Default.First(Text(e, "to")) ?? throw new DmcException($"{CalendarFile.Name}: span \"{name}\": \"to\" is not a Harptos date with its year");
         return new Span(name, Old("from"), Old("until"), Old("anchor"), to);
     }
 
@@ -203,7 +203,7 @@ internal sealed record OldCalendar(
 /// <param name="Until">Its last old day of the year (it may run round the old year's end).</param>
 /// <param name="Anchor">The anchor's old day of the year.</param>
 /// <param name="To">The anchor's Harptos date.</param>
-internal sealed record Span(string Name, int From, int Until, int Anchor, HarptosDate To);
+internal sealed record Span(string Name, int From, int Until, int Anchor, CalendarDate To);
 
 /// <summary>Which spans a line takes: one in a file under <paramref name="Files"/>, or holding <paramref name="Text"/>, or both.</summary>
 /// <param name="Files">A campaign path prefix, or null for any file.</param>

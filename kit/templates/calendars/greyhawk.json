@@ -1,0 +1,23 @@
+{
+  "name": "Greyhawk",
+  "era": "CY",
+  "months": [
+    { "name": "Needfest", "days": 6, "festival": true },
+    { "name": "Fireseek", "days": 28 },
+    { "name": "Readying", "days": 28 },
+    { "name": "Coldeven", "days": 28 },
+    { "name": "Growfest", "days": 6, "festival": true },
+    { "name": "Planting", "days": 28 },
+    { "name": "Flocktime", "days": 28 },
+    { "name": "Wealsun", "days": 28 },
+    { "name": "Richfest", "days": 6, "festival": true },
+    { "name": "Reaping", "days": 28 },
+    { "name": "Godmonth", "days": 28 },
+    { "name": "Harvester", "days": 28 },
+    { "name": "Brewfest", "days": 6, "festival": true },
+    { "name": "Patchwall", "days": 28 },
+    { "name": "Ready'reat", "days": 28 },
+    { "name": "Sunsebb", "days": 28 }
+  ],
+  "week": { "days": ["Starday", "Sunday", "Moonday", "Godsday", "Waterday", "Earthday", "Freeday"], "monthly": true }
+}

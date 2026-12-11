@@ -59,11 +59,11 @@ internal static partial class RecordRules
                     errors.Add($"{where}: no text");
                 if (SourceError(scenes, limit.Source) is { } error)
                     errors.Add($"{where}: {error}");
-                if (record.HasSheetContent && RecordDates.Error(limit.Text) is { } date)
+                if (record.HasSheetContent && RecordDates.Error(limit.Text, scenes.Calendar) is { } date)
                     errors.Add($"{where}: {date}");
             }
             errors.AddRange(SheetErrors(scenes, record));
-            notes.AddRange(DayNotes(record));
+            notes.AddRange(DayNotes(record, scenes.Calendar));
         }
         foreach (var group in records.Where(r => r.Sheet is not null).GroupBy(r => r.Sheet!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"two records print the sheet {group.Key}: {string.Join(", ", group.Select(r => r.Label))}");
@@ -110,7 +110,7 @@ internal static partial class RecordRules
                 yield return $"{where}: {bad}";
             if (SourceError(scenes, fact.Source) is { } source)
                 yield return $"{where}: {source}";
-            if (RecordDates.Error(fact.Value) is { } date)
+            if (RecordDates.Error(fact.Value, scenes.Calendar) is { } date)
                 yield return $"{where}: {date}";
         }
         for (int i = 0; i < record.Lists.Count; i++)
@@ -125,7 +125,7 @@ internal static partial class RecordRules
                 yield return $"{where}: no text";
             if (SourceError(scenes, entry.Source) is { } source)
                 yield return $"{where}: {source}";
-            if (RecordDates.Error(entry.Text) is { } date)
+            if (RecordDates.Error(entry.Text, scenes.Calendar) is { } date)
                 yield return $"{where}: {date}";
         }
     }
@@ -136,21 +136,22 @@ internal static partial class RecordRules
     /// gets none, as it gets no date check.
     /// </summary>
     /// <param name="record">The record.</param>
-    static IEnumerable<string> DayNotes(PersonRecord record)
+    /// <param name="calendar">The campaign's calendar.</param>
+    static IEnumerable<string> DayNotes(PersonRecord record, Calendar.CalendarSystem calendar)
     {
         if (!record.HasSheetContent)
             yield break;
         for (int i = 0; i < record.Facts.Count; i++)
-            if (RecordDates.Warning(record.Facts[i].Value) is { } w)
+            if (RecordDates.Warning(record.Facts[i].Value, calendar) is { } w)
                 yield return $"{record.Label} fact {i + 1}" + (record.Facts[i].Key is { } k ? $" (\"{k}\")" : "") + $": {w}.";
         for (int i = 0; i < record.Lists.Count; i++)
-            if (RecordDates.Warning(record.Lists[i].Text) is { } w)
+            if (RecordDates.Warning(record.Lists[i].Text, calendar) is { } w)
                 yield return $"{record.Label} list {i + 1}" + (record.Lists[i].List is { } l ? $" (\"{l}\")" : "") + $": {w}.";
         for (int i = 0; i < record.Limits.Count; i++)
-            if (RecordDates.Warning(record.Limits[i].Text) is { } w)
+            if (RecordDates.Warning(record.Limits[i].Text, calendar) is { } w)
                 yield return $"{record.Label} limit {i + 1}: {w}.";
         for (int i = 0; i < record.Rows.Count; i++)
-            if (RecordDates.Warning(record.Rows[i].When) is { } w)
+            if (RecordDates.Warning(record.Rows[i].When, calendar) is { } w)
                 yield return $"{record.Label} row {i + 1}" + (record.Rows[i].Word is { } word ? $" (\"{word}\")" : "") + $": {w}.";
     }
 
@@ -184,7 +185,7 @@ internal static partial class RecordRules
                 notes.Add(Waiting(where, never));
         if (SourceError(scenes, row.Source) is { } source)
             yield return $"{where}: {source}";
-        if (record.HasSheetContent && RecordDates.Error(row.When) is { } date)
+        if (record.HasSheetContent && RecordDates.Error(row.When, scenes.Calendar) is { } date)
             yield return $"{where}: {date}";
         for (int j = 0; j < index; j++)
         {
@@ -306,6 +307,17 @@ internal sealed partial class SceneBook(string campaignFolder, IReadOnlyDictiona
     /// <summary>True for a book of shape only for a campaign that continues another, whose persons it cannot see.</summary>
     bool _unseen;
 
+    /// <summary>The campaign's calendar, once read (or given to a lenient book).</summary>
+    Calendar.CalendarSystem? _calendar;
+
+    /// <summary>
+    /// The calendar the campaign's dates are checked against (spec 056): its <c>calendar.json</c>'s, or the default when
+    /// the book has no campaign folder or the file does not read.
+    /// </summary>
+    public Calendar.CalendarSystem Calendar => _calendar ??= campaignFolder.Length == 0
+        ? global::Dmc.Calendar.CalendarSystem.Default
+        : global::Dmc.Calendar.CalendarFile.Of(campaignFolder).System;
+
     /// <summary>A real scene heading of a session log, built from <see cref="Size.ReadSet.ScenePattern"/> so the two never differ, with its number.</summary>
     static readonly Regex SceneHeading = new(Size.ReadSet.ScenePattern.Replace("[0-9]+", "([0-9]+)", StringComparison.Ordinal), RegexOptions.CultureInvariant);
 
@@ -319,7 +331,9 @@ internal sealed partial class SceneBook(string campaignFolder, IReadOnlyDictiona
     /// each scene when the record was written.
     /// </summary>
     /// <param name="continues">True when the campaign continues another, whose persons a row may name (T075).</param>
-    public static SceneBook Lenient(bool continues = false) => new("", new Dictionary<string, string>()) { _lenient = true, _unseen = continues };
+    /// <param name="calendar">The campaign's calendar, read from its files by the caller; the default when null.</param>
+    public static SceneBook Lenient(bool continues = false, Calendar.CalendarSystem? calendar = null) =>
+        new("", new Dictionary<string, string>()) { _lenient = true, _unseen = continues, _calendar = calendar };
 
     /// <summary>A book for a campaign with no linked campaigns.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>

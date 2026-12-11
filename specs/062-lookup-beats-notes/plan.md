@@ -1,4 +1,4 @@
-# Plan 056: a looked-up stat block beats a copy in the DM notes (#338)
+# Plan 062: a looked-up stat block beats a copy in the DM notes (#338)
 
 ## Goal and done line
 
@@ -41,7 +41,7 @@ No code changes. Code reads the Opposition table only by its second cell (`src/D
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md`: +137 bytes at `:82` (heading +3) and -3 at `:84`, +134 in all, paid every turn (about 34 tokens). The file is at its cap, 31,069 bytes (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs:1409`), so the cap rises to 31,203 (question 1).
+- `kit/dm-rules.md`: +137 bytes at `:82` (heading +3) and -3 at `:84`, +134 in all, paid every turn (about 34 tokens). The cap (`tests/Dmc.Tests/Toolkit/ToolkitTests.cs`) rises from 31,060 (after #337) to 31,194 (question 1).
 - Skills: 0 bytes.
 - Template: +37 bytes in the header, -5 in the comment. A row then holds a name and source (about 20 bytes) where it held a block; the saving per campaign is **unverified**, as no campaign is in the repository.
 - `dmc size`: no code change; not measured.
@@ -59,7 +59,7 @@ None. A replay of moment 4 (4 runs per arm, the edition's block in 4 of 4) was p
 - `tests/Dmc.Tests/Toolkit/ToolkitTests.cs`: one test for the sentences of A, A2 and B; `DmRulesBytesAllowed` raised, with its comment extended.
 - `.docs/campaign-files.md:82`: the Opposition table holds each block's name and source, in full only if invented or changed.
 - `.docs/decisions.md`: a new entry, "A looked-up stat block beats a copy in the files".
-- `.docs/roadmap.md`: a row for #338, plan 056.
+- `.docs/roadmap.md`: a row for #338, plan 062.
 
 ## Decisions taken
 

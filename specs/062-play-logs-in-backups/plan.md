@@ -64,5 +64,5 @@ Changed: every test that names `backups/` (`git grep -l backups -- tests`, 28 fi
 ## Left for the maintainer
 
 1. Accepted 2026-12-11: the closing backup leaves git (`adventures.gitignore:24`); a sequel that cannot find it asks the player where it is.
-2. Old `exports/<campaign>_closed_*.zip` copies stay. Recommend leave them.
-3. The read fallback (20 reads, 5 times the next). Recommend keep.
+2. Accepted 2026-12-11: old `exports/<campaign>_closed_*.zip` copies stay.
+3. Accepted 2026-12-11: the read fallback (20 reads, 5 times the next).

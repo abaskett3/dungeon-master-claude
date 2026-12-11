@@ -37,10 +37,10 @@ Mark a stage done when it ends, cut to one line (what changed), and a milestone 
 The only place enemy numbers are kept. One row per enemy or group the party may still meet.
 Update it when one dies, moves or is discovered; read it before stating or implying a count.
 When a combat finishes a group, its row moves to dm-notes-archive.md (the story of the combat goes on one Timeline line in canon.md).
-Stat blocks are sized for the party actually present (see "Combat encounters" in CLAUDE.md): size from the sheets, and keep no copy of the party's numbers here.
+Groups are sized for the party actually present (see "Combat encounters" in CLAUDE.md): size from the sheets, and keep no copy of the party's numbers here.
 -->
 
-| Who | How many (alive / started) | Where now | Stat block (AC, HP, attacks) | The party knows |
+| Who | How many (alive / started) | Where now | Stat block (name and source; in full only if invented or changed) | The party knows |
 |---|---|---|---|---|
 
 ## Secrets

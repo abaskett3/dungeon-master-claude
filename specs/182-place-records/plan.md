@@ -42,7 +42,8 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
    only); none passes, as an empty ledger does (`:661`).
 8. **`kit/templates/campaign/places/.gitkeep`**, as `maps/` has.
 9. **`kit/skills/dmc-update-place/SKILL.md` (new, about 2,600 bytes)**: the format; when a place earns a record; a
-   direction or distance on one record only; #182's two hard limits, checked with `dmc recall` first, then its three
+   direction or distance on one record only; `notHere` only for what play asked for there and was refused, or lore
+   rules out, never listed ahead; #182's two hard limits, checked with `dmc recall` first, then its three
    questions and the local-sized version; the new thing written with its limits as it appears.
 10. **`kit/dm-rules.md`**: line 71's "add one line to `story/canon.md` right away" gains ", or to its record in
     `places/` for a place that has one"; line 91 drops "in `canon.md`", which line 71 now says.
@@ -90,6 +91,7 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 
 - **JSON, one file a place, in `places/`**: as people's records, small edits.
 - **Printed by Location and message**: "looked up, not loaded", no resume read.
+- **No size cap on a record** (the maintainer, 2026-12-11: few places so far; slips matter more).
 - **A new skill is the rule's home** (Development 6): `dmc-update-game-state` loads on every state change.
 
 ## Left for the maintainer
@@ -99,4 +101,6 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 2. **No `places/` row in the `dm-rules.md` file table** (+150 bytes). Recommend leaving it out: the skill and the
    hook's header name the folder.
 3. **Refusing a pair stated on both records.** Recommend phase B, with the direction checks, as you set.
-4. **Plan number 182**, by issue, ahead of #355. Recommend keeping it, as 356 did.
+4. **Canon lines that name a recorded place.** `dmc campaign check` (#358) lists them as slips waiting to happen;
+   the full save moves them to the record. Recommend: yes, to catch a fact written to the wrong home.
+5. **Plan number 182**, by issue, ahead of #355. Recommend keeping it, as 356 did.

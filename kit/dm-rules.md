@@ -96,7 +96,7 @@ If you discover you have contradicted the files, the files win. Correct only the
 
 ## Combat encounters
 
-Size every encounter before initiative, against the party actually present, every party member counted as a character.
+Size every encounter before initiative, against the party actually present: each party member counts as a character, or as half of one if its CR or class level is at most half the PC's.
 
 1. **Stat blocks.** Take each enemy's block from `dmc lookup rules <name>` in the campaign's edition (or from the module), and write it and its source into the combat tracker: every attack, with its reach or range and anything it needs. It does not change mid-combat, except into a boss's next phase.
 2. **Budget.** Use the edition's encounter-building rules (`dmc lookup rules building combat encounters`; for 2024, the XP Budget per Character table). Take the budget for the party's level at the campaign's combat difficulty (easy, medium, hard = Low, Moderate, High), times the number of characters. Add up the enemies' XP. The total is at or above that budget and below the next one up. XP here only measures difficulty, under milestone leveling too. Size each boss phase on its own; a stomping ground stays below the Low budget; a horde is not sized.

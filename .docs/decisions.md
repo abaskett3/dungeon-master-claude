@@ -1518,3 +1518,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` +88 bytes (31,837 to 31,925, cap raised to that; about 22 tokens a turn).
 - **Migration:** none.
 - **Source:** Issue #367; `specs/067-boss-first-attack/plan.md`.
+
+## A party member far below the PC's level counts as half a character (issue #370, plan 068)
+
+- **Date:** 2026-12-11
+- **Decision:** `kit/dm-rules.md` § Combat encounters sizes an encounter with each party member counted as a character, or as half of one if its CR or class level is at most half the PC's. Step 2 already multiplies the budget by the number of characters, so a half counts as 0.5 there. This amends plan 055's Combat encounters bullet (the entry "A DM that drives the story", above), which counted every party member in full. The threshold is the PC's level, because the party includes the weak members themselves. A member with a CR uses it, one with only class levels uses those, and one with neither counts as one. Step 3, "One round", still checks every member's own HP. A campaign's house rule in its player options still wins.
+- **The maintainer's rulings (2026-12-11, #370):** the half weight at half the PC's level, over summing each member's own budget row; a companion that grows with the PC but is built on a monster's block uses that block's CR, and the rule does not spell this out.
+- **Reason:** Feedback of 2026-12-11 (DMC 0.8.0): in a level-9 party, two wyrmling companions (built on a CR 2 block) each counted as a level-9 character, and every planned encounter with them came out about twice what the plan had. The player ruled that the two count as one together, which this rule gives.
+- **Rejected:** leaving it to each campaign's player options (every other campaign with a weak companion stays oversized until the player sees it); summing each member's own budget row (a lookup per member, and 300 XP for the two wyrmlings against the player's 2,000); "two such members count as one" (undefined for one or three).
+- **Cost:** `kit/dm-rules.md` +67 bytes (31,925 to 31,992, cap raised to that; about 17 tokens a turn).
+- **Migration:** none. No file's shape changes, and each encounter is sized before initiative, so a budget already written in a campaign is re-sized in play.
+- **Source:** Issue #370; `specs/068-weak-party-members/plan.md`.

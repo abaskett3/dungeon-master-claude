@@ -105,3 +105,5 @@ rule (highharvestide's "Kibil and Hala count as one character together") is a pl
 2. **A companion that "levels" with the PC** but is built on a monster block (the wyrmlings grow at "levels 8 and 9"
    in their records). Recommended: its CR is the block it is built on, not the PC's level. Say so in the rule (+about
    40 bytes) only if you expect DMC to read such a companion's level as the party's.
+
+Both answered on #370 (2026-12-11): the recommendations stand.

@@ -36,6 +36,9 @@ source:
 
 ## What should happen instead
 
+## Right fact
+<!-- The file and section that hold the fact DMC got wrong, or "not in the files"; "none" for a conduct slip. -->
+
 ## Occurrences
 <!-- One line each: date, campaign, story session, the in-game moment, the quote to search for in the session log, and the Claude Code session id when known. A repeat adds a line here; it does not make a new file. -->
 - YYYY-MM-DD, <campaign>, session N, <moment>: "<quote>"

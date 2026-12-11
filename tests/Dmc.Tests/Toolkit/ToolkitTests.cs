@@ -860,7 +860,7 @@ public sealed partial class ToolkitTests
     {
         CollectionAssert.AreEqual(new[]
         {
-            "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
+            "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-check-campaign", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
             "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
         }, SkillNames());
         foreach (string name in SkillNames())
@@ -1028,9 +1028,9 @@ public sealed partial class ToolkitTests
 
         string skill = Read("kit/skills/dmc-record-feedback/SKILL.md");
         var headings = Regex.Matches(template, @"^## (.+)$", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToArray();
-        CollectionAssert.AreEqual(new[] { "What happened", "What the player said", "What should happen instead", "Occurrences", "Done in play", "Context", "Worker notes" }, headings);
+        CollectionAssert.AreEqual(new[] { "What happened", "What the player said", "What should happen instead", "Right fact", "Occurrences", "Done in play", "Context", "Worker notes" }, headings);
         // The sections dmc-record-feedback tells DMC to fill in.
-        foreach (string heading in new[] { "What happened", "What the player said", "Occurrences", "Done in play", "Context" })
+        foreach (string heading in new[] { "What happened", "What the player said", "Right fact", "Occurrences", "Done in play", "Context" })
             StringAssert.Contains(skill, heading, $"dmc-record-feedback does not mention the section '{heading}'");
         StringAssert.Contains(skill, "templates/feedback.md");
         StringAssert.Contains(skill, "`dmc:`");
@@ -1411,8 +1411,10 @@ public sealed partial class ToolkitTests
     /// tokens per turn).
     /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
     /// could know" bullet), leaving the file at 31,282.
+    /// Plan 063 (issue #358) raises it by 197: the word "encounter" in the word list (+145) and the Beat and Encounter
+    /// lines at a scene's end (+52), leaving the file at 31,479.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_282;
+    const int DmRulesBytesAllowed = 31_479;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

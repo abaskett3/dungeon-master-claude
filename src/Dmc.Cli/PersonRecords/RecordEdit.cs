@@ -33,14 +33,29 @@ internal static partial class RecordEdit
     [GeneratedRegex(@"[\s""'“”‘’]+", RegexOptions.CultureInvariant)]
     private static partial Regex Fold();
 
-    /// <summary>Decides one hook input.</summary>
+    /// <summary>Decides one hook input. A write of a feedback entry writes the entry's trace instead (<see cref="Feedback.FeedbackTrace"/>) and always stands.</summary>
     /// <param name="input">The hook's JSON.</param>
     /// <param name="projectFolder">The <c>CLAUDE_PROJECT_DIR</c> the hook runs with; null for none.</param>
     public static Outcome Decide(string input, string? projectFolder)
     {
         var (_, cwd) = HookInput.Field(input, "cwd");
         string? folder = new[] { cwd, projectFolder }.FirstOrDefault(f => !string.IsNullOrEmpty(f) && DmcFolder.IsDmcFolder(f));
-        if (folder is null || Retrieval.CanonReminder.ActiveCampaign(folder) is not { } campaign)
+        if (folder is null)
+            return Outcome.Pass;
+        // A feedback entry gets its trace beside it (issue #357); the edit always stands and nothing is printed.
+        if (Feedback.FeedbackTrace.EntryPath(folder, input) is { } entry)
+        {
+            try
+            {
+                Feedback.FeedbackTrace.FromHook(entry, input);
+            }
+            catch (Exception)
+            {
+                // A failed trace costs the trace, never the edit.
+            }
+            return Outcome.Pass;
+        }
+        if (Retrieval.CanonReminder.ActiveCampaign(folder) is not { } campaign)
             return Outcome.Pass;
         using var doc = JsonDocument.Parse(input);
         var root = doc.RootElement;

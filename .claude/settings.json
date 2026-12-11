@@ -4,9 +4,11 @@
       "Bash(dmc folder)",
       "Bash(dmc digest *)",
       "Bash(dmc size *)",
+      "Bash(dmc feedback trace *)",
       "PowerShell(dmc folder)",
       "PowerShell(dmc digest *)",
-      "PowerShell(dmc size *)"
+      "PowerShell(dmc size *)",
+      "PowerShell(dmc feedback trace *)"
     ]
   }
 }

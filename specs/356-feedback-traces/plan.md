@@ -29,6 +29,7 @@ the session facts, the slip turn, the Reads loaded at it, the reminder hook's ou
 - **`kit/templates/feedback.md`:** a new section between What should happen instead and Occurrences: `## Right fact` and `<!-- The file and section that hold the fact DMC got wrong, or "not in the files"; "none" for a conduct slip. -->`. The session-id clause at `:40` stays, because `review-transcript` § 6 writes the id.
 - **`kit/skills/dmc-record-feedback/SKILL.md` § 3:** one bullet after `:29`: `- Right fact: the file and section that hold the fact you got wrong, or "not in the files"; "none" for a conduct slip.`
 - **`.claude/skills/review-feedback/SKILL.md` § 4 (`:32`):** it opens by reading `feedback/traces/<slug>/`. `loaded: no` points to kind 2 or 3, and `loaded: yes` to kind 4 (§ 5). Without a trace, it runs `dmc feedback trace`. The digest stays for the stretch beyond the excerpt.
+- **`.claude/settings.json`** (developer, found in the build): allow `dmc feedback trace *` for Bash and PowerShell, as `dmc digest *` is.
 - **`.claude/skills/review-transcript/SKILL.md` § 6:** after writing an entry, it runs `dmc feedback trace <entry> --session <id>`.
 
 ## The simpler way considered

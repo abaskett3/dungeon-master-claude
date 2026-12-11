@@ -175,6 +175,8 @@ public static class SvgDrawing
                 @out.Append(HexPolygon(x, y, s, $"fill=\"{fill}\"{extra}"));
                 return;
             }
+            if (hex) // a plate on the ground (a door, low cover) stays inside the hex's slanted sides
+                inset = Math.Max(inset, s * 0.16);
             @out.Append($"<rect x=\"{F(x + inset)}\" y=\"{F(y + inset)}\" width=\"{F(s - 2 * inset)}\" "
                         + $"height=\"{F(s - 2 * inset)}\" rx=\"{rx}\" fill=\"{fill}\"{extra}/>");
         }
@@ -364,7 +366,9 @@ public static class SvgDrawing
             // the middle of its hexes, and a circle that stays inside them: 1, 3, 7 or 12 hexes
             cx = x0 + token.Cells.Average(p => CellBox(p.Col, p.Row, true).X) + Cell / 2.0;
             cy = y0 + token.Cells.Average(p => CellBox(p.Col, p.Row, true).Y) + Cell / 2.0;
-            radius = token.Span switch { 2 => Cell * 0.8, 3 or 4 => Cell * 1.5, _ => Cell / 2.0 } - 4;
+            // the nearest point of the footprint's outline: a hex's side for 3 hexes (they meet at a corner), two for the
+            // ring's notches, the row ends for twelve (code review of PR #376)
+            radius = token.Span switch { 2 => Cell / Math.Sqrt(3), 3 => 2 * Cell / Math.Sqrt(3), 4 => Cell * 1.25, _ => Cell / 2.0 } - 4;
         }
         else if (legendScale is null)
         {
@@ -674,6 +678,8 @@ public static class SvgDrawing
                 string label = $"{token.Name}  ·  {Cells.CellName(token.Col, token.Row)}";
                 if (token.Size > 1)
                     label += hex ? $" ({HexGrid.Count(token.Size)} hexes)" : $" ({token.SizeText}×{token.SizeText})";
+                if (hex && token.Size > 1 && token.Span == 1) // above 5 ft a creature is one hex; the panel says what it is
+                    label = label.Replace($" ({HexGrid.Count(token.Size)} hexes)", $" (size {token.SizeText})");
                 if (token.Note.Length > 0)
                     label += $"  ·  {token.Note}";
                 if (token.Aura is { } aura)

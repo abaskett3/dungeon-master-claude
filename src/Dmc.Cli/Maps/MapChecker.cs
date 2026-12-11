@@ -136,7 +136,8 @@ public static class MapChecker
             }
             // A scene stands on its place's grid: it may repeat the place's "hex" but not change it (plan 069).
             object? baseHex = merged.TryGetValue("hex", out var placeHex) ? placeHex : false;
-            if (data.TryGetValue("hex", out var ownHex) && !Equals(ownHex, baseHex))
+            // only two true-or-false values are compared; a value that is neither is reported by Check
+            if (data.TryGetValue("hex", out var ownHex) && ownHex is bool && baseHex is bool && !Equals(ownHex, baseHex))
             {
                 throw new DmcException($"{path} sets \"hex\": {PyJson.Dumps(ownHex)}, but its base \"{baseName}\" "
                                        + $"is drawn on {(Equals(baseHex, true) ? "hexes" : "squares")}: a scene cannot change its place's grid.");
@@ -318,7 +319,7 @@ public static class MapChecker
             }
             object? sizeValue = Get(token, "size", 1L);
             if (!Py.TryExactInt(sizeValue, out var sizeNumber) || sizeNumber < 1 || sizeNumber > 4)
-                throw Fail(hex ? $"token {id}: size must be 1, 2, 3 or 4 (1, 3, 7 or 12 hexes)."
+                throw Fail(hex && !MapRules.IsCoarse(cellFt) ? $"token {id}: size must be 1, 2, 3 or 4 (1, 3, 7 or 12 hexes)."
                                : $"token {id}: size must be 1, 2, 3 or 4 (cells across).");
             int size = (int)sizeNumber;
             int span = MapRules.IsCoarse(cellFt) ? 1 : size; // cells across on this map

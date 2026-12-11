@@ -58,6 +58,10 @@ internal sealed record CloseRequest(string Name, bool Yes) : CampaignRequest;
 /// <param name="Name">A folder under <c>adventures/</c>; null for the active campaign.</param>
 internal sealed record LinksRequest(string? Name) : CampaignRequest;
 
+/// <summary><c>dmc campaign check [NAME]</c> (plan 063): whether the campaign's story is moving, from its session logs.</summary>
+/// <param name="Name">A folder under <c>adventures/</c>; null for the active campaign.</param>
+internal sealed record CheckRequest(string? Name) : CampaignRequest;
+
 /// <summary>Which form of <c>dmc campaign sequel</c> was asked for.</summary>
 internal enum SequelForm
 {
@@ -90,13 +94,13 @@ internal static class CampaignArguments
 {
     /// <summary>The verbs. This is the only place they are spelled out in the program.</summary>
     public const string Export = "export", Import = "import", Show = "show", Standard = "standard", Backups = "backups",
-        Backup = "backup", Verify = "verify", Compare = "compare", Restore = "restore", Close = "close", Links = "links", Sequel = "sequel";
+        Backup = "backup", Verify = "verify", Compare = "compare", Restore = "restore", Close = "close", Links = "links", Check = "check", Sequel = "sequel";
 
     /// <summary>The verbs, in the order the usage lists them; <c>ToolkitTests</c> checks the prompts against this list.</summary>
-    public static readonly string[] Commands = [Export, Import, Show, Standard, Backups, Backup, Verify, Compare, Restore, Close, Links, Sequel];
+    public static readonly string[] Commands = [Export, Import, Show, Standard, Backups, Backup, Verify, Compare, Restore, Close, Links, Check, Sequel];
 
     /// <summary>The message for a missing or unknown verb (exit code 2).</summary>
-    const string NeedVerb = "give export, import, show, standard, backups, backup, verify, compare, restore, close, links or sequel (try dmc campaign --help)";
+    const string NeedVerb = "give export, import, show, standard, backups, backup, verify, compare, restore, close, links, check or sequel (try dmc campaign --help)";
 
     /// <summary>The message for a <c>sequel</c> without exactly one form (exit code 2).</summary>
     internal const string NeedForm = "give one of --start, --list, --check or --sample";
@@ -194,7 +198,7 @@ internal static class CampaignArguments
             values[kind.Option] = value;
         }
 
-        if (target is null && verb is not (Standard or Links))
+        if (target is null && verb is not (Standard or Links or Check))
             throw Argparse.Usage("the following arguments are required: " + TargetOf(verb));
         if (extra.Count > 0)
             throw Argparse.Usage("unrecognized arguments: " + string.Join(' ', extra));
@@ -219,6 +223,7 @@ internal static class CampaignArguments
             Compare => new CompareRequest(target!, Value("--with"), flags.Contains("--all")),
             Restore => new RestoreRequest(target!, Value("--from"), flags.Contains("--yes")),
             Links => new LinksRequest(target),
+            Check => new CheckRequest(target),
             _ => new CloseRequest(target!, flags.Contains("--yes")),
         };
     }

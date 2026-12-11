@@ -13,7 +13,8 @@ namespace Dmc.Commands;
 /// people of the register the player's message names, once per person per session part (<see cref="CanonReminder"/>).
 /// Then, in a campaign with records, who calls whom what (spec 032 FR-005): every row of each row word in the message,
 /// and once per scene the words, names and limits of the persons present or named (<see cref="RowsReminder"/>), none in
-/// a fresh log. Then the sheet lines (spec 016 FR-008): what the sheets of the people present say of them now, again once 100,000
+/// a fresh log. Then the record of each place the Scene's Location or the message names, once per place per session
+/// part (<see cref="PlaceReminder"/>, plan 182). Then the sheet lines (spec 016 FR-008): what the sheets of the people present say of them now, again once 100,000
 /// tokens have passed, and none in a fresh log, before DMC's first reply after a <c>/clear</c> (<see cref="SheetReminder"/>,
 /// spec 019). Then, for a message that starts out of character, the rule for a correction in one line (spec 016
 /// FR-011, <see cref="OocReminder"/>). Last, for a message that names a sheet, how to show one in one line (spec 031
@@ -21,9 +22,9 @@ namespace Dmc.Commands;
 /// <para>
 /// The whole output stays within <see cref="OutputCapBytes"/>: Claude Code (2.1.317) passes a longer hook output to the
 /// model only as a 2 KB preview and a file path. The one-line parts always print; the rows get what they leave (their
-/// "says" lines all of it, the rest up to the rows' own cap); canon gets what the rows leave, up to its own cap, and the
-/// sheet lines what is left after that. A part that runs short leaves a whole person
-/// out, who is due again on the next message (spec 032).
+/// "says" lines all of it, the rest up to the rows' own cap); canon gets what the rows leave, up to its own cap; the
+/// places what canon leaves, up to theirs; and the sheet lines what is left after that. A part that runs short leaves a
+/// whole person or place out, who is due again on the next message (spec 032).
 /// </para>
 /// <para>
 /// It never gets in the way of a prompt: on any error (bad input, a missing or unreadable log) it prints nothing
@@ -52,7 +53,7 @@ public sealed class ContextCheckCommand : ICommand
     /// current context size and baseline, or nothing when the size is below the first band or cannot be found; then the
     /// canon reminder for the people the player's message names (<see cref="CanonReminder"/>, spec 013 FR-015); then the
     /// rows of who calls whom what (<see cref="RowsReminder"/>, spec 032 FR-005), except in a fresh log; then the
-    /// sheet lines of the people present (<see cref="SheetReminder"/>, spec 016 FR-008); then the out-of-character line
+    /// places named (<see cref="PlaceReminder"/>, plan 182); then the sheet lines of the people present (<see cref="SheetReminder"/>, spec 016 FR-008); then the out-of-character line
     /// (<see cref="OocReminder"/>, spec 016 FR-011); then the sheet-request line (<see cref="SheetRequestReminder"/>, spec
     /// 031 FR-019). Each part prints nothing when it has nothing.
     /// </summary>
@@ -78,7 +79,7 @@ public sealed class ContextCheckCommand : ICommand
         bool fresh = reading.Size == 0 && TranscriptPath(input) is { } log && Quietly(() => TranscriptReader.IsFresh(log), false);
         string ooc = Quietly(() => OocReminder.For(input), "");
         string sheetRequest = Quietly(() => SheetRequestReminder.For(input), "");
-        // The output's cap (OutputCapBytes): the one-line parts and the rows first, then canon, then the sheet lines.
+        // The output's cap (OutputCapBytes): the one-line parts and the rows first, then canon, the places, the sheet lines.
         int left = OutputCapBytes - Bytes([line, ooc, sheetRequest]);
         var rows = fresh ? [] : Quietly(() => RowsReminder.For(input, project, left), new List<string>());
         left -= Bytes(rows);
@@ -86,6 +87,9 @@ public sealed class ContextCheckCommand : ICommand
         int canonCap = Math.Max(0, Math.Min(CanonReminder.CapBytes, left));
         var reminder = Quietly(() => CanonReminder.For(input, project, sheets.WithoutFields, canonCap), new List<string>());
         left -= Bytes(reminder);
+        // The places named (plan 182), in a fresh log too: the resume reads no place record.
+        var places = Quietly(() => PlaceReminder.For(input, project, Math.Max(0, Math.Min(PlaceReminder.CapBytes, left))), new List<string>());
+        left -= Bytes(places);
         if (Bytes(sheets.Lines) > left)
         {
             // The same people at the smaller cap, without reading the log and the records again (code review of PR #324).
@@ -95,7 +99,7 @@ public sealed class ContextCheckCommand : ICommand
         }
         if (line.Length > 0)
             io.Out.WriteLine(line);
-        foreach (string text in reminder.Concat(rows).Concat(sheets.Lines))
+        foreach (string text in reminder.Concat(rows).Concat(places).Concat(sheets.Lines))
             io.Out.WriteLine(text);
         if (ooc.Length > 0)
             io.Out.WriteLine(ooc);

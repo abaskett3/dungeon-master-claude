@@ -52,6 +52,7 @@ internal static partial class MigrationChecks
         ["party-words-in-place"] = PartyWordsInPlace,
         ["calendar-named"] = CalendarNamed,
         ["secrets-ledger-in-place"] = SecretsLedgerInPlace,
+        ["places-in-place"] = PlacesInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -668,6 +669,33 @@ internal static partial class MigrationChecks
             yield return $"{Retrieval.Secrets.Label} is missing";
         else if (Retrieval.Secrets.Parse(ledger, out _) is { } bad)
             yield return bad;
+    }
+
+    /// <summary>
+    /// <c>places-in-place</c> (migration 017, plan 182): every place record, <c>places/*.json</c>, reads as
+    /// <see cref="Retrieval.PlaceRecords.Parse"/> reads it; <c>story/canon.md</c>'s <c>## Places</c> comment points at
+    /// <c>places/</c>, as the template's does; and no line of that section names a place with a record
+    /// (<see cref="Retrieval.PlaceRecords.CanonLinesToMove"/>). A campaign with no record passes the first and the last: it
+    /// may have no place that has earned one yet. A campaign with no canon, or no § Places, is not checked for it.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> PlacesInPlace(CheckInput input)
+    {
+        var places = new List<(string File, Retrieval.PlaceRecords.Record Record)>();
+        foreach (var (path, text) in input.New.Where(f => Retrieval.PlaceRecords.IsRecordPath(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            string file = path[(Retrieval.PlaceRecords.Folder.Length + 1)..];
+            if (Retrieval.PlaceRecords.Parse(file, text, out var record) is { } bad)
+                yield return bad;
+            else
+                places.Add((file, record!));
+        }
+        if (!input.New.TryGetValue(Canon, out string? canon))
+            yield break;
+        if (RawSection(canon, "Places") is { } section && !GuidanceCurrent(section, "Locations, what is there", "places/"))
+            yield return $"{Canon}'s Places has an older template comment";
+        foreach (string line in Retrieval.PlaceRecords.CanonLinesToMove(places, canon))
+            yield return line;
     }
 
     /// <summary>

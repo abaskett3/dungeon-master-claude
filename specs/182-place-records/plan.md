@@ -29,9 +29,9 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
    parse is refused as a bad secrets file is. Not `records/`: it reads every JSON file as a person (`decisions.md:1444`).
 3. **`Retrieval/PlaceReminder.cs` (new).** Active campaign as `RowsReminder.For` (`RowsReminder.cs:44-66`). Names each
    record whose name or alias is a whole word (`ReadSet.WholeWordAt`, `Size/ReadSet.cs:451`) in the Scene's Location
-   or the prompt, less those printed since the last compaction. That scan is `RowsReminder.Shown` (`:281`) given a
-   header prefix as a parameter, not a third copy. Prints the header `Place, <name> (add to it only as dmc-update-place
-   says):`, the record's lines and its parent's name and kind. `CapBytes = 1,200`; a place that does not fit waits.
+   or the prompt, less those printed since the last compaction. The log scan is one `HookLog.LinesSinceCompaction`,
+   which `RowsReminder.Shown` (`:281`) and `CanonReminder.Reminded` now use too. Prints the header `Place, <name> (what
+   play fixed here; add to it only as dmc-update-place says):`, the record's lines and its parent's first line. `CapBytes = 1,200`; a place that does not fit waits.
 4. **`Commands/ContextCheckCommand.cs:83-89`**: the place part is built after canon, before the sheet lines, and runs
    in a fresh log too: unlike rows (`:76`), no resume read covers it. The 9,500 total (`:39`) is unchanged.
 5. **`Retrieval/RecallScope.cs:147`**: each record is a `ScopeFile` with `Text` from `Places.Print` at canon weight.
@@ -39,9 +39,10 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 6. **`Campaign/SequelDigest.cs:355-375`**: `places/*.json` joins the sources, its lines as units, so a closed
    campaign's places still reach the digest's `places.md` (`dmc-new-campaign/SKILL.md:47`).
 7. **`Campaign/MigrationChecks.cs:54`**: `places-in-place`: every `places/*.json` reads (`CheckInput.New` holds files
-   only); none passes, as an empty ledger does (`:661`).
+   only; none passes, as an empty ledger does, `:661`), canon's § Places comment is the template's, and no line there
+   names a recorded place. `dmc records check` (`PersonRecords/RecordCheck.cs:31`) adds the last as `place-in-canon`.
 8. **`kit/templates/campaign/places/.gitkeep`**, as `maps/` has.
-9. **`kit/skills/dmc-update-place/SKILL.md` (new, about 2,600 bytes)**: the format; when a place earns a record; a
+9. **`kit/skills/dmc-update-place/SKILL.md` (new, 3,919 bytes as built)**: the format; when a place earns a record; a
    direction or distance on one record only; `notHere` only for what play asked for there and was refused, or lore
    rules out, never listed ahead; #182's two hard limits, checked with `dmc recall` first, then its three
    questions and the local-sized version; the new thing written with its limits as it appears.
@@ -69,10 +70,10 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 
 ## Cost (Development 1)
 
-- **`kit/dm-rules.md`**: +56 −14 = **+42 bytes**, 31,837 to 31,879; the cap test (`Toolkit/ToolkitTests.cs:1435`)
+- **`kit/dm-rules.md`**: +56 −14 = **+42 bytes**, 31,925 to 31,967 (main moved since planning); the cap test (`Toolkit/ToolkitTests.cs:1435`)
   rises to that.
-- **Skills**: new skill about 2,600, loaded when a place is written; description about 250 a session.
-  `dmc-new-campaign` +120, full save +about 300, `dmc-draw-map` +60, canon template +20.
+- **Skills** (as built): new skill 3,919, loaded when a place is written; description about 250 a session.
+  `dmc-new-campaign` +84, full save +311, `dmc-draw-map` +63, canon template +38.
 - **Hook**: at most 1,200 bytes, once per place per part, within the total. It comes before the sheet lines
   (`SheetReminder.CapBytes` 10,000 takes what is left), so a full scene can lose up to 1,200 bytes of sheet lines.
 - **`dmc size`**: no new read. After 017, canon is smaller, and below 4,800 tokens is read whole again

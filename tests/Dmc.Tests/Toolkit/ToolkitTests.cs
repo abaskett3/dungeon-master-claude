@@ -870,14 +870,14 @@ public sealed partial class ToolkitTests
             Assert.IsNotNull(GeneratedFiles.TargetOf(name), name);
     }
 
-    /// <summary>The fifteen player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
+    /// <summary>The sixteen player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
     [TestMethod]
     public void EveryPlayerSkillFolderAndNameIsDmcPrefixed()
     {
         CollectionAssert.AreEqual(new[]
         {
             "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-check-campaign", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
-            "dmc-plan-encounter", "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
+            "dmc-plan-encounter", "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state", "dmc-update-place",
         }, SkillNames());
         foreach (string name in SkillNames())
         {
@@ -1433,8 +1433,10 @@ public sealed partial class ToolkitTests
     /// file at 31,837 (about 90 more tokens per turn).
     /// Plan 067 (issue #367) raises it by 88: the first-attack "no, but" is given with no roll and never in that NPC's
     /// boss battle or a module's climax, leaving the file at 31,925 (about 22 more tokens per turn).
+    /// Plan 182 (issue #182) raises it by 42: a new fact about a place with a record goes to its record in
+    /// <c>places/</c> (+56), and the time-and-distance line no longer names canon (-14), leaving the file at 31,967.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_925;
+    const int DmRulesBytesAllowed = 31_967;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

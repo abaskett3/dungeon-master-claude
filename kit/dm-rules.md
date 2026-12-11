@@ -68,7 +68,7 @@ Shared templates for new files are in `templates/`. Ingested published modules a
 ## Saving as you go
 
 - **Any change to the present moment** (HP, spell slots, conditions, inventory, gold, location, time, quest status): update `game-state.md` before your next reply. In combat, bring the tracker up to date once per reply, with a single edit that replaces the tracker block, not one edit per change.
-- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away (a person's starts with their bold name, then `(also: …)`).
+- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away, or to its record in `places/` for a place that has one (a person's starts with their bold name, then `(also: …)`).
 - **End of a scene**: append it to the current session log, with its Beat and Encounter lines when it had them.
 - **Level-ups, new items, new relationships, changed goals**: update the character sheet. When play settles what someone can or cannot do, wears, owns or where they live, rewrite that line of the sheet (and the stat block), not only its History.
 - **Stopping play, before `/compact` or `/clear`, or when the player asks**: run `/dmc-campaign-full-save`.
@@ -88,7 +88,7 @@ Habits that keep the story straight:
 
 - **Look before you bring something back.** When a person, place, item or thread returns and `dmc recall` does not hold it, read its sheet and search `canon.md` and the archives, and in a sequel the earlier campaign's files too: a fact not found is not a fact denied. Never change a campaign whose folder holds `.closed`. Before you add someone to the Scene's Present line, read their sheet through its play card (if none, down to its History), once per session part. Before a recurring NPC speaks at length, reread their sheet's Voice line and their record; before they speak of their past or what they know, or a party member uses a feature or number not on their play card, read the rest of the sheet.
 - **Do the arithmetic from the file.** Read current HP, slots, gold and ammunition from `game-state.md`, then write the new value.
-- **Time and distance are facts.** Keep the in-world date (no weekday) and time current in `game-state.md`; log travel times and distances in `canon.md` when first stated.
+- **Time and distance are facts.** Keep the in-world date (no weekday) and time current in `game-state.md`; log travel times and distances when first stated.
 - **Say only what the listener could know.** To the player, in or out of character (recaps, save reports, canon and log lines included), use only names and facts the PC has met; describe the rest ("the woman"). Names in `dm-notes.md` and `game-state.md`, and an antagonist's own name, are your labels. An NPC knows only what they witnessed (the scene's Present line) or were told, never asks again what was answered, and names things as they would (their record). What only the player options or DM notes say is known to the player and to you, not to any character (the PC included) until play shows it to them; `story/secrets.json` says who knows each secret.
 - **Hidden numbers have one home.** How many enemies there are, where they are and which are dead is kept in the Opposition table in `dm-notes.md` and nowhere else. Update it when one dies, moves or is discovered.
 

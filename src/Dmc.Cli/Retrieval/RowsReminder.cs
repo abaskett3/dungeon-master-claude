@@ -284,62 +284,28 @@ internal static partial class RowsReminder
     /// <summary>
     /// What this part shows in the log's current part, after the latest compaction boundary: the <c>key|person</c>
     /// pairs every header names, and every word line (a line that starts with <c>"</c>) of the hook's output. A missing
-    /// or unreadable log has none. Only the lines that could be a boundary or the hook's output are parsed, as
-    /// <see cref="CanonReminder.Reminded"/> reads its own.
+    /// or unreadable log has none (<see cref="HookLog.LinesSinceCompaction"/>).
     /// </summary>
     /// <param name="log">The session's log, a JSON-lines file.</param>
     internal static InLog Shown(string log)
     {
         var pairs = new HashSet<string>(StringComparer.Ordinal);
         var words = new HashSet<string>(StringComparer.Ordinal);
-        if (!File.Exists(log))
-            return new InLog(pairs, words);
-        foreach (string line in File.ReadLines(log))
+        foreach (string text in HookLog.LinesSinceCompaction(log))
         {
-            bool boundary = line.Contains("compact_boundary", StringComparison.Ordinal);
-            if (!boundary && !line.Contains("UserPromptSubmit", StringComparison.Ordinal))
-                continue;
-            JsonDocument record;
-            try
+            if (text.StartsWith('"'))
             {
-                record = JsonDocument.Parse(line);
-            }
-            catch (JsonException)
-            {
+                words.Add(text);
                 continue;
             }
-            using (record)
-            {
-                var root = record.RootElement;
-                if (root.ValueKind != JsonValueKind.Object)
-                    continue;
-                if (boundary && RecordFiles.String(root, "type") == "system" && RecordFiles.String(root, "subtype") == "compact_boundary")
-                {
-                    pairs.Clear();
-                    words.Clear();
-                    continue;
-                }
-                if (RecordFiles.String(root, "type") != "attachment" || !root.TryGetProperty("attachment", out var attachment)
-                    || attachment.ValueKind != JsonValueKind.Object || RecordFiles.String(attachment, "hookEvent") != "UserPromptSubmit")
-                    continue;
-                foreach (string raw in (RecordFiles.String(attachment, "content") ?? "").Split('\n'))
-                {
-                    string text = raw.TrimEnd('\r');
-                    if (text.StartsWith('"'))
-                    {
-                        words.Add(text);
-                        continue;
-                    }
-                    if (!text.StartsWith(HeaderStart, StringComparison.Ordinal))
-                        continue;
-                    int middle = text.IndexOf(HeaderMiddle, StringComparison.Ordinal);
-                    if (middle < 0)
-                        continue;
-                    string key = text[HeaderStart.Length..middle];
-                    foreach (string name in text[(middle + HeaderMiddle.Length)..].Split(NameSeparator))
-                        pairs.Add(key + "|" + name);
-                }
-            }
+            if (!text.StartsWith(HeaderStart, StringComparison.Ordinal))
+                continue;
+            int middle = text.IndexOf(HeaderMiddle, StringComparison.Ordinal);
+            if (middle < 0)
+                continue;
+            string key = text[HeaderStart.Length..middle];
+            foreach (string name in text[(middle + HeaderMiddle.Length)..].Split(NameSeparator))
+                pairs.Add(key + "|" + name);
         }
         return new InLog(pairs, words);
     }

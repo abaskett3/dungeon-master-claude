@@ -1028,9 +1028,9 @@ public sealed partial class ToolkitTests
 
         string skill = Read("kit/skills/dmc-record-feedback/SKILL.md");
         var headings = Regex.Matches(template, @"^## (.+)$", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToArray();
-        CollectionAssert.AreEqual(new[] { "What happened", "What the player said", "What should happen instead", "Occurrences", "Done in play", "Context", "Worker notes" }, headings);
+        CollectionAssert.AreEqual(new[] { "What happened", "What the player said", "What should happen instead", "Right fact", "Occurrences", "Done in play", "Context", "Worker notes" }, headings);
         // The sections dmc-record-feedback tells DMC to fill in.
-        foreach (string heading in new[] { "What happened", "What the player said", "Occurrences", "Done in play", "Context" })
+        foreach (string heading in new[] { "What happened", "What the player said", "Right fact", "Occurrences", "Done in play", "Context" })
             StringAssert.Contains(skill, heading, $"dmc-record-feedback does not mention the section '{heading}'");
         StringAssert.Contains(skill, "templates/feedback.md");
         StringAssert.Contains(skill, "`dmc:`");

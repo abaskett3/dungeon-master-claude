@@ -50,6 +50,9 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 11. **`kit/skills/dmc-draw-map/SKILL.md:12,14`**: a map agrees with, and logs to, the place's record where it has one.
 12. **Canon template § Places comment**: "A place with a record: see `places/`."
 13. **`dmc-new-campaign`**: the starting place gets a record (one sentence).
+    **`dmc-campaign-full-save`**, beside its minor-NPC step (`SKILL.md:20`) and records check (`:74`): a place this
+    session that now earns a record gets one, a `here` line promoted as a bit part is; canon lines naming a recorded
+    place move to it (the maintainer, 2026-12-11: "similar to when a new character is introduced").
 14. **`kit/migrations/017-place-records.md`**: standard 17, touches `places/` and `story/canon.md`, check
     `places-in-place`. It gathers canon § Places, canon lines naming those places, map names, Location and a sequel
     digest's `places.md`. It writes a record for each place that earns one and moves its canon lines. It lists every
@@ -69,7 +72,7 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 - **`kit/dm-rules.md`**: +56 −14 = **+42 bytes**, 31,837 to 31,879; the cap test (`Toolkit/ToolkitTests.cs:1435`)
   rises to that.
 - **Skills**: new skill about 2,600, loaded when a place is written; description about 250 a session.
-  `dmc-new-campaign` +120, `dmc-draw-map` +60, canon template +20.
+  `dmc-new-campaign` +120, full save +about 300, `dmc-draw-map` +60, canon template +20.
 - **Hook**: at most 1,200 bytes, once per place per part, within the total. It comes before the sheet lines
   (`SheetReminder.CapBytes` 10,000 takes what is left), so a full scene can lose up to 1,200 bytes of sheet lines.
 - **`dmc size`**: no new read. After 017, canon is smaller, and below 4,800 tokens is read whole again
@@ -101,6 +104,4 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 2. **No `places/` row in the `dm-rules.md` file table** (+150 bytes). Recommend leaving it out: the skill and the
    hook's header name the folder.
 3. **Refusing a pair stated on both records.** Recommend phase B, with the direction checks, as you set.
-4. **Canon lines that name a recorded place.** `dmc campaign check` (#358) lists them as slips waiting to happen;
-   the full save moves them to the record. Recommend: yes, to catch a fact written to the wrong home.
-5. **Plan number 182**, by issue, ahead of #355. Recommend keeping it, as 356 did.
+4. **Plan number 182**, by issue, ahead of #355. Recommend keeping it, as 356 did.

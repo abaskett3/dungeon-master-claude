@@ -27,10 +27,11 @@ Create `feedback/YYYY-MM-DD-<slug>.md` from `templates/feedback.md` with one Wri
 - Quote the player exactly under What the player said. For a slip of your own, write "none".
 - Asked why a slip happened, name the step you skipped and the moment ("I did not read her sheet when she joined the scene"), never "a habit" or a promise to do better.
 - Occurrences: date, campaign folder, story session number, the in-game moment, and the quote to search for in the session log.
+- Right fact: the file and section that hold the fact you got wrong, or "not in the files"; "none" for a conduct slip.
 - Set `source:` to `player`, or `DMC` for a slip of your own, and pick the `category:` the template defines.
 - Set `dmc:` to the version number alone: run `dmc --version` and drop the leading `dmc ` (`dmc: 0.2.0`); it is the only shell command this step runs.
 - Done in play: a rewind or ruling you made, or "none".
-- Point at campaign files only under Context.
+- Point at campaign files only under Context and Right fact.
 
 ## 4. Tell the player
 

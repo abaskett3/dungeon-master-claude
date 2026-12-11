@@ -19,7 +19,7 @@
 **Where backups live.**
 - `BackupFolder.cs:71`: `Of(campaignFolder)` becomes `<DMC folder>/exports/backups/<campaign>`. Its 16 callers (`git grep "BackupFolder.Of("`) follow, except restore: `Apply` drops the backups move and its `backups-moved` step (`CampaignRestorer.cs:124-137`), since backups are no longer in the campaign; `Recover` (`:218-226`) keeps the old staged path for restores interrupted before.
 - `BackupFolder.MoveLegacy(root)` (new, about 25 lines): for each campaign with `backups/`, moves each file into the new folder (made first), never over an existing one, then removes the empty folder. Run once at the start of every command that resolves a DMC folder (`DmcFolder.Require`, `DmcFolder.cs:34`), so no entry point is missed (calendar, records drafts, sequel, export, import included). It is the one write a closed campaign allows: `backups/` is not a campaign file (`CampaignFiles.cs:14-21`).
-- `ClosingPath` (`BackupFolder.cs:235-244`) and `SequelDigest.cs:141-144` look in `Of(campaign)`, then `exports/backups/*/<file>`, then `exports/<file>`. When none has it, `sequel` says where to put it: `<other>'s closing backup <file> is missing: copy it to exports/backups/<other>/ and run this again`.
+- `ClosingPath` (`BackupFolder.cs:235-244`) and `SequelDigest.cs:141-144` look in `Of(campaign)`, then `exports/backups/*/<file>`, then `exports/<file>`. When none has it, `sequel --start` ends with `ask: where is <file>?`; `--backup FILE` (new, `CampaignArguments.cs:121`) checks that file (`BackupFolder.Open`, `ReadCampaign`, its name the mark's), copies it into `Of(other)`, never over a file, and goes on.
 - `CampaignCloser.cs:25, 85-125`: steps `copy` and `check copy` go; `CloseFailureTests` (looping `Steps`) lose two. `CalendarApply.cs:71, 188-203` the same.
 - Every message and help text naming `backups/` (`git grep -n "backups/" -- src`) names the new folder.
 - `kit/templates/adventures.gitignore:24-26`: the backup lines go.
@@ -27,7 +27,7 @@
 **Play logs.**
 - `Manifest.cs:53-62`: optional `PlayLogs` (`List<FileEntry>?`, not `required`, so format 1 deserialises; `:29` amended); `CurrentFormatVersion` 2 (`:35`), written only with logs, so an older `dmc` says "made by a newer dmc" (`ExportSummary.cs:353`).
 - `LogFolder.cs:17-22`: split out `Config(environment)` to find `file-history/`.
-- `PlayLogs.cs` (new): `Find(root, name)` reads each `*.jsonl` in `LogFolder.Default(root)` and `subagents/`, line by line. A session is the campaign's if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` `file_path` is under `<root>/adventures/<campaign>/`; one that wrote to none is the campaign it `Read` most, if 20 reads and 5 times the next. Paths normalised: both separators, case ignored on Windows, Git Bash `/d/...` (common in `cwd`), relative ones against `cwd`. `Digest/Session.cs:389` keeps base names only, so not reused. Each file is hashed, then copied, both at the length `Find` saw, streamed, `FileShare.ReadWrite | Delete`: the manifest is the first entry (`CampaignExporter.cs:326`). `Check`, `Remove`, `PutBack` (`ArchivePaths.Combine`, `ArchivePaths.cs:84`).
+- `PlayLogs.cs` (new): `Find(root, name)` reads each `*.jsonl` in `LogFolder.Default(root)` and `subagents/`, line by line. A session is the campaign's if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` `file_path` is under `<root>/adventures/<campaign>/`; one that wrote to none is the campaign it `Read` most, if 20 reads and 5 times the next. Paths normalised: both separators, case ignored on Windows, Git Bash `/d/...` (common in `cwd`), relative ones against `cwd`. `Digest/Session.cs:389` keeps base names only, so not reused. Each file is hashed, then copied, at the length `Find` saw, streamed, `FileShare.ReadWrite | Delete` (the manifest comes first, `CampaignExporter.cs:326`). `Check`, `Remove`, `PutBack` (`ArchivePaths.Combine`, `ArchivePaths.cs:84`).
 - `CampaignExporter.cs:63, 79, 111-161, 314-350`: `withLogs` from `backup --play-logs` and `close`; `export` and `CalendarApply` pass false.
 - `ExportSummary.cs`: `ReadManifest` (`:320-324`) checks each `PlayLogs` entry with `IsSane`; `CheckPaths` (`:383`) runs `ArchivePaths.Refusal` and a 16 GiB cap apart from the 1 GiB (`:51`); `CheckEntries` (`:441`) expects `play-logs/` and each path. `ReadCampaign` (`:125`) reads `Manifest.Files` only, so `verify`, `compare`, restore's plan, `sequel` (`SequelDigest.cs:151`) and `ExtractCampaign` (`CampaignImporter.cs:114`) never touch logs.
 - `CampaignBackup.cs:39-40`, `CampaignCloser.cs:107-108`: `PlayLogs.Check` after `ReadCampaign`. Removal runs after the close's `try` (`:101-144`), not as a step.
@@ -38,11 +38,11 @@
 
 ## The simpler way considered
 
-Logs beside the ZIP: the maintainer chose the ZIP. A kit migration to move `backups/`: the migrate skill backs up into the folder being moved, and closed campaigns are never migrated; one `MoveLegacy` at start is smaller and reaches every command.
+A kit migration to move `backups/`: the migrate skill backs up into the folder being moved, and closed campaigns are never migrated; one `MoveLegacy` at start is smaller and reaches every command.
 
 ## Cost (Development 1)
 
-`kit/dm-rules.md` 0 bytes; skills and migration 012 about -27 bytes in all. `dmc size` unchanged. Output lines about 6 tokens longer. Measured 2026-12-10 on the maintainer's log folder (409 files, 1,056 MB): ZIP 555 MB, 15 s to write, 3 s to check. `close` scans the logs twice (plan, then `--yes`). Closing backup written once (was twice). The slip test was dropped (#343, spec 059), so none is run.
+`kit/dm-rules.md` 0 bytes; skills and migration 012 about +83 bytes in all, in skills run at a migration, close or sequel. `dmc size` unchanged. Output lines about 6 tokens longer. Measured on the maintainer's logs (1,056 MB): ZIP 555 MB, 15 s to write, 3 s to check. `close` scans the logs twice (plan, then `--yes`). Closing backup written once (was twice). The slip test was dropped (#343, spec 059), so none is run.
 
 ## Migration (Development 2)
 
@@ -63,6 +63,6 @@ Changed: every test that names `backups/` (`git grep -l backups -- tests`, 28 fi
 
 ## Left for the maintainer
 
-1. Accepted 2026-12-11: the closing backup leaves git (`adventures.gitignore:24`); a sequel that cannot find it says where to copy it.
+1. Accepted 2026-12-11: the closing backup leaves git (`adventures.gitignore:24`); a sequel that cannot find it asks the player where it is.
 2. Old `exports/<campaign>_closed_*.zip` copies stay. Recommend leave them.
 3. The read fallback (20 reads, 5 times the next). Recommend keep.

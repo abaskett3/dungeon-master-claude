@@ -37,7 +37,7 @@ Running them:
 - **Leveling.** The budget measures difficulty only, under milestone leveling too. Under milestones, a boss battle or an elite team is where a milestone usually lands (step 4a's Milestones). Under XP, an encounter won by its objective gives the XP the budget counted, whether or not the enemies died.
 - **Boss safety net.** In a boss battle the DM does not soften bad luck at `balanced`: a PC can die. Say so in the fiction before it starts. Item 3's one-round rule still holds.
 - **Boss phases.** Planned before initiative, each phase's stat block written in the tracker; each phase is sized to the budget on its own.
-- **Horde.** Exempt from the budget, since killing it is not the objective; drawn on the map as one mob token or a zone.
+- **Horde.** Exempt from the budget, since killing it is not the objective; drawn on the map as a zone (`dmc-draw-map`), never one token.
 - **Stomping ground.** Below budget on purpose.
 
 - The fight ends when the objective is met, whoever is still standing.
@@ -51,7 +51,7 @@ Running them:
 - **Budget stays as is** (Arland, 2026-12-10): combat difficulty `medium` keeps the 2024 Moderate budget; this change does not touch it. Revisit later if fights still feel soft.
 - **One-round rule stays** (item 3): a boss battle does not lift it.
 - **Puzzle** text completed (Arland, 2026-12-10).
-- **Boss safety net lifted, phases budgeted each, horde exempt and drawn as a mob token**, and milestone leveling covered (Arland, 2026-12-10).
+- **Boss safety net lifted, phases budgeted each, horde exempt and drawn as a zone**, and milestone leveling covered (Arland, 2026-12-10).
 - **No filler encounters**: attrition comes from story pressure (clocks, objectives, phases), never from adding fights.
 
 ## Open questions

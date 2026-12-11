@@ -1165,7 +1165,7 @@ public sealed partial class ToolkitTests
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
-        StringAssert.Contains(claude, "It ends when the objective is won or lost, or the enemy flees for good or is caught; know where the party can rest afterwards.");
+        StringAssert.Contains(claude, "**How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught)");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
         StringAssert.Contains(claude, "flee for good");
     }
@@ -1413,11 +1413,11 @@ public sealed partial class ToolkitTests
     /// could know" bullet), leaving the file at 31,282.
     /// Plan 063 (issue #358) raises it by 197: the word "encounter" in the word list (+145) and the Beat and Encounter
     /// lines at a scene's end (+52), leaving the file at 31,479.
-    /// Plan 064 (issue #359) raises it by 323: § Combat encounters' boss phase (item 1), budget exceptions (item 2) and
-    /// type and objective from <c>dmc-plan-encounter</c> (item 4), and § Fun first's boss-battle exception, less a cut in
-    /// § Fun first that changes no instruction, leaving the file at 31,802 (about 81 more tokens per turn).
+    /// Plan 064 (issue #359) raises it by 358: § Combat encounters' boss phase (item 1), budget exceptions (item 2) and
+    /// type and objective from <c>dmc-plan-encounter</c> (item 4), and § Fun first's boss-battle exception, leaving the
+    /// file at 31,837 (about 90 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_802;
+    const int DmRulesBytesAllowed = 31_837;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

@@ -7,7 +7,7 @@ description: Pick and run an encounter's type and objective (skirmish, ambush, h
 
 An encounter exists because the story leads there, never to fill time: if a beat does not call for one, there is none. It is good for the story it tells, and the player invests when the PC feels in real danger. Not every encounter is combat: a puzzle, a race, a parley or a peacemaking can carry the same stakes.
 
-Give each one a **type** (how it is set up) and one or more **objectives** (how it is won). Pick both to fit the beat; never roll for them. When planning an arc, write them on the stage's Mix line in the Arc plan, one line per stage, as `<beat>: <type>, <objective>[, <objective>]` (`crisis: boss battle, stop the ritual`), and the enemies on the Opposition table. Size and end it as `CLAUDE.md` § Combat encounters says.
+Give each one a **type** (how it is set up) and one or more **objectives** (how it is won). Pick both to fit the beat; never roll for them. When planning an arc, write them on the stage's Mix line in the Arc plan, one line per stage, as `<beat>: <type>, <objective>[, <objective>]`, with `; ` between two encounters (`crisis: boss battle, stop the ritual`), and the enemies on the Opposition table. Size and end it as `CLAUDE.md` § Combat encounters says.
 
 ## Types
 
@@ -17,7 +17,7 @@ Give each one a **type** (how it is set up) and one or more **objectives** (how 
 4. **Horde.** Fifty or more weak enemies. It is about resources and usually has a goal besides killing them all: reach the thing that turns, scatters, summons against or escapes the horde. Or it is simply the party cutting through nameless foes. Often a prelude to a harder fight. Draw it as `dmc-draw-map` says.
 5. **Elite team.** The horde reversed: a few named enemies, about one per party member, with clear roles, varied abilities and legendary actions. They are built up in earlier beats; never new faces.
 6. **Stomping ground.** A clearly weaker enemy picks a fight and is sent packing, dead or fled for good. The fun is in the enemies' roleplay; a survivor can turn up later as a hook.
-7. **Boss battle.** The climax of an arc or campaign; not always the main antagonist. Legendary actions, a room that changes, and phases: at 0 HP for the first time the boss returns at full HP with new actions or a new form (phase 2, rarely 3). Between phases, an optional intermission: a few easy enemies or one moderate one. Plan every phase before initiative and write each phase's block in the combat tracker. Warn the player in the fiction before it starts that this one can kill (`CLAUDE.md` § Fun first).
+7. **Boss battle.** The climax of an arc or campaign; not always the main antagonist. Legendary actions, a room that changes, and phases: at 0 HP for the first time the boss returns at full HP with new actions or a new form (phase 2, rarely 3). Between phases, an optional intermission: a few easy enemies or one moderate one. Plan every phase before initiative and write each phase's block in the combat tracker. At `balanced`, warn the player in the fiction before it starts that this one can kill (`CLAUDE.md` § Fun first).
 8. **Puzzle.** The real problem is not the enemies; solving it wins the encounter. It can lie in the place (the room is the weapon), in the fight itself (a foe that only a pattern, an order or a trick can hurt), or in what the enemy wants (a villain with a thousand hit points who wants the party's relic and can be talked into a race for it).
 
 ## Objectives
@@ -40,4 +40,4 @@ Give each one a **type** (how it is set up) and one or more **objectives** (how 
 - The encounter ends when the objective is won or lost, whoever is still standing.
 - Tell the player the objective, what failure costs and what success brings, in the fiction, before or as it starts. A clear objective makes the rest easy.
 - An objective can lead into another (a failed grab and go becomes a daring escape); have one to fall back on if the PC's choices close the first.
-- **Leveling.** Under milestones, a boss battle or an elite team at a turning point or the climax is a natural place for one (`dmc-new-campaign` § Running the plan). Under XP, an encounter won by its objective gives the XP its budget counted, whether or not the enemies died.
+- **Leveling.** Under milestones, a boss battle or an elite team at a turning point or the climax is a natural place for one (`dmc-new-campaign` § Running the plan). Under XP, an encounter won by its objective gives the XP of the enemies it overcame, whether or not they died.

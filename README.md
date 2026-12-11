@@ -59,6 +59,8 @@ Plain `claude` started in your DMC folder also works: the same rules, skills and
 | `/dmc-rewind-campaign` | Go back to an earlier moment and undo what came after it |
 | `/dmc-record-feedback` | Record feedback about how DMC itself runs the game, outside the campaign |
 | `/dmc-migrate-campaign` | Bring a campaign's files up to date after an update, with a backup and a check that nothing was lost |
+| `/dmc-check-campaign` | Ask DMC to check itself when the game feels off: is the story moving, are the slips up, are the characters and files right; it proposes fixes and makes them on your word |
+| `/dmc-plan-encounter` | Pick an encounter's type and objective (an ambush, a horde, a boss battle in phases; stop the ritual, a daring escape, an arrest) so it tells a story; DMC uses it before each encounter |
 | `/dmc-close-campaign` | Close a finished campaign for good: a last save, a permanent backup and a copy of it, then a sequel can continue the story |
 | `/dmc-generate-image-prompt` | Write a prompt for an image model of a moment in your game, true to the story and free of spoilers, in a style you choose or saved |
 

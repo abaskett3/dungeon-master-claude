@@ -73,7 +73,7 @@ The tests never touch `adventures/`.
 
 | Layer | Where | What it checks |
 |---|---|---|
-| Library tests | `*LibraryTests.cs`, `RollTests.cs`, `ContextCheckTests.cs`, `MapPngTests.cs`, `PythonCompatTests.cs` | The code under each command, called in-process: dice arithmetic, map checking and drawing, distances, PDF text, digest statistics, the break reminder |
+| Library tests | `*LibraryTests.cs`, `RollTests.cs`, `ContextCheckTests.cs`, `MapPngTests.cs`, `PythonCompatTests.cs`, `Campaign/CampaignCheckTests.cs` | The code under each command, called in-process: dice arithmetic, map checking and drawing, distances, PDF text, digest statistics, the campaign check's counts and verdict, the break reminder |
 | Contract tests | `*Contract.cs` | Each command's arguments, output and exit codes. Every contract runs twice: in-process against `CommandLine.Run`, and black-box against the published binary in a subprocess, the way DMC calls it |
 | Case lists | `MapCases.cs`, `PdfCases.cs`, `DigestCases.cs` | Many inputs per command, run through the published binary; inputs that should work must exit 0 with empty stderr and write the expected files |
 | Error-path guard | `TokenCost/ErrorPathTests.cs` | Every error path of every command prints exactly one line, no stack trace, a non-zero exit code, and writes nothing. `context-check` prints nothing and exits 0 for every bad input |
@@ -89,8 +89,6 @@ The toolkit tests scan `kit/` (what DMC reads in play), and `CLAUDE.md`, `README
 ### Skip locally, fail on CI
 
 `TestEnv.Need` skips a test whose tool is missing (bash, PowerShell, Playwright's Chromium, the published `dmc`) on a developer's machine, and fails it when the `CI` environment variable is set. CI installs everything, so nothing is skipped there.
-
-`ContextCheck/RowsAtSlipPointsCheck.cs` is a check on the maintainer's computer, inconclusive everywhere else, CI included: with `DMC_ROWS_CHECK_FOLDER` (a DMC folder holding a migrated campaign, only read), `DMC_ROWS_CHECK_MESSAGES` (a file of `## <point>` sections, each a player's message) and `DMC_ROWS_CHECK_PERSONS` (full names, separated by `|`), it runs `dmc context-check` on each message and fails when a chosen person present or named has a "says" line that does not print, or the output passes 9,500 bytes. Play's names and text stay out of the repository (spec 032 T055).
 
 ### Which binary the black-box tests run
 

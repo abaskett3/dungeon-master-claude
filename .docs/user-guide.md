@@ -214,7 +214,7 @@ Settings you can change:
 
 | Setting | Choices (default first) |
 |---|---|
-| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign), `story` (no death without your agreement), `gritty` (the dice decide) |
+| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign, except in a boss battle DMC warns you of), `story` (no death without your agreement), `gritty` (the dice decide) |
 | Combat difficulty, per campaign | `medium`, `easy`, `hard` |
 | Edition, per campaign | 5e 2014, 5e 2024 |
 | Who rolls | you roll for your character and party checks, or DMC rolls everything |
@@ -247,6 +247,12 @@ DMC knows the 5e rules, but reading them is more reliable than remembering them.
 3. Type `/dmc-setup-rules`. DMC builds a page index once, checks five entries against it, and tells you which edition it covers.
 
 A Markdown or text copy works too and is faster to search. The SRD lacks most subclasses and some spells and monsters; for those DMC falls back to a web lookup or a ruling, which it records so it is applied the same way next time.
+
+## When the story stalls
+
+If the game starts to feel adrift (you are the one driving the story, nothing the story needs happens, and DMC slips more than usual), ask DMC to check the campaign: say `/dmc-check-campaign`, or "check the campaign". DMC runs `dmc campaign check`, tells you in a few lines out of character what it found, without spoilers, and then reviews three things: whether the story plan still fits what you have played and where it goes next, whether the characters are right (companions levelled with you, a sheet for everyone who has been in recent scenes), and whether the files are tidy. It proposes each change and writes only what you agree to, then play goes on.
+
+DMC also runs the measure at every full save. When it says the story has drifted, the save report ends with one line offering the check; DMC never runs it without your word. A stretch with no fight is not drift: DMC adds an encounter (a fight, a chase, a tense talk, a puzzle or a hazard) only where the story leads to one.
 
 ## Giving feedback about DMC
 

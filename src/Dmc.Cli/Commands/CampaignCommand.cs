@@ -4,10 +4,10 @@ using Dmc.Campaign;
 namespace Dmc.Commands;
 
 /// <summary>
-/// <c>dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|sequel NAME-or-FILE</c>: moves a whole campaign in and out
+/// <c>dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|check|sequel NAME-or-FILE</c>: moves a whole campaign in and out
 /// of one file. <c>export</c> writes a campaign folder (and the general player options) to a ZIP with a manifest of sizes
 /// and checksums; <c>import</c> checks such a file completely, then creates the campaign all or nothing under a name that
-/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark and a permanent closing backup holding its play logs, which then leave Claude Code's folder (spec 062); every writing verb then refuses the campaign. Backups live in <c>exports/backups/NAME/</c> (spec 062). <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, its accounting, its check and the sample draw.
+/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark and a permanent closing backup holding its play logs, which then leave Claude Code's folder (spec 062); every writing verb then refuses the campaign. Backups live in <c>exports/backups/NAME/</c> (spec 062). <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>check</c> says whether the campaign's story is moving, counted from its session logs (plan 063); it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, its accounting, its check and the sample draw.
 /// </summary>
 /// <remarks>
 /// Arguments are read the way Python's <c>argparse</c> reads them (see <see cref="CampaignArguments"/>), with its messages,
@@ -20,7 +20,7 @@ public sealed class CampaignCommand : ICommand
     public string Name => "campaign";
 
     /// <inheritdoc />
-    public string Summary => "export or import a whole campaign as one file, bring its files up to date, close it for good, check it against any export, list its links, or import a closed one into its sequel: dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|sequel NAME-or-FILE";
+    public string Summary => "export or import a whole campaign as one file, bring its files up to date, close it for good, check it against any export, list its links, check its story is moving, or import a closed one into its sequel: dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|check|sequel NAME-or-FILE";
 
     /// <summary>The text <c>--help</c> prints: usage, what each verb does and what the options mean.</summary>
     // A checkout with CRLF line endings makes the literal CRLF too; the program always prints "\n".
@@ -36,6 +36,7 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign restore NAME [--from FILE] [--yes]
        dmc campaign close NAME [--yes]
        dmc campaign links [NAME]
+       dmc campaign check [NAME]
        dmc campaign sequel NAME --start [--backup FILE]
        dmc campaign sequel NAME --list [--all]
        dmc campaign sequel NAME --check
@@ -75,6 +76,11 @@ closed campaign it continues.
             world), steps away, and open, closed or missing, with "digest" when a nearer campaign holds its digest;
             then the modules they reach, then any problem with a link line. "no links" for a campaign alone. Writes
             nothing.
+  check     says whether the story is moving, from the session logs alone: for each of the last 6, its scenes and its
+            Beat, Encounter and Slip lines; the sessions since the last beat and encounter; the slips of the last 3
+            against the earlier average; then "check: steady" or "check: drifting (...)". Drifting is no beat moved in
+            the last 3 sessions, or slips of at least 1 a session there and twice the earlier average. Encounters are
+            never a reason. Logs from before Beat lines are not judged on beats. Writes nothing.
   sequel    the exact parts of importing the closed campaign NAME's Continues line names into NAME, checked against its
             closing backup. --start writes adventures/NAME/digests/<closed>/ with its index and scene spine, copies the
             digests the closed campaign holds, and prints the parts to give DMC's subagents. --list prints the lines of
@@ -83,7 +89,7 @@ closed campaign it continues.
             the facts and people of the sample test. Only --start writes, and never to the closed campaign. When the
             closing backup is not found, --start asks where it is; --backup FILE gives it, and it is copied in.
 
-  NAME          a folder under adventures/ (standard, links: default the active campaign)
+  NAME          a folder under adventures/ (standard, links, check: default the active campaign)
   FILE          an export file; its name does not matter, the campaign name is read from inside it
   --out         export: an existing folder (the default file name is used inside it), or a file path ending in .zip
                 (default: exports/ in the DMC folder, made when needed; never inside adventures/)
@@ -143,6 +149,8 @@ A published module is not exported; ingest it again from your own copy.
                 return RunClose(close, io);
             case LinksRequest links:
                 return RunLinks(links, io);
+            case CheckRequest check:
+                return RunCheck(check, io);
             case SequelRequest sequel:
                 return RunSequel(sequel, io);
             default:
@@ -391,6 +399,21 @@ A published module is not exported; ingest it again from your own copy.
             ?? throw new DmcException("no active campaign: name one (dmc campaign links NAME)");
         string name = CampaignExporter.FindCampaign(adventures, named);
         foreach (string line in CampaignLinks.ListLines(CampaignLinks.Build(root, name)))
+            io.Out.WriteLine(line);
+        return 0;
+    }
+
+    /// <summary>Prints <see cref="CampaignCheck.Report"/> for the named or active campaign (plan 063); writes nothing.</summary>
+    /// <param name="request">The parsed <c>check</c> request.</param>
+    /// <param name="io">Standard output gets the report.</param>
+    /// <exception cref="DmcException">No campaign named and none active, or the campaign is missing.</exception>
+    static int RunCheck(CheckRequest request, Io io)
+    {
+        string adventures = Path.Combine(Root(io), "adventures");
+        string named = request.Name ?? Dmc.Size.SizeReport.ActiveName(adventures)
+            ?? throw new DmcException("no active campaign: name one (dmc campaign check NAME)");
+        string name = CampaignExporter.FindCampaign(adventures, named);
+        foreach (string line in CampaignCheck.Report(name, CampaignCheck.Logs(Path.Combine(adventures, name))))
             io.Out.WriteLine(line);
         return 0;
     }

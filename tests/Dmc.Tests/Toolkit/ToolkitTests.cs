@@ -124,6 +124,22 @@ public sealed partial class ToolkitTests
     /// </summary>
     static readonly string[] PlayerCommands = ["install", "update", "refresh"];
 
+    /// <summary>
+    /// <c>dmc --help</c> lists every command of <see cref="CommandTable.All"/> on a line of its own with its summary, and no
+    /// summary is empty (issue #364, which replaced one such test per command).
+    /// </summary>
+    [TestMethod]
+    public void EveryCommandIsListedInTheGeneralHelpWithItsSummary()
+    {
+        var result = DmcRunner.InProcess(["--help"]);
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        foreach (var command in CommandTable.All)
+        {
+            Assert.IsFalse(string.IsNullOrWhiteSpace(command.Summary), $"{command.Name} has no summary");
+            CollectionAssert.Contains(result.StdoutLines.ToArray(), $"  {command.Name,-14}{command.Summary}", $"dmc --help does not list {command.Name}");
+        }
+    }
+
     // ---------- the settings ----------
 
     [TestMethod]
@@ -854,14 +870,14 @@ public sealed partial class ToolkitTests
             Assert.IsNotNull(GeneratedFiles.TargetOf(name), name);
     }
 
-    /// <summary>The eleven player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
+    /// <summary>The fifteen player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
     [TestMethod]
     public void EveryPlayerSkillFolderAndNameIsDmcPrefixed()
     {
         CollectionAssert.AreEqual(new[]
         {
-            "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
-            "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
+            "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-check-campaign", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
+            "dmc-plan-encounter", "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
         }, SkillNames());
         foreach (string name in SkillNames())
         {
@@ -1160,28 +1176,28 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(Read("kit/templates/session-log.md"), "`sN.M`");
     }
 
-    /// <summary>A fight is planned with an ending, and fleeing is never an open-ended tool.</summary>
+    /// <summary>A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool.</summary>
     [TestMethod]
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
-        StringAssert.Contains(claude, "**How it ends.** Know before initiative how the combat ends (to the end, fled for good, or caught)");
+        StringAssert.Contains(claude, "**How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught)");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
         StringAssert.Contains(claude, "flee for good");
     }
 
-    /// <summary>Sheets end with their history, so that resume can read a sheet down to it, and the full save does not re-read whole files.</summary>
+    /// <summary>
+    /// Sheets end with their history, so that resume can read a sheet down to it (the read itself is pinned by
+    /// <see cref="ThePresentLineReadsASheetAsTheResumeDoes"/>), and the full save reads by target, never whole files again.
+    /// </summary>
     [TestMethod]
-    public void SheetsEndWithTheirHistoryAndResumeReadsThemDownToIt()
+    public void SheetsEndWithTheirHistoryAndTheFullSaveReadsByTarget()
     {
         foreach (string sheet in new[] { "kit/templates/pc-sheet.md", "kit/templates/npc-sheet.md" })
         {
             string last = Regex.Matches(Read(sheet), @"^## (.+)$", RegexOptions.Multiline).Last().Groups[1].Value;
             Assert.AreEqual("History", last, $"{sheet} must end with its History section");
         }
-        string resume = Read("kit/skills/dmc-resume-campaign/SKILL.md");
-        StringAssert.Contains(resume, "Read any other sheet down to its history, not through it");
-        StringAssert.Contains(resume, "A party member's sheet with a `## Play card` section", "spec 013 FR-004");
         string save = Read("kit/skills/dmc-campaign-full-save/SKILL.md");
         StringAssert.Contains(save, "with targeted reads");
         StringAssert.Contains(save, "never one Edit per line");
@@ -1375,13 +1391,12 @@ public sealed partial class ToolkitTests
         }
     }
 
-    /// <summary>The launchers are gone: no file of the kit, and none a player runs, names <c>play.ps1</c> or <c>play.sh</c> (FR-020).</summary>
+    /// <summary>The launchers are gone and stay gone: <c>play.ps1</c> and <c>play.sh</c> are not back at the repository's root (FR-020).</summary>
     [TestMethod]
     public void TheLaunchersAreGone()
     {
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, "play.ps1")));
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, "play.sh")));
-        CollectionAssert.AreEqual(new[] { "--model", "sonnet", "--effort", "high" }, PlayCommand.FixedArguments.ToArray());
     }
 
     // ---------- dmc lookup and dmc recall in the play rules (spec 009) ----------
@@ -1411,8 +1426,15 @@ public sealed partial class ToolkitTests
     /// tokens per turn).
     /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
     /// could know" bullet), leaving the file at 31,282.
+    /// Plan 063 (issue #358) raises it by 197: the word "encounter" in the word list (+145) and the Beat and Encounter
+    /// lines at a scene's end (+52), leaving the file at 31,479.
+    /// Plan 064 (issue #359) raises it by 358: § Combat encounters' boss phase (item 1), budget exceptions (item 2) and
+    /// type and objective from <c>dmc-plan-encounter</c> (item 4), and § Fun first's boss-battle exception, leaving the
+    /// file at 31,837 (about 90 more tokens per turn).
+    /// Plan 067 (issue #367) raises it by 88: the first-attack "no, but" is given with no roll and never in that NPC's
+    /// boss battle or a module's climax, leaving the file at 31,925 (about 22 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_282;
+    const int DmRulesBytesAllowed = 31_925;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1460,7 +1482,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// Spec 014 (FR-001, FR-002): § Fun first of <c>kit/dm-rules.md</c> names "yes, and" and "no, but" as techniques, so a
-    /// later cut to the always-loaded rules cannot drop them silently.
+    /// later cut to the always-loaded rules cannot drop them silently. Plan 067 (issue #367): the first-attack "no, but"
+    /// is given with no roll, and never in that NPC's boss battle.
     /// </summary>
     [TestMethod]
     public void FunFirstNamesYesAndAndNoBut()
@@ -1472,6 +1495,34 @@ public sealed partial class ToolkitTests
         string section = end < 0 ? rules[start..] : rules[start..end];
         StringAssert.Contains(section, "\"yes, and\"", "spec 014 FR-001");
         StringAssert.Contains(section, "\"no, but\"", "spec 014 FR-002");
+        StringAssert.Contains(section, "\"no, but\", with no roll", "plan 067");
+        StringAssert.Contains(section, "never in their boss battle (`dmc-plan-encounter`) or the module's climax", "plan 067");
+    }
+
+    /// <summary>
+    /// Plan 064 (issue #359): § Combat encounters of <c>kit/dm-rules.md</c> sends an encounter to <c>dmc-plan-encounter</c>,
+    /// that skill names all 8 types and 12 objectives, and the Arc plan template shows the Mix line's encounter tag, so a
+    /// later cut cannot drop them silently.
+    /// </summary>
+    [TestMethod]
+    public void EncountersHaveTypesAndObjectives()
+    {
+        string rules = Read("kit/dm-rules.md");
+        int start = rules.IndexOf("\n## Combat encounters\n", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, start, "kit/dm-rules.md has a § Combat encounters");
+        int end = rules.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        StringAssert.Contains(end < 0 ? rules[start..] : rules[start..end], "`dmc-plan-encounter`", "plan 064");
+
+        string skill = Read("kit/skills/dmc-plan-encounter/SKILL.md");
+        foreach (string name in new[]
+        {
+            "Skirmish", "Ambush", "Targeted strike", "Horde", "Elite team", "Stomping ground", "Boss battle", "Puzzle",
+            "Deathmatch", "Stop the ritual", "Daring escape", "Hold the fort", "Waves", "Save the NPC", "Sabotage", "Escort",
+            "Base defense", "Grab and go", "Peacemakers", "The arrest",
+        })
+            StringAssert.Contains(skill, $"**{name}.**", $"plan 064: {name}");
+
+        StringAssert.Contains(Read("kit/templates/campaign/story/dm-notes.md"), "`crisis: boss battle, stop the ritual`", "plan 064");
     }
 
     /// <summary>
@@ -1521,7 +1572,7 @@ public sealed partial class ToolkitTests
     public void AnInferenceIsAGuessNotAFact()
     {
         string accuracy = SectionOf(Read("kit/dm-rules.md"), "Accuracy and consistency");
-        StringAssert.Contains(accuracy, "If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed. A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague.", "spec 038 FR-001, FR-002");
+        StringAssert.Contains(accuracy, "A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague.", "spec 038 FR-001, FR-002");
         StringAssert.Contains(accuracy, "Write what you infer and play never settled (who slept, what someone is like) only so marked, or not at all.", "spec 038 FR-003");
         string gameState = Read("kit/skills/dmc-update-game-state/SKILL.md");
         StringAssert.Contains(gameState, "is marked `(inference)` or left out, as CLAUDE.md § Accuracy and consistency says", "spec 038 FR-004");

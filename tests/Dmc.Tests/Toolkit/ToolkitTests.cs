@@ -854,14 +854,14 @@ public sealed partial class ToolkitTests
             Assert.IsNotNull(GeneratedFiles.TargetOf(name), name);
     }
 
-    /// <summary>The eleven player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
+    /// <summary>The fifteen player skills are in <c>kit/skills</c> under <c>dmc-&lt;name&gt;</c>, and each says so in its front matter.</summary>
     [TestMethod]
     public void EveryPlayerSkillFolderAndNameIsDmcPrefixed()
     {
         CollectionAssert.AreEqual(new[]
         {
             "dmc-campaign-full-save", "dmc-character-sheet-update", "dmc-check-campaign", "dmc-close-campaign", "dmc-draw-map", "dmc-generate-image-prompt", "dmc-ingest-module", "dmc-migrate-campaign", "dmc-new-campaign",
-            "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
+            "dmc-plan-encounter", "dmc-record-feedback", "dmc-resume-campaign", "dmc-rewind-campaign", "dmc-setup-rules", "dmc-update-game-state",
         }, SkillNames());
         foreach (string name in SkillNames())
         {
@@ -1160,12 +1160,12 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(Read("kit/templates/session-log.md"), "`sN.M`");
     }
 
-    /// <summary>A fight is planned with an ending, and fleeing is never an open-ended tool.</summary>
+    /// <summary>A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool.</summary>
     [TestMethod]
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
-        StringAssert.Contains(claude, "**How it ends.** Know before initiative how the combat ends (to the end, fled for good, or caught)");
+        StringAssert.Contains(claude, "It ends when the objective is won or lost, or the enemy flees for good or is caught; know where the party can rest afterwards.");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
         StringAssert.Contains(claude, "flee for good");
     }
@@ -1413,8 +1413,11 @@ public sealed partial class ToolkitTests
     /// could know" bullet), leaving the file at 31,282.
     /// Plan 063 (issue #358) raises it by 197: the word "encounter" in the word list (+145) and the Beat and Encounter
     /// lines at a scene's end (+52), leaving the file at 31,479.
+    /// Plan 064 (issue #359) raises it by 323: § Combat encounters' boss phase (item 1), budget exceptions (item 2) and
+    /// type and objective from <c>dmc-plan-encounter</c> (item 4), and § Fun first's boss-battle exception, less a cut in
+    /// § Fun first that changes no instruction, leaving the file at 31,802 (about 81 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_479;
+    const int DmRulesBytesAllowed = 31_802;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1474,6 +1477,32 @@ public sealed partial class ToolkitTests
         string section = end < 0 ? rules[start..] : rules[start..end];
         StringAssert.Contains(section, "\"yes, and\"", "spec 014 FR-001");
         StringAssert.Contains(section, "\"no, but\"", "spec 014 FR-002");
+    }
+
+    /// <summary>
+    /// Plan 064 (issue #359): § Combat encounters of <c>kit/dm-rules.md</c> sends an encounter to <c>dmc-plan-encounter</c>,
+    /// that skill names all 8 types and 12 objectives, and the Arc plan template shows the Mix line's encounter tag, so a
+    /// later cut cannot drop them silently.
+    /// </summary>
+    [TestMethod]
+    public void EncountersHaveTypesAndObjectives()
+    {
+        string rules = Read("kit/dm-rules.md");
+        int start = rules.IndexOf("\n## Combat encounters\n", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, start, "kit/dm-rules.md has a § Combat encounters");
+        int end = rules.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        StringAssert.Contains(end < 0 ? rules[start..] : rules[start..end], "`dmc-plan-encounter`", "plan 064");
+
+        string skill = Read("kit/skills/dmc-plan-encounter/SKILL.md");
+        foreach (string name in new[]
+        {
+            "Skirmish", "Ambush", "Targeted strike", "Horde", "Elite team", "Stomping ground", "Boss battle", "Puzzle",
+            "Deathmatch", "Stop the ritual", "Daring escape", "Hold the fort", "Waves", "Save the NPC", "Sabotage", "Escort",
+            "Base defense", "Grab and go", "Peacemakers", "The arrest",
+        })
+            StringAssert.Contains(skill, $"**{name}.**", $"plan 064: {name}");
+
+        StringAssert.Contains(Read("kit/templates/campaign/story/dm-notes.md"), "`crisis: boss battle, stop the ritual`", "plan 064");
     }
 
     /// <summary>

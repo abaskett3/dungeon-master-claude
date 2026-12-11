@@ -14,7 +14,7 @@ DMC's private plans. Nothing here is true in the game until it appears in play; 
 The current arc of a homebrew campaign, or the stretch after a module ends; in a module campaign, only Character arcs until then. Plan it when one starts, on a story structure as `dmc-new-campaign` step 4a says; the full save checks it and revises it when play makes it untrue. A plan, not a script: play decides what happens, the plan keeps the shape, and the arc still ends.
 
 - Shape: the structure, then its stages, each naming its beat (Five Commandments: inciting incident; progressive complication, over one to three stages; crisis; climax; resolution), what changes in the story, and a rough budget in sessions (`about 4 sessions`). The current stage says the session it began (`current since s9`).
-- Mix: for each stage, the combat, exploration, puzzles and roleplay it holds. A stage of talk alone is not a stage.
+- Mix: for each stage, on its own line, the combat, exploration, puzzles and roleplay it holds, and each planned encounter as `<beat>: <type>, <objective>` (`crisis: boss battle, stop the ritual`; `dmc-plan-encounter`). A stage of talk alone is not a stage.
 - Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it. An ally gets one when the player builds it or asks for it, or when play opens one (a dream, a past that comes calling); once opened, it stays here until it resolves in play.
 - Side quests: two or three short ones tied to the main story, with a reward.
 - The party's gaps: what it cannot do (no healing, no answer to magic) and how the story offers it (an ally, items, a trainer, a place to buy), or which threats are chosen so it need not.

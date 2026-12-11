@@ -31,6 +31,8 @@ If a preference was already written in the player options and DMC did not follow
 
 ## 4. Pull context only when the entry needs it
 
+Read the entry's trace first, `feedback/traces/<slug>/`: the session, the slip turn, the files read up to it, the reminder hook's output and an excerpt. Its Right fact line says `loaded: no` (the fact was not in context: look at kinds 2 and 3 in § 5) or `loaded: yes` with the lines read (check the range holds the fact: kind 4). An entry with no trace gets one with `dmc feedback trace <entry> --folder <dmc folder>` (`--session <id>` when the entry names its session). Go to the digest below only for what the excerpt does not hold.
+
 ```
 dmc digest list --folder <dmc folder> --campaign <campaign> --after <date>
 dmc digest show --folder <dmc folder> <id>

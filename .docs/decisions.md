@@ -1519,6 +1519,17 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none.
 - **Source:** Issue #367; `specs/067-boss-first-attack/plan.md`.
 
+## An encounter is sized for the members who will fight, each at its own level (issue #370, plan 068)
+
+- **Date:** 2026-12-11
+- **Decision:** `kit/dm-rules.md` § Combat encounters sizes an encounter against the party members who will fight in it. Who will is DMC's call for each encounter, and it names them in the combat tracker. Step 2 adds up those members' budgets, each at the row for its own level or CR, or the CR of the block a companion is built on; before, it took the party's level times the number of members present. This amends plan 055's Combat encounters bullet (the entry "A DM that drives the story", above), which counted every party member present as a character at the party's level. A campaign's house rule in its player options still wins.
+- **The maintainer's rulings (2026-12-11, #370, the project thread):** total each member's own budget rather than count heads ("Why can't we just look at each party member's CR and total it?"); and who fights is a call made for each encounter, not a fixed rule ("We should have it as an audible that the DMC can call on the fly ... if Tam isn't there Hala would be fighting with Shale and Kibil."). Once initiative is rolled the numbers are locked, and a member who joins later does not re-size it ("once a fight starts those numbers are locked in ... something I can live with"); today's rules already do this, as sizing happens before initiative and help brings only what the budget counted, so no words were added for it. This replaced the plan's first answer, half a character for a member at half the PC's level or below, which the maintainer first accepted and then turned down before the merge.
+- **Reason:** Feedback of 2026-12-11 (DMC 0.8.0): in a level-9 party, two wyrmling companions built on a CR 2 block each counted as a level-9 character, so every planned encounter with them came out about twice what the plan had. Whether a companion fights depends on the scene (one may guard a child instead), so a fixed count of who is present gets it wrong either way.
+- **Rejected:** leaving it to each campaign's player options (other campaigns stay oversized until the player notices); half a character at half the PC's level or below (a cliff at the threshold, and it overrates a lone weak companion); counting everyone present (a member who stays out of the fight still added a budget).
+- **Cost:** `kit/dm-rules.md` +70 bytes (31,925 to 31,995, cap raised to that; about 18 tokens a turn).
+- **Migration:** none. No file's shape changes; the names go in the combat tracker's free text, and each encounter is sized before initiative, so a budget already written in a campaign is re-sized in play.
+- **Source:** Issue #370; `specs/068-weak-party-members/plan.md`.
+
 ## Hex maps, opt-in beside squares (issue #373, plan 069)
 
 - **Date:** 2026-12-11

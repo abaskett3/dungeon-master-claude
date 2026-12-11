@@ -73,6 +73,6 @@ Documents:
 
 ## Decisions for the maintainer
 
-1. **Measure as play runs it, against a pre-records arm measured the same way, with the 15-log quick check.** Agreed with the maintainer on 2026-12-10. #291's method charges a scene's first message on every turn, and under it the line cannot be met without cutting the "says" lines, which are the part's purpose.
+1. **Measure as play runs it, against a pre-records arm measured the same way, with the 15-log quick check.** Agreed 2026-12-10. #291's method charges a scene's first message on every turn; under it only cutting the "says" lines could pass.
 2. **Word lines once per log part** (reverses spec 032's "each time"). Recommended: it is the largest per-turn repeat left, for a small change. The other answer is no code change.
 3. **Keep the "called" line** (`.docs/decisions.md:1107`). Recommended: 14 tokens a turn in play is not worth reopening that ruling.

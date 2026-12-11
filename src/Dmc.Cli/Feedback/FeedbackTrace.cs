@@ -24,6 +24,9 @@ internal static partial class FeedbackTrace
     /// <summary>How many player turns before the slip turn the excerpt starts.</summary>
     public const int ExcerptTurnsBefore = 10;
 
+    /// <summary>How many player turns after the slip turn the excerpt ends.</summary>
+    public const int ExcerptTurnsAfter = 5;
+
     /// <summary>How many characters of one player message or one reply the excerpt keeps.</summary>
     const int ExcerptTextCut = 800;
 
@@ -39,7 +42,7 @@ internal static partial class FeedbackTrace
     private static partial Regex FilePath();
 
     /// <summary>Quotes, white space and punctuation that a quotation is compared without, so a quote matches the log whatever its spacing or quote marks.</summary>
-    [GeneratedRegex(@"[\s""'“”‘’*_.,!?;:…\-–—]+", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[\s""'“”‘’*_.,!?;:…\-–—\\]+", RegexOptions.CultureInvariant)]
     private static partial Regex Fold();
 
     /// <summary>An HTML comment, as the template's guidance is written.</summary>
@@ -145,15 +148,43 @@ internal static partial class FeedbackTrace
     /// <param name="text">The text.</param>
     public static string Folded(string text) => Fold().Replace(text, "").ToLowerInvariant();
 
-    /// <summary>Where a quote was found: the turn, and whether in the player's message or DMC's reply.</summary>
+    /// <summary>
+    /// True when some line of the log, folded as it stands (JSON escapes included), holds one of the quotes: a cheap test
+    /// before a log is parsed, so <c>dmc feedback trace</c> does not parse every log of a folder. A quote whose characters
+    /// the log stores as <c>\u</c> escapes is missed, and <c>--session</c> finds that log.
+    /// </summary>
+    /// <param name="logPath">The log.</param>
+    /// <param name="quotes">The folded quotes.</param>
+    public static bool MayHold(string logPath, IReadOnlyList<string> quotes)
+    {
+        if (quotes.Count == 0)
+            return false;
+        using var file = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(file, Io.Utf8Replacing);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            string folded = Folded(line);
+            foreach (string quote in quotes)
+                if (folded.Contains(quote, StringComparison.Ordinal))
+                    return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where a quote was found: the turn, and the reply block or the player's message.</summary>
     /// <param name="Turn">The turn's index.</param>
-    /// <param name="InReply">True when the quote is in DMC's reply, false in the player's message.</param>
+    /// <param name="Reply">The index of the reply block that holds the quote, or -1 for the player's message.</param>
     /// <param name="Quote">The folded quote that matched.</param>
-    public readonly record struct Anchor(int Turn, bool InReply, string Quote);
+    public readonly record struct Anchor(int Turn, int Reply, string Quote)
+    {
+        /// <summary>True when the quote is in DMC's reply.</summary>
+        public bool InReply => Reply >= 0;
+    }
 
     /// <summary>
-    /// The earliest place in the log that holds one of the quotes: a quote of DMC's own line marks its reply, and a quote
-    /// of the player's correction marks their message, whose slip is in the reply before it. Null when none matches.
+    /// The earliest place in the log that holds one of the quotes: a quote of DMC's own line marks that reply block, and a
+    /// quote of the player's correction marks their message, whose slip is in the reply before it. Null when none matches.
     /// </summary>
     /// <param name="log">The parsed log.</param>
     /// <param name="quotes">The folded quotes.</param>
@@ -167,13 +198,54 @@ internal static partial class FeedbackTrace
             string player = Folded(turn.Player);
             foreach (string quote in quotes)
                 if (player.Contains(quote, StringComparison.Ordinal))
-                    return new Anchor(i, false, quote);
-            string reply = Folded(string.Join(" ", turn.Replies));
-            foreach (string quote in quotes)
-                if (reply.Contains(quote, StringComparison.Ordinal))
-                    return new Anchor(i, true, quote);
+                    return new Anchor(i, -1, quote);
+            for (int r = 0; r < turn.Replies.Count; r++)
+            {
+                string reply = Folded(turn.Replies[r].Text);
+                foreach (string quote in quotes)
+                    if (reply.Contains(quote, StringComparison.Ordinal))
+                        return new Anchor(i, r, quote);
+            }
         }
         return null;
+    }
+
+    /// <summary>The point of the slip in the log: its turn, the part it falls in, how many loads came before it, and what the trace says about it.</summary>
+    /// <param name="Turn">The slip turn's index, or -1 when the slip is before this log.</param>
+    /// <param name="Part">How many compactions came before the slip.</param>
+    /// <param name="LoadsBefore">How many Reads and <c>dmc</c> calls came before the slip.</param>
+    /// <param name="Line">The trace's Slip turn line.</param>
+    readonly record struct SlipPoint(int Turn, int Part, int LoadsBefore, string Line);
+
+    /// <summary>
+    /// Where the slip is. A quote in a reply block: that block, and only the loads before it count. A quote in the player's
+    /// message: the last reply block of the turn before (or that turn's start when it has none); in the log's first
+    /// message, the slip is before this log. No quote: the turn of the write, counting only the loads before it, since DMC
+    /// reads files there to write the entry.
+    /// </summary>
+    /// <param name="log">The parsed log, with at least one turn.</param>
+    /// <param name="anchor">The quote's place, or null.</param>
+    static SlipPoint Locate(TraceLog log, Anchor? anchor)
+    {
+        int count = log.Turns.Count;
+        string At(int t) => $"{t + 1} of {count.ToString(CultureInfo.InvariantCulture)} (player message at {log.Turns[t].Time})";
+        if (anchor is not { } a)
+        {
+            var last = log.Turns[^1];
+            return new SlipPoint(count - 1, last.Part, last.LoadsBefore,
+                $"Slip turn: no quote of the entry is in this log, so this is the turn of the write, {At(count - 1)}; the loads of that turn are left out, since DMC reads files there to write the entry.");
+        }
+        if (a.InReply)
+        {
+            var reply = log.Turns[a.Turn].Replies[a.Reply];
+            return new SlipPoint(a.Turn, reply.Part, reply.LoadsBefore, $"Slip turn: {At(a.Turn)}, found by a quote in DMC's reply; only the loads before that reply block count.");
+        }
+        if (a.Turn == 0)
+            return new SlipPoint(-1, 0, 0, "Slip turn: the quote is in the player's first message of this log, so the slip is before this log; trace the session before it with dmc feedback trace --session.");
+        var before = log.Turns[a.Turn - 1];
+        var slipReply = before.Replies.Count > 0 ? before.Replies[^1] : new TraceLog.Reply("", before.Part, before.LoadsBefore);
+        return new SlipPoint(a.Turn - 1, slipReply.Part, slipReply.LoadsBefore,
+            $"Slip turn: {At(a.Turn - 1)}, found by a quote in the player's message of turn {a.Turn + 1}, so the slip is in the reply before it; only the loads before that reply's last block count.");
     }
 
     /// <summary>The trace's text. Every line copied from the log is indented four spaces, so no line of it starts <c># </c> or <c>status:</c> and the duplicate searches in <c>feedback/</c> never match it.</summary>
@@ -189,30 +261,20 @@ internal static partial class FeedbackTrace
         o.Append($"Trace of {entryName}, written by dmc {CommandLine.Version} at {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC.\n");
         o.Append($"Session: {session}. Log: {logPath}\n");
         o.Append($"Claude Code: {log.ClaudeCodeVersion ?? "not recorded"}. Model: {log.Model ?? "not recorded"}. Effort: {log.Effort ?? "not recorded"}.\n");
-
-        var anchor = Find(log, Quotes(entryText));
-        int slip;
         if (log.Turns.Count == 0)
         {
             o.Append("Slip turn: the log has no player message.\n");
             return o.ToString();
         }
-        if (anchor is { } a)
-        {
-            slip = a.InReply ? a.Turn : Math.Max(0, a.Turn - 1);
-            string where = a.InReply ? "in DMC's reply" : $"in the player's message of turn {a.Turn + 1}, so the slip is in the reply before it";
-            o.Append($"Slip turn: {slip + 1} of {log.Turns.Count} (player message at {log.Turns[slip].Time}), found by a quote {where}.\n");
-        }
-        else
-        {
-            slip = log.Turns.Count - 1;
-            o.Append($"Slip turn: no quote of the entry is in this log, so this is the turn of the write, {slip + 1} of {log.Turns.Count} (player message at {log.Turns[slip].Time}).\n");
-        }
-        var turn = log.Turns[slip];
+        var point = Locate(log, Find(log, Quotes(entryText)));
+        o.Append(point.Line).Append('\n');
+        if (point.Turn < 0)
+            return o.ToString();
+        var turn = log.Turns[point.Turn];
         string context = turn.Context is { } ctx ? ctx.ToString("N0", CultureInfo.InvariantCulture) + " tokens" : "not recorded";
-        o.Append($"Context at the slip turn: {context}. Compactions before it: {turn.Part}.\n");
+        o.Append($"Context at the slip turn: {context}. Compactions before the slip: {point.Part}.\n");
 
-        var loaded = log.Reads.Where(r => r.Part == turn.EndPart && r.Turn <= slip).ToList();
+        var loaded = log.Reads.Take(point.LoadsBefore).Where(r => r.Part == point.Part).ToList();
 
         o.Append("\n## Right fact\n\n");
         string right = Section(entryText, "Right fact");
@@ -223,19 +285,19 @@ internal static partial class FeedbackTrace
             o.Append($"No file named: {OneLine(right, 200)}\n");
         else
         {
-            string file = named.Groups[1].Value.Replace('\\', '/');
-            var hits = loaded.Where(r => r.Path.Replace('\\', '/').EndsWith(file.TrimStart('.', '/'), StringComparison.OrdinalIgnoreCase)).ToList();
+            string file = named.Groups[1].Value.Replace('\\', '/').TrimStart('.', '/');
+            var hits = loaded.Where(r => SameFile(r.Path, file)).ToList();
             o.Append($"{file}: loaded: ");
-            o.Append(hits.Count == 0 ? "no" : "yes (" + string.Join("; ", hits.Select(h => $"turn {h.Turn + 1}, {h.Range}")) + ")");
-            o.Append(". Checked by file; see whether the range holds the section.\n");
+            o.Append(hits.Count == 0 ? "no" : "yes (" + string.Join("; ", hits.Select(h => $"turn {Number(h.Turn)}, {h.Range}")) + ")");
+            o.Append(". Only Read calls of the file count: a dmc command below or the hook's output may hold the fact too. Checked by file; see whether the range holds the section.\n");
         }
 
-        o.Append($"\n## Files read in this part of the session, up to the slip turn ({loaded.Count})\n\n");
+        o.Append($"\n## Files read and dmc commands in this part of the session, before the slip ({loaded.Count})\n\n");
         foreach (var read in loaded)
-            o.Append($"- turn {(read.Turn < 0 ? "0" : (read.Turn + 1).ToString(CultureInfo.InvariantCulture))}: {read.Path} ({read.Range})\n");
+            o.Append($"- turn {Number(read.Turn)}: {read.Path} ({read.Range})\n");
 
         o.Append("\n## Reminder hook output, the slip turn and the two before it\n");
-        for (int i = Math.Max(0, slip - 2); i <= slip; i++)
+        for (int i = Math.Max(0, point.Turn - 2); i <= point.Turn; i++)
         {
             o.Append($"\n### Turn {i + 1}\n\n");
             var hooks = log.Turns[i].Hooks;
@@ -245,22 +307,34 @@ internal static partial class FeedbackTrace
                 o.Append(Indented(hook));
         }
 
-        int from = Math.Max(0, slip - ExcerptTurnsBefore);
+        int from = Math.Max(0, point.Turn - ExcerptTurnsBefore), to = Math.Min(log.Turns.Count - 1, point.Turn + ExcerptTurnsAfter);
         var excerpt = new StringBuilder();
-        for (int i = from; i < log.Turns.Count; i++)
+        for (int i = from; i <= to; i++)
         {
             var t = log.Turns[i];
             excerpt.Append($"PLAYER, turn {i + 1}, {t.Time}:\n{Cut(t.Player)}\n");
-            foreach (string reply in t.Replies)
-                excerpt.Append($"DMC:\n{Cut(reply)}\n");
+            foreach (var reply in t.Replies)
+                excerpt.Append($"DMC:\n{Cut(reply.Text)}\n");
             foreach (string call in t.Calls)
                 excerpt.Append($"  -> {call}\n");
             excerpt.Append('\n');
         }
-        string cut = CutFront(Indented(excerpt.ToString()), ExcerptCap);
-        o.Append($"\n## Excerpt, turn {from + 1} to the end, cut to {ExcerptCap:N0} bytes from the front\n\n");
-        o.Append(cut);
+        o.Append($"\n## Excerpt, turns {from + 1} to {to + 1}, cut to {ExcerptCap:N0} bytes from the front\n\n");
+        o.Append(CutFront(Indented(excerpt.ToString()), ExcerptCap));
         return o.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
+    }
+
+    /// <summary>A turn's number as the trace prints it: from 1, and 0 for before the first player message.</summary>
+    /// <param name="turn">The turn's index, -1 before the first.</param>
+    static string Number(int turn) => (turn + 1).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>True when <paramref name="path"/> is the file <paramref name="file"/> names: the same path, or one ending in it at a folder boundary.</summary>
+    /// <param name="path">A Read's path.</param>
+    /// <param name="file">The Right fact's file, with <c>/</c> separators and no leading <c>./</c>.</param>
+    internal static bool SameFile(string path, string file)
+    {
+        string p = path.Replace('\\', '/');
+        return p.Equals(file, StringComparison.OrdinalIgnoreCase) || p.EndsWith("/" + file, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Every line of <paramref name="text"/> indented four spaces, ending in a line break.</summary>
@@ -275,7 +349,12 @@ internal static partial class FeedbackTrace
 
     /// <summary>A text cut to <see cref="ExcerptTextCut"/> characters, with "…" when cut.</summary>
     /// <param name="text">The text.</param>
-    static string Cut(string text) => text.Length <= ExcerptTextCut ? text : text[..ExcerptTextCut] + "…";
+    static string Cut(string text) => text.Length <= ExcerptTextCut ? text : Prefix(text, ExcerptTextCut) + "…";
+
+    /// <summary>The first <paramref name="max"/> characters of <paramref name="text"/>, one fewer when the cut would split a surrogate pair.</summary>
+    /// <param name="text">The text, longer than <paramref name="max"/>.</param>
+    /// <param name="max">The most characters.</param>
+    static string Prefix(string text, int max) => text[..(char.IsHighSurrogate(text[max - 1]) ? max - 1 : max)];
 
     /// <summary>A text on one line, cut to <paramref name="max"/> characters.</summary>
     /// <param name="text">The text.</param>
@@ -283,7 +362,7 @@ internal static partial class FeedbackTrace
     static string OneLine(string text, int max)
     {
         string one = string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
-        return one.Length <= max ? one : one[..max] + "…";
+        return one.Length <= max ? one : Prefix(one, max) + "…";
     }
 
     /// <summary>The last <paramref name="cap"/> bytes of <paramref name="text"/> in UTF-8, starting at a whole line.</summary>

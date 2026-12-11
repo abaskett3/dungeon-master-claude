@@ -110,7 +110,7 @@ in play; this is for an entry written elsewhere. An existing trace is overwritte
             throw new DmcException($"{session} is the start of {candidates.Count} session ids; give more of it");
 
         var quotes = FeedbackTrace.Quotes(File.ReadAllText(entry));
-        string? log = session is not null ? candidates[0] : candidates.FirstOrDefault(c => FeedbackTrace.Find(TraceLog.Read(c), quotes) is not null);
+        string? log = session is not null ? candidates[0] : candidates.FirstOrDefault(c => FeedbackTrace.MayHold(c, quotes) && FeedbackTrace.Find(TraceLog.Read(c), quotes) is not null);
         if (log is null)
             throw new DmcException("no session log holds a quote of the entry; give --session");
 

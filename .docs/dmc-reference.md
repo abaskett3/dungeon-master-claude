@@ -828,16 +828,16 @@ Added by issue #357 (plan 356).
 dmc feedback trace ENTRY [--session ID] [--folder DIR] [--logs DIR]
 ```
 
-Writes the trace of a feedback entry to `feedback/traces/<slug>/<session-id>.md`, overwriting one that exists, and prints its path. `ENTRY` is a path, or a file name in `feedback/`. The log is the session whose id starts with `--session`, or, without it, the oldest log (by last write) of the DMC folder that holds a quote of the entry. `--folder` and `--logs` are as for `digest`.
+Writes the trace of a feedback entry to `feedback/traces/<slug>/<session-id>.md`, overwriting one that exists, and prints its path. `ENTRY` is a path, or a file name in `feedback/`. The log is the session whose id starts with `--session`, or, without it, the oldest log (by last write) of the DMC folder that holds a quote of the entry. A log is parsed only when a line of it, as stored, holds a quote, so a quote the log stores as `\u` escapes is missed: give `--session`. `--folder` and `--logs` are as for `digest`.
 
 The `records edited` hook writes the same file in play, on DMC's first Write or Edit of `feedback/<slug>.md` in a session; a later write in that session leaves it. The hook prints nothing and never refuses the write, and a failure costs only the trace. A trace holds:
 
 - the session id, the log's path, and the Claude Code version, model and effort the log records;
-- the **slip turn**: the first place in the log holding a quote of the entry (text in double quotes under What the player said or Occurrences, compared without case, spacing or punctuation). A quote in DMC's reply marks that reply; a quote in the player's message marks the reply before it. With none, the turn of the write. Its context size and the compactions before it;
-- **Right fact**: the file the entry's Right fact section names, `loaded: yes (turn N, <lines>)` for each Read of it in that part of the session up to the slip turn, or `loaded: no`. Checked by file, not by section;
-- every Read since the last compaction before the slip turn, up to it, with its lines (`whole file`, `lines a to b`);
+- the **slip turn**: the first place in the log holding a quote of the entry (text in double quotes under What the player said or Occurrences, compared without case, spacing or punctuation). A quote in a block of DMC's reply marks that block; a quote in the player's message marks the last block of the reply before it, and in the log's first message says the slip is before this log (and the trace ends there). With no quote, the turn of the write, without that turn's own loads, since DMC reads files there to write the entry. Its context size and the compactions before the slip;
+- **Right fact**: the file the entry's Right fact section names, `loaded: yes (turn N, <lines>)` for each Read of it before the slip in the same part of the session, or `loaded: no`. A path matches at a folder boundary (`canon.md` is not `side-canon.md`). Only Read calls count, and the trace says that a `dmc` command or the hook's output may hold the fact too. Checked by file, not by section;
+- every Read and every Bash or PowerShell call of `dmc` before the slip, since the last compaction before it, with its lines (`whole file`, `lines a to b`) or `a dmc command`;
 - the reminder hook's (`UserPromptSubmit`) output for the slip turn and the two before it;
-- an excerpt from 10 turns before the slip turn to the end: player messages, DMC's text and one line per tool call, each text cut to 800 characters, the whole cut from the front to 12,000 bytes.
+- an excerpt from 10 turns before the slip turn to 5 after it: player messages, DMC's text and one line per tool call, each text cut to 800 characters, the whole cut from the front to 12,000 bytes.
 
 Every line copied from the log is indented four spaces, so no line of a trace starts `# ` or `status:` and the duplicate searches of `dmc-record-feedback` and `review-transcript` never match it. Errors (exit 1): `dmc feedback: no feedback entry <ENTRY>`, `no log folder <folder>`, `no session log in <folder>`, `no session log starts with <ID>`, `<ID> is the start of N session ids; give more of it`, `no session log holds a quote of the entry; give --session`.
 

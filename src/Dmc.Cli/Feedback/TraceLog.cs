@@ -24,14 +24,14 @@ internal sealed class TraceLog
         /// <summary>How many compactions came before the message.</summary>
         public required int Part { get; init; }
 
-        /// <summary>How many compactions came before the next message (or the log's end): the part the turn's reply ends in.</summary>
-        public int EndPart { get; set; }
-
         /// <summary>The context size of the first API call after the message, in tokens, or null when no call followed.</summary>
         public double? Context { get; set; }
 
+        /// <summary>How many Reads and <c>dmc</c> calls the log held when the message came.</summary>
+        public required int LoadsBefore { get; init; }
+
         /// <summary>DMC's text blocks in the turn, in order.</summary>
-        public List<string> Replies { get; } = [];
+        public List<Reply> Replies { get; } = [];
 
         /// <summary>One line per tool call in the turn: the tool and its file.</summary>
         public List<string> Calls { get; } = [];
@@ -40,9 +40,15 @@ internal sealed class TraceLog
         public List<string> Hooks { get; } = [];
     }
 
-    /// <summary>One Read call.</summary>
-    /// <param name="Path">The <c>file_path</c> as given.</param>
-    /// <param name="Range">The lines it asked for, in words.</param>
+    /// <summary>One text block of DMC's, with where it falls among the loads.</summary>
+    /// <param name="Text">The text.</param>
+    /// <param name="Part">How many compactions came before it.</param>
+    /// <param name="LoadsBefore">How many Reads and <c>dmc</c> calls came before it in the log.</param>
+    internal readonly record struct Reply(string Text, int Part, int LoadsBefore);
+
+    /// <summary>One Read call, or one Bash or PowerShell call of <c>dmc</c>, which can print campaign files too.</summary>
+    /// <param name="Path">The <c>file_path</c> as given, or the <c>dmc</c> command.</param>
+    /// <param name="Range">The lines it asked for, in words, or "a dmc command".</param>
     /// <param name="Turn">The turn's index, -1 before the first player message.</param>
     /// <param name="Part">How many compactions came before it.</param>
     internal readonly record struct FileRead(string Path, string Range, int Turn, int Part);
@@ -50,7 +56,7 @@ internal sealed class TraceLog
     /// <summary>The player's turns, in order.</summary>
     public List<Turn> Turns { get; } = [];
 
-    /// <summary>Every Read call, in order.</summary>
+    /// <summary>Every Read call and <c>dmc</c> call, in order.</summary>
     public List<FileRead> Reads { get; } = [];
 
     /// <summary>The last model an API call names, or null.</summary>
@@ -127,8 +133,6 @@ internal sealed class TraceLog
                 }
             }
         }
-        if (log.Turns.Count > 0)
-            log.Turns[^1].EndPart = part;
         return log;
     }
 
@@ -154,13 +158,20 @@ internal sealed class TraceLog
                 continue;
             string? type = Text(block, "type");
             if (type == "text" && Text(block, "text") is { Length: > 0 } text)
-                turn?.Replies.Add(text);
+                turn?.Replies.Add(new Reply(text, part, Reads.Count));
             else if (type == "tool_use")
             {
                 string name = Text(block, "name") ?? "?";
                 var input = block.TryGetProperty("input", out var i) && i.ValueKind == JsonValueKind.Object ? i : default;
                 string? path = input.ValueKind == JsonValueKind.Object ? Text(input, "file_path") : null;
+                string? command = input.ValueKind == JsonValueKind.Object ? Text(input, "command") : null;
                 string call = path is null ? name : $"{name} {path}";
+                if (name is "Bash" or "PowerShell" && command is not null && command.TrimStart().StartsWith("dmc ", StringComparison.Ordinal))
+                {
+                    string one = command.Trim().Split('\n')[0];
+                    Reads.Add(new FileRead(one, "a dmc command", Turns.Count - 1, part));
+                    call = $"{name} {one}";
+                }
                 if (name == "Read" && path is not null)
                 {
                     string range = Range(input);
@@ -194,10 +205,8 @@ internal sealed class TraceLog
         };
         if (string.IsNullOrEmpty(text) || !FeedbackTrace.IsPlayer(text))
             return false;
-        if (Turns.Count > 0)
-            Turns[^1].EndPart = part;
         string stamp = Text(rec, "timestamp") ?? "";
-        var turn = new Turn { Time = stamp.Length >= 16 ? stamp[11..16] : "?", Player = text, Part = part, EndPart = part };
+        var turn = new Turn { Time = stamp.Length >= 16 ? stamp[11..16] : "?", Player = text, Part = part, LoadsBefore = Reads.Count };
         turn.Hooks.AddRange(pendingHooks);
         Turns.Add(turn);
         return true;

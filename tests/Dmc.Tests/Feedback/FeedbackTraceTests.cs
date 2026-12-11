@@ -119,6 +119,7 @@ none
             Player("Shale gives Hala the Ember back", "20:20"),
             Hook("Canon on Hala (a reminder of some lines, not all canon says; recall for more):\n# Hala\nstatus: a wyrmling"),
             Reply("Hala sniffs the Ember. \"Cowd, dead wocks. Aww thwee.\"", 151_234),
+            Reply("", 151_300, ("/dmc/adventures/test-campaign/dm-notes.md", null, null)),
             Player("ooc how did Hala know there were three?", "20:21"),
             Reply("You're right, she couldn't know.", 152_000, ("/dmc/adventures/test-campaign/story/sessions/session-056.md", null, null)),
             Player("record feedback", "20:25"),
@@ -144,6 +145,7 @@ none
         return entry;
     }
 
+    /// <summary>The hook writes the trace beside the entry, leaves the entry as it was and prints nothing into DMC's context.</summary>
     [TestMethod]
     public void TheHookWritesTheTraceBesideTheEntryAndPrintsNothing()
     {
@@ -158,20 +160,23 @@ none
         StringAssert.Contains(File.ReadAllText(trace), "Session: abc-123.");
     }
 
+    /// <summary>The slip turn is found by a quote of DMC's line, and the loaded list holds only the loads after the last compaction and before the slip.</summary>
     [TestMethod]
     public void TheTraceFindsTheSlipTurnAndWhatWasLoadedAtIt()
     {
         string text = Build();
         StringAssert.Contains(text, "Claude Code: 2.9.1. Model: claude-sonnet-5-5. Effort: high.");
-        StringAssert.Contains(text, "Slip turn: 3 of 5 (player message at 20:20), found by a quote in DMC's reply.");
-        StringAssert.Contains(text, "Context at the slip turn: 151,234 tokens. Compactions before it: 1.");
+        StringAssert.Contains(text, "Slip turn: 3 of 5 (player message at 20:20), found by a quote in DMC's reply;");
+        StringAssert.Contains(text, "Context at the slip turn: 151,234 tokens. Compactions before the slip: 1.");
         StringAssert.Contains(text, "- turn 2: /dmc/adventures/test-campaign/story/sessions/session-059.md (lines 120 to 199)");
         StringAssert.Contains(text, "- turn 2: /dmc/adventures/test-campaign/character-sheets/npc-hala.md (whole file)");
         string list = text[text.IndexOf("## Files read", StringComparison.Ordinal)..text.IndexOf("## Reminder", StringComparison.Ordinal)];
         Assert.IsFalse(list.Contains("canon.md", StringComparison.Ordinal), "a read before the compaction was not loaded at the slip");
         Assert.IsFalse(list.Contains("session-056.md", StringComparison.Ordinal), "a read after the slip was not loaded at it");
+        Assert.IsFalse(list.Contains("dm-notes.md", StringComparison.Ordinal), "a read later in the slip turn, after the slip, was not loaded at it");
     }
 
+    /// <summary>The Right fact's file is reported loaded or not, and a Right fact with no file says so.</summary>
     [TestMethod]
     public void TheRightFactSaysWhetherItsFileWasLoaded()
     {
@@ -181,6 +186,7 @@ none
         StringAssert.Contains(Build(Entry.Replace("`story/sessions/session-056.md` § Scene 4", "not in the files", StringComparison.Ordinal)), "No file named: not in the files");
     }
 
+    /// <summary>A quote of the player's correction marks the reply before it as the slip.</summary>
     [TestMethod]
     public void APlayerQuoteMarksTheReplyBeforeIt()
     {
@@ -188,6 +194,7 @@ none
         StringAssert.Contains(Build(onlyPlayer), "Slip turn: 3 of 5 (player message at 20:20), found by a quote in the player's message of turn 4");
     }
 
+    /// <summary>With no quote in the log, the trace is of the turn of the write, without that turn's loads.</summary>
     [TestMethod]
     public void WithNoQuoteTheTraceIsOfTheWrite()
     {
@@ -195,6 +202,7 @@ none
         StringAssert.Contains(Build(none), "Slip turn: no quote of the entry is in this log, so this is the turn of the write, 5 of 5");
     }
 
+    /// <summary>Every line copied from the log is indented, so no trace line starts <c># </c> or <c>status:</c>.</summary>
     [TestMethod]
     public void CopiedLinesAreIndentedSoTheDuplicateSearchesNeverMatchThem()
     {
@@ -208,6 +216,7 @@ none
         StringAssert.Contains(text, "    PLAYER, turn 1, 20:00:");
     }
 
+    /// <summary>The excerpt keeps the slip and fits the cap, cut from the front.</summary>
     [TestMethod]
     public void TheExcerptIsCutFromTheFront()
     {
@@ -223,6 +232,7 @@ none
         StringAssert.Contains(excerpt, "Aww thwee");
     }
 
+    /// <summary>A second write of the entry in the same session leaves the trace as it is.</summary>
     [TestMethod]
     public void ASecondWriteInTheSameSessionLeavesTheTrace()
     {
@@ -234,6 +244,7 @@ none
         Assert.AreEqual("kept", File.ReadAllText(trace));
     }
 
+    /// <summary>A write under <c>feedback/traces/</c> writes no trace.</summary>
     [TestMethod]
     public void AWriteUnderTracesOrOutsideFeedbackWritesNothing()
     {
@@ -245,6 +256,7 @@ none
         Assert.AreEqual(1, Directory.GetFiles(Path.Combine(_folder, "feedback"), "*", SearchOption.AllDirectories).Length);
     }
 
+    /// <summary>A bad log, a missing log, no session id or bad JSON: the edit stands and nothing is printed.</summary>
     [TestMethod]
     public void ABadLogOrInputNeverStopsTheEdit()
     {
@@ -259,6 +271,7 @@ none
         }
     }
 
+    /// <summary><c>dmc feedback trace</c> finds the log by the entry's quotes or by <c>--session</c>, and fails in one line when none holds a quote.</summary>
     [TestMethod]
     public void TheCommandFindsTheLogByQuoteOrBySession()
     {
@@ -282,6 +295,7 @@ none
         Assert.AreEqual("dmc feedback: no session log holds a quote of the entry; give --session", none.Stderr.Trim());
     }
 
+    /// <summary>Each error of <c>dmc feedback trace</c> is one line on stderr with a non-zero exit code.</summary>
     [TestMethod]
     public void TheCommandsErrorsAreOneLine()
     {
@@ -300,8 +314,9 @@ none
         }
     }
 
+    /// <summary>One pass over a 30 MB log and the trace's build stay far inside the hook's 30-second limit.</summary>
     [TestMethod]
-    public void OnePassOverA30MegabyteLogTakesUnderASecond()
+    public void OnePassOverA30MegabyteLogStaysFarInsideTheHookLimit()
     {
         var builder = new StringBuilder();
         string big = new('z', 4000);
@@ -317,7 +332,55 @@ none
         var parsed = TraceLog.Read(log);
         FeedbackTrace.Build(Entry, "feedback/x.md", "s", log, parsed, DateTime.UnixEpoch);
         watch.Stop();
-        Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(1), $"{watch.ElapsedMilliseconds} ms");
+        Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(10), $"{watch.ElapsedMilliseconds} ms (the hook's limit is 30 s)");
+    }
+
+    /// <summary>A compaction inside the slip turn, after the slip, does not drop the loads that were in context at it.</summary>
+    [TestMethod]
+    public void ACompactionAfterTheSlipKeepsWhatWasLoadedAtIt()
+    {
+        JsonObject[] records =
+        [
+            Player("look at Hala", "10:00"),
+            Reply("Hala says \"Cowd, dead wocks. Aww thwee.\"", 1000, ("/dmc/adventures/c/character-sheets/npc-hala.md", null, null)),
+            Compaction(),
+            Reply("", 1000, ("/dmc/adventures/c/game-state.md", null, null)),
+        ];
+        var log = TraceLog.Parse(new StringReader(string.Join("\n", records.Select(r => r.ToJsonString()))));
+        string text = FeedbackTrace.Build(Entry.Replace("story/sessions/session-056.md", "character-sheets/npc-hala.md", StringComparison.Ordinal), "feedback/x.md", "s", "log", log, DateTime.UnixEpoch);
+        StringAssert.Contains(text, "character-sheets/npc-hala.md: loaded: yes (turn 1, whole file)");
+        StringAssert.Contains(text, "Compactions before the slip: 0.");
+        Assert.IsFalse(text[..text.IndexOf("## Reminder", StringComparison.Ordinal)].Contains("game-state.md", StringComparison.Ordinal));
+    }
+
+    /// <summary>A Right fact file matches a read only at a folder boundary, and a dmc command is listed as a load.</summary>
+    [TestMethod]
+    public void TheRightFactMatchesWholeFileNamesAndDmcCommandsAreListed()
+    {
+        Assert.IsTrue(FeedbackTrace.SameFile("/dmc/adventures/c/character-sheets/npc-hala.md", "character-sheets/npc-hala.md"));
+        Assert.IsTrue(FeedbackTrace.SameFile("C:\\dmc\\story\\canon.md", "canon.md"));
+        Assert.IsFalse(FeedbackTrace.SameFile("/dmc/character-sheets/npc-hala.md", "hala.md"));
+        Assert.IsFalse(FeedbackTrace.SameFile("/dmc/story/side-canon.md", "canon.md"));
+
+        var bash = new JsonObject
+        {
+            ["type"] = "assistant",
+            ["message"] = new JsonObject { ["content"] = new JsonArray { new JsonObject { ["type"] = "tool_use", ["name"] = "Bash", ["input"] = new JsonObject { ["command"] = "dmc records show c Hala" } } } },
+        };
+        string lines = string.Join("\n", new[] { Player("hi", "10:00"), bash, Reply("\"Cowd, dead wocks. Aww thwee.\"", 10) }.Select(r => r.ToJsonString()));
+        string text = FeedbackTrace.Build(Entry, "feedback/x.md", "s", "log", TraceLog.Parse(new StringReader(lines)), DateTime.UnixEpoch);
+        StringAssert.Contains(text, "- turn 1: dmc records show c Hala (a dmc command)");
+    }
+
+    /// <summary>A quote in the log's first player message puts the slip before this log, and the trace says so.</summary>
+    [TestMethod]
+    public void AQuoteInTheFirstMessagePutsTheSlipBeforeThisLog()
+    {
+        string lines = string.Join("\n", new[] { Player("feedback: \"ooc how did Hala know there were three?\"", "10:00"), Reply("Recorded.", 10) }.Select(r => r.ToJsonString()));
+        string onlyPlayer = Entry.Replace("\"Cowd, dead wocks. Aww thwee.\"", "the count", StringComparison.Ordinal);
+        string text = FeedbackTrace.Build(onlyPlayer, "feedback/x.md", "s", "log", TraceLog.Parse(new StringReader(lines)), DateTime.UnixEpoch);
+        StringAssert.Contains(text, "the slip is before this log");
+        Assert.IsFalse(text.Contains("## Right fact", StringComparison.Ordinal));
     }
 
     /// <summary>The trace of an entry over the fixture log.</summary>

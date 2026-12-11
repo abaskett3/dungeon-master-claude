@@ -32,15 +32,17 @@ should not add a full character's budget. Done when:
      there is a creature, here a count.
    - 2014 campaigns: step 2 uses "the edition's encounter-building rules" (`:102`). In 2014 sizing the half applies to
      that member's own XP threshold. Unverified against the 2014 DMG, which is not on file.
-   - Step 2 (`:102`) is unchanged. It already multiplies by "the number of characters", so a half counts as 0.5 there.
+   - Step 2 (`:102`) already multiplies by "the number of characters", so a half counts as 0.5 there. Its row,
+     "the party's level", becomes "the PC's level" (-3 bytes), so the weak members cannot lower it. Added at build,
+     from PR #372's review.
    - Unverified (SRD 5.2.1 p.202, on the maintainer's machine): the SRD gives no rule for a weaker member; its Step 2
      uses "the party's level" times "the number of characters". Its Step 1 says a single monster is about a Low
      encounter for four characters of a level equal to its CR, which supports reading a CR as a level here.
    - A companion built on a monster's block with no CR of its own has the CR of that block. Unverified: the
      highharvestide wyrmlings' records say they are built below the 2024 silver dragon wyrmling (CR 2).
      See open question 2.
-2. **`tests/Dmc.Tests/Toolkit/ToolkitTests.cs`.** `FightsArePlannedWithAnEnding` (`:1181`) also checks for the new
-   sentence and `DoesNotContain`s the old one, and its summary names plan 068. `DmRulesBytesAllowed` (`:1437`) rises by the measured bytes, with a
+2. **`tests/Dmc.Tests/Toolkit/ToolkitTests.cs`.** `FightsArePlannedWithAnEnding` (`:1185` after the change) also checks for the new
+   sentence and step 2's "PC's level", asserts the old sentence is gone, and its summary names plan 068. `DmRulesBytesAllowed` (`:1447` after the change) rises by the measured bytes, with a
    Plan 068 line in its summary (`:1434` holds plan 067's).
 
 ## What the player gains (Core 2)
@@ -69,8 +71,8 @@ file, field or skill change.
 
 ## Cost (Development 1)
 
-`kit/dm-rules.md`: +67 bytes (`, every party member counted as a character.`, 44 bytes, becomes the new 111-byte tail;
-measured with Python's `len(s.encode())`), about 17 tokens a turn. The file is at its cap, 31,925
+`kit/dm-rules.md`: +64 bytes: +67 (`, every party member counted as a character.`, 44 bytes, becomes the new 111-byte tail;
+measured with Python's `len(s.encode())`) and -3 in step 2; about 16 tokens a turn. The file is at its cap, 31,925
 (`wc -c kit/dm-rules.md`, `ToolkitTests.cs:1437`), so the cap rises by the bytes measured at build. No skill changes;
 `dmc-plan-encounter` already points to § Combat encounters for sizing (`kit/skills/dmc-plan-encounter/SKILL.md:10`).
 `dmc size` is unchanged: no campaign file changes. Install and `dmc update` gain no step (Development 3).
@@ -84,7 +86,7 @@ rule (highharvestide's "Kibil and Hala count as one character together") is a pl
 ## Tests and documents
 
 - Tests: change 2.
-- `.docs/decisions.md`: a new entry, "A party member far below the party's level counts as half a character (issue
+- `.docs/decisions.md`: a new entry, "A party member far below the PC's level counts as half a character (issue
   #370, plan 068)", with the rejected options. It amends plan 055's Combat encounters bullet (`.docs/decisions.md:1357`).
 - `.docs/roadmap.md`: a row, "issue #370, plan 068".
 - `kit/templates/campaign/story/dm-notes.md:40`: no change; it points to Combat encounters.

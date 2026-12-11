@@ -1178,7 +1178,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool. Plan 068
-    /// (issue #370): its budget counts a party member far below the PC's level as half a character, not a full one.
+    /// (issue #370): its budget counts a party member far below the PC's level as half a character, not a full one,
+    /// and takes the row for the PC's level, so the weak members do not lower it.
     /// </summary>
     [TestMethod]
     public void FightsArePlannedWithAnEnding()
@@ -1186,6 +1187,7 @@ public sealed partial class ToolkitTests
         string claude = Read("kit/dm-rules.md");
         StringAssert.Contains(claude, "each party member counts as a character, or as half of one if its CR or class level is at most half the PC's.", "plan 068");
         Assert.IsFalse(claude.Contains("every party member counted as a character", StringComparison.Ordinal), "plan 068: the old full count is gone");
+        StringAssert.Contains(claude, "Take the budget for the PC's level", "plan 068");
         StringAssert.Contains(claude, "**How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught)");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
         StringAssert.Contains(claude, "flee for good");
@@ -1438,10 +1440,11 @@ public sealed partial class ToolkitTests
     /// file at 31,837 (about 90 more tokens per turn).
     /// Plan 067 (issue #367) raises it by 88: the first-attack "no, but" is given with no roll and never in that NPC's
     /// boss battle or a module's climax, leaving the file at 31,925 (about 22 more tokens per turn).
-    /// Plan 068 (issue #370) raises it by 67: a party member whose CR or class level is at most half the PC's counts as
-    /// half a character in § Combat encounters, leaving the file at 31,992 (about 17 more tokens per turn).
+    /// Plan 068 (issue #370) raises it by 64: a party member whose CR or class level is at most half the PC's counts as
+    /// half a character in § Combat encounters (+67), and the budget's row is the PC's level, not the party's (-3),
+    /// leaving the file at 31,989 (about 16 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_992;
+    const int DmRulesBytesAllowed = 31_989;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

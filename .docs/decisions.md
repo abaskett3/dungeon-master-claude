@@ -1486,3 +1486,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` +358 bytes (31,479 to 31,837, cap raised to that; about 90 tokens a turn); the new skill 5022 bytes (about 1,250 tokens), read once in a session with a non-module encounter and kept in context; `dmc-new-campaign` +about 180 bytes; `dmc-draw-map` +about 210; the dm-notes template +about 120 in a comment.
 - **Migration:** none. The Mix tag is optional: an untagged encounter is picked in play, and old Mix lines stay valid.
 - **Source:** Issue #359; `specs/064-encounter-types/plan.md`; the maintainer's summary of two YouTube videos, combat types (https://youtu.be/c5-vF14pUBE) and combat objectives (https://youtu.be/HOqZozon2Vw).
+
+## A boss battle is the right time to attack the boss (issue #367, plan 066)
+
+- **Date:** 2026-12-11
+- **Decision:** `kit/dm-rules.md` § Fun first: the first attack on an NPC the main plot needs gets its "no, but" with no roll, and never in that NPC's own boss battle (`dmc-plan-encounter`); after that, as before, the dice fall where they fall. This amends the first-attack rule of issue #216 (the entry "Yes, and" and "no, but", above): the boss battle is now a second case where it does not apply. A plot-critical lieutenant fighting inside another boss's battle is still protected from a first attack.
+- **The maintainer's rulings (2026-12-11, #367):** "if the boss battle is appropriate then we should just roll"; a disguised boss attacked on a hunch in act 1 gets no roll; only the first attack is protected, not every attack before the boss battle.
+- **Reason:** PR #366's code review found that a boss battle that is the party's first attack on its boss would open on a blocked blow. The rule exists to stop an attack at the wrong time, and the boss battle is the right time.
+- **Rejected:** leaving it (a disguised antagonist's boss battle is often the first attack); protecting the NPC until their boss battle (the maintainer chose one protected attack, so a player's choice still has consequences).
+- **Cost:** `kit/dm-rules.md` +65 bytes (31,837 to 31,902, cap raised to that; about 16 tokens a turn).
+- **Migration:** none.
+- **Source:** Issue #367; `specs/066-boss-first-attack/plan.md`.

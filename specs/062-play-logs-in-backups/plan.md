@@ -19,7 +19,7 @@
 **Where backups live.**
 - `BackupFolder.cs:71`: `Of(campaignFolder)` becomes `<DMC folder>/exports/backups/<campaign>`. Its 16 callers (`git grep "BackupFolder.Of("`) follow, except restore: `Apply` drops the backups move and its `backups-moved` step (`CampaignRestorer.cs:124-137`), since backups are no longer in the campaign; `Recover` (`:218-226`) keeps the old staged path for restores interrupted before.
 - `BackupFolder.MoveLegacy(root)` (new, about 25 lines): for each campaign with `backups/`, moves each file into the new folder (made first), never over an existing one, then removes the empty folder. Run once at the start of every command that resolves a DMC folder (`DmcFolder.Require`, `DmcFolder.cs:34`), so no entry point is missed (calendar, records drafts, sequel, export, import included). It is the one write a closed campaign allows: `backups/` is not a campaign file (`CampaignFiles.cs:14-21`).
-- `ClosingPath` (`BackupFolder.cs:235-244`) and `SequelDigest.cs:141-144` look in `Of(campaign)`, then `exports/backups/*/<file>`, then `exports/<file>`.
+- `ClosingPath` (`BackupFolder.cs:235-244`) and `SequelDigest.cs:141-144` look in `Of(campaign)`, then `exports/backups/*/<file>`, then `exports/<file>`. When none has it, `sequel` says where to put it: `<other>'s closing backup <file> is missing: copy it to exports/backups/<other>/ and run this again`.
 - `CampaignCloser.cs:25, 85-125`: steps `copy` and `check copy` go; `CloseFailureTests` (looping `Steps`) lose two. `CalendarApply.cs:71, 188-203` the same.
 - Every message and help text naming `backups/` (`git grep -n "backups/" -- src`) names the new folder.
 - `kit/templates/adventures.gitignore:24-26`: the backup lines go.
@@ -63,6 +63,6 @@ Changed: every test that names `backups/` (`git grep -l backups -- tests`, 28 fi
 
 ## Left for the maintainer
 
-1. The closing backup leaves git (kept for a sequel, `adventures.gitignore:24`); a sequel elsewhere needs `exports/backups/` too. Recommend accept.
+1. Accepted 2026-12-11: the closing backup leaves git (`adventures.gitignore:24`); a sequel that cannot find it says where to copy it.
 2. Old `exports/<campaign>_closed_*.zip` copies stay. Recommend leave them.
 3. The read fallback (20 reads, 5 times the next). Recommend keep.

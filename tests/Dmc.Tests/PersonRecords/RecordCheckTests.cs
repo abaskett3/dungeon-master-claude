@@ -234,6 +234,34 @@ public sealed class RecordCheckTests
     {
         var findings = WithPimsSample("\"Hessa, Cap says look!\" (to Hessa Kettering)");
         Assert.IsFalse(findings.Any(f => f.StartsWith("sample-breaks-rows", StringComparison.Ordinal) && f.Contains("\"Cap\"", StringComparison.Ordinal)), string.Join("\n", findings));
+        Assert.IsFalse(findings.Any(f => f.StartsWith("invalid", StringComparison.Ordinal)), string.Join("\n", findings));
+    }
+
+    /// <summary>A name row whose <c>never</c> lists the speaker does not call the listener: the line is still checked.</summary>
+    [TestMethod]
+    public void ANameTheSpeakerNeverSaysDoesNotClearASample()
+    {
+        string record = Path.Combine(_folder, "adventures", RecordFixtures.Campaign, "records", "hessa-kettering.json");
+        const string name = "{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Hessa\", \"source\": \"setup\" }";
+        Assert.IsTrue(File.ReadAllText(record).Contains(name, StringComparison.Ordinal));
+        File.WriteAllText(record, File.ReadAllText(record).Replace(name, "{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Hessa\", \"never\": [\"Pim Kettering\"], \"source\": \"setup\" }", StringComparison.Ordinal));
+        var findings = WithPimsSample("\"Hessa, Cap says look!\" (to Hessa Kettering)");
+        CollectionAssert.Contains(findings, "sample-breaks-rows: character-sheets/npc-pim-kettering.md:5: in Pim Kettering's words, \"Cap\" means Ilvane Vell, not Hessa Kettering, whom the line is to", string.Join("\n", findings));
+    }
+
+    /// <summary>
+    /// A word that is the listener's name and the speaker's word for someone else is the slip, not the call (the code
+    /// review of PR 375): with a name row "Cap" for Hessa, "Cap, look at the fish!" to Hessa is still a finding.
+    /// </summary>
+    [TestMethod]
+    public void TheSpeakersWordForSomeoneElseDoesNotClearASampleAsTheListenersName()
+    {
+        string record = Path.Combine(_folder, "adventures", RecordFixtures.Campaign, "records", "hessa-kettering.json");
+        const string name = "{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Hessa\", \"source\": \"setup\" }";
+        Assert.IsTrue(File.ReadAllText(record).Contains(name, StringComparison.Ordinal));
+        File.WriteAllText(record, File.ReadAllText(record).Replace(name, name + ",\n    { \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Cap\", \"source\": \"setup\" }", StringComparison.Ordinal));
+        var findings = WithPimsSample("\"Cap, look at the fish!\" (to Hessa Kettering)");
+        CollectionAssert.Contains(findings, "sample-breaks-rows: character-sheets/npc-pim-kettering.md:5: in Pim Kettering's words, \"Cap\" means Ilvane Vell, not Hessa Kettering, whom the line is to", string.Join("\n", findings));
     }
 
     /// <summary>The findings of the fixture's check with Pim's sample line replaced.</summary>

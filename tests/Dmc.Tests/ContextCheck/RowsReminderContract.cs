@@ -9,7 +9,8 @@ namespace Dmc.Tests.ContextCheck;
 /// The rows part of <c>dmc context-check</c> (spec 032 FR-005, contracts/context-check-rows.md, tasks T013, T016, T018),
 /// in this process and through the published binary, on the invented fixture: the shapes of #263's three probes (a
 /// speaker's word, a word only the data makes ambiguous, a name of the campaign this one continues), every candidate for
-/// a word with no speaker, once per scene, and nothing for a campaign without records.
+/// a word with no speaker, once per scene, a word line once per log part (plan 065), and nothing for a campaign without
+/// records.
 /// </summary>
 public abstract class RowsReminderContract
 {
@@ -80,6 +81,32 @@ public abstract class RowsReminderContract
         File.AppendAllText(log, new JsonObject { ["type"] = "system", ["subtype"] = "compact_boundary" }.ToJsonString() + "\n");
         File.WriteAllText(Path.Combine(_folder, "adventures", RecordFixtures.Campaign, "game-state.md"), "# Game state\n\n## Scene\n\n- **Present**: Pim Kettering, Hessa Kettering\n");
         Assert.IsTrue(Run("Pim waves.", log: log).Contains(header), "shown again after a compaction");
+    }
+
+    /// <summary>A word line prints once per log part and again after a compaction boundary (plan 065).</summary>
+    [TestMethod]
+    public void AWordLineIsShownOncePerLogPartAndAgainAfterACompaction()
+    {
+        const string mam = "\"Mam\": Hessa Kettering to Pim Kettering (when she is frightened)";
+        var first = Run("Pim runs to Mam.");
+        CollectionAssert.Contains(first, mam);
+        string log = Path.Combine(_folder, "session.jsonl");
+        File.WriteAllText(log, Attachment(string.Join("\n", first)) + "\n" + Reply() + "\n");
+        CollectionAssert.DoesNotContain(Run("Mam, wait!", log: log), mam, "shown again in the same log part");
+
+        File.AppendAllText(log, new JsonObject { ["type"] = "system", ["subtype"] = "compact_boundary" }.ToJsonString() + "\n");
+        CollectionAssert.Contains(Run("Mam, wait!", log: log), mam, "shown again after a compaction");
+    }
+
+    /// <summary>A word line whose rows changed since the log's copy prints again: lines match by exact text (plan 065).</summary>
+    [TestMethod]
+    public void AWordLineWhoseRowsChangedIsShownAgain()
+    {
+        Run("Pim waves."); // makes the fixture folder, where the log is written
+        string log = Path.Combine(_folder, "session.jsonl");
+        // The line as the rows were before a "when" was added: not the same text, so it prints again.
+        File.WriteAllText(log, Attachment("\"Mam\": Hessa Kettering to Pim Kettering") + "\n" + Reply() + "\n");
+        CollectionAssert.Contains(Run("Pim runs to Mam.", log: log), "\"Mam\": Hessa Kettering to Pim Kettering (when she is frightened)");
     }
 
     [TestMethod]

@@ -1,66 +1,68 @@
-# Plan 062: a campaign's play logs in its backups (issue #353)
+# Plan 062: backups in exports/, with play logs (issue #353)
 
 ## Goal and done line
 
-**Goal.** Every `dmc campaign backup` ZIP also holds the campaign's Claude Code play logs. `close` does the same, checks them, then removes the originals. `restore` of an ordinary backup puts missing logs back.
+**Goal.** A campaign's backups leave its folder for `exports/backups/<campaign>/`, so `adventures/` holds only campaign files. The closing backup is written once, there. A backup holds the campaign's Claude Code play logs when asked (`--play-logs`); the closing backup always does, and `close` then removes the originals. `restore` puts back the logs a backup holds.
 
-**Done when** (tests in `tests/Dmc.Tests/Campaign/`, with a fake `CLAUDE_CONFIG_DIR`):
+**Done when** (tests in `tests/Dmc.Tests/`, fake `CLAUDE_CONFIG_DIR`):
 
-1. A backup holds, under `play-logs/`, each session of the campaign: `projects/<s>.jsonl`, `projects/<s>/**` (subagents), `file-history/<s>/**`, each with size and SHA-256 in the manifest.
-2. Campaigns A and B played in turns in one DMC folder: A's backup holds A's sessions only.
-3. `close --yes` checks the logs, writes the mark, then removes the originals, except a session that also wrote to another open campaign and any log written in the last 10 minutes.
-4. A failed write or check removes nothing. A failed removal leaves the campaign closed and says how many logs stay.
-5. `restore --yes` writes each log the backup holds that is missing or shorter on disk; it removes none.
-6. `import`, `verify`, `compare`, `sequel --start` and `recall` give the same results with logs as without. Format 1 backups still read.
+1. Backups, companions (`.accounting.tsv`, `.verified.tsv`, `.migrating`, drafts) and calendar drafts are written and read in `exports/backups/<campaign>/`.
+2. Any `dmc` command run in a DMC folder first moves every `adventures/*/backups/` there, open or closed, with one line; an IO failure stops the command.
+3. `close --yes` writes one closing backup. A sequel, `verify` and `compare` find a closing backup in the new folder, under another campaign's name there (`import --as`), or in `exports/` (before this change).
+4. `backup --play-logs` holds, under `play-logs/`, each session of the campaign (`projects/<s>.jsonl`, `projects/<s>/**`, `file-history/<s>/**`) with sizes and SHA-256; without it, none. A and B played in turns: A's holds A's only.
+5. `close --yes` checks the logs, writes the mark, then removes the originals, except a session that also wrote to another open campaign or has any file written in the last 10 minutes. A failed removal leaves it closed and says how many stay.
+6. `restore --yes` writes each `.jsonl` that is missing or shorter on disk and each other log file that is missing; it removes none.
+7. `import`, `verify`, `compare`, `sequel --start`, `recall` give the same results with logs as without; format 1 backups read.
 
-## The changes, file by file
+## The changes
 
-- `src/Dmc.Cli/Campaign/Manifest.cs:53-62`: optional `PlayLogs` (`List<FileEntry>?`, not `required`, so format 1 manifests deserialise; the summary at `:29` amended). `CurrentFormatVersion` 1 to 2 (`:35`). An archive with logs is written as 2, one without as 1, so a plain export still opens in an older `dmc`, which refuses a 2 at `ExportSummary.cs:317`.
-- `src/Dmc.Cli/Digest/LogFolder.cs:17-22`: split out `Config(environment)` (the `CLAUDE_CONFIG_DIR` or `~/.claude` base) so `file-history/` is found beside `projects/`.
-- `src/Dmc.Cli/Campaign/PlayLogs.cs` (new):
-  - `Find(root, name)`: reads each `*.jsonl` in `LogFolder.Default(root)` and its `subagents/`, line by line with `System.Text.Json`. A session belongs to a campaign if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` call has a `file_path` under `<root>/adventures/<campaign>/`; one that wrote to none belongs to the campaign it `Read` most, if at least 20 reads and 5 times the next. Paths are normalised before comparing: both separators, case ignored on Windows, the Git Bash `/d/...` drive form (in `cwd` 8,382 times in the maintainer's logs) turned into `D:\...`, relative ones resolved against `cwd`. It records each file's length then. `Digest/Session.cs:389` keeps only a file's base name, so it cannot be reused.
-  - `Hash` then `Add`: the manifest is the first entry (`CampaignExporter.cs:326`), so each file is hashed first and then copied, both exactly the recorded length, streamed, opened with `FileShare.ReadWrite | FileShare.Delete` (a live log opened so in a test on 2026-12-10). Never whole in memory (campaign files are `byte[]`, `CampaignExporter.cs:35`).
-  - `Check(summary)`: re-reads each `play-logs/` entry, streamed, against its size and hash.
-  - `Remove(sessions)` and `PutBack(summary)`, each path joined with `ArchivePaths.Combine` (`ArchivePaths.cs:84`).
-- `src/Dmc.Cli/Campaign/CampaignExporter.cs:111-161, 314-350`: `Export` gains `withLogs`, true from `Backup` (`:63`) and `ClosingBackup` (`:79`) only; `Write` adds the logs after the campaign entries. `dmc campaign export` carries none.
-- `src/Dmc.Cli/Calendar/CalendarApply.cs:74, 196`: passes `withLogs: false`. Its backup is taken before a calendar change and its new closing pair is for a campaign already closed, whose logs are in its first closing backup. Its whole-file `ReadAllBytes` hash (`:203`) is unchanged, since its ZIPs stay small.
-- `src/Dmc.Cli/Campaign/ExportSummary.cs`: `ReadManifest` (`:320-324`) checks each `PlayLogs` entry with `IsSane`; `CheckPaths` (`:383`) runs `ArchivePaths.Refusal` on each and gives logs their own cap (16 GiB), apart from the campaign's 1 GiB (`:51`); `CheckEntries` (`:441`) also expects `play-logs/` + each path. `ReadCampaign` (`:125`) is unchanged: it reads `Manifest.Files` only, so `verify`, `compare`, restore's plan and `sequel` (`SequelDigest.cs:151`) never load logs, and `ExtractCampaign` (`CampaignImporter.cs:114`) never writes one into a campaign.
-- `src/Dmc.Cli/Campaign/CampaignBackup.cs:39-40`: `PlayLogs.Check` after `ReadCampaign`; a failure removes the backup as now (`:44-48`). Pruning (`:51-62`) unchanged.
-- `src/Dmc.Cli/Campaign/CampaignCloser.cs:107-108`: `check backup` also runs `PlayLogs.Check`. The `exports/` copy needs no log check: its whole-file hash equals the checked backup's (`:118`). The removal runs after the `try` (`:101-144`), so its failure never undoes the close, and is not in `Steps` (`:25`), so `CloseFailureTests` keep their steps. `ClosePlan` gains `Logs` and `Removed`.
-- `src/Dmc.Cli/Campaign/CampaignRestorer.cs:62, 164-166`: `PutBack` after the rename into place; a failure is a line, not a failed restore.
-- Lines (`CampaignCommand.cs:293, 349-350`, `CampaignRestorer.cs:62`): `backed up X: N files and L play logs to ...`; `would close X: ... and L play logs (R removed from Claude Code's folder)`; `closed X: ...; removed R play logs`, or `...; could not remove K play logs: they stay in Claude Code's folder`; `restored X ...; put back P play logs`. All still start `backed up` / `closed`, and the backup's file name stays in the line `dmc-migrate-campaign` reads (`SKILL.md:46`), so `dmc-close-campaign/SKILL.md:52-54` takes a failed removal as `closed ...`. Logs left after it are not removed later.
+**Where backups live.**
+- `BackupFolder.cs:71`: `Of(campaignFolder)` becomes `<DMC folder>/exports/backups/<campaign>`. Its 16 callers (`git grep "BackupFolder.Of("`) follow, except restore: `Apply` drops the backups move and its `backups-moved` step (`CampaignRestorer.cs:124-137`), since backups are no longer in the campaign; `Recover` (`:218-226`) keeps the old staged path for restores interrupted before.
+- `BackupFolder.MoveLegacy(root)` (new, about 25 lines): for each campaign with `backups/`, moves each file into the new folder (made first), never over an existing one, then removes the empty folder. Run once at the start of every command that resolves a DMC folder (`DmcFolder.Require`, `DmcFolder.cs:34`), so no entry point is missed (calendar, records drafts, sequel, export, import included). It is the one write a closed campaign allows: `backups/` is not a campaign file (`CampaignFiles.cs:14-21`).
+- `ClosingPath` (`BackupFolder.cs:235-244`) and `SequelDigest.cs:141-144` look in `Of(campaign)`, then `exports/backups/*/<file>`, then `exports/<file>`.
+- `CampaignCloser.cs:25, 85-125`: steps `copy` and `check copy` go; `CloseFailureTests` (looping `Steps`) lose two. `CalendarApply.cs:71, 188-203` the same.
+- Every message and help text naming `backups/` (`git grep -n "backups/" -- src`) names the new folder.
+- `kit/templates/adventures.gitignore:24-26`: the backup lines go.
+
+**Play logs.**
+- `Manifest.cs:53-62`: optional `PlayLogs` (`List<FileEntry>?`, not `required`, so format 1 deserialises; `:29` amended); `CurrentFormatVersion` 2 (`:35`), written only with logs, so an older `dmc` says "made by a newer dmc" (`ExportSummary.cs:353`).
+- `LogFolder.cs:17-22`: split out `Config(environment)` to find `file-history/`.
+- `PlayLogs.cs` (new): `Find(root, name)` reads each `*.jsonl` in `LogFolder.Default(root)` and `subagents/`, line by line. A session is the campaign's if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` `file_path` is under `<root>/adventures/<campaign>/`; one that wrote to none is the campaign it `Read` most, if 20 reads and 5 times the next. Paths normalised: both separators, case ignored on Windows, Git Bash `/d/...` (common in `cwd`), relative ones against `cwd`. `Digest/Session.cs:389` keeps base names only, so not reused. Lengths are fixed at `Find`; each file is hashed, then copied, both that length, streamed, `FileShare.ReadWrite | Delete`, since the manifest is the first entry (`CampaignExporter.cs:326`). `Check`, `Remove`, `PutBack` (`ArchivePaths.Combine`, `ArchivePaths.cs:84`).
+- `CampaignExporter.cs:63, 79, 111-161, 314-350`: `withLogs` from `backup --play-logs` and `close`; `export` and `CalendarApply` pass false.
+- `ExportSummary.cs`: `ReadManifest` (`:320-324`) checks each `PlayLogs` entry with `IsSane`; `CheckPaths` (`:383`) runs `ArchivePaths.Refusal` and a 16 GiB cap apart from the 1 GiB (`:51`); `CheckEntries` (`:441`) expects `play-logs/` and each path. `ReadCampaign` (`:125`) reads `Manifest.Files` only, so `verify`, `compare`, restore's plan, `sequel` (`SequelDigest.cs:151`) and `ExtractCampaign` (`CampaignImporter.cs:114`) never touch logs.
+- `CampaignBackup.cs:39-40`, `CampaignCloser.cs:107-108`: `PlayLogs.Check` after `ReadCampaign`. Removal runs after the close's `try` (`:101-144`), not as a step.
+- `CampaignArguments.cs`: `--play-logs` for `backup`.
+- Lines: `backed up X: N files and L play logs to ...`; `would close X: ... (R play logs to remove)`; `closed X: ...; removed R play logs` or `...; could not remove K play logs: they stay in Claude Code's folder`; `restored ...; put back P play logs`; `moved X's backups to exports/backups/X/`. Each keeps its first word and the backup's file name.
+
+**Kit.** `dmc-migrate-campaign/SKILL.md:16, 47` and `kit/migrations/012-harptos-calendar.md:47`: the new folder (about +10 bytes in all). `dmc-close-campaign/SKILL.md:9`: "with a copy in `exports/`" goes (about -24). `dmc-new-campaign/SKILL.md:51`: `` `backups/`, `` goes (about -13). No skill offers `--play-logs`: the player asks, and DMC finds it in `dmc campaign backup --help`.
 
 ## The simpler way considered
 
-Logs in a folder beside `backups/`, topped up: smaller, but the maintainer chose the ZIP (#353). Writes-only matching: misses the two resumes that wrote nothing; the fallback is about 15 lines, kept.
+Logs beside the ZIP, topped up: the maintainer chose the ZIP (#353). A kit migration to move `backups/`: the migrate skill backs up into the folder being moved, and closed campaigns are never migrated; one `MoveLegacy` at start is smaller and reaches every command.
 
 ## Cost (Development 1)
 
-0 bytes in `kit/dm-rules.md` and every kit skill; no kit file changes; about 6 tokens more in a line read once a migration or close. `dmc size` unchanged. Measured 2026-12-10 on the maintainer's log folder (409 files, 1,056 MB): ZIP 555 MB, written in 15 s, entries re-hashed in 3 s, whole-file hash 0.5 s; the issue's 30% was for the largest logs alone. Within the Bash tool's 2 minute default (unverified for players' settings). Disk: up to 3 counted backups (`BackupFolder.cs:36`) and a closing pair, about 2.8 GB for such a campaign. Pruning unchanged.
+`kit/dm-rules.md` 0 bytes; skills and migration 012 about -27 bytes in all. `dmc size` unchanged. Output lines about 6 tokens longer, read at a migration or close; the move line shows once. Measured 2026-12-10 on the maintainer's log folder (409 files, 1,056 MB): ZIP 555 MB, 15 s to write, 3 s to check. `close` scans the logs twice (plan, then `--yes`). Closing backup written once (was twice). The slip test was dropped (#343, spec 059), so none is run.
 
 ## Migration (Development 2)
 
-None: campaign files do not change, backups gain an optional section.
+No standard change: `backups/` is not a campaign file; `MoveLegacy` moves it.
 
 ## Install (Development 3)
 
-No new step or dependency.
+No new step or dependency; install writes nothing under `adventures/` or `exports/`.
 
 ## Tests and documents
 
-`BackupTests`, `ClosingBackupTests`, `CampaignCloseTests`, `RestoreTests`, `ExportBackupsTests`, `CampaignRoundTripTests`, calendar tests (no logs), new `PlayLogsTests` (writes, two campaigns, reads fallback, both separators, `/d/` form, relative paths, subagents, a growing file, a crafted path).
-
-Documents: `.docs/campaign-files.md`, `.docs/dmc-reference.md`, `.docs/user-guide.md`, `.docs/decisions.md`, `.docs/roadmap.md`; `.claude/skills/review-transcript/SKILL.md:19` one line: a closed campaign's logs are in its closing backup's `play-logs/`; extract and pass `dmc digest --logs`.
+Changed: every test that names `backups/` (`git grep -l backups -- tests`, 28 files, prompt tests included). New: `PlayLogsTests`, `MoveLegacyTests`. Documents: `.docs/campaign-files.md`, `architecture.md`, `product-overview.md`, `dmc-reference.md`, `user-guide.md`, `roadmap.md`; `decisions.md:849` (the gitignore decision) replaced; `.claude/skills/review-transcript/SKILL.md:19` (a closed campaign's logs are in its first closing backup).
 
 ## Decisions taken
 
-- Format 2 only with logs (above).
-- Protect logs written in the last 10 minutes rather than look up the running session: it also covers another open session. Unverified that Claude Code exposes the session id to a Bash command. A close run outside Claude Code within 10 minutes of play keeps that log.
-- File history goes with its session.
-- Out of scope: sessions started from a subfolder (another `projects/` folder), and campaigns closed before this change (rorns-landing, the-silver-egg), whose logs stay in Claude Code's folder and `D:\Claude\log-archive`.
+- Format 2 only with logs. The 10-minute guard is per session (unverified that Claude Code gives a Bash command its session id). File history goes with its session.
+- Out of scope: sessions started from a subfolder; logs of campaigns closed before this change (rorns-landing, the-silver-egg), which stay in Claude Code's folder and `D:\Claude\log-archive`.
 
 ## Left for the maintainer
 
-1. The read fallback (20 reads, 5 times the next). Recommend keep.
-2. An older `dmc` cannot open a backup with logs. Recommend accept: `dmc update` is one step.
-3. About 2.8 GB of backups for a long campaign. Recommend accept, pruning unchanged.
+1. The closing backup leaves git (kept for a sequel, `adventures.gitignore:24`); a sequel elsewhere needs `exports/backups/` too. Recommend accept.
+2. Old `exports/<campaign>_closed_*.zip` copies stay. Recommend leave them.
+3. The read fallback (20 reads, 5 times the next). Recommend keep.

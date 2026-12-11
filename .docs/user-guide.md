@@ -148,6 +148,7 @@ When positions matter, DMC opens a map in your web browser: a grid with walls, t
 - Hovering over a token shows who it is.
 - In a fight, a "Turn order" list beside the grid shows who acts when, numbered, with whose turn it is highlighted, so you can plan ahead.
 - Every map is to scale. Fights use 5 ft squares, or 30 ft squares for very large places; overland maps use 1, 6 or 60 miles a square.
+- Fights can use hexes instead of squares: tell DMC "use hexes for maps" and it sets `Map grid: hex` in your player options (for every campaign, or just this one). New places are then drawn in hexes, with the same cell names, and distances are counted in hexes. Places already drawn keep their grid. Squares are the default because most rooms and corridors are built on right angles.
 - The map shows only what your character has seen.
 - The map is a local file, `adventures/<campaign>/maps/live.html`. Nothing is uploaded.
 

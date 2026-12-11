@@ -60,6 +60,7 @@ Rules for the grid:
 
 - One character per cell, no spaces between cells, every row the same length. A space means nothing is there (pad short rows with spaces).
 - Every map is to scale, never squeezed, under about 30 cells wide. Combat uses 5 ft squares (the default), or `"cell_ft": 30` when the place is too large for 5 ft (a battlefield, a wide cavern, a town); draw only the part in play and describe the rest in `"edges"`. A combat on a saved place larger than the part in play sets `"view": {"cols": "C-R", "rows": "3-17"}` in `live.json` to that part before any cell goes into the tracker, so the map is drawn at that size under the place's own cell names; never run combat on a trimmed copy of the place. Never use a mile scale for combat: 5280, 31680 and 316800 (1, 6, 60 miles a square) are for overland travel maps. A scene takes its place's scale; it cannot change it.
+- When the player options say `Map grid: hex`, a new place at 5 or 30 ft gets `"hex": true` (see `map-format.md` § Hex maps); a saved place keeps its own grid.
 - North is up unless `"north"` says otherwise (`"down"`, `"left"`, `"right"`, or `null` when no direction has been established).
 - Cells are named by column letter and row number, as printed along the edges of the picture: `E4` is the fifth cell of the fourth row. Use the same names in the combat tracker's Position column and when talking to the player, who can answer the same way ("I move to F4").
 
@@ -111,6 +112,6 @@ When the player options say the player is remote (`Maps are shown as: remote`), 
 
 ## When there is no picture
 
-If the player options ask for text maps, draw the same grid in a fenced code block instead: plain ASCII, a space between cells, the legend underneath, 30 cells wide at most. Keep the same scale and state it under the legend ("1 square = 5 ft").
+If the player options ask for text maps, draw the same grid in a fenced code block instead: plain ASCII, a space between cells, the legend underneath, 30 cells wide at most. Keep the same scale and state it under the legend ("1 square = 5 ft"). On a hex map, indent rows 2, 4, 6... by one character.
 
 For relationships that are not spatial (a faction web, a family tree, a timeline), a simple indented list or box-and-arrow diagram in a code block is still the right tool.

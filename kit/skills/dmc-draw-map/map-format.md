@@ -132,3 +132,19 @@ approximate: "about 90 ft", and "same square (within 30 ft)" for one cell. On a 
 straight-line distance between cell centres, to the nearest mile ("about 25 miles"). A run prints one line for each
 pair of creatures under a heading that gives the scale; `--measure` prints one line, for example
 `B2 to E4: 3 squares, 15 ft (straight line, walls ignored)`.
+
+## Hex maps
+
+`"hex": true` draws the map in pointy-top hexes instead of squares, at 5 or 30 ft (never at a mile scale). Absent or
+`false` means squares. The grid is written the same way, one character per cell; rows 2, 4, 6... are drawn shifted
+half a hex right, and cells keep their names (`E4`). A scene cannot change its place's `"hex"`.
+
+- Every hex has six neighbours, each one hex (`"cell_ft"`) away. Distances count the fewest hexes between the nearest
+  cells: `B2 to F4: 5 hexes, 25 ft`.
+- At 5 ft, `size` 2, 3 and 4 cover 3, 7 and 12 hexes (DMG 2024, p. 44), with `"at"` the left hex of the creature's top
+  row: 2 is a triangle (that hex, the one east of it, and the one below between them), 3 a hex and its ring (rows of
+  2, 3 and 2), 4 three hexes in each of four rows. A ring's middle row reaches half a hex left of `"at"`.
+- An aura covers every hex within its reach, counted in hexes.
+- Areas and cover on hexes (DMG 2024, pp. 44-45): an area affects every hex it covers at least half of. For cover,
+  trace lines from one corner of the attacker's hex to the six corners of one hex the target occupies: 1 to 3
+  blocked is half cover, 4 or more three-quarters.

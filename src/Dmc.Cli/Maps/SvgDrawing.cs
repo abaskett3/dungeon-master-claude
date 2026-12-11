@@ -57,6 +57,39 @@ public static class SvgDrawing
     /// <summary>When more share a cell, the last place is a "+N" badge.</summary>
     public const int ShownInACell = 4;
 
+    /// <summary>The height of a pointy-top hex whose width is <see cref="Cell"/> (plan 069).</summary>
+    public static readonly double HexHeight = Cell * 2 / Math.Sqrt(3);
+
+    /// <summary>How far apart the rows of a hex map are: three quarters of <see cref="HexHeight"/>.</summary>
+    public static readonly double HexRowStep = Cell * Math.Sqrt(3) / 2;
+
+    /// <summary>
+    /// The one place a cell becomes pixels (plan 069): the top-left corner of a <see cref="Cell"/>-sized box centred on
+    /// the cell, relative to where the grid's first column and row start. On squares the box is the square. On hexes
+    /// the rows are <see cref="HexRowStep"/> apart and each odd row (counted from 0) is shifted half a hex right; the
+    /// box is the square inside the hex, where a tile's glyphs and a creature fit.
+    /// </summary>
+    /// <param name="col">The column, from 0.</param>
+    /// <param name="row">The row, from 0.</param>
+    /// <param name="hex">True on a hex map.</param>
+    public static (double X, double Y) CellBox(int col, int row, bool hex) =>
+        hex ? (col * Cell + (row & 1) * Cell / 2.0, row * HexRowStep + (HexHeight - Cell) / 2) : (col * Cell, row * Cell);
+
+    /// <summary>An SVG polygon for a pointy-top hex of width <paramref name="s"/> whose bounding square starts at x, y.</summary>
+    /// <param name="x">The left edge of the square the hex is centred in.</param>
+    /// <param name="y">The top edge of that square.</param>
+    /// <param name="s">The hex's width, which is the square's side.</param>
+    /// <param name="attributes">The fill, stroke and anything else, written after the points.</param>
+    static string HexPolygon(double x, double y, double s, string attributes)
+    {
+        double cx = x + s / 2, cy = y + s / 2, r = s / Math.Sqrt(3);
+        string points = string.Join(" ", new[]
+        {
+            (cx, cy - r), (cx + s / 2, cy - r / 2), (cx + s / 2, cy + r / 2), (cx, cy + r), (cx - s / 2, cy + r / 2), (cx - s / 2, cy - r / 2),
+        }.Select(p => $"{F(p.Item1)},{F(p.Item2)}"));
+        return $"<polygon points=\"{points}\" {attributes}/>";
+    }
+
     /// <summary>The colour of a kind of creature (<see cref="MapRules.Kinds"/>).</summary>
     static string Kinded(string kind) => MapRules.Kinds.First(k => k.Kind == kind).Color;
 
@@ -129,13 +162,19 @@ public static class SvgDrawing
     /// <param name="y">The top edge.</param>
     /// <param name="s">The side of the square: <see cref="Cell"/> on the map, smaller in the key.</param>
     /// <param name="color">The legend entry's colour, which replaces the terrain's main one; null for the default.</param>
-    public static string Tile(string terrain, int symbol, double x, double y, double s, string? color = null)
+    /// <param name="hex">True on a hex map (plan 069): the tile's ground is a hex of width <paramref name="s"/> centred in the square, and its glyphs stay in the square.</param>
+    public static string Tile(string terrain, int symbol, double x, double y, double s, string? color = null, bool hex = false)
     {
         var @out = new StringBuilder();
 
         void Rect(string fill, double inset = 0.0, int rx = 0, string? stroke = null)
         {
             string extra = stroke is not null ? $" stroke=\"{stroke}\" stroke-width=\"1\"" : "";
+            if (hex && inset == 0.0) // the tile's ground: the whole hex
+            {
+                @out.Append(HexPolygon(x, y, s, $"fill=\"{fill}\"{extra}"));
+                return;
+            }
             @out.Append($"<rect x=\"{F(x + inset)}\" y=\"{F(y + inset)}\" width=\"{F(s - 2 * inset)}\" "
                         + $"height=\"{F(s - 2 * inset)}\" rx=\"{rx}\" fill=\"{fill}\"{extra}/>");
         }
@@ -287,9 +326,11 @@ public static class SvgDrawing
     /// <param name="hidden">The creatures that are not drawn. The badge counts them.</param>
     /// <param name="x0">The left edge of the grid.</param>
     /// <param name="y0">The top edge of the grid.</param>
-    static string DrawBadge(int col, int row, double dx, double dy, List<Token> hidden, int x0, int y0)
+    /// <param name="hex">True on a hex map.</param>
+    static string DrawBadge(int col, int row, double dx, double dy, List<Token> hidden, double x0, double y0, bool hex)
     {
-        double cx = x0 + col * Cell + dx, cy = y0 + row * Cell + dy;
+        var (bx, by) = CellBox(col, row, hex);
+        double cx = x0 + bx + dx, cy = y0 + by + dy;
         string tip = "Also here: " + string.Join(", ", hidden.Select(t => t.Name));
         return $"<g><title>{Py.HtmlEscape(tip)}</title>"
                + $"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{Num(SlotRadius)}\" fill=\"{Muted}\" stroke=\"#ffffff\" stroke-width=\"2.5\"/>"
@@ -306,15 +347,24 @@ public static class SvgDrawing
     /// <param name="y0">The top edge of the grid, or the sample's centre when <paramref name="legendScale"/> is given.</param>
     /// <param name="legendScale">The radius of the small sample drawn in the key; null to draw the creature on the map.</param>
     /// <param name="slot">Where in its cell to draw it, in pixels from the cell's top-left corner, when the cell is shared (see <see cref="SharedSlots"/>); null to draw it across the cells it covers.</param>
-    static string DrawToken(Token token, double x0, double y0, int? legendScale = null, (double Dx, double Dy)? slot = null)
+    /// <param name="hex">True on a hex map: the creature is centred on the middle of its hexes.</param>
+    static string DrawToken(Token token, double x0, double y0, int? legendScale = null, (double Dx, double Dy)? slot = null, bool hex = false)
     {
         string color = Kinded(token.Kind);
         double cx, cy, radius;
         if (slot is { } place)
         {
-            cx = x0 + token.Col * Cell + place.Dx;
-            cy = y0 + token.Row * Cell + place.Dy;
+            var (bx, by) = CellBox(token.Col, token.Row, hex);
+            cx = x0 + bx + place.Dx;
+            cy = y0 + by + place.Dy;
             radius = SlotRadius;
+        }
+        else if (legendScale is null && hex)
+        {
+            // the middle of its hexes, and a circle that stays inside them: 1, 3, 7 or 12 hexes
+            cx = x0 + token.Cells.Average(p => CellBox(p.Col, p.Row, true).X) + Cell / 2.0;
+            cy = y0 + token.Cells.Average(p => CellBox(p.Col, p.Row, true).Y) + Cell / 2.0;
+            radius = token.Span switch { 2 => Cell * 0.8, 3 or 4 => Cell * 1.5, _ => Cell / 2.0 } - 4;
         }
         else if (legendScale is null)
         {
@@ -372,7 +422,8 @@ public static class SvgDrawing
     /// creatures and the key to the symbols. Its size is worked out from the contents, in the units the PNG uses as
     /// pixels. With a <see cref="MapModel.View"/>, only those columns and rows are drawn, under their own names, and the
     /// creatures outside it are named under the map; each creature's <see cref="Aura"/> is shaded under it (spec 016
-    /// FR-025). A map with neither draws exactly as before.
+    /// FR-025). A map with neither draws exactly as before. A hex map (<see cref="MapModel.Hex"/>, plan 069) draws
+    /// each cell as a pointy-top hex in offset rows, through <see cref="CellBox"/>; a square map draws exactly as before.
     /// </summary>
     /// <param name="m">A map that passed <see cref="MapChecker.Check"/>.</param>
     public static string Render(MapModel m)
@@ -381,6 +432,12 @@ public static class SvgDrawing
         var view = m.View ?? new MapView(0, 0, m.Cols - 1, m.Rows - 1);
         int cols = view.Col1 - view.Col0 + 1, rows = view.Row1 - view.Row0 + 1;
         int mapW = cols * Cell, mapH = rows * Cell;
+        bool hex = m.Hex;
+        if (hex) // plan 069: offset rows of hexes, half a hex wider where an odd row is drawn
+        {
+            mapW += rows > 1 || (view.Row0 & 1) == 1 ? Cell / 2 : 0;
+            mapH = (int)Math.Ceiling((rows - 1) * HexRowStep + HexHeight);
+        }
         // An edge's caption describes that edge of the whole place: under a view it is drawn only where the view reaches
         // that edge, never at a border in the middle of the place (the code review of PR #230).
         var edges = m.Edges.Where(e => e.Key switch
@@ -424,7 +481,8 @@ public static class SvgDrawing
         }
 
         int y0 = y + Gutter; // top edge of the grid
-        int gx = x0 - view.Col0 * Cell, gy = y0 - view.Row0 * Cell; // where cell A1 would be, so every cell keeps its place
+        // where cell A1 would be, so every cell keeps its place; a view on a hex map keeps each row's own shift
+        double gx = x0 - view.Col0 * Cell, gy = y0 - view.Row0 * (hex ? HexRowStep : Cell);
 
         // tiles
         for (int r = view.Row0; r <= view.Row1; r++)
@@ -435,20 +493,23 @@ public static class SvgDrawing
                 if (symbol == ' ')
                     continue;
                 var entry = m.Legend[symbol];
-                @out.Add(Tile(entry.Terrain, symbol, gx + c * Cell, gy + r * Cell, Cell, entry.Color));
+                var (bx, by) = CellBox(c, r, hex);
+                @out.Add(Tile(entry.Terrain, symbol, gx + bx, gy + by, Cell, entry.Color, hex));
             }
         }
 
         // coordinates on all four sides
         for (int c = 0; c < cols; c++)
         {
-            double cx = x0 + c * Cell + Cell / 2.0;
-            @out.Add(Text(cx, y0 - 8, Cells.ColName(view.Col0 + c), 12, Muted, "middle"));
-            @out.Add(Text(cx, y0 + mapH + 17, Cells.ColName(view.Col0 + c), 12, Muted, "middle"));
+            // over the top row's cell and under the bottom row's, which on a hex map may be shifted
+            double topX = gx + CellBox(view.Col0 + c, view.Row0, hex).X + Cell / 2.0;
+            double bottomX = gx + CellBox(view.Col0 + c, view.Row1, hex).X + Cell / 2.0;
+            @out.Add(Text(topX, y0 - 8, Cells.ColName(view.Col0 + c), 12, Muted, "middle"));
+            @out.Add(Text(bottomX, y0 + mapH + 17, Cells.ColName(view.Col0 + c), 12, Muted, "middle"));
         }
         for (int r = 0; r < rows; r++)
         {
-            double cy = y0 + r * Cell + Cell / 2.0 + 4;
+            double cy = gy + CellBox(view.Col0, view.Row0 + r, hex).Y + Cell / 2.0 + 4;
             @out.Add(Text(x0 - 8, cy, Num(view.Row0 + r + 1), 12, Muted, "end"));
             @out.Add(Text(x0 + mapW + 8, cy, Num(view.Row0 + r + 1), 12, Muted, "start"));
         }
@@ -471,8 +532,9 @@ public static class SvgDrawing
         // labels: text on a pale plate, centred on the cell
         foreach (var label in m.Labels.Where(l => view.Holds(l.Col, l.Row)))
         {
-            double lx = gx + label.Col * Cell + Cell / 2.0;
-            double ly = gy + label.Row * Cell + Cell / 2.0;
+            var (bx, by) = CellBox(label.Col, label.Row, hex);
+            double lx = gx + bx + Cell / 2.0;
+            double ly = gy + by + Cell / 2.0;
             double w = Py.Len(label.Text) * 6.4 + 10;
             @out.Add($"<rect x=\"{F(lx - w / 2)}\" y=\"{F(ly - 9)}\" width=\"{F(w)}\" height=\"18\" rx=\"4\" "
                      + "fill=\"#fffdf5\" fill-opacity=\"0.88\" stroke=\"#8a8371\" stroke-width=\"0.8\"/>");
@@ -482,12 +544,27 @@ public static class SvgDrawing
         // auras, under the creatures: every cell within reach, clipped to the part drawn (spec 016 FR-025)
         foreach (var token in m.Tokens.Where(t => t.Aura is not null))
         {
+            if (hex) // plan 069: each hex within reach, shaded
+            {
+                string tint = Kinded(token.Kind);
+                var shaded = token.AuraCells(m.Cols, m.Rows, m.CellFt).Where(p => view.Holds(p.Col, p.Row)).ToList();
+                if (shaded.Count == 0)
+                    continue;
+                @out.Add($"<g><title>{Py.HtmlEscape($"{token.Name}: {token.Aura!.Name}, {token.Aura.Ft} ft")}</title>"
+                         + string.Concat(shaded.Select(p =>
+                         {
+                             var (bx, by) = CellBox(p.Col, p.Row, true);
+                             return HexPolygon(gx + bx, gy + by, Cell, $"fill=\"{tint}\" fill-opacity=\"0.18\"");
+                         }))
+                         + "</g>");
+                continue;
+            }
             var (c0, r0, c1, r1) = token.AuraArea(m.Cols, m.Rows, m.CellFt)!.Value;
             (c0, r0, c1, r1) = (Math.Max(c0, view.Col0), Math.Max(r0, view.Row0), Math.Min(c1, view.Col1), Math.Min(r1, view.Row1));
             if (c0 > c1 || r0 > r1)
                 continue;
             string color = Kinded(token.Kind);
-            @out.Add($"<rect x=\"{gx + c0 * Cell}\" y=\"{gy + r0 * Cell}\" width=\"{(c1 - c0 + 1) * Cell}\" height=\"{(r1 - r0 + 1) * Cell}\" "
+            @out.Add($"<rect x=\"{(int)gx + c0 * Cell}\" y=\"{(int)gy + r0 * Cell}\" width=\"{(c1 - c0 + 1) * Cell}\" height=\"{(r1 - r0 + 1) * Cell}\" "
                      + $"fill=\"{color}\" fill-opacity=\"0.18\" stroke=\"{color}\" stroke-width=\"2\" stroke-dasharray=\"6 4\">"
                      + $"<title>{Py.HtmlEscape($"{token.Name}: {token.Aura!.Name}, {token.Aura.Ft} ft")}</title></rect>");
         }
@@ -498,12 +575,12 @@ public static class SvgDrawing
         foreach (var token in drawn)
         {
             if (!slots.TryGetValue(token.Id, out var slot))
-                @out.Add(DrawToken(token, gx, gy));
+                @out.Add(DrawToken(token, gx, gy, hex: hex));
             else if (slot is not null) // null: too many in one cell, shown as +N
-                @out.Add(DrawToken(token, gx, gy, slot: slot));
+                @out.Add(DrawToken(token, gx, gy, slot: slot, hex: hex));
         }
         foreach (var (col, row, dx, dy, hidden) in badges)
-            @out.Add(DrawBadge(col, row, dx, dy, hidden, gx, gy));
+            @out.Add(DrawBadge(col, row, dx, dy, hidden, gx, gy, hex));
 
         y = y0 + mapH + Gutter;
         if (edges.TryGetValue("bottom", out string? bottomText))
@@ -519,7 +596,7 @@ public static class SvgDrawing
         // scale bar and compass, under the map
         y += 22;
         @out.Add($"<path d=\"M{Pad} {y - 9} v8 h{Cell} v-8\" fill=\"none\" stroke=\"{Ink}\" stroke-width=\"1.5\"/>");
-        string scale = $"1 square = {Distances.FormatDistance(1, m.CellFt)}";
+        string scale = $"1 {(hex ? "hex" : "square")} = {Distances.FormatDistance(1, m.CellFt)}";
         if (m.ScaleNote.Length > 0)
             scale += $". {m.ScaleNote}";
         int sx = Pad + Cell + 10;
@@ -596,7 +673,7 @@ public static class SvgDrawing
             {
                 string label = $"{token.Name}  ·  {Cells.CellName(token.Col, token.Row)}";
                 if (token.Size > 1)
-                    label += $" ({token.SizeText}×{token.SizeText})";
+                    label += hex ? $" ({HexGrid.Count(token.Size)} hexes)" : $" ({token.SizeText}×{token.SizeText})";
                 if (token.Note.Length > 0)
                     label += $"  ·  {token.Note}";
                 if (token.Aura is { } aura)
@@ -613,7 +690,7 @@ public static class SvgDrawing
             Heading("Key");
             foreach (var (symbol, entry) in shown)
             {
-                @out.Add(Tile(entry.Terrain, symbol, panelX, py, 24, entry.Color));
+                @out.Add(Tile(entry.Terrain, symbol, panelX, py, 24, entry.Color, hex));
                 EntryText(Wrap(entry.Name, chars));
             }
         }

@@ -99,6 +99,6 @@ options file without it means square. This is the "new optional field that an ol
 
 ## Left for the maintainer
 
-1. **The 12-hex Gargantuan shape.** Recommendation: copy the DMG p. 44 diagram at build and check it against the
-   picture. If it can't be read, use the 7-hex ring plus the next five hexes of the row below, and say so in the PR.
+1. **The 12-hex Gargantuan shape.** Recommendation: copy the DMG p. 44 diagram at build. Built: the diagram could not be
+   read reliably, so it is three hexes in each of four rows (simpler than a ring plus five). Flagged in the PR.
 2. **The setting's name.** Recommendation: `Map grid: square`, next to `Maps are shown as`.

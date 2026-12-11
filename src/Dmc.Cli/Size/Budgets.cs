@@ -14,7 +14,7 @@ internal static class Budgets
     /// <summary><c>game-state.md</c>, read whole at every resume: the present moment only (it replaced "about 100 lines").</summary>
     public const int GameState = 6400;
 
-    /// <summary><c>story/dm-notes.md</c>, read whole at every resume: what is still ahead (it replaced "about 150 lines").</summary>
+    /// <summary><c>story/dm-notes.md</c>, the whole file, though the resume reads it to its secrets since spec 051: what is still ahead (it replaced "about 150 lines").</summary>
     public const int DmNotes = 16000;
 
     /// <summary>The <b>About this player</b> section of <c>dm-notes.md</c> (it replaced "about 40 lines").</summary>
@@ -47,10 +47,10 @@ internal static class Budgets
     /// Canon under this size is read whole at resume; at or over it, the resume reads its always-read sections and the
     /// scene's best matches (<c>dmc recall --scene</c>, spec 013 FR-007, research R3). Spec 013 set it at 6,000 (9,600
     /// now); its gate found canon slips rise (2 in Rorn's Landing's sessions 55 and 56 against a baseline of 0.04 a
-    /// session), so FR-026's rollback puts it back at <see cref="CanonLimit"/>: canon is read whole until a full save
-    /// archives it.
+    /// session), so FR-026's rollback put it back at <see cref="CanonLimit"/>. Spec 051 sets it at what the scene read
+    /// can print (<see cref="SceneReadBytes"/>, 4,800 tokens), so only a canon no larger than that is read whole.
     /// </summary>
-    public const int CanonWholeBelow = CanonLimit;
+    public const int CanonWholeBelow = SceneReadBytes * 2 / 5;
 
     /// <summary>
     /// The most bytes <c>dmc recall --scene</c> prints: about 4,800 tokens of canon lines ranked for the scene, the cut the
@@ -59,7 +59,7 @@ internal static class Budgets
     /// </summary>
     public const int SceneReadBytes = 12000;
 
-    /// <summary>A full save archives canon over this size (it replaced "about 230 lines"). Since spec 013's canon rollback it is also <see cref="CanonWholeBelow"/>, under which the resume reads canon whole.</summary>
+    /// <summary>A full save archives canon over this size (it replaced "about 230 lines"). From spec 013's canon rollback to spec 051 it was also <see cref="CanonWholeBelow"/>.</summary>
     public const int CanonLimit = 30400;
 
     /// <summary>A full save that finds canon over <see cref="CanonLimit"/> archives it down below this, so the next session's additions do not push it straight back over (it replaced "about 200 lines").</summary>

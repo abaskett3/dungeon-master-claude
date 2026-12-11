@@ -40,10 +40,14 @@ internal static partial class ReadSet
     /// <summary>Canon's always-read section of rulings.</summary>
     internal const string Rulings = "Rulings";
 
-    /// <summary>Canon's always-read section of prices, debts and promises.</summary>
+    /// <summary>
+    /// Canon's section of prices, debts and promises. Never archived, but not read at resume since spec 051: the scene
+    /// read and the hook search it like the other sections, and its comment's "Always read" in campaigns made before spec
+    /// 051 is ignored.
+    /// </summary>
     internal const string Prices = "Prices, debts and promises";
 
-    /// <summary>The words in a canon section's comment that make it always read.</summary>
+    /// <summary>The words in a canon section's comment that make it always read (<see cref="Prices"/> excepted).</summary>
     internal const string AlwaysRead = "Always read";
 
     /// <summary>The heading of a companion's play card, the first <c>## </c> section of the sheet (spec 013 research R1).</summary>
@@ -52,10 +56,28 @@ internal static partial class ReadSet
     /// <summary>The option of <c>dmc recall</c> the resume runs for canon's scene matches (spec 013 research R3).</summary>
     internal const string SceneOption = "--scene";
 
+    /// <summary>The heading (a prefix, so <c>## Secrets and clues</c> matches) where the resume stops reading <c>dm-notes.md</c> (spec 051 FR-001).</summary>
+    internal const string SecretsHeading = "## Secrets";
+
+    /// <summary>The heading (a prefix) of a section of <c>dm-notes.md</c> the resume reads after its stop at <see cref="SecretsHeading"/> (spec 051 FR-001).</summary>
+    internal const string AboutThisPlayerHeading = "## About this player";
+
+    /// <summary>
+    /// The heading (a prefix) of the other section of <c>dm-notes.md</c> the resume reads after its stop at
+    /// <see cref="SecretsHeading"/>: what falls due is DMC's to raise, not the player's (spec 051, PR review).
+    /// </summary>
+    internal const string ForeshadowingHeading = "## Foreshadowing";
+
+    /// <summary>
+    /// The headings (prefixes) of <c>dm-notes.md</c> that must come before <see cref="SecretsHeading"/> for the resume to
+    /// stop there; a file with one after it is read whole, so a file in another order never loses its plans.
+    /// </summary>
+    internal static readonly string[] MustPrecedeSecrets = ["## Arc plan", "## Antagonists", "## Opposition"];
+
     /// <summary>Every marker above, which <c>dmc-resume-campaign</c> § 2 must contain (checked by <c>ToolkitTests</c>).</summary>
     internal static readonly string[] Markers =
         [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotInParty, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
-         PlayCardHeading, SceneOption];
+         PlayCardHeading, SceneOption, SecretsHeading, AboutThisPlayerHeading, ForeshadowingHeading];
 
     /// <summary>The history headings, without their <c>## </c>.</summary>
     static readonly string[] HistoryHeadings = [HistoryHeading[3..], NotesHeading[3..], HistoryWithThePcHeading[3..]];
@@ -120,7 +142,7 @@ internal static partial class ReadSet
 
     /// <summary>
     /// The read set of a campaign, in the resume's order: item 1 (both player-options files), 2 (<c>game-state.md</c>),
-    /// 3 (<c>summary.md</c>), 4 (<c>dm-notes.md</c>), 5 (the sheets), 6 (the latest session log), 7 (canon) and 9 (the
+    /// 3 (<c>summary.md</c>), 4 (<c>dm-notes.md</c>, to its secrets), 5 (the sheets), 6 (the latest session log), 7 (canon) and 9 (the
     /// module files). Item 8, the maps, is never read into context, so it is not counted.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder, which holds <c>adventures/</c> and <c>modules/</c>.</param>
@@ -142,7 +164,7 @@ internal static partial class ReadSet
             ? new Part("game-state.md", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState)
             : Part.Absent("game-state.md", EntryState.Missing, BudgetKind.GameState, "missing"));
         parts.Add(Whole(Path.Combine(root, "story", "summary.md"), "story/summary.md", BudgetKind.Summary));
-        parts.Add(Whole(Path.Combine(root, "story", "dm-notes.md"), "story/dm-notes.md", BudgetKind.DmNotes));
+        parts.Add(DmNotes(Path.Combine(root, "story", "dm-notes.md")));
         parts.AddRange(Sheets(root, gameState));
         parts.Add(SessionLog(root, gameState));
         parts.Add(Canon(dmcFolder, campaign, root));
@@ -178,6 +200,57 @@ internal static partial class ReadSet
             return Part.Absent(shown, EntryState.Missing, budget, "missing");
         var lines = Measurement.ReadLines(path);
         return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, null, lines);
+    }
+
+    // ---------- item 4: dm-notes.md ----------
+
+    /// <summary>
+    /// <c>dm-notes.md</c> as the resume reads it (spec 051 FR-001): from the top to the line before its first heading that
+    /// starts <see cref="SecretsHeading"/>, then each later section that starts <see cref="ForeshadowingHeading"/> or
+    /// <see cref="AboutThisPlayerHeading"/>, one Read each; whole when it has no such Secrets heading, or when a heading of
+    /// <see cref="MustPrecedeSecrets"/> comes after it. The rest is recalled when it comes up.
+    /// </summary>
+    /// <param name="path">The file's full path.</param>
+    static Part DmNotes(string path)
+    {
+        const string shown = "story/dm-notes.md";
+        if (!File.Exists(path))
+            return Part.Absent(shown, EntryState.Missing, BudgetKind.DmNotes, "missing");
+        var lines = Measurement.ReadLines(path);
+        int stop = HeadingAt(lines, SecretsHeading, 0);
+        if (stop < 0)
+            return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.DmNotes, lines, null, lines);
+        if (MustPrecedeSecrets.Any(h => HeadingAt(lines, h, stop) >= 0))
+            return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.DmNotes, lines, "whole (a plan after its secrets)", lines);
+        var read = lines.GetRange(0, stop);
+        var names = new List<string>();
+        int extra = 0;
+        foreach (var (heading, name) in new[] { (ForeshadowingHeading, "Foreshadowing"), (AboutThisPlayerHeading, "About this player") })
+        {
+            int at = HeadingAt(lines, heading, stop);
+            if (at < 0)
+                continue;
+            int end = at + 1;
+            while (end < lines.Count && !Measurement.IsSectionHeading(lines[end].Text))
+                end++;
+            read.AddRange(lines.GetRange(at, end - at));
+            names.Add(name);
+            extra++;
+        }
+        string note = names.Count == 0 ? "to its secrets" : "to its secrets, and " + string.Join(" and ", names);
+        return new Part(shown, PartKind.ToSecrets, EntryState.Measured, BudgetKind.DmNotes, read, note, lines, ExtraCalls: extra);
+    }
+
+    /// <summary>The index of the first <c>## </c> heading at or after a line that starts with a prefix, ignoring case; -1 for none.</summary>
+    /// <param name="lines">The file's lines.</param>
+    /// <param name="prefix">The heading's start, <c>## </c> included.</param>
+    /// <param name="from">The first line to look at.</param>
+    static int HeadingAt(IReadOnlyList<Line> lines, string prefix, int from)
+    {
+        for (int i = from; i < lines.Count; i++)
+            if (Measurement.IsSectionHeading(lines[i].Text) && lines[i].Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                return i;
+        return -1;
     }
 
     // ---------- item 5: the sheets ----------
@@ -487,10 +560,10 @@ internal static partial class ReadSet
     // ---------- item 7: canon ----------
 
     /// <summary>
-    /// Canon (spec 013 FR-007 to FR-009): whole while it is under <see cref="Budgets.CanonWholeBelow"/>; at or over it,
-    /// its always-read sections (<see cref="Rulings"/>, <see cref="Prices"/>, and any section whose first comment says
-    /// <see cref="AlwaysRead"/>) and the characters <c>dmc recall --scene</c> prints, which <see cref="Retrieval.SceneRead"/>
-    /// builds, so the measure is what the resume reads.
+    /// Canon (spec 013 FR-007 to FR-009, spec 051 FR-002): whole while it is under <see cref="Budgets.CanonWholeBelow"/>;
+    /// at or over it, its always-read sections (<see cref="Rulings"/>, and any section other than <see cref="Prices"/>
+    /// whose first comment says <see cref="AlwaysRead"/>) and the characters <c>dmc recall --scene</c> prints, which
+    /// <see cref="Retrieval.SceneRead"/> builds, so the measure is what the resume reads.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
@@ -533,9 +606,10 @@ internal static partial class ReadSet
             while (end < lines.Count && !Measurement.IsSectionHeading(lines[end].Text))
                 end++;
             string heading = lines[i].Text[3..].Trim();
+            // Prices is searched since spec 051, though its comment in older campaigns says Always read.
             bool always = heading.Equals(Rulings, StringComparison.OrdinalIgnoreCase)
-                          || heading.Equals(Prices, StringComparison.OrdinalIgnoreCase)
-                          || FirstComment(lines, i + 1, end).Contains(AlwaysRead, StringComparison.OrdinalIgnoreCase);
+                          || (!heading.Equals(Prices, StringComparison.OrdinalIgnoreCase)
+                              && FirstComment(lines, i + 1, end).Contains(AlwaysRead, StringComparison.OrdinalIgnoreCase));
             if (always)
                 for (int k = i; k < end; k++)
                     kept[k] = true;

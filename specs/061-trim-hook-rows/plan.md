@@ -4,7 +4,7 @@
 
 Goal (#344): bring the prompt hook's per-turn cost back near what it was before records.
 
-Done when (proposed, Decision 1): `dmc context-check`, replayed on #291's turns of the dm-036 copy of Rorn's Landing **as play runs it** (each turn's own hook output kept in the log, the Present line as play last wrote it), has a mean at most 15% over the pre-records copy measured the same way (#344's "1,330 plus 15%", re-based to that method); #291's method is reported beside it; tests and docs are updated; CI is green.
+Done when (Decision 1, agreed with the maintainer on 2026-12-10 in the project thread): the **quick check** passes. It replays 15 play logs (526 typed turns), picked with seed 344 before any run, through `dmc context-check` as play runs it, in three arms: this branch on the dm-036 copy, `main` on the same copy, and `main` on the pre-records copy. Each turn's own output is kept in the log, and the Present line is as play last wrote it. The check passes when the branch's mean tokens a turn is at most 1.15 times the pre-records arm's, the 85% one-sided bootstrap bound over the 15 logs is also at most 1.15, no word line repeats within a log part, and no output passes the 9,500-byte cap. Under 30 minutes; no model. Tests and docs are updated, and CI is green. A full 123-log run is for the maintainer to ask for after a pass.
 
 ## What #291's 2,112 measured
 
@@ -58,10 +58,7 @@ Tests (`RowsReminderContract`, in-process and black-box; logs written with strin
 
 Existing tests stay, `:135` and #342's `ALongUnknownLineNeverKeepsOutTheRestOfABlock` included.
 
-Measure, on the maintainer's computer (scripts and results stay out of the repository, as #291's did, since they hold play text):
-- Three arms on the same turns: the branch build, `main`, and the pre-records copy restored from its backup.
-- Each turn's log is cut before the message, with play's original `UserPromptSubmit` attachments replaced by the arm's own earlier outputs. The copy's Present line is set to play's last before the turn.
-- Report mean, median, max, p95 and run time per arm under this method, and under #291's.
+Measure: `Measure-HookQuickCheck.ps1` (project files `344/`; it stays out of the repository because it reads play logs, as #291's scripts did). The maintainer runs it with one command after the build, and it prints one summary table. It builds both `dmc` copies from worktrees and restores the pre-records arm from `rorns-landing_backup_20261128164223.zip`, stopping if it holds `records/`. It reads each log once and replays each typed turn: the log up to the message, play's own `UserPromptSubmit` output left out, the arm's earlier outputs put back after their messages, and the Present line set. It reports mean, median, p95, max, outputs over the cap, median run time and repeated word lines per arm. `-Also291` adds #291's method for comparison. Why 15 logs is enough: 2,000 resamples of 15 logs through the port put the rows mean between 58 and 90 tokens 85% of the time, against a margin of about 200 tokens.
 
 Documents:
 - `.docs/dmc-reference.md:1010`: once per log part.
@@ -76,6 +73,6 @@ Documents:
 
 ## Decisions for the maintainer
 
-1. **Measure as play runs it, against a pre-records arm measured the same way.** Recommended. #291's method charges a scene's first message on every turn, and under it the line cannot be met without cutting the "says" lines, which are the part's purpose.
+1. **Measure as play runs it, against a pre-records arm measured the same way, with the 15-log quick check.** Agreed with the maintainer on 2026-12-10. #291's method charges a scene's first message on every turn, and under it the line cannot be met without cutting the "says" lines, which are the part's purpose.
 2. **Word lines once per log part** (reverses spec 032's "each time"). Recommended: it is the largest per-turn repeat left, for a small change. The other answer is no code change.
 3. **Keep the "called" line** (`.docs/decisions.md:1107`). Recommended: 14 tokens a turn in play is not worth reopening that ruling.

@@ -1497,3 +1497,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Kept:** the removal guards (`SpecKitStaysRemoved`, `NothingStillPointsAtTheOldScripts`, `NoKitFileNamesTheOldInstall`, `DmcRequiredTests`), the error tests that pin exit code 2, and the prompt tests that pin sentences, which are a separate decision. `review-transcript` § 7's slip count and its test are untouched.
 - **Cost:** 0 bytes; no kit file or binary change, so no migration.
 - **Source:** Issue #364; `specs/066-test-cleanup/plan.md`; the audit report of 2026-12-11.
+
+## A boss battle is the right time to attack the boss (issue #367, plan 067)
+
+- **Date:** 2026-12-11
+- **Decision:** `kit/dm-rules.md` § Fun first: the first attack on an NPC the main plot needs gets its "no, but" with no roll, and never in that NPC's own boss battle (`dmc-plan-encounter`) or a module's climax, where `dmc-plan-encounter` is not read; after that, as before, the dice fall where they fall. This amends the first-attack rule of issue #216 (the entry "Yes, and" and "no, but", above): the boss battle is now a second case where it does not apply. A plot-critical lieutenant fighting inside another boss's battle is still protected from a first attack.
+- **The maintainer's rulings (2026-12-11, #367):** "if the boss battle is appropriate then we should just roll"; a disguised boss attacked on a hunch in act 1 gets no roll; only the first attack is protected, not every attack before the boss battle.
+- **Reason:** PR #366's code review found (and PR #368's review added the module's climax) that a boss battle that is the party's first attack on its boss would open on a blocked blow. The rule exists to stop an attack at the wrong time, and the boss battle is the right time.
+- **Rejected:** leaving it (a disguised antagonist's boss battle is often the first attack); protecting the NPC until their boss battle (the maintainer chose one protected attack, so a player's choice still has consequences).
+- **Cost:** `kit/dm-rules.md` +88 bytes (31,837 to 31,925, cap raised to that; about 22 tokens a turn).
+- **Migration:** none.
+- **Source:** Issue #367; `specs/067-boss-first-attack/plan.md`.

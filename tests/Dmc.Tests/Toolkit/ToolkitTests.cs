@@ -1431,8 +1431,10 @@ public sealed partial class ToolkitTests
     /// Plan 064 (issue #359) raises it by 358: § Combat encounters' boss phase (item 1), budget exceptions (item 2) and
     /// type and objective from <c>dmc-plan-encounter</c> (item 4), and § Fun first's boss-battle exception, leaving the
     /// file at 31,837 (about 90 more tokens per turn).
+    /// Plan 067 (issue #367) raises it by 88: the first-attack "no, but" is given with no roll and never in that NPC's
+    /// boss battle or a module's climax, leaving the file at 31,925 (about 22 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_837;
+    const int DmRulesBytesAllowed = 31_925;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1480,7 +1482,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// Spec 014 (FR-001, FR-002): § Fun first of <c>kit/dm-rules.md</c> names "yes, and" and "no, but" as techniques, so a
-    /// later cut to the always-loaded rules cannot drop them silently.
+    /// later cut to the always-loaded rules cannot drop them silently. Plan 067 (issue #367): the first-attack "no, but"
+    /// is given with no roll, and never in that NPC's boss battle.
     /// </summary>
     [TestMethod]
     public void FunFirstNamesYesAndAndNoBut()
@@ -1492,6 +1495,8 @@ public sealed partial class ToolkitTests
         string section = end < 0 ? rules[start..] : rules[start..end];
         StringAssert.Contains(section, "\"yes, and\"", "spec 014 FR-001");
         StringAssert.Contains(section, "\"no, but\"", "spec 014 FR-002");
+        StringAssert.Contains(section, "\"no, but\", with no roll", "plan 067");
+        StringAssert.Contains(section, "never in their boss battle (`dmc-plan-encounter`) or the module's climax", "plan 067");
     }
 
     /// <summary>

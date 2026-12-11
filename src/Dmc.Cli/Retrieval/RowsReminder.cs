@@ -9,11 +9,11 @@ namespace Dmc.Retrieval;
 
 /// <summary>
 /// The hook's rows part (spec 032 FR-005, research R5, contracts/context-check-rows.md): who calls whom what, from the
-/// records. For each row word in the player's message, every row of that word, each time, so an ambiguous word is never
-/// resolved by guessing; and once per scene, for each person present or named, the words between them and the others
-/// present, what they are called, and their limits. A change in who is present (the Present line) starts a new scene.
-/// Prints nothing in a campaign without <c>records/</c>. Reads only, stores nothing: what was printed in this scene is
-/// read back from the session's log.
+/// records. For each row word in the player's message, every row of that word, once per log part (plan 063: it had
+/// printed each time), so an ambiguous word is never resolved by guessing; and once per scene, for each person present
+/// or named, the words between them and the others present, what they are called, and their limits. A change in who
+/// is present (the Present line) starts a new scene. Prints nothing in a campaign without <c>records/</c>. Reads only,
+/// stores nothing: what was printed in this part and scene is read back from the session's log.
 /// </summary>
 internal static partial class RowsReminder
 {
@@ -62,8 +62,8 @@ internal static partial class RowsReminder
         // The Scene section, where a secret's place or thing is found (plan 058).
         string sceneText = string.Join("\n", ReadSet.OutsideComments(Measurement.SectionLines(stateLines, "Scene")));
         var (_, log) = HookInput.Field(input, "transcript_path");
-        var shown = string.IsNullOrEmpty(log) ? new HashSet<string>(StringComparer.Ordinal) : Shown(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()));
-        return Lines(index, prompt, presentText, shown, room, Secrets.Read(root), sceneText);
+        var shown = string.IsNullOrEmpty(log) ? new InLog([], []) : Shown(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()));
+        return Lines(index, prompt, presentText, shown.Pairs, room, Secrets.Read(root), sceneText, shown.WordLines);
     }
 
     /// <summary>
@@ -107,11 +107,12 @@ internal static partial class RowsReminder
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", present.Order(StringComparer.Ordinal)))))[..8];
 
     /// <summary>
-    /// The part's lines: a word line for each row word in the message; then, when anyone present or named has not been
-    /// shown in this scene (<paramref name="shown"/> holds <c>key|person</c>), the header and their blocks, in three
-    /// passes: first every person's "says" line, what they call the others here (short, and what keeps a speaker's
-    /// words right), then every person's limits line (US3, T057), each line on its own within <paramref name="room"/>,
-    /// so one person's long limits never keep out another's words; then the rest of each block (what they are called,
+    /// The part's lines: a word line for each row word in the message that the log's current part does not already
+    /// show (<paramref name="seen"/>, by exact text, so a word whose rows changed prints again; plan 063); then, when
+    /// anyone present or named has not been shown in this scene (<paramref name="shown"/> holds <c>key|person</c>), the
+    /// header and their blocks, in three passes: first every person's "says" line, what they call the others here
+    /// (short, and what keeps a speaker's words right), then every person's limits line (US3, T057), each line on its
+    /// own within <paramref name="room"/>, so one person's long limits never keep out another's words; then the rest of each block (what they are called,
     /// their relationships), whole, while the part stays within <see cref="CapBytes"/>; then each "does not know" line
     /// (plan 058), whole, within the same cap, so a long one never keeps out the rest of a block. Each person's
     /// lines print in their block's order. In one pass, within the part's cap, a long block left no room for those
@@ -126,7 +127,8 @@ internal static partial class RowsReminder
     /// <param name="room">The most bytes the part may print with the "says" and limits lines; the word lines and the rest of the blocks stay within the smaller of it and <see cref="CapBytes"/>.</param>
     /// <param name="secrets">The campaign's ledger of secrets (<see cref="Secrets"/>), for each block's "does not know" line, which prints with the rest; none by default.</param>
     /// <param name="sceneText">The game state's Scene section, searched with the Present text and the message for a secret's place or thing; none by default.</param>
-    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes, IReadOnlyList<Secrets.Entry>? secrets = null, string sceneText = "")
+    /// <param name="seen">The word lines the log's current part already shows (<see cref="Shown"/>), which do not print again; none by default.</param>
+    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes, IReadOnlyList<Secrets.Entry>? secrets = null, string sceneText = "", IReadOnlySet<string>? seen = null)
     {
         var output = new List<string>();
         int cap = Math.Min(CapBytes, room);
@@ -134,6 +136,8 @@ internal static partial class RowsReminder
         foreach (var found in index.WordsIn(prompt))
         {
             string line = WordLine(found);
+            if (seen?.Contains(line) == true)
+                continue;
             if (used + Bytes(line) > cap)
                 break;
             output.Add(line);
@@ -272,21 +276,28 @@ internal static partial class RowsReminder
     /// <param name="line">The line.</param>
     static int Bytes(string line) => Encoding.UTF8.GetByteCount(line) + 1;
 
+    /// <summary>What the rows part already shows in the log's current part (<see cref="Shown"/>).</summary>
+    /// <param name="Pairs">The <c>key|person</c> pairs its headers name.</param>
+    /// <param name="WordLines">The word lines it printed, by exact text (plan 063).</param>
+    internal sealed record InLog(HashSet<string> Pairs, HashSet<string> WordLines);
+
     /// <summary>
-    /// The <c>key|person</c> pairs every header of this part in the log's current part names: its headers after the
-    /// latest compaction boundary. A missing or unreadable log has none. Only the lines that could be a boundary or
-    /// hold a header are parsed, as <see cref="CanonReminder.Reminded"/> reads its own.
+    /// What this part shows in the log's current part, after the latest compaction boundary: the <c>key|person</c>
+    /// pairs every header names, and every word line (a line that starts with <c>"</c>) of the hook's output. A missing
+    /// or unreadable log has none. Only the lines that could be a boundary or the hook's output are parsed, as
+    /// <see cref="CanonReminder.Reminded"/> reads its own.
     /// </summary>
     /// <param name="log">The session's log, a JSON-lines file.</param>
-    internal static HashSet<string> Shown(string log)
+    internal static InLog Shown(string log)
     {
         var pairs = new HashSet<string>(StringComparer.Ordinal);
+        var words = new HashSet<string>(StringComparer.Ordinal);
         if (!File.Exists(log))
-            return pairs;
+            return new InLog(pairs, words);
         foreach (string line in File.ReadLines(log))
         {
             bool boundary = line.Contains("compact_boundary", StringComparison.Ordinal);
-            if (!boundary && !line.Contains(HeaderStart, StringComparison.Ordinal))
+            if (!boundary && !line.Contains("UserPromptSubmit", StringComparison.Ordinal))
                 continue;
             JsonDocument record;
             try
@@ -305,24 +316,31 @@ internal static partial class RowsReminder
                 if (boundary && RecordFiles.String(root, "type") == "system" && RecordFiles.String(root, "subtype") == "compact_boundary")
                 {
                     pairs.Clear();
+                    words.Clear();
                     continue;
                 }
                 if (RecordFiles.String(root, "type") != "attachment" || !root.TryGetProperty("attachment", out var attachment)
                     || attachment.ValueKind != JsonValueKind.Object || RecordFiles.String(attachment, "hookEvent") != "UserPromptSubmit")
                     continue;
-                foreach (string text in (RecordFiles.String(attachment, "content") ?? "").Split('\n'))
+                foreach (string raw in (RecordFiles.String(attachment, "content") ?? "").Split('\n'))
                 {
+                    string text = raw.TrimEnd('\r');
+                    if (text.StartsWith('"'))
+                    {
+                        words.Add(text);
+                        continue;
+                    }
                     if (!text.StartsWith(HeaderStart, StringComparison.Ordinal))
                         continue;
                     int middle = text.IndexOf(HeaderMiddle, StringComparison.Ordinal);
                     if (middle < 0)
                         continue;
                     string key = text[HeaderStart.Length..middle];
-                    foreach (string name in text[(middle + HeaderMiddle.Length)..].TrimEnd('\r').Split(NameSeparator))
+                    foreach (string name in text[(middle + HeaderMiddle.Length)..].Split(NameSeparator))
                         pairs.Add(key + "|" + name);
                 }
             }
         }
-        return pairs;
+        return new InLog(pairs, words);
     }
 }

@@ -1,4 +1,6 @@
-# Plan 061: trim the hook's rows part (issue #344)
+# Plan 063: trim the hook's rows part (issue #344)
+
+Numbered 061 when written; renumbered at build, since 061 and 062 were taken meanwhile. Line numbers are from `a13da09`.
 
 ## Goal and done line
 
@@ -47,7 +49,7 @@ Also considered:
 
 No migration: what the hook prints changes, not what campaign files hold (#344).
 
-No slip test. The maintainer cancelled the Slips program on 2026-12-10 (#238), and a sibling issue drops the rule from CLAUDE.md. Until it lands, the PR states this reason under the rule's "says why" clause.
+No slip test: the rule was dropped (#343, PR #348).
 
 ## Tests and documents
 

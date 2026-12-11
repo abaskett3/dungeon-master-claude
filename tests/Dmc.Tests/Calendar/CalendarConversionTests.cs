@@ -16,6 +16,8 @@ public sealed class CalendarConversionTests
     /// <summary>The two campaigns' old calendar and spans, as the player ruled them (Rorn's Landing's file).</summary>
     const string Json = """
 {
+  "calendar": "harptos",
+  "week": { "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] },
   "weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" },
   "old": { "months": ["Hammer","Alturiak","Ches","Tarsakh","Mirtul","Kythorn","Flamerule","Eleasis","Eleint","Marpenoth","Uktar","Harvestmoon","Nightal"], "days": 28,
     "aliases": { "the first month": "Hammer", "the second month": "Alturiak" }, "aliasSpan": "The Silver Egg", "newYearMonth": "Hammer" },
@@ -36,7 +38,7 @@ public sealed class CalendarConversionTests
     }
 
     static string Placed(string month, int day) =>
-        Harptos.Text(Old().Place(month, day, ["The Silver Egg", "Rorn's Landing"], out _)!.Value);
+        CalendarSystem.Default.Text(Old().Place(month, day, ["The Silver Egg", "Rorn's Landing"], out _)!.Value);
 
     [TestMethod]
     public void EachOldDateMovesByItsSpansAnchor()
@@ -146,5 +148,29 @@ public sealed class CalendarConversionTests
         // Drafted again, the campaign has no old date left: only the holiday words to review.
         Calendar("draft", MigrationRoot.Name);
         Assert.IsFalse(File.ReadAllLines(DraftPath(root)).Any(l => l.StartsWith("- `", StringComparison.Ordinal) && !l.EndsWith("→ keep", StringComparison.Ordinal)));
+    }
+    /// <summary>
+    /// A conversion file that names no calendar is refused by <c>draft --calendar</c> and by the migration's check, so a
+    /// converted campaign never falls to the default calendar, and loses its weekdays, unseen (spec 056, code review).
+    /// </summary>
+    [TestMethod]
+    public void AConversionThatNamesNoCalendarIsRefused()
+    {
+        using var root = ClosedWithOldDates();
+        using var doc = JsonDocument.Parse(Json);
+        var bare = string.Join(",\n", doc.RootElement.EnumerateObject()
+            .Where(p => p.Name is not ("calendar" or "week" or "weekday")).Select(p => $"\"{p.Name}\": {p.Value.GetRawText()}"));
+        string file = Path.Combine(Path.GetTempPath(), $"dmc-no-calendar-{Guid.NewGuid():N}.json");
+        File.WriteAllText(file, "{\n" + bare + "\n}");
+        try
+        {
+            var result = Calendar("draft", MigrationRoot.Name, "--calendar", file);
+            Assert.AreEqual(1, result.ExitCode, result.ToString());
+            StringAssert.Contains(result.Stderr, "no \"calendar\": name the calendar the campaign converts into");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 }

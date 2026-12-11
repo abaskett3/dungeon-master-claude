@@ -26,7 +26,7 @@ adventures/
   <campaign>/
     .standard                the campaign's standard: one whole number (no file means 1); written by dmc campaign verify and standard --init
     .closed                  only in a closed campaign: when it was closed and its closing backup; written by dmc campaign close --yes, never removed
-    calendar.json            the weekday reference every weekday is counted from, and in a converted campaign its old calendar and spans (spec 037); see The calendar
+    calendar.json            the campaign's calendar, its own week, the weekday reference, and in a converted campaign its old calendar and spans (specs 037, 056); see The calendar
     backups/                 backups of the campaign taken before a migration (dmc campaign backup); never exported
       <campaign>_backup_<yyyyMMddHHmmss>.zip   a whole campaign export, checked when written
       <campaign>_closed_<yyyyMMddHHmmss>.zip   only in a closed campaign: the closing backup, never counted, pruned or removed
@@ -164,12 +164,18 @@ the digest first and the closed campaign's own files last, and nothing writes to
 
 ## The calendar
 
-Every campaign keeps the Harptos calendar (spec 037, issue #302; `templates/calendar.md`), and writes each date with
-its year and no weekday (`the 30th of Eleint, 1493 DR`, `Highharvestide, 1493 DR`). `calendar.json`, at the top of the
-campaign folder, holds the **weekday reference**, one date whose weekday is known
-(`{ "weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" } }`); `dmc` counts every other weekday from it
-and gives it to each date it returns. `dmc-new-campaign` writes it, a sequel copying its Continues campaign's so the
-weeks run on. Migration 012 writes it into an older campaign.
+Every campaign keeps one calendar, chosen when it starts, and writes each date with its year and no weekday (`the
+30th of Eleint, 1493 DR`, `Highharvestide, 1493 DR`) (spec 037, issue #302; spec 056, issue #337;
+`templates/calendar.md`). `calendar.json`, at the top of the campaign folder, names it in `calendar`: a calendar the kit
+ships (`harptos`, Harptos as written with no weekdays, the default; or `greyhawk`, whose seven-day weeks start again
+each month), or a calendar of the campaign's own written out in the shape of `templates/calendars/*.json`. A `week`
+next to it gives the calendar a week of its own, and a week that runs through the year needs the **weekday
+reference**, one date whose weekday is known (`"weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" }`);
+`dmc` counts every other weekday and gives it to each date it returns. A campaign with no `calendar.json`, or one that
+names no calendar, keeps Harptos as written. Campaigns from before spec 056 kept Harptos with seven-day weeks: migration
+015 writes `"calendar": "harptos"` and the week Monday to Sunday into their file. `dmc-new-campaign` writes it, a sequel
+copying its Continues campaign's `calendar`, `week` and `weekday` so the calendar and the weeks run on. Migration 012
+writes it into an older campaign.
 
 A campaign that kept another calendar also holds, after migration 012, the `old` calendar, its `spans` with their
 anchors, the `lines` rules and the `holidays` it was converted by, as a record of the player's rulings
@@ -179,7 +185,7 @@ player approves, then the run.
 
 | File | What reads and writes it |
 |---|---|
-| `calendar.json` | Written by `dmc-new-campaign`, by migration 012, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar`, `records show`, `recall` and `lookup`, and by the check `calendar-in-place`. |
+| `calendar.json` | Written by `dmc-new-campaign`, by migrations 012 and 015, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar` (which refuses a file that does not read), `records show`, `recall`, `lookup` and the record checks (which read such a file as Harptos with no weekdays), and by the checks `calendar-in-place` and `calendar-named`. |
 | `backups/<campaign>.calendar-draft.md` | Written by `dmc calendar draft`; DMC writes the player's rulings and approval into it. Read by `apply`. Outside what `verify` compares. |
 | `backups/<campaign>.calendar.json` | Written by `draft --calendar`; `apply` installs it as `calendar.json`. |
 

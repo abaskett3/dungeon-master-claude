@@ -8,9 +8,11 @@ to what the hook's whole output (9,500 bytes) has left; the rest of each block i
 within its cap (T055, found by SC-003's run, 2026-11-27: in one pass a long block, most of it what others call that
 person, left no room for the next, and one risk speaker's block was never printed).
 
-## Word lines (each message)
+## Word lines (once per log part)
 
-For each row word in the player's message (whole, ignoring case, longest first), one line with every row of that word:
+For each row word in the player's message (whole, ignoring case, longest first), one line with every row of that word.
+Printed with each message until issue #344 (plan 065); since then a line the log's current part already shows, by exact
+text, is not printed again:
 
 ```
 "Da": Grumbald to Benno; Ilvane Vell to Benno (as a joke, when she bosses him about)

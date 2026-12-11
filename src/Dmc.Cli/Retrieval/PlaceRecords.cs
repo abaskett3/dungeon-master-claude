@@ -53,7 +53,7 @@ internal static class PlaceRecords
     /// <summary>True for a campaign path (forward slashes) that is a place record: a <c>.json</c> file directly in <c>places/</c>.</summary>
     /// <param name="path">A campaign path.</param>
     public static bool IsRecordPath(string path) =>
-        path.StartsWith(Folder + "/", StringComparison.Ordinal) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+        path.StartsWith(Folder + "/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
         && path.IndexOf('/', Folder.Length + 1) < 0;
 
     /// <summary>
@@ -79,7 +79,7 @@ internal static class PlaceRecords
     /// <summary>
     /// Reads a record's text: an object with a non-empty <c>name</c>; <c>aliases</c> a list of names; <c>parent</c> and
     /// <c>map</c> a string or null; <c>kind</c> an object with <c>text</c> and <c>source</c>, or null; <c>here</c> and
-    /// <c>notHere</c> lists of such objects; <c>neighbours</c> a list of objects with <c>place</c>, <c>source</c> and a
+    /// <c>notHere</c> lists of such objects (null counts as missing, as for every list); <c>neighbours</c> a list of objects with <c>place</c>, <c>source</c> and a
     /// <c>direction</c>, a <c>travel</c> or both. Every key but <c>name</c> may be missing. No other key is allowed.
     /// </summary>
     /// <param name="file">The file's name, for the message.</param>
@@ -101,7 +101,7 @@ internal static class PlaceRecords
                     return $"{label}: unknown key \"{key.Name}\" (a place has {string.Join(", ", Keys)})";
             if (String(root, "name") is not { } name || string.IsNullOrWhiteSpace(name))
                 return $"{label}: has no name";
-            var aliases = root.TryGetProperty("aliases", out _) ? Names(root, "aliases") : [];
+            var aliases = root.TryGetProperty("aliases", out var given) && given.ValueKind != JsonValueKind.Null ? Names(root, "aliases") : [];
             if (aliases is null)
                 return $"{label}: \"aliases\" must be a list of names";
             if (Optional(root, "parent", out string? parent) is { } badParent)
@@ -117,7 +117,7 @@ internal static class PlaceRecords
             if (Facts(root, "notHere", out var notHere) is { } badNotHere)
                 return $"{label}: {badNotHere}";
             var neighbours = new List<Neighbour>();
-            if (root.TryGetProperty("neighbours", out var list))
+            if (root.TryGetProperty("neighbours", out var list) && list.ValueKind != JsonValueKind.Null)
             {
                 if (list.ValueKind != JsonValueKind.Array)
                     return $"{label}: \"neighbours\" must be a list";
@@ -159,6 +159,19 @@ internal static class PlaceRecords
     /// <param name="record">The record.</param>
     public static List<string> Print(Record record)
     {
+        var lines = new List<string> { FirstLine(record) };
+        lines.AddRange(record.Neighbours.Select(WayLine));
+        lines.AddRange(record.Here.Select(HereLine));
+        lines.AddRange(record.NotHere.Select(NotHereLine));
+        if (MapLine(record) is { } map)
+            lines.Add(map);
+        return lines;
+    }
+
+    /// <summary>A record's first line: its name, aliases, parent and kind.</summary>
+    /// <param name="record">The record.</param>
+    public static string FirstLine(Record record)
+    {
         var first = new StringBuilder(record.Name);
         if (record.Aliases.Count > 0)
             first.Append($" (also: {string.Join(", ", record.Aliases)})");
@@ -166,26 +179,60 @@ internal static class PlaceRecords
             first.Append($", in {parent}");
         if (record.Kind is { } kind)
             first.Append($": {kind.Text} ({kind.Source})");
-        var lines = new List<string> { first.ToString() };
-        foreach (var way in record.Neighbours)
-            lines.Add($"- to {way.Place}: {string.Join(", ", new[] { way.Direction, way.Travel }.Where(s => s.Length > 0))} ({way.Source})");
-        lines.AddRange(record.Here.Select(h => $"- here: {h.Text} ({h.Source})"));
-        lines.AddRange(record.NotHere.Select(h => $"- not here: {h.Text} ({h.Source})"));
-        if (record.Map is { Length: > 0 } map)
-            lines.Add($"- map: {map}");
+        return first.ToString();
+    }
+
+    /// <summary>The line of a way to a neighbour, as seen from the record that holds it.</summary>
+    /// <param name="way">The way.</param>
+    public static string WayLine(Neighbour way) => $"- to {way.Place}: {Way(way)} ({way.Source})";
+
+    /// <summary>A way's direction and travel, joined.</summary>
+    /// <param name="way">The way.</param>
+    public static string Way(Neighbour way) => string.Join(", ", new[] { way.Direction, way.Travel }.Where(t => t.Length > 0));
+
+    /// <summary>The line of a thing here.</summary>
+    /// <param name="fact">The fact.</param>
+    public static string HereLine(Sourced fact) => $"- here: {fact.Text} ({fact.Source})";
+
+    /// <summary>The line of a thing not here.</summary>
+    /// <param name="fact">The fact.</param>
+    public static string NotHereLine(Sourced fact) => $"- not here: {fact.Text} ({fact.Source})";
+
+    /// <summary>The map's line; null for none.</summary>
+    /// <param name="record">The record.</param>
+    public static string? MapLine(Record record) => record.Map is { Length: > 0 } map ? $"- map: {map}" : null;
+
+    /// <summary>
+    /// The print's lines of a record's text, each with the line of the file that holds its fact: the line with
+    /// <c>"name"</c> for the first, the line that holds a neighbour's place, a fact's text or <c>"map"</c> for the rest
+    /// (1 when none does, as in a record written on one line). None when the text does not read.
+    /// </summary>
+    /// <param name="file">The file's name.</param>
+    /// <param name="text">The file's text.</param>
+    public static List<(int Line, string Text)> PrintWithLines(string file, string text)
+    {
+        if (Parse(file, text, out var record) is not null)
+            return [];
+        string[] raw = text.Replace("\r\n", "\n").Split('\n');
+        int LineOf(string needle)
+        {
+            string encoded = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(needle);
+            int at = Array.FindIndex(raw, l => l.Contains(encoded, StringComparison.Ordinal));
+            return at < 0 ? 1 : at + 1;
+        }
+        var lines = new List<(int, string)> { (LineOf("name"), FirstLine(record!)) };
+        lines.AddRange(record!.Neighbours.Select(w => (LineOf(w.Place), WayLine(w))));
+        lines.AddRange(record.Here.Select(h => (LineOf(h.Text), HereLine(h))));
+        lines.AddRange(record.NotHere.Select(h => (LineOf(h.Text), NotHereLine(h))));
+        if (MapLine(record) is { } map)
+            lines.Add((LineOf("map"), map));
         return lines;
     }
 
-    /// <summary>The print of a record's text, one line each with its line end; empty when it does not read.</summary>
-    /// <param name="file">The file's name.</param>
-    /// <param name="text">The file's text.</param>
-    public static string PrintText(string file, string text) =>
-        Parse(file, text, out var record) is null ? string.Concat(Print(record!).Select(l => l + "\n")) : "";
-
     /// <summary>
     /// The full save's findings about places, for <c>dmc records check</c>: <c>invalid</c>, a place record that does not
-    /// read; and <c>place-in-canon</c>, a line of canon's § Places that names a place with a record by its name or an
-    /// alias, a fact with two homes, to move into the record.
+    /// read; and <c>place-in-canon</c>, a line of canon's § Places that opens with the name or an
+    /// alias of a place with a record, a fact with two homes, to move into the record.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static List<string> Findings(string campaignFolder)
@@ -204,8 +251,9 @@ internal static class PlaceRecords
     }
 
     /// <summary>
-    /// The <c>place-in-canon</c> findings: each line of canon's § Places, outside comments, that names a place with a
-    /// record by its name or an alias.
+    /// The <c>place-in-canon</c> findings: each line of canon's § Places, outside comments, whose subject is a place
+    /// with a record: the line opens with its name or an alias (<see cref="IsSubject"/>). A line about another place
+    /// that only names it ("Millbrook, two hours east of Pinebrook") is not one.
     /// </summary>
     /// <param name="places">The campaign's place records.</param>
     /// <param name="canon">The text of <c>story/canon.md</c>.</param>
@@ -221,7 +269,7 @@ internal static class PlaceRecords
                 continue;
             foreach (var (file, record) in places)
             {
-                if (!record.Names.Any(n => Size.ReadSet.WholeWordAt(line, n) >= 0))
+                if (!record.Names.Any(n => IsSubject(line, n)))
                     continue;
                 string shown = line.Trim().Length > 80 ? line.Trim()[..77] + "..." : line.Trim();
                 findings.Add($"place-in-canon: story/canon.md § Places: \"{shown}\" names {record.Name}, which has a record: move it into {Folder}/{file}");
@@ -229,6 +277,24 @@ internal static class PlaceRecords
             }
         }
         return findings;
+    }
+
+    /// <summary>
+    /// Whether a canon line opens with a name: after its <c>- </c>, any bold marks and a leading "the", the name (its own
+    /// "the" left out too), ignoring case, followed by no letter or digit.
+    /// </summary>
+    /// <param name="line">A canon line.</param>
+    /// <param name="name">A place's name or alias.</param>
+    internal static bool IsSubject(string line, string name)
+    {
+        static string Bare(string text)
+        {
+            text = text.TrimStart().TrimStart('-').TrimStart().TrimStart('*').TrimStart();
+            return text.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? text[4..].TrimStart() : text;
+        }
+        string body = Bare(line), bare = Bare(name);
+        return bare.Length > 0 && body.StartsWith(bare, StringComparison.OrdinalIgnoreCase)
+            && (body.Length == bare.Length || !char.IsLetterOrDigit(body[bare.Length]));
     }
 
     /// <summary>A string property, or null.</summary>
@@ -281,7 +347,7 @@ internal static class PlaceRecords
     static string? Facts(JsonElement element, string name, out List<Sourced> facts)
     {
         facts = [];
-        if (!element.TryGetProperty(name, out var list))
+        if (!element.TryGetProperty(name, out var list) || list.ValueKind == JsonValueKind.Null)
             return null;
         if (list.ValueKind != JsonValueKind.Array)
             return $"\"{name}\" must be a list";

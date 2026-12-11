@@ -61,9 +61,11 @@ internal static class PlaceReminder
 
     /// <summary>
     /// The lines for the places due: each place whose name or an alias is a whole word in the Location text, then each in
-    /// the message, in that order, less those already printed; each as its header, its <see cref="PlaceRecords.Print"/>
-    /// lines and, when its parent has a record, the parent's first line. A place that does not fit in the cap is left
-    /// out and is due again on the next message; a smaller one after it may still print.
+    /// the message, in that order, less those already printed. Each prints its header, its first line, its ways to its
+    /// neighbours, the ways other records give to it (a way is written on one of the two records only), what is not
+    /// here, its map and its parent's first line; then as many of its <c>here</c> lines as fit, and a last line naming
+    /// how many did not. A place whose lines before its <c>here</c> lines do not fit is left out and is due again on the
+    /// next message; a smaller one after it may still print.
     /// </summary>
     /// <param name="places">The campaign's place records.</param>
     /// <param name="location">The Scene's Location text.</param>
@@ -78,19 +80,46 @@ internal static class PlaceReminder
         int used = 0;
         foreach (var place in due)
         {
-            var block = new List<string> { HeaderStart + place.Name + HeaderEnd };
-            block.AddRange(PlaceRecords.Print(place));
+            var block = new List<string> { HeaderStart + place.Name + HeaderEnd, PlaceRecords.FirstLine(place) };
+            block.AddRange(place.Neighbours.Select(PlaceRecords.WayLine));
+            foreach (var other in places.Where(p => p != place))
+                foreach (var way in other.Neighbours.Where(w => place.Names.Contains(w.Place, StringComparer.OrdinalIgnoreCase)))
+                    block.Add($"- {other.Name}'s record: {place.Name} is {PlaceRecords.Way(way)} from {other.Name} ({way.Source})");
+            block.AddRange(place.NotHere.Select(PlaceRecords.NotHereLine));
+            if (PlaceRecords.MapLine(place) is { } map)
+                block.Add(map);
             if (place.Parent is { } parent
                 && places.FirstOrDefault(p => p.Names.Contains(parent, StringComparer.OrdinalIgnoreCase)) is { } outer && outer != place)
-                block.Add("- inside: " + PlaceRecords.Print(outer)[0]);
+                block.Add("- inside: " + PlaceRecords.FirstLine(outer));
             int bytes = block.Sum(Bytes);
             if (used + bytes > cap)
                 continue;
+            var here = place.Here.Select(PlaceRecords.HereLine).ToList();
+            int shown = 0;
+            while (shown < here.Count)
+            {
+                int left = here.Count - shown - 1;
+                int reserve = left > 0 ? Bytes(More(left, place.Name)) : 0;
+                if (used + bytes + Bytes(here[shown]) + reserve > cap)
+                    break;
+                bytes += Bytes(here[shown]);
+                block.Add(here[shown++]);
+            }
+            if (shown < here.Count && used + bytes + Bytes(More(here.Count - shown, place.Name)) <= cap)
+            {
+                block.Add(More(here.Count - shown, place.Name));
+                bytes += Bytes(block[^1]);
+            }
             output.AddRange(block);
             used += bytes;
         }
         return output;
     }
+
+    /// <summary>The line that says how many of a place's <c>here</c> lines did not fit.</summary>
+    /// <param name="count">How many.</param>
+    /// <param name="name">The place's name.</param>
+    static string More(int count, string name) => $"- {count} more here: dmc recall {name}";
 
     /// <summary>Whether a text names a place by its name or an alias, as a whole word.</summary>
     /// <param name="place">The place.</param>

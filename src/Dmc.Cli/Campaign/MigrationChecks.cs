@@ -674,7 +674,7 @@ internal static partial class MigrationChecks
     /// <summary>
     /// <c>places-in-place</c> (migration 017, plan 182): every place record, <c>places/*.json</c>, reads as
     /// <see cref="Retrieval.PlaceRecords.Parse"/> reads it; <c>story/canon.md</c>'s <c>## Places</c> comment points at
-    /// <c>places/</c>, as the template's does; and no line of that section names a place with a record
+    /// <c>places/</c>, as the template's does; and no line of that section opens with the name of a place with a record
     /// (<see cref="Retrieval.PlaceRecords.CanonLinesToMove"/>). A campaign with no record passes the first and the last: it
     /// may have no place that has earned one yet. A campaign with no canon, or no § Places, is not checked for it.
     /// </summary>

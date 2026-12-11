@@ -2,7 +2,7 @@
 standard: 17
 title: Places that matter get a record, with what is and is not there
 shipped: plan 182
-touches: [places/, story/canon.md]
+touches: [places/, story/canon.md, story/canon-archive.md]
 drops: []
 checks: [places-in-place]
 ---
@@ -26,7 +26,7 @@ Read `templates/campaign/story/canon.md` and `.claude/skills/dmc-update-place/SK
    - in a sequel, the digest's `places.md` (`digests/<closed>/`), and `dmc recall <campaign> <place>` for each place, which searches the linked campaigns.
 3. **Conflicts.** List every pair of lines that disagree about one place: two directions or two travel times between the same places (Pinebrook north of Riverhold in one line, south of it in another), a place in two parents, something both here and not here; within this campaign or between it and the campaign it continues. Show the list to the player out of character, each with both lines and their sources, and ask which is true. Write only their ruling, with the source `player, <date>`. Never pick one yourself.
 4. **Write** a record with Write for each place that earns one (`dmc-update-place` § When a place gets a record), each fact with the source its line gave. A direction or distance goes on one of the two records only. A smaller place inside it becomes a `here` line.
-5. **Move.** Delete from `story/canon.md` and `story/canon-archive.md` each line now in a record, and replace canon's § Places comment with the template's (add it where there is none). Keep lines about places with no record, and lines that are about something else and only name the place (a fight's Timeline line, a person's home in § People).
+5. **Move.** Delete from `story/canon.md` and `story/canon-archive.md` each line now in a record, and replace canon's § Places comment with the template's (add it where there is none). Keep lines about places with no record, and lines that are about something else and only name the place (a fight's Timeline line, a person's home in § People, "Millbrook, two hours east of Pinebrook"): a § Places line moves when it opens with the place's name or an alias.
 6. **Account.** Run the list form of verify, as the `dmc-migrate-campaign` skill says. Account each line you moved as `reworded`, with an anchor in the record that now holds it (the entry's `"text"`, or the neighbour's `"place"` and `"direction"` as written); a line the player ruled out in step 3 is `reworded` too, its anchor the ruling's text. A moved line is never `dropped`.
 
 ## Judgments
@@ -41,4 +41,4 @@ None: every moved line is accounted as `reworded`.
 
 ## Done when
 
-The check passes: `places-in-place` (every `places/*.json` reads, canon's § Places comment is the template's, and no line of that section names a place with a record).
+The check passes: `places-in-place` (every `places/*.json` reads, canon's § Places comment is the template's, and no line of that section opens with the name of a place with a record).

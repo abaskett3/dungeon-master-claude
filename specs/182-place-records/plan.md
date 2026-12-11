@@ -40,7 +40,7 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
    campaign's places still reach the digest's `places.md` (`dmc-new-campaign/SKILL.md:47`).
 7. **`Campaign/MigrationChecks.cs:54`**: `places-in-place`: every `places/*.json` reads (`CheckInput.New` holds files
    only; none passes, as an empty ledger does, `:661`), canon's § Places comment is the template's, and no line there
-   names a recorded place. `dmc records check` (`PersonRecords/RecordCheck.cs:31`) adds the last as `place-in-canon`.
+   opens with a recorded place's name. `dmc records check` (`PersonRecords/RecordCheck.cs:31`) adds the last as `place-in-canon`.
 8. **`kit/templates/campaign/places/.gitkeep`**, as `maps/` has.
 9. **`kit/skills/dmc-update-place/SKILL.md` (new, 3,919 bytes as built)**: the format; when a place earns a record; a
    direction or distance on one record only; `notHere` only for what play asked for there and was refused, or lore

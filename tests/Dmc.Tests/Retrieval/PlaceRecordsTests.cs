@@ -29,6 +29,9 @@ public sealed class PlaceRecordsTests
     /// <summary>The Dales, a region with only a kind.</summary>
     const string Dales = """{ "name": "the Dales", "kind": { "text": "a region of small farms", "source": "setup" } }""";
 
+    /// <summary>Riverhold, which holds no way to Pinebrook: Pinebrook's record holds it.</summary>
+    const string Riverhold = """{ "name": "Riverhold", "aliases": null, "neighbours": null, "here": null, "notHere": null }""";
+
     /// <summary>A temporary DMC folder with an active campaign, <c>rorn</c>, deleted after each test.</summary>
     string _folder = "";
 
@@ -47,8 +50,9 @@ public sealed class PlaceRecordsTests
         File.WriteAllText(Path.Combine(_folder, "adventures", ".active-campaign"), "rorn\n");
         File.WriteAllText(Path.Combine(Campaign, "places", "pinebrook.json"), Pinebrook);
         File.WriteAllText(Path.Combine(Campaign, "places", "the-dales.json"), Dales);
+        File.WriteAllText(Path.Combine(Campaign, "places", "riverhold.json"), Riverhold);
         File.WriteAllText(Path.Combine(Campaign, "game-state.md"), "# Game state\n\n## Scene\n\n- **Location**: Pinebrook, the green\n- **Present**: Wren\n");
-        File.WriteAllText(Path.Combine(Campaign, "story", "canon.md"), "# Canon\n\n## Places\n\n<!-- a comment naming Pinebrook -->\n- The ferry to Marrowgate costs 2 sp. (s3)\n- Pinebrook's mill burned in the spring. (s4)\n");
+        File.WriteAllText(Path.Combine(Campaign, "story", "canon.md"), "# Canon\n\n## Places\n\n<!-- a comment naming Pinebrook -->\n- The ferry to Marrowgate costs 2 sp. (s3)\n- Millbrook, two hours east of Pinebrook. (s5)\n- Pinebrook's mill burned in the spring. (s4)\n");
     }
 
     /// <summary>Deletes the DMC folder.</summary>
@@ -123,6 +127,28 @@ public sealed class PlaceRecordsTests
         Assert.IsEmpty(PlaceReminder.Lines(places, "- **Location**: Pinebrook", "", new HashSet<string>(), cap: 100), "a place that does not fit waits");
     }
 
+    /// <summary>A way written on another record prints with the place it leads to; a list may be null.</summary>
+    [TestMethod]
+    public void AWayOnTheOtherRecordPrintsToo()
+    {
+        var places = PlaceRecords.Read(Campaign).Select(p => p.Record).ToList();
+        var lines = PlaceReminder.Lines(places, "- **Location**: Riverhold", "", new HashSet<string>());
+        CollectionAssert.Contains(lines, "- Pinebrook's record: Riverhold is north, a day on foot from Pinebrook (s3)");
+    }
+
+    /// <summary>A record larger than the cap still prints, with as many here lines as fit and a count of the rest.</summary>
+    [TestMethod]
+    public void ARecordPastTheCapPrintsItsHereLinesAsFit()
+    {
+        var here = Enumerable.Range(1, 30).Select(i => new PlaceRecords.Sourced($"stall {i}, selling something of note to anyone passing", "s9")).ToList();
+        var big = new PlaceRecords.Record("Riverhold", [], null, null, [], here, [new PlaceRecords.Sourced("a wizards' college", "s9")], null);
+        var lines = PlaceReminder.Lines([big], "- **Location**: Riverhold", "", new HashSet<string>());
+        Assert.IsLessThanOrEqualTo(PlaceReminder.CapBytes, lines.Sum(l => System.Text.Encoding.UTF8.GetByteCount(l) + 1));
+        CollectionAssert.Contains(lines, "- not here: a wizards' college (s9)");
+        Assert.IsTrue(lines.Any(l => l.StartsWith("- here: stall 1,", StringComparison.Ordinal)));
+        StringAssert.EndsWith(lines[^1], " more here: dmc recall Riverhold");
+    }
+
     /// <summary>The prompt hook prints the place part in its output, and not for a command.</summary>
     [TestMethod]
     public void ContextCheckPrintsThePlacePart()
@@ -171,7 +197,7 @@ public sealed class PlaceRecordsTests
         var findings = PlaceRecords.Findings(Campaign);
         CollectionAssert.Contains(findings, "invalid: places/bad.json: has no name");
         CollectionAssert.Contains(findings, "place-in-canon: story/canon.md § Places: \"- Pinebrook's mill burned in the spring. (s4)\" names Pinebrook, which has a record: move it into places/pinebrook.json");
-        Assert.HasCount(2, findings, "the comment and the ferry line are not findings");
+        Assert.HasCount(2, findings, "the comment, the ferry line and a line about Millbrook that only names Pinebrook are not findings");
     }
 
     /// <summary>Recall finds a place record's line, by its print.</summary>
@@ -182,7 +208,7 @@ public sealed class PlaceRecordsTests
         Assert.IsTrue(output.Any(l => l.Contains("rune work; Riverhold's guild does it", StringComparison.Ordinal)), string.Join("\n", output));
     }
 
-    /// <summary>A closed campaign's place records are sources of its sequel digest, one unit a print line, its bullet removed as a sheet line's is.</summary>
+    /// <summary>A closed campaign's place records are sources of its sequel digest, one unit a print line, its bullet removed as a sheet line's is, on the file's line that holds its fact.</summary>
     [TestMethod]
     public void ThePlaceRecordsAreSequelDigestSources()
     {
@@ -192,7 +218,7 @@ public sealed class PlaceRecordsTests
             ["places/notes/x.json"] = System.Text.Encoding.UTF8.GetBytes(Dales),
         };
         var units = SequelDigest.Units(files);
-        Assert.IsTrue(units.Any(u => u.Text == "to Riverhold: north, a day on foot (s3)" && u.Path == "places/pinebrook.json"),
+        Assert.IsTrue(units.Any(u => u.Text == "to Riverhold: north, a day on foot (s3)" && u.Path == "places/pinebrook.json" && u.Line == 6),
             string.Join("\n", units.Select(u => u.Text)));
         Assert.IsFalse(units.Any(u => u.Path == "places/notes/x.json"), "only files directly in places/");
     }

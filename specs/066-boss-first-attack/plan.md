@@ -29,7 +29,7 @@ The climax opens with a real blow. A hunch in act 1 still can't kill the arc, an
 
 ## Cost (Development 1)
 
-`kit/dm-rules.md` gains +65 bytes, measured at build (31,837 to 31,902), about 15 tokens a turn. The exact count is measured at build. The file is at its cap, 31,837 (`wc -c`), so the cap rises by the measured bytes, as the maintainer accepted for #359. No skill changes, and `dmc size` is unchanged.
+`kit/dm-rules.md` gains +88 bytes, measured at build (31,837 to 31,925), about 22 tokens a turn; the module's climax was added after PR #368's review. The file is at its cap, 31,837 (`wc -c`), so the cap rises by the measured bytes, as the maintainer accepted for #359. No skill changes, and `dmc size` is unchanged.
 
 ## Migration
 

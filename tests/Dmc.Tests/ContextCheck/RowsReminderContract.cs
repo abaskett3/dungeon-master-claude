@@ -83,6 +83,7 @@ public abstract class RowsReminderContract
         Assert.IsTrue(Run("Pim waves.", log: log).Contains(header), "shown again after a compaction");
     }
 
+    /// <summary>A word line prints once per log part and again after a compaction boundary (plan 065).</summary>
     [TestMethod]
     public void AWordLineIsShownOncePerLogPartAndAgainAfterACompaction()
     {
@@ -97,10 +98,11 @@ public abstract class RowsReminderContract
         CollectionAssert.Contains(Run("Mam, wait!", log: log), mam, "shown again after a compaction");
     }
 
+    /// <summary>A word line whose rows changed since the log's copy prints again: lines match by exact text (plan 065).</summary>
     [TestMethod]
     public void AWordLineWhoseRowsChangedIsShownAgain()
     {
-        Run("Pim waves.");
+        Run("Pim waves."); // makes the fixture folder, where the log is written
         string log = Path.Combine(_folder, "session.jsonl");
         // The line as the rows were before a "when" was added: not the same text, so it prints again.
         File.WriteAllText(log, Attachment("\"Mam\": Hessa Kettering to Pim Kettering") + "\n" + Reply() + "\n");

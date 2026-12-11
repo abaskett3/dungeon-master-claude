@@ -1176,11 +1176,19 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(Read("kit/templates/session-log.md"), "`sN.M`");
     }
 
-    /// <summary>A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool.</summary>
+    /// <summary>
+    /// A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool. Plan 068
+    /// (issue #370): its budget counts only the party members DMC judges will fight, each at the row for its own level
+    /// or CR, not every member present at the party's level.
+    /// </summary>
     [TestMethod]
     public void FightsArePlannedWithAnEnding()
     {
         string claude = Read("kit/dm-rules.md");
+        StringAssert.Contains(claude, "against the party members who will fight in it. Who will is your call for each encounter; name them in the combat tracker.", "plan 068");
+        StringAssert.Contains(claude, "each at the row for its own level or CR (or its base block's CR).", "plan 068");
+        Assert.IsFalse(claude.Contains("every party member counted as a character", StringComparison.Ordinal), "plan 068: the old full count is gone");
+        Assert.IsFalse(claude.Contains("times the number of characters", StringComparison.Ordinal), "plan 068: the old per-head budget is gone");
         StringAssert.Contains(claude, "**How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught)");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
         StringAssert.Contains(claude, "flee for good");
@@ -1433,10 +1441,13 @@ public sealed partial class ToolkitTests
     /// file at 31,837 (about 90 more tokens per turn).
     /// Plan 067 (issue #367) raises it by 88: the first-attack "no, but" is given with no roll and never in that NPC's
     /// boss battle or a module's climax, leaving the file at 31,925 (about 22 more tokens per turn).
+    /// Plan 068 (issue #370) raises it by 70: § Combat encounters sizes against the members DMC judges will fight, named
+    /// in the combat tracker, each at the budget row for its own level or CR, leaving the file at 31,995 (about 18 more
+    /// tokens per turn).
     /// Plan 182 (issue #182) raises it by 42: a new fact about a place with a record goes to its record in
-    /// <c>places/</c> (+56), and the time-and-distance line no longer names canon (-14), leaving the file at 31,967.
+    /// <c>places/</c> (+56), and the time-and-distance line no longer names canon (-14), leaving the file at 32,037.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_967;
+    const int DmRulesBytesAllowed = 32_037;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

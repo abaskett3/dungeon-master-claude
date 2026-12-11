@@ -70,7 +70,7 @@ Egg and Rorn's Landing, and Rorn's cave misplaced (the thread, 2026-12-11; unver
 
 ## Cost (Development 1)
 
-- **`kit/dm-rules.md`**: +56 −14 = **+42 bytes**, 31,925 to 31,967 (main moved since planning); the cap test (`Toolkit/ToolkitTests.cs:1435`)
+- **`kit/dm-rules.md`**: +56 −14 = **+42 bytes**, 31,995 to 32,037 (main moved); the cap test (`Toolkit/ToolkitTests.cs:1435`)
   rises to that.
 - **Skills** (as built): new skill 3,919, loaded when a place is written; description about 250 a session.
   `dmc-new-campaign` +84, full save +311, `dmc-draw-map` +63, canon template +38.

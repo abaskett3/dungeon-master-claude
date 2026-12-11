@@ -50,6 +50,12 @@ internal sealed class ExportSummary
     /// <summary>The most bytes an export may declare in all (1 GiB): a campaign is a few MB, and extraction stops at each declared size, so this bounds what a crafted manifest can make import write.</summary>
     const long MaxTotalBytes = 1L << 30;
 
+    /// <summary>
+    /// The most bytes of play logs a backup may declare (16 GiB), counted apart from the campaign's 1 GiB (spec 062): a long
+    /// campaign's logs are about a gigabyte, and they are streamed, never read whole, so only a crafted manifest comes near.
+    /// </summary>
+    const long MaxPlayLogBytes = 16L << 30;
+
     /// <summary>The path of the export file as the user gave it, for the messages.</summary>
     public string Path { get; }
 
@@ -224,6 +230,8 @@ internal sealed class ExportSummary
 
         long bytes = Manifest.Files.Sum(f => f.Size);
         string options = Manifest.PlayerOptions is null ? "" : ", plus the general player options";
+        if (Manifest.PlayLogs is { Count: > 0 } logs)
+            options += string.Create(CultureInfo.InvariantCulture, $", plus {logs.Count} play log files, {Size(logs.Sum(f => f.Size))}");
         yield return string.Create(CultureInfo.InvariantCulture, $"{Manifest.Files.Count} files, {Size(bytes)}{options}");
 
         var module = Module(root);
@@ -321,6 +329,7 @@ internal sealed class ExportSummary
             && manifest.Files.All(f => f is not null && IsSane(f))
             && manifest.Folders.All(f => f is not null)
             && (manifest.PlayerOptions is null || (IsSane(manifest.PlayerOptions) && manifest.PlayerOptions.Path == PlayerOptionsEntry))
+            && (manifest.PlayLogs is null || manifest.PlayLogs.All(f => f is not null && IsSane(f)))
             && IsTimestamp(manifest.ExportedAt);
         return sane ? manifest : throw NotAnExport(path);
     }
@@ -376,7 +385,7 @@ internal sealed class ExportSummary
     static DmcException Unportable(string path, string entry, string reason) =>
         new($"{path} holds an entry that cannot be imported: {entry} ({reason})");
 
-    /// <summary>Check 3: every path of the manifest is safe, none is the same as another when case is ignored, and none is both a file and a folder.</summary>
+    /// <summary>Check 3: every path of the manifest is safe, none is the same as another when case is ignored, and none is both a file and a folder; a backup's play logs (spec 062) are safe, under <c>projects/</c> or <c>file-history/</c>, and within their own size cap.</summary>
     /// <param name="path">The export file, for the messages.</param>
     /// <param name="manifest">The manifest.</param>
     /// <exception cref="DmcException">The first path that cannot be imported.</exception>
@@ -390,6 +399,23 @@ internal sealed class ExportSummary
             total += file.Size;
             if (total > MaxTotalBytes || total < 0)
                 throw Unportable(path, ManifestEntry, "more than 1 GB in all");
+        }
+        if (manifest.PlayLogs is { } logs)
+        {
+            if (logs.Count > MaxFiles)
+                throw Unportable(path, ManifestEntry, $"more than {MaxFiles} play log files");
+            long logTotal = 0;
+            foreach (var log in logs)
+            {
+                logTotal += log.Size;
+                if (logTotal > MaxPlayLogBytes || logTotal < 0)
+                    throw Unportable(path, ManifestEntry, "more than 16 GB of play logs");
+                string? why = ArchivePaths.Refusal(log.Path)
+                    ?? (log.Path.StartsWith("projects/", StringComparison.Ordinal) || log.Path.StartsWith("file-history/", StringComparison.Ordinal)
+                        ? null : "not under projects/ or file-history/");
+                if (why is not null)
+                    throw Unportable(path, PlayLogs.Prefix + log.Path, why);
+            }
         }
 
         if (manifest.Module?.Folder is { Length: > 0 } module)
@@ -445,6 +471,8 @@ internal sealed class ExportSummary
             expected.Add(PlayerOptionsEntry);
         expected.AddRange(manifest.Files.Select(f => CampaignPrefix + f.Path));
         expected.AddRange(manifest.Folders.Select(f => CampaignPrefix + f + "/"));
+        if (manifest.PlayLogs is not null)
+            expected.AddRange(manifest.PlayLogs.Select(f => PlayLogs.Prefix + f.Path));
         var expectedSet = new HashSet<string>(expected, StringComparer.Ordinal);
 
         var seen = new HashSet<string>(StringComparer.Ordinal);

@@ -200,7 +200,7 @@ public sealed class CampaignVerifyClosedTests
     }
 
     /// <summary>
-    /// With the closing backup gone from <c>backups/</c>, verify finds the copy in <c>exports/</c> (spec 033 FR-007); with that
+    /// With the closing backup gone from <c>exports/backups/rorn/</c>, verify finds a copy a close before spec 062 left in <c>exports/</c> (spec 033 FR-007); with that
     /// gone too, it says so, and <c>--backup</c> names the file.
     /// </summary>
     [TestMethod]
@@ -208,16 +208,18 @@ public sealed class CampaignVerifyClosedTests
     {
         var (root, backup) = Closed();
         using var _ = root;
-        string moved = Path.Combine(root.Folder, "moved.zip");
-        File.Move(root.InBackups(backup), moved);
+        // A closing backup a close before spec 062 copied to exports/ is still found there.
+        string inExports = Path.Combine(root.Folder, "exports", backup);
+        File.Move(root.InBackups(backup), inExports);
         var fromExports = MigrationRoot.Run("verify", MigrationRoot.Name);
         Assert.AreEqual(0, fromExports.ExitCode, fromExports.ToString());
         CollectionAssert.AreEqual(new[] { $"verified rorn: closed, 6 files match {backup}" }, fromExports.StdoutLines);
 
-        File.Delete(Path.Combine(root.Folder, "exports", backup));
+        string moved = Path.Combine(root.Folder, "moved.zip");
+        File.Move(inExports, moved);
         var result = MigrationRoot.Run("verify", MigrationRoot.Name);
         Assert.AreEqual(1, result.ExitCode);
-        Assert.AreEqual($"dmc campaign: no backup {backup} in backups/ or exports/: name it with --backup", result.Stderr.TrimEnd());
+        Assert.AreEqual($"dmc campaign: no backup {backup} in exports/backups/ or exports/: name it with --backup", result.Stderr.TrimEnd());
         Assert.AreEqual(0, MigrationRoot.Run("verify", MigrationRoot.Name, "--backup", moved).ExitCode);
     }
 }

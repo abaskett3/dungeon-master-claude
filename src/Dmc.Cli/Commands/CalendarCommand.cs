@@ -33,8 +33,8 @@ greyhawk) or one of its own, with any week of its own.
           weekday when the calendar has a week; a week that runs through the year is counted from the weekday
           reference in calendar.json
   draft   the change list of the campaign's old-calendar dates, by the spans in its calendar.json (or in FILE,
-          kept beside the list for the run to install), written to backups/<campaign>.calendar-draft.md;
-          changes nothing else
+          kept beside the list for the run to install), written to
+          exports/backups/<campaign>/<campaign>.calendar-draft.md; changes nothing else
   apply   rewrites the lines of the approved change list; in a closed campaign, checks it against its closing
           backup, backs it up, and closes it again with a new closing backup
 """.Replace("\r\n", "\n");
@@ -77,6 +77,9 @@ greyhawk) or one of its own, with any week of its own.
         if (given.Count == 0 || given[0].StartsWith("--", StringComparison.Ordinal))
             throw new DmcException($"{sub} needs a campaign: dmc calendar {sub} <campaign>", 2);
         string folder = DmcFolder.FromOption(folderOption);
+        // Spec 062: backups from before it move to exports/backups/ first; said on standard error, so the output stays as it was.
+        foreach (string moved in BackupFolder.MoveLegacy(folder))
+            io.Err.WriteLine(moved);
         string adventures = Path.Combine(folder, "adventures");
         string campaign = CampaignExporter.FindCampaign(adventures, given[0]);
         string root = Path.Combine(adventures, campaign);

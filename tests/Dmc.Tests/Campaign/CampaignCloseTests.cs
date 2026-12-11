@@ -7,7 +7,7 @@ namespace Dmc.Tests.Campaign;
 
 /// <summary>
 /// <c>dmc campaign close NAME [--yes]</c> (spec 010 contracts/campaign-close.md; research R3 to R5; FR-011): the plan writes
-/// nothing; the close writes the closing backup holding the mark, a byte-equal copy in <c>exports/</c> and the mark last; every
+/// nothing; the close writes the one closing backup, holding the mark, to <c>exports/backups/rorn/</c> (spec 062) and the mark last; every
 /// refusal is one line, exit 1, and writes nothing. Run in this process against a temporary DMC folder; a clash with a
 /// file already by the closing backup's name is checked through the library, which can fix the moment.
 /// </summary>
@@ -15,7 +15,7 @@ namespace Dmc.Tests.Campaign;
 public sealed partial class CampaignCloseTests
 {
     /// <summary>The line of a plan or a close, with the file name in both places.</summary>
-    [GeneratedRegex(@"^(would close|closed) rorn: (\d+) files to backups/(rorn_closed_\d{14}\.zip) and exports/\3$")]
+    [GeneratedRegex(@"^(would close|closed) rorn: (\d+) files and 0 play logs to exports/backups/rorn/(rorn_closed_\d{14}\.zip)(?: \(0 play logs to remove\)|; removed 0 play logs)$")]
     private static partial Regex CloseLine();
 
     /// <summary>A fixed moment, for the library tests that need the closing backup's name in advance.</summary>
@@ -47,7 +47,7 @@ public sealed partial class CampaignCloseTests
     }
 
     [TestMethod]
-    public void YesWritesTheMarkTheClosingBackupAndAnEqualCopy()
+    public void YesWritesTheMarkAndOneClosingBackup()
     {
         using var root = new MigrationRoot();
         root.WriteCampaign();
@@ -63,7 +63,6 @@ public sealed partial class CampaignCloseTests
         Assert.AreEqual(file, mark.Backup);
 
         string backup = root.InBackups(file);
-        string copy = Path.Combine(root.Folder, "exports", file);
         var summary = ExportSummary.Open(backup);
         Assert.AreEqual(mark.Time, summary.Manifest.ExportedAt);
         Assert.AreEqual(int.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), summary.Manifest.Files.Count);
@@ -71,7 +70,8 @@ public sealed partial class CampaignCloseTests
         Assert.IsTrue(held.ContainsKey(".closed"), "the closing backup holds the mark");
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(root.Campaign(), ".closed")), held[".closed"]);
         Assert.IsFalse(summary.Manifest.Files.Any(f => f.Path.StartsWith("backups", StringComparison.Ordinal)), "no backups/ in the backup");
-        CollectionAssert.AreEqual(SHA256.HashData(File.ReadAllBytes(backup)), SHA256.HashData(File.ReadAllBytes(copy)));
+        Assert.IsFalse(File.Exists(Path.Combine(root.Folder, "exports", file)), "no second copy in exports/ (spec 062)");
+        Assert.IsFalse(Directory.Exists(root.LegacyBackups()), "nothing is written inside the campaign but the mark");
         Assert.IsEmpty(Directory.GetFiles(root.Folder, "*.partial-*", SearchOption.AllDirectories));
 
         CollectionAssert.AreEqual(new[] { "closed: " + mark.Time }, MigrationRoot.Run("standard", MigrationRoot.Name).StdoutLines);
@@ -79,14 +79,12 @@ public sealed partial class CampaignCloseTests
     }
 
     [TestMethod]
-    [DataRow("backups")]
-    [DataRow("exports")]
-    public void AFileAlreadyByTheClosingBackupsNameStopsTheCloseAndIsKept(string folder)
+    public void AFileAlreadyByTheClosingBackupsNameStopsTheCloseAndIsKept()
     {
         using var root = new MigrationRoot();
         root.WriteCampaign();
         string file = BackupFolder.ClosedName(MigrationRoot.Name, Moment);
-        string where = folder == "backups" ? root.Backups() : Path.Combine(root.Folder, "exports");
+        string where = root.Backups();
         Directory.CreateDirectory(where);
         File.WriteAllText(Path.Combine(where, file), "a leftover");
         string[] before = Everything(root);
@@ -98,7 +96,7 @@ public sealed partial class CampaignCloseTests
         })
         {
             var e = Assert.ThrowsExactly<DmcException>(() => run());
-            Assert.AreEqual($"rorn cannot be closed: {folder}/{file} already exists", e.Message);
+            Assert.AreEqual($"rorn cannot be closed: exports/backups/rorn/{file} already exists", e.Message);
             CollectionAssert.AreEqual(before, Everything(root));
         }
         Assert.AreEqual("a leftover", File.ReadAllText(Path.Combine(where, file)));

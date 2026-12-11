@@ -77,7 +77,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(text, "take no new backup", "an unfinished migration takes no backup");
         StringAssert.Contains(text, "middle of a combat");
         StringAssert.Contains(text, "roll pending");
-        StringAssert.Contains(text, "Do not edit `.standard`, anything in `migrations/`, or anything in the campaign's\n`backups/` folder except the accounting file");
+        StringAssert.Contains(text, "Do not edit `.standard`, anything in `migrations/`, or anything in the campaign's\nbackups folder, `exports/backups/<campaign>/`, except the accounting file");
         StringAssert.Contains(text, "`skipped`", "a file left alone is named in the accounting file");
         StringAssert.Contains(text, "Do not go on with play until the\n  player has chosen");
         Assert.IsFalse(Regex.IsMatch(text, @"\d+ tokens|budget", RegexOptions.IgnoreCase), "no size rule of dmc size is quoted");

@@ -20,7 +20,3 @@
 /*/maps/live-data.js
 /*/maps/live.png
 /*/maps/live-source.txt
-
-# Migration backups (whole copies of a campaign). A closed campaign's closing backup is kept: a sequel reads it.
-/*/backups/*
-!/*/backups/*_closed_*.zip

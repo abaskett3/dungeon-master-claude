@@ -1,6 +1,6 @@
 # Roadmap
 
-This document is for anyone who wants to know what is finished, what comes next and what has been set aside. Status is as of 2026-12-10; the PRs and issues named are on GitHub.
+This document is for anyone who wants to know what is finished, what comes next and what has been set aside. Status is as of 2026-12-11; the PRs and issues named are on GitHub.
 
 ## Status by area
 
@@ -107,6 +107,7 @@ This document is for anyone who wants to know what is finished, what comes next 
 | Drop the slip test, issue #343, plan 059 | Done (PR #348) | No kit file changes. The slip-test rule leaves `CLAUDE.md`, the constitution (6.0.0), `.docs/development.md` and the `plan-change`, `build-change` and `review-feedback` skills; the runner `src/Dmc.SlipTest/` and its 127 tests are removed. A feedback fix that only adds words is held until the maintainer approves it on its own issue. See [decisions.md](decisions.md). |
 | Stop running the label check in play, issue #345, plan 060 | Done (PR #349), released in 0.7.0 | Changes the binary and the kit. `kit/settings.json` loses its only `PreToolUse` hook, `dmc labels check --shadow`, and `dmc labels` is removed with its code and tests. The model's context does not change; no migration. Closes #258. |
 | Local work in worktrees and one scratch root, issue #351, plan 061 | Done (PR #352) | Developer workflow only, nothing in the kit or the binary. `CLAUDE.md` § Git and GitHub gains "Where work happens": a worktree per branch in `.claude/worktrees/<branch>/` (ignored by git), scratch in `dmc-scratch/<branch>/` beside the checkout, and finished worktrees removed before a new one is made; `/plan-change`, `/build-change` and `.docs/development.md` point at it. See [decisions.md](decisions.md). |
+| Backups to `exports/`, with the campaign's play logs, issue #353, plan 062 | Built, PR open | Changes the binary and the kit. Backups move from `adventures/<campaign>/backups/` to `exports/backups/<campaign>/` (any `campaign`, `calendar` or `records` command moves old folders), so `adventures/` holds only campaign files; the closing backup is written once, there. `backup --play-logs` and every closing backup hold the campaign's Claude Code sessions (format 2); the close then removes them from Claude Code's folder, and a restore puts back any that are missing. A sequel that cannot find a closing backup asks where it is (`--start --backup FILE`). No migration. |
 | The slip plan, issue #238 | Cancelled 2026-12-10 | No shipped change showed a measured drop in slips against the #250 baseline, and a full trial cost about $300 and 7 hours. Kept: the Phase 0 fixes (#244, #245, #246, #247), printable sheets (#191), the wardrobe (#286), the records and `dmc recall` (#290, #291), #335's rules rewrite, the kept play logs, and the hold on fixes that only add words (#248). Follow-ups: #343 (the row above), #344 (trim the hook's record rows), #345 (the label check off in play). Closed with it: #241, #242, #254, #255, #260, #263, #326. |
 
 ## Done

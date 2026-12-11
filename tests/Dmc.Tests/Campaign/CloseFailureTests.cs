@@ -6,7 +6,7 @@ namespace Dmc.Tests.Campaign;
 /// <summary>
 /// A close that fails part-way leaves the campaign open and nothing from the run (spec 010 FR-011, SC-004; research R3): a
 /// failure injected through <see cref="CampaignCloser.BeforeStep"/> at each step is one line naming the step, and the mark,
-/// the closing backup, its copy and every partial file are gone, with every campaign file as it was. The mark is written
+/// the closing backup and every partial file are gone, with every campaign file as it was. The mark is written
 /// last, so a close stopped before it leaves the campaign open too.
 /// </summary>
 [TestClass]
@@ -19,8 +19,6 @@ public sealed class CloseFailureTests
     [TestMethod]
     [DataRow("backup")]
     [DataRow("check backup")]
-    [DataRow("copy")]
-    [DataRow("check copy")]
     [DataRow("mark")]
     public void AFailureAtAnyStepLeavesTheCampaignOpenAndNothingFromTheRun(string step)
     {
@@ -48,7 +46,7 @@ public sealed class CloseFailureTests
 
     [TestMethod]
     [DataRow("mark")]
-    [DataRow("check copy")]
+    [DataRow("check backup")]
     public void FoldersTheRunMadeAreRemovedToo(string step)
     {
         using var root = new MigrationRoot();
@@ -72,7 +70,7 @@ public sealed class CloseFailureTests
         root.WriteCampaign();
         CampaignCloser.BeforeStep = s =>
         {
-            if (s == "copy")
+            if (s == "check backup")
                 throw new IOException("the disk is full");
         };
         Assert.AreEqual(1, MigrationRoot.Run("close", MigrationRoot.Name, "--yes").ExitCode);
@@ -102,7 +100,7 @@ public sealed class CloseFailureTests
         var plan = CampaignCloser.Close(root.Folder, MigrationRoot.Name, moment.AddSeconds(1));
         Assert.AreEqual(plan.Backup, ClosedCampaign.Read(root.Campaign())!.Backup);
         Assert.AreEqual(0, MigrationRoot.Run("verify", MigrationRoot.Name).ExitCode);
-        CollectionAssert.Contains(MigrationRoot.Run("backups", MigrationRoot.Name).StdoutLines, $"closed: backups/{plan.Backup}");
+        CollectionAssert.Contains(MigrationRoot.Run("backups", MigrationRoot.Name).StdoutLines, $"closed: exports/backups/rorn/{plan.Backup}");
     }
 
     [TestMethod]

@@ -68,7 +68,10 @@ public abstract class RecordsCommandContract
         File.WriteAllBytes(Path.Combine(Root, "backups", $"{RecordFixtures.Campaign}_backup_20261126120000.zip"), []);
         var draft = Records("draft", RecordFixtures.Campaign, "--folder", Folder);
         Assert.AreEqual(0, draft.ExitCode, draft.ToString());
-        CollectionAssert.AreEqual(new[] { $"draft: adventures/{RecordFixtures.Campaign}/backups/{RecordFixtures.Campaign}_backup_20261126120000.zip.records-draft.json, 6 rows" }, draft.StdoutLines);
+        // The backup sits in the campaign's backups/ of before spec 062: the command moves it to exports/backups/ first.
+        CollectionAssert.AreEqual(new[] { $"draft: exports/backups/{RecordFixtures.Campaign}/{RecordFixtures.Campaign}_backup_20261126120000.zip.records-draft.json, 6 rows" }, draft.StdoutLines);
+        CollectionAssert.AreEqual(new[] { $"moved {RecordFixtures.Campaign}'s backups to exports/backups/{RecordFixtures.Campaign}/" }, draft.StderrLines);
+        Assert.IsFalse(Directory.Exists(Path.Combine(Root, "backups")), "the old folder is gone once empty");
 
         var check = Records("check", RecordFixtures.Campaign, "--draft", "--folder", Folder).StdoutLines;
         Assert.AreEqual(6, check.Count(l => l.StartsWith("no-speaker: story/canon.md:", StringComparison.Ordinal)), string.Join("\n", check));
@@ -86,7 +89,7 @@ public abstract class RecordsCommandContract
         File.AppendAllText(Path.Combine(Root, "character-sheets", "npc-ilvane-vell.md"), "\n## History\n\n- Took the barge through the weir (s3.2).\n");
         var draft = Records("draft", RecordFixtures.Campaign, "--sheets", "--folder", Folder);
         Assert.AreEqual(0, draft.ExitCode, draft.ToString());
-        string path = $"adventures/{RecordFixtures.Campaign}/backups/{RecordFixtures.Campaign}_backup_20261126120000.zip.sheets-draft.json";
+        string path = $"exports/backups/{RecordFixtures.Campaign}/{RecordFixtures.Campaign}_backup_20261126120000.zip.sheets-draft.json";
         CollectionAssert.AreEqual(new[] { $"draft: {path}, 4 entries (1 with a source)" }, draft.StdoutLines);
 
         using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, path)));

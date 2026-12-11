@@ -19,7 +19,7 @@ The sessions were played in a DMC folder, not in this repository. Take its path 
 dmc digest list --folder <dmc folder> --campaign <campaign>
 ```
 
-Use the campaign and sessions the user named. Otherwise take the sessions for the active campaign that are not yet listed in `adventures/.reviewed-sessions`. The newest session in the list is usually this review itself; leave it out. Sessions with only a message or two are rarely worth reading.
+Use the campaign and sessions the user named. Otherwise take the sessions for the active campaign that are not yet listed in `adventures/.reviewed-sessions`. The newest session in the list is usually this review itself; leave it out. Sessions with only a message or two are rarely worth reading. A closed campaign's sessions have left Claude Code's folder: they are in its first closing backup, under `play-logs/` in `exports/backups/<campaign>/`.
 
 A transcript that did not come from Claude Code (for example a chat export in a campaign's `import/` folder) has no statistics. Read it as text and apply section 4 only.
 

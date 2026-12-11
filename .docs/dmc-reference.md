@@ -312,13 +312,13 @@ dmc campaign import FILE [--as NAME]
 dmc campaign show FILE
 dmc campaign standard [NAME] [--init]
 dmc campaign backups NAME
-dmc campaign backup NAME [--prune oldest|old]
+dmc campaign backup NAME [--prune oldest|old] [--play-logs]
 dmc campaign verify NAME [--backup FILE] [--accounting FILE] [--list] [--all]
 dmc campaign compare NAME [--with FILE] [--all]
 dmc campaign restore NAME [--from FILE] [--yes]
 dmc campaign close NAME [--yes]
 dmc campaign links [NAME]
-dmc campaign sequel NAME --start
+dmc campaign sequel NAME --start [--backup FILE]
 dmc campaign sequel NAME --list [--all]
 dmc campaign sequel NAME --check
 dmc campaign sequel NAME --sample [--round N]
@@ -334,9 +334,9 @@ Moves a whole campaign in and out of one file: a backup, a copy under another na
 | `--force` | `export`: replace an existing file named by `--out`. It has no effect on the default name, which is never replaced (the next free `-2`, `-3`, ... is used). |
 | `--as` | `import`: the folder name to import under; lowercase letters, digits and hyphens, starting with a letter or digit. Default: the campaign name inside the file. |
 
-**export** writes one ZIP: `manifest.json` first, then the campaign under `campaign/`, and the general `adventures/player-options.md` as `player-options.md` when there is one. Every file is stored byte for byte (no line-ending or encoding change), empty folders are kept, and the manifest lists each file's size and SHA-256 with the module the campaign runs (read from the `**Module folder**:` line of `module-progress.md`). The default file name is `<NAME>-<YYYYMMDDHHmm>.zip` in local time to the minute, for example `the-silver-egg-202610220605.zip`; a second export in the same minute is `...-2.zip`. The file is written under a `.partial-` name and renamed when complete, so a file with its final name is always whole. Nothing under `adventures/` changes. The campaign's top-level `backups/` folder is left out, so an export is the same size however many backups the campaign keeps. The export holds the whole campaign, spoilers included (`story/dm-notes.md`). A published module is not exported: `modules/` is copyrighted and stays on its machine.
+**export** writes one ZIP: `manifest.json` first, then the campaign under `campaign/`, and the general `adventures/player-options.md` as `player-options.md` when there is one. Every file is stored byte for byte (no line-ending or encoding change), empty folders are kept, and the manifest lists each file's size and SHA-256 with the module the campaign runs (read from the `**Module folder**:` line of `module-progress.md`). The default file name is `<NAME>-<YYYYMMDDHHmm>.zip` in local time to the minute, for example `the-silver-egg-202610220605.zip`; a second export in the same minute is `...-2.zip`. The file is written under a `.partial-` name and renamed when complete, so a file with its final name is always whole. Nothing under `adventures/` changes. The campaign's backups are not in it (they are in `exports/backups/NAME/`, and a `backups/` folder of before spec 062 is left out too), so an export is the same size however many backups the campaign keeps; nor are its play logs, which only a backup holds. The export holds the whole campaign, spoilers included (`story/dm-notes.md`). A published module is not exported: `modules/` is copyrighted and stays on its machine.
 
-**import** checks the whole file before it writes anything: it is a ZIP with a manifest that has every field, its format is not newer than this `dmc`'s, every path is safe on every operating system (relative, `/` separators, no `..`, no `<>:"|?*`, no trailing dot or space, no `CON`, `NUL` and the other reserved names, no two paths that differ only by case), and the entries match the manifest exactly. Files under a top-level `backups/` are left out: an export never holds one, but an export made by an older `dmc` holds whatever `backups/` folder the campaign had, and the import says `left out backups/ (<n> files): an export made by an older dmc held it, and backups stay with their campaign` after its `imported` line (which counts the files written). It then extracts into `adventures/.dmc-import-<random>/`, checking each file's size and SHA-256 as it is written, and commits with renames on one volume: the general player options first, only when `adventures/player-options.md` does not exist, then the campaign folder. A campaign therefore appears whole or not at all. Every extracted file gets the export's time as its modification time, and a manifest that declares more than 100,000 files or 1 GB in all is refused. It never changes an existing campaign or an existing `adventures/player-options.md`, never replaces a folder of the same name, and never writes `adventures/.active-campaign`: to play the copy, start a session and ask DMC to resume it.
+**import** checks the whole file before it writes anything: it is a ZIP with a manifest that has every field, its format is not newer than this `dmc`'s, every path is safe on every operating system (relative, `/` separators, no `..`, no `<>:"|?*`, no trailing dot or space, no `CON`, `NUL` and the other reserved names, no two paths that differ only by case), and the entries match the manifest exactly. Files under a top-level `backups/` are left out: an export never holds one, but an export made by an older `dmc` holds whatever `backups/` folder the campaign had, and the import says `left out backups/ (<n> files): an export made by an older dmc held it, and backups stay with their campaign` after its `imported` line (which counts the files written). It then extracts into `adventures/.dmc-import-<random>/`, checking each file's size and SHA-256 as it is written, and commits with renames on one volume: the general player options first, only when `adventures/player-options.md` does not exist, then the campaign folder. A campaign therefore appears whole or not at all. Every extracted file gets the export's time as its modification time, and a manifest that declares more than 100,000 files or 1 GB in all is refused. A backup's play logs (spec 062, format 2) are checked as well: each path safe and under `projects/` or `file-history/`, at most 100,000 of them and 16 GB in all, apart from the campaign's 1 GB; import never writes them. An older `dmc` refuses a format 2 file as made by a newer `dmc`. It never changes an existing campaign or an existing `adventures/player-options.md`, never replaces a folder of the same name, and never writes `adventures/.active-campaign`: to play the copy, start a session and ask DMC to resume it.
 
 **show** prints what a file holds, from its manifest alone, and writes nothing.
 
@@ -385,8 +385,15 @@ A campaign's is the number in `adventures/<NAME>/.standard`, or 1 when there is 
 campaign from `NNN-1` to `NNN`; DMC follows it (the `dmc-migrate-campaign` skill), and these verbs do the parts that
 must be exact. The format of a migration file is `specs/005-campaign-migrations/contracts/migration-file.md`.
 
-**Campaign files** are every file under `adventures/<NAME>/` except the top-level `backups/` folder and `.standard`:
-`verify` and `restore` compare only these.
+**Campaign files** are every file under `adventures/<NAME>/` except `.standard` (and a top-level `backups/` folder of
+before spec 062): `verify` and `restore` compare only these.
+
+**Where backups are.** Since spec 062 (issue #353) a campaign's backups and their companion files are in
+`exports/backups/NAME/` of the DMC folder, outside `adventures/`, so a campaign kept in git holds none. Every
+`dmc campaign` command, and `dmc calendar` and `dmc records`, first moves each campaign's `adventures/NAME/backups/`
+there, open or closed, file by file and never over a file already there, prints `moved NAME's backups to
+exports/backups/NAME/` (on standard error for `calendar` and `records`), names any file left behind, and removes the old
+folder once empty; a file that cannot be moved stops the command.
 
 **standard** prints one line and changes nothing, except with `--init`. Without `NAME`, the active campaign.
 
@@ -402,24 +409,27 @@ must be exact. The format of a migration file is `specs/005-campaign-migrations/
 **backups** lists the counted backups, oldest first (by the UTC time in each one's manifest, so a clock going back
 an hour does not misorder them; by the local time in the name when the manifest cannot be read), after a line
 `N backups`. Counted means named
-`<NAME>_backup_<yyyyMMddHHmmss>.zip` or `...-<n>.zip`; any other file in `backups/` is never counted or removed. When the
+`<NAME>_backup_<yyyyMMddHHmmss>.zip` or `...-<n>.zip`; any other file in the backups folder is never counted or removed. When the
 removal question is due, a last line holds it with the flag a yes allows: at exactly three,
 `ask: may the oldest backup, <file>, be removed? yes: --prune oldest`; above three,
 `ask: may the <n-2> oldest backups be removed, keeping the latest two? yes: --prune old`; below three, or while a
 migration is unfinished, none. DMC relays the question and holds none of these numbers.
 
 **backup** refuses while a migration is unfinished (`NAME has an unfinished migration from <file>: finish it or restore
-it`). Otherwise it writes an export of the campaign to `adventures/NAME/backups/NAME_backup_<yyyyMMddHHmmss>.zip` (local
-time; `-2`, `-3` on a clash; never replacing a file), checks it whole (manifest, sizes and the SHA-256 of every file),
+it`). Otherwise it writes an export of the campaign to `exports/backups/NAME/NAME_backup_<yyyyMMddHHmmss>.zip` (local
+time; `-2`, `-3` on a clash; never replacing a file), with `--play-logs` the campaign's play logs under `play-logs/` too
+([campaign-files.md](campaign-files.md#play-logs-in-a-backup)), checks it whole (manifest, sizes and the SHA-256 of every
+file, play logs included),
 writes `<file>.migrating` beside it when a migration is pending (a backup of a current campaign gets no mark, since
 `verify` would have nothing to clear it with), and only then, with `--prune`, removes the oldest counted backup (`oldest`) or every
 counted one before it but the latest two (`old`), each with its companions `<file>.accounting.tsv`, `<file>.verified.tsv`
-and `<file>.migrating`. It prints `backed up NAME: <n> files to backups/<file>`, with `; removed <k> older` after a
+and `<file>.migrating`. It prints `backed up NAME: <n> files to exports/backups/NAME/<file>` (`<n> files and <p> play logs` with `--play-logs`, a
+play log being one session), with `; removed <k> older` after a
 prune and `; could not remove <files>` if a removal failed (the backup still stands). A failure before the mark removes
 the new file and removes nothing.
 
-**verify** compares the campaign with a backup: `--backup` (a file in `backups/` or a path; default the marked backup,
-else the latest) and its accounting file (`--accounting`; default `backups/<file>.accounting.tsv`; a missing file is
+**verify** compares the campaign with a backup: `--backup` (a file in the backups folder or a path; default the marked backup,
+else the latest) and its accounting file (`--accounting`; default `exports/backups/NAME/<file>.accounting.tsv`; a missing file is
 empty). The pending migrations are those above the backup's `.standard`, up to the kit's. It passes only when:
 
 1. the backup is whole and is a backup of NAME;
@@ -446,7 +456,7 @@ check <name>: <what is wrong>
 ```
 
 The first 40 unaccounted lines are printed, then `<n> more`; `--all` prints them all. `--list` prints the same lines
-(`skipped: <file>` without the reason) and `<k> to account in backups/<file>.accounting.tsv`, writes nothing and exits 0:
+(`skipped: <file>` without the reason) and `<k> to account in exports/backups/NAME/<file>.accounting.tsv`, writes nothing and exits 0:
 this is how DMC gets the ids. A run that cannot verify is one line, exit 1: the campaign is ahead of the kit
 (`NAME is ahead (standard C, kit K): update dmc`), `NAME has no backup: dmc campaign backup NAME takes one`,
 `no backup <FILE>: ...`, a damaged backup, `<file> is a backup of <other>, not NAME`,
@@ -489,9 +499,12 @@ migration's own changes; with no such record it compares with the backup and say
 Neither counts a text file whose only change is its line endings (CRLF or LF, as after a git checkout), nor the map
 page files `maps/live.html`, `live-data.js`, `live.png` and `live-source.txt`, which `dmc redraw` draws again; the
 plan line counts every file the restore rewrites. With
-`--yes` it checks the backup whole, extracts it into `adventures/.restore-NAME-<id>/`, moves the campaign's `backups/`
-into it, renames the campaign to `adventures/.replaced-NAME-<id>`, renames the staging into place, deletes the old
-campaign and removes every `.migrating` mark; it prints `restored NAME from <file>: <n> files`. A failure before the
+`--yes` it checks the backup whole, extracts it into `adventures/.restore-NAME-<id>/`, renames the campaign to
+`adventures/.replaced-NAME-<id>`, renames the staging into place, deletes the old campaign and removes every
+`.migrating` mark; the backups, outside the campaign, are not touched. Then it puts back the play logs the backup holds
+that Claude Code's folder lacks: a session log missing or shorter there, any other file missing; it removes none. It
+prints `restored NAME from <file>: <n> files`, with `; put back <p> play log files` when it wrote any, or `; could not
+put back its play logs: <reason>` (the campaign is restored all the same). A failure before the
 rename into place puts the campaign back (`could not restore NAME: <reason>; the campaign is as it was`). A run that
 finds the campaign renamed aside by an interrupted restore puts it back first and says
 `recovered NAME from an interrupted restore`. With `--yes` the backup is read once, checked as it is extracted.
@@ -504,18 +517,20 @@ campaign folder goes back as the campaign. An aside beside a campaign folder, wi
 was done: its marks are removed and the aside deleted. An aside, a campaign folder and its staging together mean
 something made a new campaign folder meanwhile: nothing is touched, and the command fails with `an interrupted restore
 left NAME as adventures/<aside>, and adventures/NAME exists too: keep the one to play, delete the other, and run the
-command again`. A staging's `backups/` goes back into the campaign's (entry by entry when the campaign has a
-`backups/` again, never replacing a file), and the staging is deleted only when it holds none of them. `close` runs the
+command again`. A staging's `backups/`, which a restore before spec 062 moved there, goes to `exports/backups/NAME/`
+(entry by entry when that folder exists, never replacing a file), and the staging is deleted only when it holds none of
+them. `close` runs the
 same recovery first.
 
 ### Comparing a campaign with an export
 
-Added by spec 033 (issue #189). `compare NAME [--with FILE] [--all]` checks every file of the campaign but `backups/`
+Added by spec 033 (issue #189). `compare NAME [--with FILE] [--all]` checks every file of the campaign
 (`.standard` and `.closed` included) against an export of it, by path and content, and writes nothing, pass or fail
 (an interrupted restore is put back first, as for `verify`). It never checks or records a migration: that is `verify`.
-The file is `--with` (a file in `backups/` or a path: a backup, an export in `exports/`, a copy anywhere; for a closed
-campaign a bare file name is also looked for in `exports/`), else, for a closed campaign, its closing backup (in
-`backups/`, else `exports/`), else the latest backup. The export is checked
+The file is `--with` (a file in `exports/backups/NAME/` or a path: a backup, an export in `exports/`, a copy anywhere;
+for a closed campaign a bare file name is also looked for where its closing backup is), else, for a closed campaign, its
+closing backup (in `exports/backups/NAME/`, else any other campaign's folder under `exports/backups/`, as for an import
+made `--as` another name, else `exports/`, where a close before spec 062 put a copy), else the latest backup. The export is checked
 whole first, and need not be of the same name: an import made `--as` another name is compared with the file it came
 from. A text file whose only change is its line endings matches, and the map page files are neither compared nor
 counted, as for a closed campaign's `verify`; the comparison is the same one.
@@ -531,7 +546,7 @@ counted, as for a closed campaign's `verify`; the comparison is the same one.
 | `NAME has no backup: name an export with --with FILE` | 1 |
 | `no backup <given>: dmc campaign backups NAME lists them` (`--with` names no file) | 1 |
 | `adventures/NAME/.closed is unreadable: name the closing backup with --with` | 1 |
-| `no backup <file> in backups/ or exports/: name it with --with` (a closed campaign's closing backup is in neither) | 1 |
+| `no backup <file> in exports/backups/ or exports/: name it with --with` (a closed campaign's closing backup is in none of those places) | 1 |
 | the export check's line for a damaged or unreadable file, as for `show` | 1 |
 
 ### Closing a campaign
@@ -545,12 +560,16 @@ newline. Only `close --yes` writes it, and its presence is the state: a campaign
 holds. It travels with every export and backup. The kit's settings deny DMC's edits to it
 (`Edit(/adventures/*/.closed)`), and every shell delete is already denied.
 
-**close** without `--yes` checks everything and prints `would close NAME: <n> files to backups/<file> and exports/<file>`,
-writing nothing. With `--yes` it writes the **closing backup**
-`adventures/NAME/backups/NAME_closed_<yyyyMMddHHmmss>.zip` (local time, an ordinary export holding the mark, checked
-whole), then a byte copy of it under the same name in `exports/` of the DMC folder (checked whole, its SHA-256 equal),
-then the mark `adventures/NAME/.closed` last, so a close that fails or is stopped part-way leaves the campaign open, and
-prints `closed NAME: <n> files to backups/<file> and exports/<file>`. The three share one moment: the mark's time,
+**close** without `--yes` checks everything and prints `would close NAME: <n> files and <p> play logs to
+exports/backups/NAME/<file> (<r> play logs to remove)`, writing nothing. With `--yes` it writes the one **closing backup**
+`exports/backups/NAME/NAME_closed_<yyyyMMddHHmmss>.zip` (local time, an ordinary export holding the mark and the
+campaign's play logs, checked whole, play logs included), then the mark `adventures/NAME/.closed` last, so a close that
+fails or is stopped part-way leaves the campaign open. Then it removes the play logs the closing backup holds from
+Claude Code's folder, except a session written in the last 10 minutes and one that belongs to another open campaign too
+([campaign-files.md](campaign-files.md#play-logs-in-a-backup)), and prints `closed NAME: <n> files and <p> play logs to
+exports/backups/NAME/<file>; removed <r> play logs`, or `...; could not remove <k> play logs: they stay in Claude Code's
+folder` (the campaign is closed all the same). Before spec 062 a close wrote the closing backup in the campaign's
+`backups/` and a byte copy in `exports/`. The three share one moment: the mark's time,
 the manifest's `exportedAt` and the name. The name is fixed once and never suffixed. The closing backup's name does not
 match the counted backups' pattern, so `backups`, `--prune`, `verify` and `restore` never count, offer, prune or pick it.
 
@@ -560,8 +579,8 @@ match the counted backups' pattern, so `backups`, `--prune`, `verify` and `resto
 | `NAME has an unfinished migration from <file>: finish it or restore it before closing` | 1 |
 | `NAME is behind (standard C, kit K): bring it up to date before closing` | 1 |
 | `NAME is ahead (standard C, kit K): update dmc` | 1 |
-| `NAME cannot be closed: backups/<file> already exists` (or `exports/<file>`: a file already by the closing backup's name, which is left as it is) | 1 |
-| `could not close NAME: <step>: <reason>; it is still open` (`<step>` is `backup`, `check backup`, `copy`, `check copy` or `mark`; what the run wrote is removed, the mark, then the copy, then the backup) | 1 |
+| `NAME cannot be closed: exports/backups/NAME/<file> already exists` (a file already by the closing backup's name, which is left as it is) | 1 |
+| `could not close NAME: <step>: <reason>; it is still open` (`<step>` is `backup`, `check backup` or `mark`; what the run wrote is removed, the mark, then the backup) | 1 |
 | `could not close NAME: <step>: <reason>; could not remove <files>: delete them by hand` (a removal failed too) | 1 |
 
 **A closed campaign.** Every command that would write under its folder refuses with one line,
@@ -569,11 +588,11 @@ match the counted backups' pattern, so `backups`, `--prune`, `verify` and `resto
 `--prune`), `restore` (plan or `--yes`), `standard --init`, `map` on a file in it, `pdf` with an output folder in it
 (`--out`, or the default `extracted/` beside a PDF in it), and `digest show --out` into it. `redraw` with it active
 does nothing and prints nothing. `standard` prints `closed: <time>`; `backups` lists the counted backups as usual and
-ends with `closed: backups/<file>` (or `closed: no closing backup in backups/` when the folder holds none, as in an
-import of a closing backup), never an `ask:` line; `dmc update` and `dmc refresh` never count it as behind.
+ends with `closed: exports/backups/NAME/<file>` (or `closed: no closing backup in exports/backups/NAME/` when the folder
+holds none, as in an import of a closing backup), never an `ask:` line; `dmc update` and `dmc refresh` never count it as behind.
 `export`, `show`, `lookup`, `recall`, `size` and `map --measure` work as for any campaign and write nothing in it.
 
-**verify** on a closed campaign does not check a migration. It compares every file of the campaign but `backups/`
+**verify** on a closed campaign does not check a migration. It compares every file of the campaign
 (`.closed` and `.standard` included) with the closing backup the mark names, or `--backup FILE`, by path and content,
 and writes nothing, pass or fail. A text file whose only change is its line endings matches, and the map page files
 (`maps/live.html`, `live-data.js`, `live.png`, `live-source.txt`) are neither compared nor counted, so a closed
@@ -581,9 +600,10 @@ campaign cloned from git still verifies. It prints `verified NAME: closed, <n> f
 `changed: <path>`, `added: <path>` and `missing: <path>` (then `<n> more`; every one with `--all`) and fails with
 `verification failed: <n> files differ from <file>`. `--list` and `--accounting` are refused
 (`NAME is closed: --list and --accounting are for migrations`); a mark that cannot be read needs `--backup`
-(`adventures/NAME/.closed is unreadable: name the closing backup with --backup`); a mark naming a file not in `backups/`
-(an import, whose `backups/` the export left out) is looked for in `exports/`, where `close` wrote its copy; in neither,
-`no backup <file> in backups/ or exports/: name it with --backup`. The backup is not required to be of the same name, so
+(`adventures/NAME/.closed is unreadable: name the closing backup with --backup`); a mark naming a file not in
+`exports/backups/NAME/` (an import under another name) is looked for in every other campaign's folder under
+`exports/backups/`, then in `exports/`, where a close before spec 062 wrote its copy; in none,
+`no backup <file> in exports/backups/ or exports/: name it with --backup`. The backup is not required to be of the same name, so
 an import made `--as` another name checks against the file it came from. To check against any other export, use
 [`compare`](#comparing-a-campaign-with-an-export).
 
@@ -646,7 +666,7 @@ Every form first checks, and refuses with one line and exit 1, in this order:
 | `NAME is closed: start a sequel to continue its story` | NAME is closed |
 | `NAME continues nothing: its Continues line is none` | NAME's Continues line names nothing (or, in a file with no Continuity section, its Predecessor line) |
 | `NAME continues OTHER, which is not closed: close it first with dmc-close-campaign` | The campaign it names is open |
-| `OTHER's closing backup is missing: backups/<file> (it cannot be digested without it)` | The closing backup the mark names is not in OTHER's `backups/` |
+| `OTHER's closing backup is missing: exports/backups/OTHER/<file> (it cannot be digested without it)` | The closing backup the mark names is nowhere `verify` looks. `--start` instead ends with `ask: <that message>. Where is <file>? yes: --backup <its path>`, exit 0, and writes nothing; `--start --backup FILE` checks the file (named as the mark names it, a usable export), copies it into `exports/backups/OTHER/`, never over a file, and goes on (spec 062) |
 | `OTHER's closing backup fails its check: <reason>` | The backup fails the checks an import makes, or is another campaign's |
 | `OTHER has changed since it closed: run dmc campaign verify OTHER` | A file of OTHER differs from its closing backup (`verify`'s check; line endings and the map page aside) |
 
@@ -859,10 +879,10 @@ embedded in `dmc`. `dmc` holds the arithmetic and returns dates; it decides noth
 - Both refuse, in one line, a `calendar.json` that does not read: not JSON, a calendar the kit does not ship, a
   definition that is no calendar (no era, a name twice, a week of fewer than two days), or a weekday reference that
   does not fit the calendar's week (one from before spec 056, with no `calendar`, names migration 015).
-- `draft` writes the change list of the campaign's old-calendar dates to `backups/<campaign>.calendar-draft.md` and
+- `draft` writes the change list of the campaign's old-calendar dates to `exports/backups/<campaign>/<campaign>.calendar-draft.md` and
   changes nothing else, closed campaign or not. It reads every `.md` and `.json` file but `import/`, `backups/`,
   `exports/`, `maps/` and `calendar.json`; places each old date with no year after it by the spans of `calendar.json`
-  (or of `--calendar FILE`, kept as `backups/<campaign>.calendar.json` for the run to install; the file must name its
+  (or of `--calendar FILE`, kept as `exports/backups/<campaign>/<campaign>.calendar.json` for the run to install; the file must name its
   `calendar`, and give the weekday reference its week needs); lists each line with a
   holiday word as `keep`; and marks `?` a date no span holds. Each line is `` `file:line:column`: old → new ``; DMC
   writes the player's rulings into it, and `approved:` takes the date of the player's approval.

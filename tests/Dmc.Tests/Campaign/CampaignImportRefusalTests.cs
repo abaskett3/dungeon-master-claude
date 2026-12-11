@@ -184,8 +184,8 @@ public sealed class CampaignImportRefusalTests
     [TestMethod]
     public void ANewerFormat()
     {
-        using var scene = new Scene().Build(p => p.Manifest["formatVersion"] = 2);
-        AssertRefused(scene, $"{scene.Zip} was made by a newer dmc (format 2): update dmc and try again");
+        using var scene = new Scene().Build(p => p.Manifest["formatVersion"] = 3);
+        AssertRefused(scene, $"{scene.Zip} was made by a newer dmc (format 3): update dmc and try again");
     }
 
     [TestMethod]

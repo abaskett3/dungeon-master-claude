@@ -10,7 +10,7 @@ namespace Dmc.Campaign;
 /// <param name="SequelFolder">The sequel's folder.</param>
 /// <param name="Name">The closed campaign's folder name.</param>
 /// <param name="Folder">The closed campaign's folder.</param>
-/// <param name="BackupFile">The closing backup's file name in the closed campaign's <c>backups/</c>.</param>
+/// <param name="BackupFile">The closing backup's file name, as the closed campaign's mark names it.</param>
 /// <param name="Sha256">The closing backup's SHA-256, 64 lower-case hex digits.</param>
 /// <param name="Files">Every file the closing backup holds for the campaign, by path with <c>/</c> separators.</param>
 internal sealed record ClosedSource(string Sequel, string SequelFolder, string Name, string Folder, string BackupFile, string Sha256,
@@ -121,8 +121,24 @@ internal static partial class SequelDigest
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name, as given.</param>
     /// <exception cref="DmcException">A refusal, or a campaign that is not in <c>adventures/</c>.</exception>
-    public static ClosedSource Open(string root, string sequel)
+    public static ClosedSource Open(string root, string sequel) => Find(root, sequel, null, out _)!;
+
+    /// <summary>
+    /// <see cref="Open"/>, and what <c>--start</c> does when the closing backup is not where
+    /// <see cref="BackupFolder.ClosingPath"/> looks (spec 062): with <paramref name="given"/>, the file the player pointed
+    /// to is checked (a usable export, named as the mark names it) and copied into the closed campaign's backups folder,
+    /// never over a file; without it, nothing is read further and <paramref name="ask"/> holds the question for the player.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <param name="sequel">The sequel's name, as given.</param>
+    /// <param name="given">What <c>--backup</c> named: where the player says the closing backup is; null when not given.</param>
+    /// <param name="ask">Set to the <c>ask:</c> line when the closing backup is missing and the caller may ask; else null.</param>
+    /// <param name="mayAsk">True for <c>--start</c>, which ends with the question instead of failing; the other forms fail.</param>
+    /// <returns>The source, or null when <paramref name="ask"/> was set.</returns>
+    /// <exception cref="DmcException">A refusal, or a campaign that is not in <c>adventures/</c>.</exception>
+    static ClosedSource? Find(string root, string sequel, string? given, out string? ask, bool mayAsk = false)
     {
+        ask = null;
         string adventures = Path.Combine(root, "adventures");
         string name = CampaignExporter.FindCampaign(adventures, sequel);
         string folder = Path.Combine(adventures, name);
@@ -139,9 +155,17 @@ internal static partial class SequelDigest
             throw new DmcException($"{name} continues {other}, which is not closed: close it first with dmc-close-campaign");
 
         string? file = ClosedCampaign.Read(otherFolder)?.Backup ?? BackupFolder.Closing(otherFolder, other).FirstOrDefault();
-        string? path = file is null ? null : Path.Combine(BackupFolder.Of(otherFolder), file);
-        if (path is null || !File.Exists(path))
-            throw new DmcException($"{other}'s closing backup is missing: {BackupFolder.FolderName}/{file} (it cannot be digested without it)");
+        string? path = file is null ? null : BackupFolder.ClosingPath(root, otherFolder, file);
+        if (path is null && file is not null && given is not null)
+            path = Adopt(given, other, otherFolder, file);
+        if (path is null)
+        {
+            string missing = $"{other}'s closing backup is missing: {BackupFolder.Label(other)}{file} (it cannot be digested without it)";
+            if (!mayAsk || file is null)
+                throw new DmcException(missing);
+            ask = $"ask: {missing}. Where is {file}? yes: --backup <its path>";
+            return null;
+        }
 
         SortedDictionary<string, byte[]> held;
         try
@@ -157,7 +181,62 @@ internal static partial class SequelDigest
         if (CampaignVerifier.ClosedDifferences(otherFolder, held, out _).Count > 0)
             throw new DmcException($"{other} has changed since it closed: run dmc campaign verify {other}");
 
-        return new ClosedSource(name, folder, other, otherFolder, file!, CampaignFiles.Hash(File.ReadAllBytes(path)), held);
+        return new ClosedSource(name, folder, other, otherFolder, file!, HashFile(path), held);
+    }
+
+    /// <summary>The SHA-256 of a file as 64 lower-case hex digits, streamed: a closing backup with play logs can be large.</summary>
+    /// <param name="path">The file.</param>
+    static string HashFile(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
+    }
+
+    /// <summary>
+    /// Takes the closing backup the player pointed to (spec 062): it must exist, carry the file name the mark names, and pass
+    /// the export check; it is then copied into the closed campaign's backups folder, never over a file of that name.
+    /// </summary>
+    /// <param name="given">The path <c>--backup</c> named.</param>
+    /// <param name="other">The closed campaign's name.</param>
+    /// <param name="otherFolder">The closed campaign's folder.</param>
+    /// <param name="file">The closing backup's file name, as the mark names it.</param>
+    /// <returns>The copy's full path.</returns>
+    /// <exception cref="DmcException">The file is missing, named otherwise, unusable, or could not be copied.</exception>
+    static string Adopt(string given, string other, string otherFolder, string file)
+    {
+        string full = Path.GetFullPath(given);
+        if (!File.Exists(full))
+            throw new DmcException($"no file {given}: give the path of {other}'s closing backup, {file}");
+        if (!string.Equals(Path.GetFileName(full), file, StringComparison.Ordinal))
+            throw new DmcException($"{Path.GetFileName(full)} is not {other}'s closing backup: its mark names {file}");
+        try
+        {
+            ExportSummary.Open(full).ReadCampaign();
+        }
+        catch (DmcException e)
+        {
+            throw new DmcException($"{other}'s closing backup fails its check: {e.Message}");
+        }
+        string target = Path.Combine(BackupFolder.Of(otherFolder), file);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            string partial = target + ".partial-" + Guid.NewGuid().ToString("N")[..8];
+            File.Copy(full, partial);
+            try
+            {
+                File.Move(partial, target, overwrite: false);
+            }
+            finally
+            {
+                CampaignBackup.Remove(partial);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DmcException($"could not copy {given} to {BackupFolder.Label(other)}: {e.Message.TrimEnd('.', '\r', '\n', ' ')}");
+        }
+        return target;
     }
 
     /// <summary>
@@ -168,10 +247,13 @@ internal static partial class SequelDigest
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
+    /// <param name="backup">Where the player says the closing backup is (<c>--backup</c>, spec 062); null when not given.</param>
+    /// <returns>The lines; only the <c>ask:</c> line when the closing backup is missing and <paramref name="backup"/> is null.</returns>
     /// <exception cref="DmcException">A refusal of <see cref="Open"/>, or the digest's folder holds another campaign's digest.</exception>
-    public static List<string> Start(string root, string sequel)
+    public static List<string> Start(string root, string sequel, string? backup = null)
     {
-        var source = Open(root, sequel);
+        if (Find(root, sequel, backup, out string? ask, mayAsk: true) is not { } source)
+            return [ask!];
         ClosedCampaign.Refuse(root, source.SequelFolder);
         string folder = source.DigestFolder;
         string index = Path.Combine(folder, IndexFile);
@@ -773,7 +855,7 @@ internal static partial class SequelDigest
             if (parts.Length == 0 || parts[0] != source.BackupFile)
                 yield return $"index: Closing backup names {(parts.Length == 0 ? "nothing" : parts[0])}, not {source.BackupFile}";
             else if (!string.Equals(sha, source.Sha256, StringComparison.OrdinalIgnoreCase))
-                yield return $"index: Closing backup's checksum differs from {BackupFolder.FolderName}/{source.BackupFile}";
+                yield return $"index: Closing backup's checksum differs from {BackupFolder.Label(source.Name)}{source.BackupFile}";
         }
     }
 

@@ -20,7 +20,7 @@ internal static class ClosedCampaign
 
     /// <summary>What a readable mark holds.</summary>
     /// <param name="ClosedAt">The moment of the close, UTC.</param>
-    /// <param name="Backup">The closing backup's file name in <c>backups/</c>, with no path.</param>
+    /// <param name="Backup">The closing backup's file name in the campaign's backups folder, <c>exports/backups/&lt;campaign&gt;/</c>, with no path.</param>
     internal sealed record Mark(DateTime ClosedAt, string Backup)
     {
         /// <summary>The time as the mark and <c>dmc campaign standard</c> write it.</summary>

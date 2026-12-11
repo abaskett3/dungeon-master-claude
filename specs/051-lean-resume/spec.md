@@ -1,10 +1,10 @@
 # Feature Specification: A smaller resume, tested against the full one
 
-**Feature Branch**: `claude/project-thread-goupi9` (spec 051), built on `claude/project-thread-yu5vno` (spec 050, PR #327)
+**Feature Branch**: `claude/project-thread-goupi9` (spec 051), on `main` after spec 050 (PR #327) merged
 
 **Created**: 2026-12-01
 
-**Status**: Draft. The player ruled the ship rule on 2026-12-01; the other choices under Clarifications are proposed and built as proposed.
+**Status**: In review. Rebased on `main` 2026-12-10 after spec 050 merged. The slip test was cancelled with the Slips work (#238, #343) on 2026-12-10, so SC-002 and the plan's quick check and trial no longer apply.
 
 **Input**: Issue #256 (Slips 2.5, H2 of #237 as amended, trial T8 of Plan F; part of #241, plan #238). It waited on
 real token figures for the resume: #246 (`dmc size` in real tokens, spec 021) and #291's T050 (2026-11-30), which
@@ -133,8 +133,8 @@ None new.
 ## Success Criteria
 
 - **SC-001**: `dmc size` on the long campaign is at least 10k tokens below the base branch's figure for the same copy
-  (met on the closing backup: 77.5k to 65.5k); measured again on the audited copy (`D:\Claude\dm-036`) before the trial.
-- **SC-002**: The slip test passes its pass line (plan.md § The slip test), fixed on #256 before any counted run.
+  (met: on the audited copy, 2026-12-10, Rorn's Landing 78.8k to 66.8k and The Silver Egg 90.7k to 69.3k).
+- **SC-002**: ~~The slip test passes its pass line.~~ Withdrawn 2026-12-10: the slip test was cancelled (#343).
 - **SC-003**: `dotnet test` passes, and CI.
 
 ## Assumptions

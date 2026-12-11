@@ -83,18 +83,20 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
         string campaign = CampaignExporter.FindCampaign(adventures, given[0]);
         string root = Path.Combine(adventures, campaign);
         var rest = given.Skip(1).ToArray();
+        // Every date shown is full, weekday included where the campaign's calendar gives one (spec 037 FR-010, spec 056).
+        var calendar = Calendar.CalendarFile.Of(root);
         switch (sub)
         {
             case "show":
                 if (rest.Contains("--minor") || rest.Contains("--history"))
                 {
                     foreach (string line in ShowOther(root, rest))
-                        io.Out.WriteLine(line);
+                        io.Out.WriteLine(calendar.Full(line));
                     return 0;
                 }
                 var part = ShowPart(ref rest);
                 foreach (string line in Show(folder, campaign, rest, part))
-                    io.Out.WriteLine(line);
+                    io.Out.WriteLine(calendar.Full(line));
                 return 0;
             case "check":
                 bool draft = rest.Contains("--draft");

@@ -47,7 +47,10 @@ internal static partial class MigrationChecks
         ["wardrobe-sections-in-place"] = WardrobeSectionsInPlace,
         ["records-in-place"] = RecordsInPlace,
         ["sheets-in-records"] = SheetsInRecords,
-        ["state-in-json"] = StateInJson,
+        ["calendar-in-place"] = CalendarInPlace,
+        ["fronts-and-clues-guidance-current"] = FrontsAndCluesGuidanceCurrent,
+        ["party-words-in-place"] = PartyWordsInPlace,
+        ["calendar-named"] = CalendarNamed,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -275,7 +278,7 @@ internal static partial class MigrationChecks
             else
                 records.Add(record!);
         }
-        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), records).Errors)
+        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), records).Errors)
             yield return error;
         var persons = new HashSet<string>(records.Select(r => r.Person), StringComparer.OrdinalIgnoreCase);
         foreach (var (path, text) in SheetsOf(input.New, npcOnly: false))
@@ -293,27 +296,84 @@ internal static partial class MigrationChecks
     }
 
     /// <summary>
-    /// <c>state-in-json</c> (the game-state migration, spec 050 FR-009): <c>game-state.md</c> is gone, and
-    /// <c>game-state.json</c> is there and passes the rules of its shape (<see cref="States.StateRules"/>, with every
-    /// scene taken as found and no person check, as <see cref="RecordsInPlace"/> checks records).
+    /// <c>calendar-in-place</c> (the calendar migration, spec 037 FR-010 and FR-002; spec 056): <c>calendar.json</c> is there,
+    /// reads, names its calendar, and has the weekday reference its week needs, and when it records an old calendar, no date of that calendar is left without its
+    /// year in the files a draft reads (a holiday word is the player's to rule, and not checked).
     /// </summary>
     /// <param name="input">The campaign before and after.</param>
-    static IEnumerable<string> StateInJson(CheckInput input)
+    static IEnumerable<string> CalendarInPlace(CheckInput input)
     {
-        if (input.New.ContainsKey(GameState))
-            yield return $"{GameState} is still Markdown: move its lines into {Dmc.States.StateFile.Name}";
-        if (!input.New.TryGetValue(Dmc.States.StateFile.Name, out var text))
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
         {
-            yield return $"no {Dmc.States.StateFile.Name}";
+            yield return $"no {Calendar.CalendarFile.Name}: write it with the campaign's weekday reference";
             yield break;
         }
-        if (Dmc.States.StateFile.Parse(text, out var state) is { } error)
+        Calendar.OldCalendar? old;
+        string? problem;
+        try
         {
-            yield return error;
+            using var doc = System.Text.Json.JsonDocument.Parse(text);
+            problem = Calendar.CalendarFile.Of(doc.RootElement) is { Reference: null, System.NeedsReference: true }
+                ? "no \"weekday\" reference"
+                : !Calendar.CalendarFile.NamesCalendar(text) ? "no \"calendar\": name the calendar the campaign converts into" : null;
+            old = Calendar.OldCalendar.Parse(doc.RootElement);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or DmcException)
+        {
+            // CalendarFile names the file in its message; the line below names it once.
+            problem = e.Message.StartsWith(Calendar.CalendarFile.Name + ": ", StringComparison.Ordinal) ? e.Message[(Calendar.CalendarFile.Name.Length + 2)..] : e.Message;
+            old = null;
+        }
+        if (problem is not null)
+        {
+            yield return $"{Calendar.CalendarFile.Name}: {problem}";
             yield break;
         }
-        foreach (string line in Dmc.States.StateRules.Check(PersonRecords.SceneBook.Lenient(), state!, Dmc.States.StateRules.Persons.None))
-            yield return line;
+        if (old is null)
+            yield break;
+        var files = input.New.Where(f => Calendar.CalendarDraft.Reads(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => (f.Key, f.Value));
+        foreach (var change in Calendar.CalendarDraft.Scan(files, old).Where(c => c.New != Calendar.CalendarDraft.Keep).Take(10))
+            yield return $"{change.File}:{change.Line}: an old date is left: {change.Old}";
+    }
+
+    /// <summary>The calendar of the migrated campaign's <c>calendar.json</c>, or the default when it has none that reads.</summary>
+    /// <param name="input">The campaign before and after.</param>
+    static Calendar.CalendarSystem CalendarOf(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
+            return Calendar.CalendarSystem.Default;
+        try
+        {
+            return Calendar.CalendarFile.Parse(text).System;
+        }
+        catch (DmcException)
+        {
+            return Calendar.CalendarSystem.Default;
+        }
+    }
+
+    /// <summary>
+    /// <c>calendar-named</c> (migration 015, spec 056): a campaign's <c>calendar.json</c>, when it has one, reads: it names
+    /// a calendar the kit ships or writes one of its own, and a weekday reference in it fits that calendar's week. A file
+    /// with a reference and no <c>calendar</c>, from before spec 056, fails, since the default calendar has no week.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> CalendarNamed(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
+            yield break;
+        string? problem = null;
+        try
+        {
+            if (Calendar.CalendarFile.Parse(text) is { Reference: null, System.NeedsReference: true })
+                problem = $"{Calendar.CalendarFile.Name}: no \"weekday\" reference for a week that runs through the year";
+        }
+        catch (DmcException e)
+        {
+            problem = e.Message;
+        }
+        if (problem is not null)
+            yield return problem;
     }
 
     /// <summary>
@@ -334,7 +394,7 @@ internal static partial class MigrationChecks
             else
                 records.Add(record!);
         }
-        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), records).Errors)
+        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), records).Errors)
             yield return error;
         foreach (var (path, _) in SheetsOf(input.New, npcOnly: false))
             yield return $"{path} is still a Markdown sheet: move its lines into its person's record";
@@ -349,7 +409,7 @@ internal static partial class MigrationChecks
                 yield return error;
             else
             {
-                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), archive!))
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), archive!))
                     yield return problem;
                 if (archive!.Archive is { } file)
                     archives.Add(file);
@@ -369,7 +429,7 @@ internal static partial class MigrationChecks
             if (PersonRecords.RecordArchives.ParseMinor(table, out var read) is { } error)
                 yield return error;
             else
-                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), read!, records))
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), read!, records))
                     yield return problem;
         }
     }
@@ -535,6 +595,65 @@ internal static partial class MigrationChecks
             yield return $"{DmNotes} has no ## {Antagonists} section";
         else if (!GuidanceCurrent(antagonists, "For each: what they want", "next move"))
             yield return $"{DmNotes}'s {Antagonists} has an older template comment";
+    }
+
+    /// <summary>The <c>## Secrets</c> heading of <c>story/dm-notes.md</c>.</summary>
+    const string Secrets = "Secrets";
+
+    /// <summary>
+    /// <c>fronts-and-clues-guidance-current</c> (migration 013, plan 053): <c>story/dm-notes.md</c>'s
+    /// <c>## Antagonists</c> comment asks for grim portents, and its <c>## Secrets</c> comment asks for three clues. Only
+    /// comments count, as in <see cref="ArcPlanGuidanceCurrent"/>. A campaign with no <c>dm-notes.md</c> is not checked.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> FrontsAndCluesGuidanceCurrent(CheckInput input)
+    {
+        if (!input.New.TryGetValue(DmNotes, out string? text))
+            yield break;
+        if (RawSection(text, Antagonists) is not { } antagonists)
+            yield return $"{DmNotes} has no ## {Antagonists} section";
+        else if (!GuidanceCurrent(antagonists, "For each: what they want", "portents"))
+            yield return $"{DmNotes}'s {Antagonists} comment does not ask for portents";
+        if (RawSection(text, Secrets) is not { } secrets)
+            yield return $"{DmNotes} has no ## {Secrets} section";
+        else if (!GuidanceCurrent(secrets, "Things the player has not discovered", "three clues"))
+            yield return $"{DmNotes}'s {Secrets} comment does not ask for three clues";
+    }
+
+    /// <summary>The Character arcs line of the Arc plan template's comment before spec 055, which migration 014 replaces.</summary>
+    const string OldCharacterArcsLine = "- Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it.";
+
+    /// <summary>A map token's kind as a map written before spec 055 named a party member.</summary>
+    [GeneratedRegex("\"kind\"\\s*:\\s*\"ally\"", RegexOptions.CultureInvariant)]
+    private static partial Regex OldPartyKind();
+
+    /// <summary>
+    /// <c>party-words-in-place</c> (migration 014, spec 055): the play rules' vocabulary. <c>game-state.md</c> has no
+    /// <c>### With the party, not companions</c> block and no "No fight in progress." line; no map under <c>maps/</c>
+    /// gives a token the kind <c>ally</c>; and <c>story/dm-notes.md</c>'s Arc plan comment, when it is the template's,
+    /// has no comment holding the earlier template's Character arcs line, the one line migration 014's step 4 replaces; a
+    /// comment the player or DMC reworded is kept, as the step says, and passes. A file the campaign lacks is not checked.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> PartyWordsInPlace(CheckInput input)
+    {
+        if (input.New.TryGetValue(GameState, out string? state))
+        {
+            if (state.Contains("### " + ReadSet.OldNotInParty, StringComparison.OrdinalIgnoreCase))
+                yield return $"{GameState} still has the block \"{ReadSet.OldNotInParty}\"";
+            if (state.Contains("No fight in progress.", StringComparison.Ordinal))
+                yield return $"{GameState} still says \"No fight in progress.\"";
+        }
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith("maps/", StringComparison.Ordinal)
+                                                          && f.Key.EndsWith(".json", StringComparison.Ordinal))
+                                              .OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            if (OldPartyKind().IsMatch(text))
+                yield return $"{path} has a token of kind \"ally\", now \"party\"";
+        }
+        if (input.New.TryGetValue(DmNotes, out string? notes) && RawSection(notes, Flags.ArcPlan) is { } plan
+            && Comment.Matches(plan).Any(c => c.Value.Split('\n').Any(l => l.Trim() == OldCharacterArcsLine)))
+            yield return $"{DmNotes}'s {Flags.ArcPlan} comment still has the earlier Character arcs line, which does not say when an ally gets a character arc";
     }
 
     /// <summary>

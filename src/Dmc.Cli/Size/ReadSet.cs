@@ -19,8 +19,17 @@ internal static partial class ReadSet
     /// <summary>The other older name of a sheet's history section.</summary>
     internal const string HistoryWithThePcHeading = "## History with the PC";
 
-    /// <summary>The Party status block that is not a companion.</summary>
-    internal const string NotCompanions = "With the party, not companions";
+    /// <summary>The Party status block of people with the party who are not in it (guests, wards, prisoners).</summary>
+    internal const string NotInParty = "With the party, not in it";
+
+    /// <summary>The same block's name before spec 055 (migration 014 renames it), still read so an older campaign works.</summary>
+    internal const string OldNotInParty = "With the party, not companions";
+
+    /// <summary>True for the heading of the block of people with the party who are not in it, under either name.</summary>
+    /// <param name="heading">A <c>### </c> heading under Party status.</param>
+    internal static bool IsNotInParty(string heading) =>
+        heading.Contains(NotInParty, StringComparison.OrdinalIgnoreCase)
+        || heading.Contains(OldNotInParty, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The words of the Last full save line that say which scene the save covers.</summary>
     internal const string ThroughScene = "through scene";
@@ -55,7 +64,7 @@ internal static partial class ReadSet
 
     /// <summary>Every marker above, which <c>dmc-resume-campaign</c> § 2 must contain (checked by <c>ToolkitTests</c>).</summary>
     internal static readonly string[] Markers =
-        [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotCompanions, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
+        [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotInParty, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
          PlayCardHeading, SceneOption, SecretsHeading, AboutThisPlayerHeading];
 
     /// <summary>The history headings, without their <c>## </c>.</summary>
@@ -137,22 +146,11 @@ internal static partial class ReadSet
             Whole(Path.Combine(root, "player-options.md"), "player-options.md", BudgetKind.None),
         };
 
-        // The state: game-state.md, or from the game-state migration game-state.json, which the resume reads whole (spec 050
-        // R1). The JSON's own marks (keys, quotes, braces) are paid for but, like a printed sheet's source marks, do not
-        // count against the budget: what is measured against it is the print's text.
-        var gameState = States.GameStateText.Lines(root);
-        string gameStateFile = States.GameStateText.FileRead(root);
-        string gameStatePath = Path.Combine(root, gameStateFile);
-        if (!File.Exists(gameStatePath))
-            parts.Add(Part.Absent(gameStateFile, EntryState.Missing, BudgetKind.GameState, "missing"));
-        else if (gameStateFile == States.StateFile.Name)
-        {
-            var json = Measurement.ReadLines(gameStatePath);
-            long marks = Math.Max(0, json.Sum(l => (long)l.Characters) - gameState.Sum(l => (long)l.Characters));
-            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, json, null, json, MarkCharacters: marks));
-        }
-        else
-            parts.Add(new Part(gameStateFile, PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState));
+        string gameStatePath = Path.Combine(root, "game-state.md");
+        var gameState = File.Exists(gameStatePath) ? Measurement.ReadLines(gameStatePath) : [];
+        parts.Add(File.Exists(gameStatePath)
+            ? new Part("game-state.md", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, gameState, null, gameState)
+            : Part.Absent("game-state.md", EntryState.Missing, BudgetKind.GameState, "missing"));
         parts.Add(Whole(Path.Combine(root, "story", "summary.md"), "story/summary.md", BudgetKind.Summary));
         parts.Add(DmNotes(Path.Combine(root, "story", "dm-notes.md")));
         parts.AddRange(Sheets(root, gameState));
@@ -238,7 +236,7 @@ internal static partial class ReadSet
 
     /// <summary>
     /// The sheets the resume reads (step 2.5): every PC's; each companion's, a <c>### </c> block under Party status other
-    /// than <see cref="NotCompanions"/>; and each NPC's whose name is in the Scene block's Present line or the Combat
+    /// than <see cref="NotInParty"/>; and each NPC's whose name is in the Scene block's Present line or the Combat
     /// tracker. Each is read down to its history, and listed once. A companion block with no sheet is
     /// <see cref="EntryState.NotFound"/>. <c>minor-npcs.md</c> and the <c>&lt;sheet&gt;-history.md</c> files the full save
     /// moves old history to are never read.
@@ -292,15 +290,14 @@ internal static partial class ReadSet
         }
 
         string scene = PresentText(gameState);
-        string masked = WithoutTitles(scene, sheets.Select(s => s.Title));
-        foreach (var npc in sheets.Where(s => !s.Pc && !chosen.Contains(s) && MentionAt(scene, s.Title, masked) >= 0))
+        foreach (var npc in sheets.Where(s => !s.Pc && !chosen.Contains(s) && Mentions(scene, s.Title)))
             chosen.Add(npc);
 
         var result = chosen.Select(s => SheetPart(s, companions.Contains(s))).ToList();
         result.AddRange(parts);
         if (gameState.Count > 0 && (!hasParty || !gameState.Any(l => l.Text.Contains("**Present**", StringComparison.Ordinal))))
             result.Add(Part.Absent("character-sheets: companions and NPCs present", EntryState.NotFound, BudgetKind.None,
-                "could not be told: the game state has no Party status or Present line"));
+                "could not be told: game-state.md has no Party status or Present line"));
         return result;
     }
 
@@ -336,13 +333,13 @@ internal static partial class ReadSet
         return words.Length <= 2 ? name : words[0] + " " + words[^1];
     }
 
-    /// <summary>The names of the <c>### </c> blocks under Party status, except <see cref="NotCompanions"/> and a placeholder in brackets.</summary>
+    /// <summary>The names of the <c>### </c> blocks under Party status, except <see cref="NotInParty"/> and a placeholder in brackets.</summary>
     /// <param name="gameState">The lines of <c>game-state.md</c>.</param>
     internal static IEnumerable<string> CompanionBlocks(IReadOnlyList<Line> gameState) =>
         OutsideComments(Measurement.SectionLines(gameState, "Party status"))
             .Where(t => t.StartsWith("### ", StringComparison.Ordinal))
             .Select(t => t[4..].Trim())
-            .Where(name => name.Length > 0 && !name.Contains(NotCompanions, StringComparison.OrdinalIgnoreCase)
+            .Where(name => name.Length > 0 && !IsNotInParty(name)
                            && !(name.StartsWith('(') && name.EndsWith(')'))); // the template's "(character name)" placeholder
 
     /// <summary>
@@ -401,10 +398,7 @@ internal static partial class ReadSet
     /// </summary>
     /// <param name="text">The text to search.</param>
     /// <param name="title">The sheet's title.</param>
-    /// <param name="masked">The text with every sheet's whole title blanked (<see cref="WithoutTitles"/>), searched for the
-    /// first and last words, so a surname inside another person's full name does not count; null searches
-    /// <paramref name="text"/> for them too.</param>
-    internal static int MentionAt(string text, string title, string? masked = null)
+    internal static int MentionAt(string text, string title)
     {
         if (text.Length == 0 || title.Length == 0)
             return -1;
@@ -416,29 +410,13 @@ internal static partial class ReadSet
                 .Where(w => w.Length >= 3 && !CommonWords.Contains(w)));
         }
         int first = -1;
-        for (int i = 0; i < tries.Count; i++)
+        foreach (string word in tries)
         {
-            int at = WholeWordAt(i == 0 ? text : masked ?? text, tries[i]);
+            int at = WholeWordAt(text, word);
             if (at >= 0 && (first < 0 || at < first))
                 first = at;
         }
         return first;
-    }
-
-    /// <summary>
-    /// A text with each whole-word match of each title replaced by spaces of the same length, so its indexes still hold.
-    /// The live run of migration 012 (2026-11-30) found "Vance" in the PC "Pip Vance" choosing the sheet of "Ironmaster
-    /// Dorrick Vance", who was not there; a first or last word is tried only outside every named person's full name.
-    /// </summary>
-    /// <param name="text">The text, a Present line and Combat tracker.</param>
-    /// <param name="titles">Every sheet's title, the PCs' included.</param>
-    internal static string WithoutTitles(string text, IEnumerable<string> titles)
-    {
-        var chars = text.ToCharArray();
-        foreach (string title in titles.Where(t => t.Length > 0))
-            foreach (Match match in Regex.Matches(text, $@"(?<!\w){Regex.Escape(title)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-                Array.Fill(chars, ' ', match.Index, match.Length);
-        return new string(chars);
     }
 
     /// <summary>Whether a text holds a word or phrase as a whole word (not inside a longer one), ignoring case.</summary>

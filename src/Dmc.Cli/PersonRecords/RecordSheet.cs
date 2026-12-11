@@ -156,7 +156,7 @@ internal static class RecordSheet
         .. record.Facts.Where(f => !string.IsNullOrWhiteSpace(f.Key) && !string.IsNullOrWhiteSpace(f.Value))
             .Select(f => new Item(f.Key!.Trim(), f.Value!.Trim(), Blank(f.Section), f.Card || OnCard(f.Section), f.Source, true)),
         .. record.Lists.Where(e => !string.IsNullOrWhiteSpace(e.List) && !string.IsNullOrWhiteSpace(e.Text))
-            .Select(e => new Item(e.List!.Trim(), e.Text!.Trim() + (e.Until is { } until ? $" (until {until.Trim()})" : ""), Blank(e.Section), e.Card || OnCard(e.Section), e.Source, false)),
+            .Select(e => new Item(e.List!.Trim(), e.Text!.Trim(), Blank(e.Section), e.Card || OnCard(e.Section), e.Source, false)),
     ];
 
     /// <summary>Whether a section names the play card (<c>"section": "Play card"</c>), which prints the entry on the card as <c>"card": true</c> does.</summary>

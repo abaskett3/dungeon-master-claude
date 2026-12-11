@@ -423,7 +423,7 @@ internal static partial class CampaignLinks
         var lines = new List<string>();
         if (ClosedCampaign.IsClosed(set.StartFolder))
             return lines; // a closed campaign is never resumed or saved again, so it can neither fold nor write
-        var folded = LegaciesFolded(StateText(set.StartFolder));
+        var folded = LegaciesFolded(ReadText(Path.Combine(set.StartFolder, "game-state.md")) ?? "");
         // A member whose digest a campaign nearer the start holds is already carried by that digest, so its legacy is not news.
         // A campaign after the start's story never folds back into it: its changes come later, and the start's canon is
         // what its sequel's digest copies (issue #202).
@@ -443,7 +443,7 @@ internal static partial class CampaignLinks
         if (readers.Count == 0)
             return lines;
         // What each open reader records for the start: a line any of them has not folded must stay.
-        var records = readers.Select(r => LegaciesFolded(StateText(r.Folder))
+        var records = readers.Select(r => LegaciesFolded(ReadText(Path.Combine(r.Folder, "game-state.md")) ?? "")
             .TryGetValue(set.Start, out int session) ? session : (int?)null).ToList();
         string keep = records.Any(r => r is null) ? "keep every line the budget allows" : $"drop the lines from session {records.Min()} and earlier";
         lines.Add($"legacy due: at the full save, update this campaign's {LegacyFile} for open linked campaigns {string.Join(", ", readers.Select(r => r.Name))}: add this save's changes and {keep}{suffix}");
@@ -635,20 +635,6 @@ internal static partial class CampaignLinks
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
-        }
-    }
-
-    /// <summary>A campaign's game state as text, either shape (spec 050); empty when it has none or it cannot be read, as a missing file was.</summary>
-    /// <param name="campaignFolder">The campaign folder.</param>
-    static string StateText(string campaignFolder)
-    {
-        try
-        {
-            return string.Join("\n", States.GameStateText.Lines(campaignFolder).Select(l => l.Text));
-        }
-        catch (Exception e) when (e is DmcException or IOException or UnauthorizedAccessException)
-        {
-            return "";
         }
     }
 

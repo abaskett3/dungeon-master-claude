@@ -20,7 +20,7 @@ public sealed class GeneratedFilesTests
         Assert.AreEqual("templates/feedback.md", GeneratedFiles.TargetOf("kit/templates/feedback.md"));
         Assert.AreEqual("templates/campaign/story/sessions/.gitkeep", GeneratedFiles.TargetOf("kit/templates/campaign/story/sessions/.gitkeep"));
         // MSBuild writes the platform's separator into the name of a nested resource.
-        Assert.AreEqual("templates/campaign/game-state.json", GeneratedFiles.TargetOf("kit/templates\\campaign\\game-state.json"));
+        Assert.AreEqual("templates/campaign/game-state.md", GeneratedFiles.TargetOf("kit/templates\\campaign\\game-state.md"));
         Assert.AreEqual("migrations/004-lean-notes-and-state.md", GeneratedFiles.TargetOf("kit/migrations/004-lean-notes-and-state.md"));
     }
 

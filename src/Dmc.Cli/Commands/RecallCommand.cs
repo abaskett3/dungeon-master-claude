@@ -38,7 +38,7 @@ backups/ are never searched. It changes nothing and stores nothing.
 
   NAME      a campaign folder in adventures/, when it names one and words follow (default: the active campaign)
   WORDS     what to search for
-  --scene   no words: the canon lines for the scene in the game state, outside canon's always-read sections, best
+  --scene   no words: the canon lines for the scene in game-state.md, outside canon's always-read sections, best
             first, within about 4,800 tokens; a small canon prints that it is to be read whole
   --folder  the DMC folder (default: the one dmc folder prints)
 """.Replace("\r\n", "\n");
@@ -59,13 +59,16 @@ backups/ are never searched. It changes nothing and stores nothing.
         if (request.Scene)
         {
             string name = SizeReport.Target(folder, request.Words.Count == 1 ? request.Words[0] : null, Usage);
+            var sceneCalendar = Calendar.CalendarFile.Of(Path.Combine(folder, "adventures", name));
             foreach (string line in SceneRead.Run(folder, name))
-                io.Out.WriteLine(line);
+                io.Out.WriteLine(sceneCalendar.Full(line));
             return 0;
         }
         var (campaign, words) = Target(folder, request.Words);
+        // Every date returned is full, weekday included where the campaign's calendar gives one (spec 037 FR-010, spec 056).
+        var calendar = Calendar.CalendarFile.Of(Path.Combine(folder, "adventures", campaign));
         foreach (string line in Recall.Run(folder, campaign, string.Join(' ', words)))
-            io.Out.WriteLine(line);
+            io.Out.WriteLine(calendar.Full(line));
         return 0;
     }
 

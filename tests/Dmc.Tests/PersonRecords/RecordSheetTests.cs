@@ -121,15 +121,6 @@ public sealed class RecordSheetTests
     }
 
     [TestMethod]
-    public void AnOverBudgetFlagWithMarksLeftOutNamesBothSizes()
-    {
-        var lines = new List<Line> { new(new string('x', 20_000), 20_000, 20_000) };
-        var part = new Part("game-state.json", PartKind.Whole, EntryState.Measured, BudgetKind.GameState, lines, null, lines, MarkCharacters: 2_000);
-        string flag = Flags.Find([part]).Single(f => f.Kind == FlagKind.OverBudget).Line;
-        Assert.AreEqual($"game-state.json {Measurement.FormatTokens(part.BudgetTokens)} as printed ({Measurement.FormatTokens(part.Tokens)} read) is over its {Measurement.FormatTokens(Budgets.GameState)} budget", flag);
-    }
-
-    [TestMethod]
     public void TheReadSetCountsTheSourceMarksButNotAgainstTheBudget()
     {
         var parts = ReadSet.Build(_folder, RecordFixtures.Campaign);
@@ -189,9 +180,46 @@ public sealed class RecordSheetTests
     public void TheHooksSheetLinesComeFromThePrint()
     {
         var people = Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Hessa Kettering");
-        // "Kettering" inside Hessa's full name does not name Pim's Markdown sheet (the resume matches the same way).
+        // "Kettering" also names Pim's Markdown sheet, as the resume would match it.
         var hessa = people.Single(p => p.File == "npc-hessa-kettering.md");
         Assert.IsTrue(hessa.Lines.Any(l => l.Contains("Grey shawl", StringComparison.Ordinal)), string.Join("\n", hessa.Lines));
+    }
+
+    /// <summary>
+    /// Spec 055: a minor NPC the Present line names gets one line from the minor table, their role, trait and attitude;
+    /// one it does not name gets none.
+    /// </summary>
+    [TestMethod]
+    public void TheHookPrintsAPresentMinorRowAndSkipsAnAbsentOne()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Old Brena", "role": "ferry-keeper, she/her", "where": "the ford", "trait": "hums while she poles", "attitude": "wary", "met": "s2.1", "source": "s2.1" },
+              { "name": "Tobb", "role": "a carter", "where": "the road", "trait": "", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        var people = Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Old Brena, at the ford");
+        var brena = people.Single(p => p.Title == "Old Brena");
+        Assert.IsFalse(people.Any(p => p.Title == "Tobb"), "a minor NPC not present is not printed");
+        var lines = Dmc.Retrieval.SheetReminder.Lines([brena]);
+        CollectionAssert.AreEqual(new[]
+        {
+            Dmc.Retrieval.SheetReminder.HeaderStart + "Old Brena" + Dmc.Retrieval.SheetReminder.HeaderEnd,
+            "records/minor-npcs.json | - **Old Brena**: ferry-keeper, she/her; hums while she poles; attitude: wary",
+        }, lines);
+    }
+
+    /// <summary>Spec 055: a minor NPC is matched on their whole name only, so another person who shares a word of it is not taken for them.</summary>
+    [TestMethod]
+    public void TheHookMatchesAMinorNpcOnTheirWholeNameOnly()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), """
+            { "notes": [], "minor": [
+              { "name": "Tom Ferris", "role": "a carter", "where": "the road", "trait": "whistles", "attitude": "friendly", "met": "s3.1", "source": "s3.1" }
+            ] }
+            """);
+        Assert.IsFalse(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: Tom Baker, at the ford").Any(p => p.Title == "Tom Ferris"));
+        Assert.IsTrue(Dmc.Retrieval.SheetReminder.Present(Root, "- **Present**: tom ferris, at the ford").Any(p => p.Title == "Tom Ferris"));
     }
 
     [TestMethod]

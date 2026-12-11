@@ -91,13 +91,8 @@ internal static partial class Flags
                     $"{part.Path} {Fmt(part.ReadCost)} is near the Read cap ({Fmt(Budgets.ReadCapTokens)}): it may be cut short at resume"
                     + (trimmed ? "" : $" {NotTheSaves}"), trimmed));
 
-            // A part whose marks are left out of its budget (a printed sheet's sources, game-state.json's keys and quotes)
-            // names both sizes, so the flag and the table's larger figure do not read as two answers (the live run of
-            // migration 012, 2026-11-30).
             if (Budgets.Of(part.Budget) is { } budget && part.BudgetTokens > budget)
-                flags.Add(new Flag(FlagKind.OverBudget, part.Path, part.MarkCharacters > 0
-                    ? $"{part.Path} {Fmt(part.BudgetTokens)} as printed ({Fmt(part.Tokens)} read) is over its {Fmt(budget)} budget"
-                    : $"{part.Path} {Fmt(part.BudgetTokens)} is over its {Fmt(budget)} budget", true));
+                flags.Add(new Flag(FlagKind.OverBudget, part.Path, $"{part.Path} {Fmt(part.BudgetTokens)} is over its {Fmt(budget)} budget", true));
 
             if (part.NoPlayCard)
                 flags.Add(new Flag(FlagKind.NoPlayCard, part.Path, $"{part.Path}: a companion with no play card: the full save writes one", true));

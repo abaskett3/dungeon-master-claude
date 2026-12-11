@@ -51,7 +51,8 @@ internal enum UnitStatus
 /// parts of a sequel's import of the closed campaign it continues. The refusals common to every form; <c>--start</c>, which
 /// writes the digest's <c>index.md</c>, its <c>spine.md</c> and the copies of the digests the closed campaign holds, and prints
 /// the parts plan; the accounted units, read from the closing backup, never the live folder; <c>--list</c>; and <c>--check</c>,
-/// the whole proof. Only <c>--start</c> writes, and only under <c>adventures/NAME/digests/</c>; nothing is ever written to the
+/// the whole proof. Only <c>--start</c> writes: under <c>adventures/NAME/digests/</c>, and the sequel's <c>records/minor-npcs.json</c>
+/// when it has none (spec 055); nothing is ever written to the
 /// closed campaign (FR-016). The judgments (what goes under which subject, what is merged or dropped) are DMC's.
 /// </summary>
 internal static partial class SequelDigest
@@ -161,8 +162,9 @@ internal static partial class SequelDigest
 
     /// <summary>
     /// <c>--start</c>: writes the digest's <c>index.md</c> (keeping a Carried line already there), its <c>spine.md</c> from the
-    /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds, then returns the
-    /// started line and the parts plan.
+    /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
+    /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>); then
+    /// returns the started line, the parts plan and the minor table's line.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -206,7 +208,77 @@ internal static partial class SequelDigest
                 $"started {source.DigestLabel} (spine: {sessions} sessions, {scenes} scenes; chain: {(chain.Count == 0 ? "none" : string.Join(", ", chain))})"),
         };
         output.AddRange(Plan(source.Files));
+        if (CopyMinor(source) is { } minor)
+            output.Add(minor);
         return output;
+    }
+
+    /// <summary>The minor table's path in a campaign, with <c>/</c> separators.</summary>
+    static readonly string MinorPath = $"{PersonRecords.RecordFiles.Folder}/{PersonRecords.RecordArchives.MinorFile}";
+
+    /// <summary>
+    /// Spec 055: copies the closed campaign's minor table, <c>records/minor-npcs.json</c> from its closing backup, into the
+    /// sequel's <c>records/</c>, so the hook can print a returning minor NPC from the first session. Each row keeps its
+    /// <c>met</c> and <c>source</c>, a scene of the closed campaign gaining its folder name (<c>s4.2</c> becomes
+    /// <c>grey-tarn s4.2</c>) so the sequel's record check finds it through the Continues link. A sequel table with rows,
+    /// or one that cannot be read, is kept; an empty one (the template that <c>dmc-new-campaign</c> copies first) is
+    /// replaced. A closed campaign without a table copies nothing.
+    /// </summary>
+    /// <param name="source">The closed campaign and the sequel.</param>
+    /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
+    static string? CopyMinor(ClosedSource source)
+    {
+        if (!source.Files.TryGetValue(MinorPath, out byte[]? bytes))
+            return null;
+        string target = Path.Combine(source.SequelFolder, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
+        if (File.Exists(target) && !IsEmptyTable(File.ReadAllText(target, Encoding.UTF8)))
+            return $"{MinorPath} exists in {source.Sequel}: left as it is";
+        if (LinkScenes(bytes, source.Name) is not { } linked)
+            return null;
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, linked);
+        return $"copied {source.Name}'s {MinorPath} to {source.Sequel}";
+    }
+
+    /// <summary>Whether a minor table reads and has no rows, as the template's has none.</summary>
+    /// <param name="text">The table's text.</param>
+    static bool IsEmptyTable(string text) =>
+        PersonRecords.RecordArchives.ParseMinor(text, out var table) is null && table is { Rows.Count: 0 };
+
+    /// <summary>A scene of this campaign alone, <c>sN</c> or <c>sN.M</c>, with no campaign before it.</summary>
+    [GeneratedRegex(@"^s\d+(\.\d+)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex OwnScene();
+
+    /// <summary>
+    /// The closed campaign's minor table with each row's <c>met</c> and <c>source</c> that names one of its own scenes
+    /// prefixed by its folder name; everything else as it was. Null when the table is not a JSON object.
+    /// </summary>
+    /// <param name="bytes">The table from the closing backup.</param>
+    /// <param name="closed">The closed campaign's folder name.</param>
+    static byte[]? LinkScenes(byte[] bytes, string closed)
+    {
+        System.Text.Json.Nodes.JsonNode? root;
+        try
+        {
+            root = System.Text.Json.Nodes.JsonNode.Parse(bytes);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+        if (root is not System.Text.Json.Nodes.JsonObject table)
+            return null;
+        if (table["minor"] is System.Text.Json.Nodes.JsonArray rows)
+            foreach (var row in rows.OfType<System.Text.Json.Nodes.JsonObject>())
+                foreach (string key in new[] { "met", "source" })
+                    if (row[key] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out string? text) && OwnScene().IsMatch(text.Trim()))
+                        row[key] = $"{closed} {text.Trim()}";
+        using var stream = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(stream, new System.Text.Json.JsonWriterOptions
+               { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            table.WriteTo(writer);
+        stream.WriteByte((byte)'\n');
+        return stream.ToArray();
     }
 
     /// <summary><c>--list</c>: each unaccounted unit, at most 40 without <paramref name="all"/>, or <c>nothing unaccounted</c>.</summary>

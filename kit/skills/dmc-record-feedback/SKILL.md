@@ -5,11 +5,11 @@ description: The one and only way to record feedback about how DMC itself runs t
 
 # Record feedback
 
-Feedback is something wrong with how DMC itself operates, which DMC should change. It has exactly one route, so it is never lost: this skill writes it to `feedback/` in the DMC folder, one file per piece of feedback. It never goes into `game-state.json`, `dm-notes.md`, `canon.md`, the session logs, a `player-options.md` or a new file in the campaign folder, and never as a note on another entry. Invoke this skill; do not run its steps by hand. A worker acts on the entries later with `review-feedback`. During play you only record: never edit `CLAUDE.md`, the skills, the templates or the hooks mid-game.
+Feedback is something wrong with how DMC itself operates, which DMC should change. It has exactly one route, so it is never lost: this skill writes it to `feedback/` in the DMC folder, one file per piece of feedback. It never goes into `game-state.md`, `dm-notes.md`, `canon.md`, the session logs, a `player-options.md` or a new file in the campaign folder, and never as a note on another entry. Invoke this skill; do not run its steps by hand. A worker acts on the entries later with `review-feedback`. During play you only record: never edit `CLAUDE.md`, the skills, the templates or the hooks mid-game.
 
 ## 1. Classify
 
-A player option is a preference about their own game that the player wants changed (HP always shown, shorter replies, fights harder). Feedback is something wrong with DMC. The test: would the same behaviour have been wrong for a different player with different preferences?
+A player option is a preference about their own game that the player wants changed (HP always shown, shorter replies, harder combat). Feedback is something wrong with DMC. The test: would the same behaviour have been wrong for a different player with different preferences?
 
 - **No**: it is a player option. Write it as a one-line preference, never the incident behind it, in the campaign's `player-options.md`, or in `adventures/player-options.md` if it applies to every campaign (CLAUDE.md § Player options; ask "this campaign or all of them?" if unclear). Stop here.
 - **Yes**: it is feedback. Go on.
@@ -21,7 +21,7 @@ Grep `^status: (open|filed|released|fixed)` in `feedback/` to list the entries t
 
 ## 3. Write the entry
 
-Create `feedback/YYYY-MM-DD-<slug>.md` from `templates/feedback.md` with one Write call, using today's real-world date, as the harness gives it to you, never the in-world date from `game-state.json`. DMC has no clock, so do not run a shell command for it.
+Create `feedback/YYYY-MM-DD-<slug>.md` from `templates/feedback.md` with one Write call, using today's real-world date, as the harness gives it to you, never the in-world date from `game-state.md`. DMC has no clock, so do not run a shell command for it.
 
 - The title and What happened state the behaviour generally. The in-game details are an example. A worker must understand the entry if the campaign has been deleted.
 - Quote the player exactly under What the player said. For a slip of your own, write "none".

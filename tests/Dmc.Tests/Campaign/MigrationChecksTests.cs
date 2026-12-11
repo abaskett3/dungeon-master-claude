@@ -535,6 +535,99 @@ public sealed class MigrationChecksTests
     public void TheDmsOwnCommentBesideTheCurrentOnePasses() =>
         Assert.IsEmpty(RunGuidance($"# DM notes\n\n## Arc plan\n\n{CurrentArcComment}<!-- My note: acts 2 and 3 can swap. -->\n\n## Antagonists\n\n{CurrentAntagonistsComment}<!-- Mara lies about the bell. -->\n"));
 
+    // ---------- fronts-and-clues-guidance-current (migration 013, plan 053) ----------
+
+    /// <summary>The Antagonists comment of standard 13, as far as the check reads it.</summary>
+    const string FrontsAntagonistsComment = "<!-- For each: what they want (its impulse), their next move (`by s14`), the grim portents after it and the impending doom. -->\n";
+
+    /// <summary>The Secrets comment of standard 13, as far as the check reads it.</summary>
+    const string CluesSecretsComment = "<!-- Things the player has not discovered. For each the main plot needs, at least three clues and where each is planted. -->\n";
+
+    /// <summary>Runs <c>fronts-and-clues-guidance-current</c> over one <c>story/dm-notes.md</c>.</summary>
+    /// <param name="notes">The file's text.</param>
+    static string[] RunFronts(string notes) =>
+        Run("fronts-and-clues-guidance-current", now: new() { ["story/dm-notes.md"] = notes });
+
+    /// <summary>A campaign with no <c>story/dm-notes.md</c> is not checked for fronts and clues.</summary>
+    [TestMethod]
+    public void ACampaignWithoutDmNotesIsNotCheckedForFronts() =>
+        Assert.IsEmpty(Run("fronts-and-clues-guidance-current", now: new() { ["game-state.md"] = "# Game state\n" }));
+
+    /// <summary>Both comments current pass, with the antagonists' and secrets' own lines kept.</summary>
+    [TestMethod]
+    public void DmNotesWithFrontsAndCluesCommentsPass() =>
+        Assert.IsEmpty(RunFronts($"# DM notes\n\n## Antagonists\n\n{FrontsAntagonistsComment}\n- Mara: next move, the bell, by s7.\n\n## Secrets\n\n{CluesSecretsComment}\n- The brother rows the boat.\n"));
+
+    /// <summary>
+    /// Standard 12's comments fail: the Antagonists one asks for the next move but not portents, and the Secrets one
+    /// does not ask for three clues.
+    /// </summary>
+    [TestMethod]
+    public void OlderAntagonistsAndSecretsCommentsFail() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "fronts-and-clues-guidance-current: story/dm-notes.md's Antagonists comment does not ask for portents",
+            "fronts-and-clues-guidance-current: story/dm-notes.md's Secrets comment does not ask for three clues",
+        }, RunFronts($"# DM notes\n\n## Antagonists\n\n{CurrentAntagonistsComment}\n## Secrets\n\n<!-- Things the player has not discovered. Note any clues already planted and where. -->\n"));
+
+    /// <summary>A Secrets section with no comment at all fails, since the template's comment was never added.</summary>
+    [TestMethod]
+    public void ASecretsSectionWithoutACommentFails() =>
+        CollectionAssert.AreEqual(new[] { "fronts-and-clues-guidance-current: story/dm-notes.md's Secrets comment does not ask for three clues" },
+            RunFronts($"# DM notes\n\n## Antagonists\n\n{FrontsAntagonistsComment}\n## Secrets\n\n- The brother rows the boat.\n"));
+
+    /// <summary>DM notes without the two sections fail on each.</summary>
+    [TestMethod]
+    public void DmNotesWithoutAntagonistsOrSecretsFail() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "fronts-and-clues-guidance-current: story/dm-notes.md has no ## Antagonists section",
+            "fronts-and-clues-guidance-current: story/dm-notes.md has no ## Secrets section",
+        }, RunFronts("# DM notes\n\n## The central conflict\n"));
+
+    // ---------- party-words-in-place (migration 014, spec 055) ----------
+
+    /// <summary>The Arc plan comment of standard 14, as far as the check reads it.</summary>
+    const string PartyArcComment = "<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion. An ally gets one when the player builds it or asks for it. -->\n";
+
+    /// <summary>A campaign in the new words passes: the renamed block and placeholder, a <c>party</c> token, the new comment.</summary>
+    [TestMethod]
+    public void ACampaignInThePartyWordsPasses() =>
+        Assert.IsEmpty(Run("party-words-in-place", now: new()
+        {
+            ["game-state.md"] = "# Game state\n\n## Party status\n\n### With the party, not in it\n\n- Tobin\n\n## Combat\n\nNo combat in progress.\n",
+            ["maps/live.json"] = "{ \"tokens\": [ { \"id\": \"M\", \"kind\": \"party\", \"at\": \"C2\" } ] }",
+            ["story/dm-notes.md"] = $"# DM notes\n\n## Arc plan\n\n{PartyArcComment}\n- Character arcs: Wren: a ferry.\n",
+        }));
+
+    /// <summary>Each of the older words fails on its own line, a map in any spacing included; files a campaign lacks are not checked.</summary>
+    [TestMethod]
+    public void EachOlderWordFails() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "party-words-in-place: game-state.md still has the block \"With the party, not companions\"",
+            "party-words-in-place: game-state.md still says \"No fight in progress.\"",
+            "party-words-in-place: maps/ford.json has a token of kind \"ally\", now \"party\"",
+            "party-words-in-place: story/dm-notes.md's Arc plan comment still has the earlier Character arcs line, which does not say when an ally gets a character arc",
+        }, Run("party-words-in-place", now: new()
+        {
+            ["game-state.md"] = "# Game state\n\n## Party status\n\n### With the party, not companions\n\n- Tobin\n\n## Combat\n\nNo fight in progress.\n",
+            ["maps/ford.json"] = "{ \"tokens\": [ { \"id\": \"M\", \"kind\" :\"ally\", \"at\": \"C2\" } ] }",
+            ["maps/live.json"] = "{ \"tokens\": [] }",
+            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it.\n-->\n",
+        }));
+
+    /// <summary>
+    /// An Arc plan comment that opens with the template's words but whose Character arcs line was reworded passes: step 4
+    /// replaces only the earlier template's line and keeps any other comment word for word.
+    /// </summary>
+    [TestMethod]
+    public void ARewordedArcPlanCommentPasses() =>
+        Assert.IsEmpty(Run("party-words-in-place", now: new()
+        {
+            ["story/dm-notes.md"] = "# DM notes\n\n## Arc plan\n\n<!-- The current arc of a homebrew campaign. Five Commandments.\n- Character arcs: for the PC and each companion, and whatever the player adds.\n-->\n",
+        }));
+
     // ---------- wardrobe-sections-in-place (migration 009, spec 030) ----------
 
     /// <summary>A sheet with or without the wardrobe section before its history.</summary>

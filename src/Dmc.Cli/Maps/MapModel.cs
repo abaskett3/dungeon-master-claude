@@ -9,7 +9,7 @@ public sealed record LegendEntry(string Terrain, string Name, string? Color);
 /// <summary>A creature on the map, checked.</summary>
 /// <param name="Id">One or two characters, unique on the map: what is drawn on the creature.</param>
 /// <param name="Name">The name in the key and the tooltip; the id when the file gives none.</param>
-/// <param name="Kind">One of <see cref="MapRules.Kinds"/>: <c>pc</c>, <c>ally</c>, <c>enemy</c> or <c>neutral</c>.</param>
+/// <param name="Kind">One of <see cref="MapRules.Kinds"/>: <c>pc</c>, <c>party</c>, <c>enemy</c> or <c>neutral</c>.</param>
 /// <param name="Size">The declared width in cells (1 to 4); the panel shows it.</param>
 /// <param name="SizeText">The size as Python would print it (<c>2</c>, or <c>2.0</c> if the file wrote it that way).</param>
 /// <param name="Span">Cells across on this map: <paramref name="Size"/> at 5 ft, 1 on any bigger scale.</param>
@@ -119,9 +119,18 @@ public static class MapRules
         "difficult", "unknown", "feature",
     };
 
-    /// <summary>Kinds of creature, in the order the error message lists them, with their colour.</summary>
+    /// <summary>
+    /// Kinds of creature, in the order the error message lists them, with their colour. <c>party</c> is any party
+    /// member other than the PC (spec 055, the play rules' vocabulary).
+    /// </summary>
     public static IReadOnlyList<(string Kind, string Color)> Kinds { get; } =
-        [("pc", "#2f6fed"), ("ally", "#2e9e5b"), ("enemy", "#d0342c"), ("neutral", "#7d8590")];
+        [("pc", "#2f6fed"), ("party", "#2e9e5b"), ("enemy", "#d0342c"), ("neutral", "#7d8590")];
+
+    /// <summary>
+    /// The kind a map written before spec 055 used for a party member, read as <c>party</c> so an older map still draws
+    /// until migration 014 renames it.
+    /// </summary>
+    public const string OldPartyKind = "ally";
 
     /// <summary>How far to turn the compass arrow for each direction that "up" can be.</summary>
     public static IReadOnlyDictionary<string, int> NorthTurn { get; } =

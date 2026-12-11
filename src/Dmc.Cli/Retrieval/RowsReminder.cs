@@ -56,7 +56,8 @@ internal static partial class RowsReminder
         var index = RecordIndex.Build(folder, campaign);
         if (index.Records.Count == 0)
             return [];
-        string presentText = ReadSet.PresentText(States.GameStateText.Lines(root));
+        string gameState = Path.Combine(root, "game-state.md");
+        string presentText = File.Exists(gameState) ? ReadSet.PresentText(Measurement.ReadLines(gameState)) : "";
         var (_, log) = HookInput.Field(input, "transcript_path");
         var shown = string.IsNullOrEmpty(log) ? new HashSet<string>(StringComparer.Ordinal) : Shown(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()));
         return Lines(index, prompt, presentText, shown, room);

@@ -43,6 +43,6 @@ public sealed partial class ToolkitTests
         }
 
         Assert.AreEqual(0, found.Count, "Fallback wording for a missing dmc is back in the kit:\n" + string.Join("\n", found));
-        StringAssert.Contains(Read("kit/dm-rules.md"), "then play nothing until `dmc --version` runs");
+        StringAssert.Contains(Read("kit/dm-rules.md"), "If `dmc` will not run, play nothing until it does; the session-start note gives the install line.");
     }
 }

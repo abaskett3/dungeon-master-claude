@@ -104,7 +104,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"DMC campaign in progress. In the summary, preserve exactly: the active campaign folder name, the current scene and location, the in-world date and time, whose turn it is and the full combat tracker if a fight is running, any pending roll or unanswered question to the player, and every change to HP, spell slots, conditions, inventory, gold, quests or established facts that has not yet been written to the campaign files. List those unsaved changes explicitly under a heading UNSAVED CHANGES.\""
+            "command": "echo \"DMC campaign in progress. In the summary, preserve exactly: the active campaign folder name, the current scene and location, the in-world date and time, whose turn it is and the full combat tracker if combat is running, any pending roll or unanswered question to the player, and every change to HP, spell slots, conditions, inventory, gold, quests or established facts that has not yet been written to the campaign files. List those unsaved changes explicitly under a heading UNSAVED CHANGES.\""
           }
         ]
       }
@@ -124,18 +124,6 @@
           {
             "type": "command",
             "command": "dmc --version >/dev/null 2>&1 || echo \"DMC: dmc is not found or will not start, so DMC cannot play until it does: reinstall it in a terminal with the install line (Windows PowerShell: irm https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.ps1 | iex; Linux: curl -fsSL https://github.com/abaskett3/dungeon-master-claude/releases/latest/download/install.sh | sh)\""
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "dmc labels check --shadow >/dev/null 2>&1 || true",
-            "timeout": 30
           }
         ]
       }

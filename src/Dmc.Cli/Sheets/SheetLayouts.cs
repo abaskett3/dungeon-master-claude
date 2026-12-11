@@ -73,7 +73,7 @@ internal sealed record NotExported(string Section, string Label, string Reason);
 /// printed. This is the allow-list (spec 031 FR-014): a layout prints only the places named here, so a section or a
 /// label not named (Secrets, What they know, Role in the story) never reaches the page. <c>SheetLibraryTests</c> checks
 /// that every label of <c>kit/templates/pc-sheet.md</c>, <c>npc-sheet.md</c> and the Party status block of
-/// <c>game-state.md</c>, the print's layout, is mapped here, so a template change fails the build until this file follows.
+/// <c>campaign/game-state.md</c> is mapped here, so a template change fails the build until this file follows.
 /// </summary>
 internal static class SheetLayouts
 {
@@ -193,7 +193,7 @@ internal static class SheetLayouts
     ];
 
     /// <summary>The panel every layout ends its numbers with: the character's block under Party status.</summary>
-    static Panel Now => new("Now (from the game state)", [.. PartyLabels.Select(l => new Box(l, new PartySource(l)))]);
+    static Panel Now => new("Now (from game-state.md)", [.. PartyLabels.Select(l => new Box(l, new PartySource(l)))]);
 
     /// <summary>The layout of a player character's sheet, in its fixed order (spec 031 FR-008).</summary>
     public static IReadOnlyList<Panel> Pc { get; } =

@@ -37,7 +37,10 @@ if its slip test passes (§ The slip test).
 
 ## Cost
 
-- `dmc size` on Rorn's Landing's closing backup (`rorns-landing_closed_20261126120922.zip`), spec 050's build against
+- `dmc size` on the audited copy (`D:\Claude\dm-036`), 2026-12-10, spec 050's head 2dfef06 against it with this
+  branch merged: Rorn's Landing 78.8k to 66.8k (−12.0k, −15%), 15 to 16 Read calls; The Silver Egg 90.7k to 69.3k
+  (−21.4k, −24%), 15 to 17 Read calls (canon 30.0k read whole to 11.9k; `dm-notes.md` 21.6k to 18.0k, still over its
+  16k budget, its About this player section alone 11.7k). Earlier, on Rorn's Landing's closing backup (`rorns-landing_closed_20261126120922.zip`), spec 050's build against
   this one: 77.5k to 65.5k, 15 to 16 Read calls. `dm-notes.md` 14.8k to 9k; canon 18.7k to 12.4k (Rulings 7.8k and the
   scene read; Prices' 6.3k now searched). To be measured again on the audited copy before the trial.
 - `kit/dm-rules.md`: 0 bytes. `dmc-resume-campaign`: 10,051 to 10,332 bytes (+281). `dmc-campaign-full-save`: 14,370
@@ -54,7 +57,11 @@ T029's control slipped in 0.10 of its replies (#291). Normal approximation, two 
 | No worse than +0.05, 90% upper bound | 306 | 0.78 | 0.10 |
 | No worse than +0.05, 90% upper bound | 408 | 0.86 | 0.10 |
 
-## The quick check (before the slip test)
+## Withdrawn 2026-12-10: the quick check and the slip test
+
+The Slips work and its slip test were cancelled on 2026-12-10 (#238, #343). The two sections below are kept as the record of what was planned; neither runs.
+
+### The quick check (before the slip test)
 
 The player's rule of 2026-12-01: every Slips change gets a quick check first, with at least 85% certainty that it has
 not made slips worse or brought a new kind, and the full trial runs only after a go (method:
@@ -79,7 +86,7 @@ not at fewer slips, and no earlier trial ran this control:
 - **Cost**: 40 runs and 2 bases, about $40 at T029's $0.86 a fork; 80 runs about $75.
 - **No go**: change the branch and check again; never the full trial.
 
-## The slip test (draft pass line, for #256 before any run)
+### The slip test (draft pass line, for #256 before any run)
 
 - **State**: the s96 backup of Rorn's Landing, brought to the standard of `main` at the run (11, or 12 after #327),
   the same copy as T029's treatment, restored read-only from the live folder's backup.

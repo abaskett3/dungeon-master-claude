@@ -7,20 +7,20 @@ description: Take the active campaign back to an earlier moment by agreement wit
 
 A rewind makes an earlier moment the present again. Afterwards the files must read as if the undone events never happened: a new session resuming from them should find no trace that could be mistaken for fact.
 
-Undoing only the last exchange does not need this skill. Restate the position, correct `game-state.json` and carry on.
+Undoing only the last exchange does not need this skill. Restate the position, correct `game-state.md` and carry on.
 
 ## 1. Agree the point
 
 Find the moment the player means in the session logs (`story/sessions/`) and say it back in one line: the day and time, the place, and what had just happened. If their description fits more than one moment, ask which. Do not start changing files until they confirm.
 
-If the player also wants something different after the rewind (easier fights, another route), settle that now, and record any lasting preference in the player options.
+If the player also wants something different after the rewind (easier combat, another route), settle that now, and record any lasting preference in the player options.
 
 ## 2. Work out what is undone
 
 Read the session log from the rewind point to the present and list, for yourself:
 
 - HP, hit dice, class resources, spell slots, conditions and death saves as they stood at the point.
-- Items, gold, ammunition and consumables spent or gained since, for the character and each companion.
+- Items, gold, ammunition and consumables spent or gained since, for each party member.
 - Enemies killed, hurt, alerted or moved since.
 - Facts, rulings, names, promises and maps established since.
 - What NPCs have learned or how their attitudes changed since.
@@ -32,13 +32,13 @@ Take the values at the rewind point from the log and the files. Where the log do
 
 Use Read and Edit or Write on each file. Do not write a script to do it.
 
-- **`game-state.json`**: rewrite it for the rewind point as `state-format.md` of `dmc-update-game-state` lays it out: facts, places, orders (reopen one the undone stretch closed), combat, quests, clocks, pending.
+- **`game-state.md`**: rewrite it for the rewind point from the template's layout: scene, party status, tracker, plan, quests, clocks, pending.
 - **Character sheets**: restore inventory and resources; remove history, knowledge and relationship notes that came from undone events.
 - **`story/canon.md`**: delete the lines established after the point. A ruling about how a rule works may stay if it would apply the same way again; a ruling about a place or event that no longer exists goes.
-- **`story/dm-notes.md`**: restore the Opposition table to the point (the dead are alive again, positions reset; a finished fight's rows are in `story/dm-notes-archive.md`: move back those of a fight that is undone), and remove plans that only made sense after the undone events.
+- **`story/dm-notes.md`**: restore the Opposition table to the point (the dead are alive again, positions reset; a finished combat's rows are in `story/dm-notes-archive.md`: move back those of a combat that is undone), and remove plans that only made sense after the undone events.
 - **Session log**: cut the undone scenes from the log and add one line where they were: `Rewound on <date> to <moment> at the player's request; N scenes removed.` Do not keep the removed scenes anywhere a later session will read them.
 - **`story/summary.md`**: rewrite the recent part.
-- **`maps/`**: reset `live.json`; list the maps of places the party has now never seen. The agreed rewind is the player's request that they go, but you never delete a file, and never empty one with Write as a way to delete it (CLAUDE.md § Saving as you go): ask the player to confirm that those maps should go and give them the delete command for each. Until they are gone, add an entry to Pending in `game-state.json`: `Maps from the undone stretch, do not load or draw: <files>`.
+- **`maps/`**: reset `live.json`; list the maps of places the party has now never seen. The agreed rewind is the player's request that they go, but you never delete a file, and never empty one with Write as a way to delete it (CLAUDE.md § Saving as you go): ask the player to confirm that those maps should go and give them the delete command for each. Until they are gone, add a line to Pending in `game-state.md`: `Maps from the undone stretch, do not load or draw: <files>`.
 - **`module-progress.md`**, if present: unmark areas, encounters and treasure that are untouched again.
 
 Then search the campaign folder for the names of things that existed only in the undone stretch (a place, an NPC, an item) and for `void`, `rewound` and `~~`, and remove what you find, except in the maps listed in Pending: leave those untouched until the player has deleted them.

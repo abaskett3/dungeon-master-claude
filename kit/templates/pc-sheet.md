@@ -8,7 +8,7 @@
 
 ## Play card
 
-<!-- A companion's only; leave it out for anyone else. Resume reads a companion's sheet only to the end of this section, so it holds what a scene and a fight need, within the budget `dmc size` checks, and it is the only copy of each number on it. -->
+<!-- An ally's or companion's only; leave it out for anyone else. Resume reads such a sheet only to the end of this section, so it holds what a scene and a combat need, within the budget `dmc size` checks, and it is the only copy of each number on it. -->
 
 - **Who**:
 - **Looks** (worn now):
@@ -40,7 +40,7 @@
 
 ## Combat
 
-- **Max HP**: <!-- current HP is tracked in game-state.json -->
+- **Max HP**: <!-- current HP is tracked in game-state.md -->
 - **Hit dice**:
 - **Armor Class** (and what it comes from):
 - **Initiative**:
@@ -71,7 +71,7 @@
 - **Carried**:
 - **Magic items** (note attunement):
 - **Stored elsewhere** (tools and property; clothes and keepsakes go in Wardrobe and keepsakes):
-<!-- Current gold and consumables are tracked in game-state.json. -->
+<!-- Current gold and consumables are tracked in game-state.md. -->
 
 ## Story
 

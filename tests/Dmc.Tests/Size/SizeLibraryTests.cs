@@ -227,19 +227,6 @@ public sealed class SizeLibraryTests
     }
 
     [TestMethod]
-    public void ASurnameInsideAnotherSheetsFullTitleNamesNobodyElse()
-    {
-        string present = "Pip Vance, the forge-hand";
-        string masked = ReadSet.WithoutTitles(present, ["Pip Vance", "Ironmaster Dorrick Vance"]);
-        Assert.AreEqual(present.Length, masked.Length, "indexes still hold");
-        Assert.AreEqual(-1, ReadSet.MentionAt(present, "Ironmaster Dorrick Vance", masked), "Vance is the PC's name here");
-        Assert.AreEqual(0, ReadSet.MentionAt(present, "Pip Vance", masked), "the whole title still matches");
-        string both = "Pip Vance; Dorrick";
-        Assert.AreEqual(11, ReadSet.MentionAt(both, "Dorrick Vance", ReadSet.WithoutTitles(both, ["Pip Vance", "Dorrick Vance"])),
-            "a first or last word outside the full names still matches");
-    }
-
-    [TestMethod]
     public void ACompanionIsNotMatchedToAnotherSheetThroughATitleTheyShare()
     {
         Write(_root, "character-sheets/npc-ivy.md", Sheet("Sister Ivy"));

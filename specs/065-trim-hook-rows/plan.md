@@ -6,7 +6,19 @@ Numbered 061 when written; renumbered 065 at build, since 061 to 064 were taken 
 
 Goal (#344): bring the prompt hook's per-turn cost back near what it was before records.
 
-Done when (Decision 1, agreed with the maintainer on 2026-12-10 in the project thread): the **quick check** passes. It replays 15 play logs (526 typed turns), picked with seed 344 before any run, through `dmc context-check` as play runs it, in three arms: this branch on the dm-036 copy, `main` on the same copy, and `main` on the pre-records copy. Each turn's own output is kept in the log, and the Present line is as play last wrote it. The check passes when the branch's mean tokens a turn is at most 1.15 times the pre-records arm's, the 85% one-sided bootstrap bound over the 15 logs is also at most 1.15, no word line repeats within a log part, and no output passes the 9,500-byte cap. Under 30 minutes; no model. Tests and docs are updated, and CI is green. A full 123-log run is for the maintainer to ask for after a pass.
+Done when (Decision 1, agreed with the maintainer on 2026-12-10 in the project thread): the **quick check** passes. It replays 15 play logs (526 typed turns), picked with seed 344 before any run, through `dmc context-check` as play runs it, in three arms: this branch on the dm-036 copy, `main` on the same copy, and `main` on the pre-records copy. Each turn's own output is kept in the log, and the Present line is as play last wrote it. The check passes when the branch's mean tokens a turn is under #344's 1,530 and under `main`'s, no word line repeats within a log part, and no output passes the 9,500-byte cap. (The first line, at most 1.15 times the pre-records arm, came from estimates that put the hook's other parts near 1,190 tokens a turn; replayed as play runs they are about 245, so any rows part costs more than 15%. The maintainer replaced it on 2026-12-11, after the result below.) Under 30 minutes; no model. Tests and docs are updated, and CI is green. A full 123-log run is for the maintainer to ask for after a pass.
+
+## Result (2026-12-11)
+
+The quick check, run on the maintainer's computer (Windows, the real `dmc` binaries; 15 logs, 526 turns, 562 s):
+
+| Arm | Mean tokens | Median | p95 | Max | Over cap | ms p50 | Repeated word lines |
+|---|---|---|---|---|---|---|---|
+| Branch, dm-036 copy | 313.1 | 70 | 1,564 | 3,792 | 0 | 398 | 0 |
+| `main`, dm-036 copy | 360.6 | 122 | 1,600 | 3,760 | 0 | 407 | 557 |
+| `main`, pre-records copy | 243.4 | 70 | 1,180 | 3,776 | 0 | 220 | 0 |
+
+**Pass:** 313 is under 1,530 and 13% under `main` (−47.5 tokens a turn; the port said −42); no repeats; nothing over the cap; run time unchanged against `main`. Against the first line it was 1.286 (85% bound 1.336). The rows part now costs about 70 tokens a turn over the pre-records copy, as the port said.
 
 ## What #291's 2,112 measured
 

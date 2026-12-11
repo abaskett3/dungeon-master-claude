@@ -88,8 +88,9 @@ reads only the parts the skill names (the slip-test pilot's read check).
 
 **Acceptance Scenarios**:
 
-1. **Given** a campaign whose `dm-notes.md` has a `## Secrets` heading, **When** DMC resumes, **Then** it reads the
-   file from the top to the line before that heading, then its `## About this player` section, and nothing else of it.
+1. **Given** a campaign whose `dm-notes.md` has a `## Secrets` heading after its Arc plan, Antagonists and Opposition,
+   **When** DMC resumes, **Then** it reads the file from the top to the line before that heading, then its
+   `## Foreshadowing` and `## About this player` sections, and nothing else of it.
 2. **Given** a `dm-notes.md` with no `## Secrets` heading, **When** DMC resumes, **Then** it reads the file whole.
 3. **Given** any campaign, **When** DMC resumes, **Then** it reads canon's `## Rulings` section and the lines
    `dmc recall <campaign> --scene` prints, and no other part of canon, whatever canon's size.

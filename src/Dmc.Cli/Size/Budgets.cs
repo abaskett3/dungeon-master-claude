@@ -14,7 +14,7 @@ internal static class Budgets
     /// <summary><c>game-state.md</c>, read whole at every resume: the present moment only (it replaced "about 100 lines").</summary>
     public const int GameState = 6400;
 
-    /// <summary><c>story/dm-notes.md</c>, read whole at every resume: what is still ahead (it replaced "about 150 lines").</summary>
+    /// <summary><c>story/dm-notes.md</c>, the whole file, though the resume reads it to its secrets since spec 051: what is still ahead (it replaced "about 150 lines").</summary>
     public const int DmNotes = 16000;
 
     /// <summary>The <b>About this player</b> section of <c>dm-notes.md</c> (it replaced "about 40 lines").</summary>
@@ -48,8 +48,7 @@ internal static class Budgets
     /// scene's best matches (<c>dmc recall --scene</c>, spec 013 FR-007, research R3). Spec 013 set it at 6,000 (9,600
     /// now); its gate found canon slips rise (2 in Rorn's Landing's sessions 55 and 56 against a baseline of 0.04 a
     /// session), so FR-026's rollback put it back at <see cref="CanonLimit"/>. Spec 051 sets it at what the scene read
-    /// can print (<see cref="SceneReadBytes"/>, 4,800 tokens), so only a canon no larger than that is read whole; its
-    /// slip test decides whether it ships.
+    /// can print (<see cref="SceneReadBytes"/>, 4,800 tokens), so only a canon no larger than that is read whole.
     /// </summary>
     public const int CanonWholeBelow = SceneReadBytes * 2 / 5;
 

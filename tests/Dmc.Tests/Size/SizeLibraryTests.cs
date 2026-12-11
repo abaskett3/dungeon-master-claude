@@ -472,9 +472,9 @@ public sealed class SizeLibraryTests
     /// <param name="secrets">The Secrets heading's text.</param>
     static string PlanNotes(string secrets = "Secrets") =>
         "# DM notes\n\n## The central conflict\n\nA.\n\n## Arc plan\n\nB.\n\n## Opposition\n\nC.\n\n## " + secrets
-        + "\n\nD.\n\n## Open threads\n\nE. DONE\n\n## About this player\n\nF.\n\n## Ideas for what comes next\n\nG.\n";
+        + "\n\nD.\n\n## Open threads\n\nE. DONE\n\n## Foreshadowing to pay off\n\nH.\n\n## About this player\n\nF.\n\n## Ideas for what comes next\n\nG.\n";
 
-    /// <summary>The resume reads <c>dm-notes.md</c> to its first Secrets heading, then About this player, in two Reads (spec 051 FR-001).</summary>
+    /// <summary>The resume reads <c>dm-notes.md</c> to its first Secrets heading, then Foreshadowing and About this player, a Read each (spec 051 FR-001).</summary>
     [TestMethod]
     public void DmNotesIsReadToItsSecretsThenAboutThisPlayer()
     {
@@ -483,9 +483,9 @@ public sealed class SizeLibraryTests
             Write(_root, "story/dm-notes.md", PlanNotes(secrets));
             var notes = PartOf("story/dm-notes.md");
             Assert.AreEqual(PartKind.ToSecrets, notes.Kind, secrets);
-            CollectionAssert.AreEqual(new[] { "(top)", "The central conflict", "Arc plan", "Opposition", "About this player" },
+            CollectionAssert.AreEqual(new[] { "(top)", "The central conflict", "Arc plan", "Opposition", "Foreshadowing to pay off", "About this player" },
                 notes.Sections.Select(s => s.Heading).ToArray(), secrets + ": " + string.Join(" / ", notes.Sections.Select(s => s.Heading)));
-            Assert.AreEqual(2, notes.Calls, "the top and About this player");
+            Assert.AreEqual(3, notes.Calls, "the top, Foreshadowing and About this player");
         }
     }
 
@@ -495,6 +495,28 @@ public sealed class SizeLibraryTests
     {
         Write(_root, "story/dm-notes.md", Notes());
         Assert.AreEqual(PartKind.Whole, PartOf("story/dm-notes.md").Kind);
+    }
+
+    /// <summary>A <c>dm-notes.md</c> with a plan section after its Secrets heading is read whole, so no plan is lost (spec 051, PR review).</summary>
+    [TestMethod]
+    public void DmNotesWithAPlanAfterItsSecretsIsReadWhole()
+    {
+        foreach (string plan in new[] { "Arc plan", "Antagonists", "Opposition" })
+        {
+            Write(_root, "story/dm-notes.md", "# DM notes\n\n## The central conflict\n\nA.\n\n## Secrets\n\nD.\n\n## " + plan + "\n\nB.\n");
+            Assert.AreEqual(PartKind.Whole, PartOf("story/dm-notes.md").Kind, plan);
+        }
+    }
+
+    /// <summary>The budget and long lines of <c>dm-notes.md</c> are the whole file's, which the full save trims, not the part the resume reads.</summary>
+    [TestMethod]
+    public void DmNotesBudgetAndLongLinesCountTheSectionsTheResumeSkips()
+    {
+        Write(_root, "story/dm-notes.md", PlanNotes() + "\n## Open threads 2\n\n" + Filler(TokenSizes.Chars(Budgets.DmNotes) + 100) + new string('x', 500) + "\n");
+        var notes = PartOf("story/dm-notes.md");
+        Assert.AreEqual(PartKind.ToSecrets, notes.Kind);
+        Assert.HasCount(1, FlagsOf(FlagKind.OverBudget).Where(f => f.Line.StartsWith("story/dm-notes.md", StringComparison.Ordinal)).ToArray());
+        Assert.HasCount(1, FlagsOf(FlagKind.LongLines).Where(f => f.Line.StartsWith("story/dm-notes.md", StringComparison.Ordinal)).ToArray());
     }
 
     /// <summary>The flags that look for dead text still look at the whole file, the sections the resume skips included.</summary>

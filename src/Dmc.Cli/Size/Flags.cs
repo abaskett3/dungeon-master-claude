@@ -91,8 +91,10 @@ internal static partial class Flags
                     $"{part.Path} {Fmt(part.ReadCost)} is near the Read cap ({Fmt(Budgets.ReadCapTokens)}): it may be cut short at resume"
                     + (trimmed ? "" : $" {NotTheSaves}"), trimmed));
 
-            if (Budgets.Of(part.Budget) is { } budget && part.BudgetTokens > budget)
-                flags.Add(new Flag(FlagKind.OverBudget, part.Path, $"{part.Path} {Fmt(part.BudgetTokens)} is over its {Fmt(budget)} budget", true));
+            // dm-notes.md's budget is the whole file's, which the full save trims, though the resume reads it to its secrets (spec 051).
+            long budgetTokens = part.Kind == PartKind.ToSecrets ? part.FileTokens : part.BudgetTokens;
+            if (Budgets.Of(part.Budget) is { } budget && budgetTokens > budget)
+                flags.Add(new Flag(FlagKind.OverBudget, part.Path, $"{part.Path} {Fmt(budgetTokens)} is over its {Fmt(budget)} budget", true));
 
             if (part.NoPlayCard)
                 flags.Add(new Flag(FlagKind.NoPlayCard, part.Path, $"{part.Path}: a companion with no play card: the full save writes one", true));
@@ -108,8 +110,8 @@ internal static partial class Flags
             // Only the files the full save trims (a session log or a digest is prose nobody splits, so a flag there could never
             // be fixed), in the part the resume reads whatever its kind (a sheet to its history or its card), and only their
             // content: the templates' own guidance, in the preamble and in comments, is not counted. Canon read by scene is
-            // counted whole, since the scene read may print any of its lines.
-            var counted = part.Kind == PartKind.ByScene ? part.FileLines : part.Lines;
+            // counted whole, since the scene read may print any of its lines, and so is dm-notes.md read to its secrets (spec 051).
+            var counted = part.Kind is PartKind.ByScene or PartKind.ToSecrets ? part.FileLines : part.Lines;
             if (trimmed && Measurement.ContentLines(counted).Count(l => l.Text.Length > Budgets.LongLineCharacters) is var longLines and > 0)
                 flags.Add(new Flag(FlagKind.LongLines, part.Path,
                     $"{part.Path}: {Count(longLines, "line")} over {Budgets.LongLineCharacters} characters", true));

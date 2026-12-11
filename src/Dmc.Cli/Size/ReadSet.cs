@@ -59,13 +59,25 @@ internal static partial class ReadSet
     /// <summary>The heading (a prefix, so <c>## Secrets and clues</c> matches) where the resume stops reading <c>dm-notes.md</c> (spec 051 FR-001).</summary>
     internal const string SecretsHeading = "## Secrets";
 
-    /// <summary>The heading (a prefix) of the section of <c>dm-notes.md</c> the resume reads after its stop at <see cref="SecretsHeading"/> (spec 051 FR-001).</summary>
+    /// <summary>The heading (a prefix) of a section of <c>dm-notes.md</c> the resume reads after its stop at <see cref="SecretsHeading"/> (spec 051 FR-001).</summary>
     internal const string AboutThisPlayerHeading = "## About this player";
+
+    /// <summary>
+    /// The heading (a prefix) of the other section of <c>dm-notes.md</c> the resume reads after its stop at
+    /// <see cref="SecretsHeading"/>: what falls due is DMC's to raise, not the player's (spec 051, PR review).
+    /// </summary>
+    internal const string ForeshadowingHeading = "## Foreshadowing";
+
+    /// <summary>
+    /// The headings (prefixes) of <c>dm-notes.md</c> that must come before <see cref="SecretsHeading"/> for the resume to
+    /// stop there; a file with one after it is read whole, so a file in another order never loses its plans.
+    /// </summary>
+    internal static readonly string[] MustPrecedeSecrets = ["## Arc plan", "## Antagonists", "## Opposition"];
 
     /// <summary>Every marker above, which <c>dmc-resume-campaign</c> § 2 must contain (checked by <c>ToolkitTests</c>).</summary>
     internal static readonly string[] Markers =
         [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotInParty, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
-         PlayCardHeading, SceneOption, SecretsHeading, AboutThisPlayerHeading];
+         PlayCardHeading, SceneOption, SecretsHeading, AboutThisPlayerHeading, ForeshadowingHeading];
 
     /// <summary>The history headings, without their <c>## </c>.</summary>
     static readonly string[] HistoryHeadings = [HistoryHeading[3..], NotesHeading[3..], HistoryWithThePcHeading[3..]];
@@ -194,8 +206,9 @@ internal static partial class ReadSet
 
     /// <summary>
     /// <c>dm-notes.md</c> as the resume reads it (spec 051 FR-001): from the top to the line before its first heading that
-    /// starts <see cref="SecretsHeading"/>, then its section that starts <see cref="AboutThisPlayerHeading"/> when that
-    /// comes later, in a second Read; whole when it has no such Secrets heading. The rest is recalled when it comes up.
+    /// starts <see cref="SecretsHeading"/>, then each later section that starts <see cref="ForeshadowingHeading"/> or
+    /// <see cref="AboutThisPlayerHeading"/>, one Read each; whole when it has no such Secrets heading, or when a heading of
+    /// <see cref="MustPrecedeSecrets"/> comes after it. The rest is recalled when it comes up.
     /// </summary>
     /// <param name="path">The file's full path.</param>
     static Part DmNotes(string path)
@@ -207,17 +220,25 @@ internal static partial class ReadSet
         int stop = HeadingAt(lines, SecretsHeading, 0);
         if (stop < 0)
             return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.DmNotes, lines, null, lines);
+        if (MustPrecedeSecrets.Any(h => HeadingAt(lines, h, stop) >= 0))
+            return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.DmNotes, lines, "whole (a plan after its secrets)", lines);
         var read = lines.GetRange(0, stop);
-        int about = HeadingAt(lines, AboutThisPlayerHeading, stop);
-        if (about >= 0)
+        var names = new List<string>();
+        int extra = 0;
+        foreach (var (heading, name) in new[] { (ForeshadowingHeading, "Foreshadowing"), (AboutThisPlayerHeading, "About this player") })
         {
-            int end = about + 1;
+            int at = HeadingAt(lines, heading, stop);
+            if (at < 0)
+                continue;
+            int end = at + 1;
             while (end < lines.Count && !Measurement.IsSectionHeading(lines[end].Text))
                 end++;
-            read.AddRange(lines.GetRange(about, end - about));
+            read.AddRange(lines.GetRange(at, end - at));
+            names.Add(name);
+            extra++;
         }
-        return new Part(shown, PartKind.ToSecrets, EntryState.Measured, BudgetKind.DmNotes, read,
-            about >= 0 ? "to its secrets, and About this player" : "to its secrets", lines, ExtraCalls: about >= 0 ? 1 : 0);
+        string note = names.Count == 0 ? "to its secrets" : "to its secrets, and " + string.Join(" and ", names);
+        return new Part(shown, PartKind.ToSecrets, EntryState.Measured, BudgetKind.DmNotes, read, note, lines, ExtraCalls: extra);
     }
 
     /// <summary>The index of the first <c>## </c> heading at or after a line that starts with a prefix, ignoring case; -1 for none.</summary>

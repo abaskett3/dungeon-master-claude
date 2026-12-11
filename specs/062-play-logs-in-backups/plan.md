@@ -27,7 +27,7 @@
 **Play logs.**
 - `Manifest.cs:53-62`: optional `PlayLogs` (`List<FileEntry>?`, not `required`, so format 1 deserialises; `:29` amended); `CurrentFormatVersion` 2 (`:35`), written only with logs, so an older `dmc` says "made by a newer dmc" (`ExportSummary.cs:353`).
 - `LogFolder.cs:17-22`: split out `Config(environment)` to find `file-history/`.
-- `PlayLogs.cs` (new): `Find(root, name)` reads each `*.jsonl` in `LogFolder.Default(root)` and `subagents/`, line by line. A session is the campaign's if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` `file_path` is under `<root>/adventures/<campaign>/`; one that wrote to none is the campaign it `Read` most, if 20 reads and 5 times the next. Paths normalised: both separators, case ignored on Windows, Git Bash `/d/...` (common in `cwd`), relative ones against `cwd`. `Digest/Session.cs:389` keeps base names only, so not reused. Lengths are fixed at `Find`; each file is hashed, then copied, both that length, streamed, `FileShare.ReadWrite | Delete`, since the manifest is the first entry (`CampaignExporter.cs:326`). `Check`, `Remove`, `PutBack` (`ArchivePaths.Combine`, `ArchivePaths.cs:84`).
+- `PlayLogs.cs` (new): `Find(root, name)` reads each `*.jsonl` in `LogFolder.Default(root)` and `subagents/`, line by line. A session is the campaign's if a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` `file_path` is under `<root>/adventures/<campaign>/`; one that wrote to none is the campaign it `Read` most, if 20 reads and 5 times the next. Paths normalised: both separators, case ignored on Windows, Git Bash `/d/...` (common in `cwd`), relative ones against `cwd`. `Digest/Session.cs:389` keeps base names only, so not reused. Each file is hashed, then copied, both at the length `Find` saw, streamed, `FileShare.ReadWrite | Delete`: the manifest is the first entry (`CampaignExporter.cs:326`). `Check`, `Remove`, `PutBack` (`ArchivePaths.Combine`, `ArchivePaths.cs:84`).
 - `CampaignExporter.cs:63, 79, 111-161, 314-350`: `withLogs` from `backup --play-logs` and `close`; `export` and `CalendarApply` pass false.
 - `ExportSummary.cs`: `ReadManifest` (`:320-324`) checks each `PlayLogs` entry with `IsSane`; `CheckPaths` (`:383`) runs `ArchivePaths.Refusal` and a 16 GiB cap apart from the 1 GiB (`:51`); `CheckEntries` (`:441`) expects `play-logs/` and each path. `ReadCampaign` (`:125`) reads `Manifest.Files` only, so `verify`, `compare`, restore's plan, `sequel` (`SequelDigest.cs:151`) and `ExtractCampaign` (`CampaignImporter.cs:114`) never touch logs.
 - `CampaignBackup.cs:39-40`, `CampaignCloser.cs:107-108`: `PlayLogs.Check` after `ReadCampaign`. Removal runs after the close's `try` (`:101-144`), not as a step.
@@ -38,11 +38,11 @@
 
 ## The simpler way considered
 
-Logs beside the ZIP, topped up: the maintainer chose the ZIP (#353). A kit migration to move `backups/`: the migrate skill backs up into the folder being moved, and closed campaigns are never migrated; one `MoveLegacy` at start is smaller and reaches every command.
+Logs beside the ZIP: the maintainer chose the ZIP. A kit migration to move `backups/`: the migrate skill backs up into the folder being moved, and closed campaigns are never migrated; one `MoveLegacy` at start is smaller and reaches every command.
 
 ## Cost (Development 1)
 
-`kit/dm-rules.md` 0 bytes; skills and migration 012 about -27 bytes in all. `dmc size` unchanged. Output lines about 6 tokens longer, read at a migration or close; the move line shows once. Measured 2026-12-10 on the maintainer's log folder (409 files, 1,056 MB): ZIP 555 MB, 15 s to write, 3 s to check. `close` scans the logs twice (plan, then `--yes`). Closing backup written once (was twice). The slip test was dropped (#343, spec 059), so none is run.
+`kit/dm-rules.md` 0 bytes; skills and migration 012 about -27 bytes in all. `dmc size` unchanged. Output lines about 6 tokens longer. Measured 2026-12-10 on the maintainer's log folder (409 files, 1,056 MB): ZIP 555 MB, 15 s to write, 3 s to check. `close` scans the logs twice (plan, then `--yes`). Closing backup written once (was twice). The slip test was dropped (#343, spec 059), so none is run.
 
 ## Migration (Development 2)
 
@@ -50,7 +50,7 @@ No standard change: `backups/` is not a campaign file; `MoveLegacy` moves it.
 
 ## Install (Development 3)
 
-No new step or dependency; install writes nothing under `adventures/` or `exports/`.
+No new step or dependency.
 
 ## Tests and documents
 

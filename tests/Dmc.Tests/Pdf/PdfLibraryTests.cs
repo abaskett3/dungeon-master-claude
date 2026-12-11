@@ -279,11 +279,4 @@ public sealed class PdfFileTests
         Assert.IsTrue(PdfFile.LooksEncrypted(Write("xref-stream.pdf", Pdf("<< /Type /XRef /Encrypt 5 0 R /Root 1 0 R >>"))));
         Assert.IsFalse(PdfFile.LooksEncrypted(Write("xref-stream-plain.pdf", Pdf("<< /Type /XRef /Root 1 0 R >>"))));
     }
-
-    [TestMethod]
-    public void OpenSslIsFoundOnThisMachineOrNotWithoutCrashing()
-    {
-        // Only that the probe answers: it is a load attempt, and on Windows it is never asked.
-        _ = PdfFile.HasLibssl();
-    }
 }

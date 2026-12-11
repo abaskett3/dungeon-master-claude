@@ -186,14 +186,6 @@ public abstract class CampaignCommandContract
         Assert.AreEqual(1, unknown.Stderr.TrimEnd().Split('\n').Length, unknown.Stderr);
         CollectionAssert.AreEqual(before, Snapshot(_folder));
     }
-
-    [TestMethod]
-    public void TheCommandIsListedInTheGeneralHelp()
-    {
-        var result = DmcRunner.InProcess(["--help"]);
-        Assert.IsTrue(result.StdoutLines.Any(l => l.TrimStart().StartsWith("campaign ", StringComparison.Ordinal)
-            && l.Contains("export or import a whole campaign as one file")));
-    }
 }
 
 /// <summary>The campaign tests against the library code, in this process.</summary>

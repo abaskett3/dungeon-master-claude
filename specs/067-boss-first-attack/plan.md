@@ -1,4 +1,4 @@
-# Plan 066: no first-attack "no, but" in a boss battle
+# Plan 067: no first-attack "no, but" in a boss battle
 
 Issue #367. Follows #359 (PR #366).
 
@@ -16,7 +16,7 @@ A toolkit test holds the wording.
 
 1. **`kit/dm-rules.md:163`**, the "Recklessness is not bad luck" bullet. Today it reads: `gets a "no, but": they stop it, no one dies, and a canon line records it. After that, the dice fall where they fall.` It becomes `gets a "no, but", with no roll: they stop it, no one dies, and a canon line records it; never in their boss battle (`dmc-plan-encounter`). After that, the dice fall where they fall.`
    - Today's text does not say whether the turned-aside attack is rolled. Saying "with no roll" follows the maintainer's example on #367: a disguised boss attacked on a hunch in act 1 gets no roll.
-2. **`tests/Dmc.Tests/Toolkit/ToolkitTests.cs`.** `FunFirstNamesYesAndAndNoBut` (`:1471`) also checks for `"no, but", with no roll` and `never in their boss battle`, and its summary names plan 066. `DmRulesBytesAllowed` (`:1420`) rises by the measured bytes, with a Plan 066 line in its summary.
+2. **`tests/Dmc.Tests/Toolkit/ToolkitTests.cs`.** `FunFirstNamesYesAndAndNoBut` (`:1471`) also checks for `"no, but", with no roll` and `never in their boss battle`, and its summary names plan 067. `DmRulesBytesAllowed` (`:1420`) rises by the measured bytes, with a Plan 067 line in its summary.
 
 ## What the player gains (Core 2)
 

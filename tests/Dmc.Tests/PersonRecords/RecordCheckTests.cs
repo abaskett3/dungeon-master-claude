@@ -205,6 +205,48 @@ public sealed class RecordCheckTests
         Assert.IsFalse(findings.Any(f => f.StartsWith("invalid", StringComparison.Ordinal)), string.Join("\n", findings));
     }
 
+    /// <summary>
+    /// A sample that calls its listener by the speaker's word for them may speak of someone else (#371, plan 069: Hala's
+    /// "Unca Shawe! … Nytha say no high." to Shale): "Mam, Cap says look at the fish!" to Hessa is no finding.
+    /// </summary>
+    [TestMethod]
+    public void ASampleAboutSomeoneElseThatNamesItsListenerIsNoFinding()
+    {
+        var findings = WithPimsSample("\"Mam, Cap says look at the fish!\" (to Hessa Kettering)");
+        Assert.IsFalse(findings.Any(f => f.StartsWith("sample-breaks-rows", StringComparison.Ordinal) && f.Contains("\"Cap\"", StringComparison.Ordinal)), string.Join("\n", findings));
+        Assert.IsFalse(findings.Any(f => f.StartsWith("invalid", StringComparison.Ordinal)), string.Join("\n", findings));
+    }
+
+    /// <summary>
+    /// A sample with no word for its listener that calls them by the speaker's word for someone else is a finding, and the
+    /// finding names the speaker as the speaker (plan 069): "Cap, look at the fish!" to Hessa.
+    /// </summary>
+    [TestMethod]
+    public void ASampleThatCallsItsListenerBySomeoneElsesWordIsAFinding()
+    {
+        var findings = WithPimsSample("\"Cap, look at the fish!\" (to Hessa Kettering)");
+        CollectionAssert.Contains(findings, "sample-breaks-rows: character-sheets/npc-pim-kettering.md:5: in Pim Kettering's words, \"Cap\" means Ilvane Vell, not Hessa Kettering, whom the line is to", string.Join("\n", findings));
+    }
+
+    /// <summary>A name row the speaker is not barred from calls the listener too (plan 069): "Hessa, Cap says look!" to Hessa.</summary>
+    [TestMethod]
+    public void ANameTheSpeakerMayUseClearsASample()
+    {
+        var findings = WithPimsSample("\"Hessa, Cap says look!\" (to Hessa Kettering)");
+        Assert.IsFalse(findings.Any(f => f.StartsWith("sample-breaks-rows", StringComparison.Ordinal) && f.Contains("\"Cap\"", StringComparison.Ordinal)), string.Join("\n", findings));
+    }
+
+    /// <summary>The findings of the fixture's check with Pim's sample line replaced.</summary>
+    /// <param name="sample">The new sample, with its <c>(to X)</c>.</param>
+    List<string> WithPimsSample(string sample)
+    {
+        string sheet = Path.Combine(_folder, "adventures", RecordFixtures.Campaign, "character-sheets", "npc-pim-kettering.md");
+        const string old = "\"Nan, look at the fish!\" (to Nettlebone)";
+        Assert.IsTrue(File.ReadAllText(sheet).Contains(old, StringComparison.Ordinal));
+        File.WriteAllText(sheet, File.ReadAllText(sheet).Replace(old, sample, StringComparison.Ordinal));
+        return RecordCheck.Records(_folder, RecordFixtures.Campaign);
+    }
+
     /// <summary>Canon's bracket keeps notes after a semicolon: they are never names, and their scene is the rows' source.</summary>
     [TestMethod]
     public void ACanonBracketsNoteIsNoNameAndGivesItsScene()

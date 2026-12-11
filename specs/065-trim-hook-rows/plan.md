@@ -1,6 +1,6 @@
-# Plan 063: trim the hook's rows part (issue #344)
+# Plan 065: trim the hook's rows part (issue #344)
 
-Numbered 061 when written; renumbered at build, since 061 and 062 were taken meanwhile. Line numbers are from `a13da09`.
+Numbered 061 when written; renumbered 065 at build, since 061 to 064 were taken meanwhile. Line numbers are from `a13da09`.
 
 ## Goal and done line
 

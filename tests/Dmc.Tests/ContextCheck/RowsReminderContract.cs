@@ -9,7 +9,7 @@ namespace Dmc.Tests.ContextCheck;
 /// The rows part of <c>dmc context-check</c> (spec 032 FR-005, contracts/context-check-rows.md, tasks T013, T016, T018),
 /// in this process and through the published binary, on the invented fixture: the shapes of #263's three probes (a
 /// speaker's word, a word only the data makes ambiguous, a name of the campaign this one continues), every candidate for
-/// a word with no speaker, once per scene, a word line once per log part (plan 063), and nothing for a campaign without
+/// a word with no speaker, once per scene, a word line once per log part (plan 065), and nothing for a campaign without
 /// records.
 /// </summary>
 public abstract class RowsReminderContract

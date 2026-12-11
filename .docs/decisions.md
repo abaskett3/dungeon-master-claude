@@ -1455,7 +1455,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. No file changes shape; Prices' old "Always read" comment is ignored by `dmc`.
 - **Source:** Issue #256; #237 (H2); #291 (T050); `specs/051-lean-resume/`.
 
-## A word line prints once per log part, and the hook's cost is measured as play runs it (issue #344, plan 063)
+## A word line prints once per log part, and the hook's cost is measured as play runs it (issue #344, plan 065)
 
 - **Date:** 2026-12-11
 - **Decision:** The rows part of `dmc context-check` prints a word line once per log part (by exact text, again after a compaction or when the word's rows change), not on every message that holds the word. The hook's cost is measured by replaying play logs as play runs them, each turn's own output kept in the log and the Present line as play last wrote it, against the pre-records copy measured the same way; the done line is a 15-log quick check (seed 344, 526 turns), passing at 1.15 times the pre-records mean with an 85% bootstrap bound, and a full run only on the maintainer's word. The "called" line stays (the ruling of 2026-11-27 above).
@@ -1463,4 +1463,4 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** #291's method as the measure (only cutting the "says" lines could meet 1,530 under it); dropping the "called" line (about 14 tokens a turn in play); word lines only for words that mean two persons (breaks #263's one-person probes); a full 123-log run as the first check (about two hours).
 - **Cost:** `kit/dm-rules.md` 0 bytes; no skill or template changes; `dmc size` unchanged. The hook's log read now parses every `UserPromptSubmit` attachment of the part, not only the header lines.
 - **Limits:** A word line printed long ago in a long log part is still in context but far back, as a scene's block is.
-- **Source:** Issue #344; #291 (T050); `specs/063-trim-hook-rows/plan.md`; `src/Dmc.Cli/Retrieval/RowsReminder.cs`.
+- **Source:** Issue #344; #291 (T050); `specs/065-trim-hook-rows/plan.md`; `src/Dmc.Cli/Retrieval/RowsReminder.cs`.

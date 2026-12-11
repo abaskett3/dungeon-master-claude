@@ -9,7 +9,7 @@ namespace Dmc.Retrieval;
 
 /// <summary>
 /// The hook's rows part (spec 032 FR-005, research R5, contracts/context-check-rows.md): who calls whom what, from the
-/// records. For each row word in the player's message, every row of that word, once per log part (plan 063: it had
+/// records. For each row word in the player's message, every row of that word, once per log part (plan 065: it had
 /// printed each time), so an ambiguous word is never resolved by guessing; and once per scene, for each person present
 /// or named, the words between them and the others present, what they are called, and their limits. A change in who
 /// is present (the Present line) starts a new scene. Prints nothing in a campaign without <c>records/</c>. Reads only,
@@ -108,7 +108,7 @@ internal static partial class RowsReminder
 
     /// <summary>
     /// The part's lines: a word line for each row word in the message that the log's current part does not already
-    /// show (<paramref name="seen"/>, by exact text, so a word whose rows changed prints again; plan 063); then, when
+    /// show (<paramref name="seen"/>, by exact text, so a word whose rows changed prints again; plan 065); then, when
     /// anyone present or named has not been shown in this scene (<paramref name="shown"/> holds <c>key|person</c>), the
     /// header and their blocks, in three passes: first every person's "says" line, what they call the others here
     /// (short, and what keeps a speaker's words right), then every person's limits line (US3, T057), each line on its
@@ -278,7 +278,7 @@ internal static partial class RowsReminder
 
     /// <summary>What the rows part already shows in the log's current part (<see cref="Shown"/>).</summary>
     /// <param name="Pairs">The <c>key|person</c> pairs its headers name.</param>
-    /// <param name="WordLines">The word lines it printed, by exact text (plan 063).</param>
+    /// <param name="WordLines">The word lines it printed, by exact text (plan 065).</param>
     internal sealed record InLog(HashSet<string> Pairs, HashSet<string> WordLines);
 
     /// <summary>

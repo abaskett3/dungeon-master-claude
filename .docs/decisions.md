@@ -1382,6 +1382,21 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** No slip test (the maintainer, 2026-12-08). A `calendar.json` that does not read gives the readers Harptos with no weekdays rather than a refusal, so a typo in a made-up calendar shows first in `dmc calendar today`, which the resume runs.
 - **Source:** Issue #337 and its comments; `specs/056-campaign-calendar/plan.md`; the maintainer's rulings of 2026-12-07 and 2026-12-08.
 
+## A looked-up stat block beats a copy in the files
+
+- **Date:** 2026-12-10
+- **Decision:**
+  - `kit/dm-rules.md` § Accuracy and consistency, source 1, is "What happened in play": "If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed." It is the rule's one home; Combat encounters step 1 already takes the block from `dmc lookup` and is unchanged.
+  - Source 3 is "The rules in the edition named in `player-options.md`", without "5e": the edition is whichever SRD or rules reference the player set up. The kit's other "5e" mentions stay; `:3`'s "D&D 5e" names the game family.
+  - The Opposition table's template asks for "Stat block (name and source; in full only if invented or changed)", and its comment says groups, not stat blocks, are sized for the party.
+  - Stat blocks only, not rules: a ruling recorded under Rulings in `canon.md` is meant to win.
+  - No migration: no code reads the table's header (it reads the second cell), an old copy loses to its source under source 1, and old rows leave the table when their combat ends.
+  - `kit/dm-rules.md`'s byte cap rises by 134, to 31,194 (from 31,060 after spec 056, the campaign calendar).
+  - Source 1 stays play-only (the maintainer, 2026-12-10, after the PR's review asked whether facts set before play and changes made when a block was planned should count): setup canon, an NPC sheet adapted from a creature and a designed variant lose to their source unless the files name what play changed.
+- **Reason:** At #335's replay, moment 4, a treatment run ran `dmc lookup rules` for the ankheg and then fought on the 2014 block copied into `dm-notes.md`. Source 1 said "If the files say it, that is what is true", so a copy in a planning file outranked the edition's block; the template asked for a full block, which `dmc-new-campaign` fills before any lookup. A copy that only differs from its source cannot pass as a change, so a change must be named. The heading says what source 1 means, and keeps `dm-notes.md` out of it: its template says nothing there is true until it appears in play. Rewording the source list to "what happened in play" puts source 1 in the same terms as source 2, where play's divergence from a module already wins.
+- **Limits:** No slip test: the maintainer stopped the Slips program on 2026-12-10 (#343), so the change is judged in real play. A copy that names a change it never had would still win. The floor for an encounter play already set (moment 4's other miss) is not addressed here.
+- **Source:** Issue #338; `specs/062-lookup-beats-notes/plan.md` (planned as 056, renumbered when #337's plan took that number); the maintainer's wording, the "5e" removal, the heading and the OK in the project thread, 2026-12-10.
+
 ## Workflow artifacts are deleted after 7 days
 
 - **Date:** 2026-12-10
@@ -1421,6 +1436,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** The folders already under `D:\Claude\` are tidied separately, each on the maintainer's word. Nothing enforces the rule; a session that ignores it is caught by the next one's list.
 - **Cost:** No kit file changes and no migration. The developer `CLAUDE.md` grows from 3,117 to about 4,200 bytes.
 - **Source:** Issue #351, `specs/061-local-worktrees/plan.md`, and the maintainer's OK in the project thread, 2026-12-10.
+
+## A ledger of who knows each secret, printed per person in the hook
+
+- **Date:** 2026-12-10
+- **Decision:** A campaign holds each secret or backstory fact that not everyone in play knows once, in `story/secrets.json`, with `about` and `knownBy`. Once a scene, the hook's rows part prints for each person there the secrets they do not know about the people, places or things in the scene (plan 058, phase A of #253). `knownBy` only grows. The PC is included, as `kit/dm-rules.md` says no character knows a fact until play shows it. `about` is optional and may name places and things; a secret about nothing is tracked but never printed (the maintainer, 2026-12-10). The file sits in `story/`, because `records/` reads every JSON file as a person.
+- **Reason:** In the #335 replay a companion used a fact from the brief in 4 of 4 runs, in both arms, and PR #328's general line ("a person knows only their lines…") did not change that. A list of what someone does not know cannot be kept per person (the maintainer, 2026-12-10); one entry per secret can, and the hook works out who lacks it.
+- **Cost:** `kit/dm-rules.md` +88 bytes (31,194 to 31,282, cap raised to that); `records-format.md` +1,184 bytes, `dmc-new-campaign` +221, `dmc-character-sheet-update` +90. The resume reads nothing new. The hook's line prints within the rows part's existing 2,400-byte cap.
+- **Limits:** The line prints with the person's block, once a scene keyed by who is present, so a place named later in the scene or an entry added mid-scene waits for the next scene (the code review of PR #342). Phase B, a later issue, splits the brief and makes the ledger the one home of secrets; until then `dm-notes.md` § Secrets and the sheets still hold the text too. No slip test: the maintainer dropped the slip-test gate and wound down the Slips program (2026-12-10), so phase A is judged in real play and the planned replay is on hold.
+- **Source:** Issue #253; `specs/058-secrets-known-by/plan.md`.
 
 ## The resume reads less of `dm-notes.md` and canon (issue #256, spec 051)
 

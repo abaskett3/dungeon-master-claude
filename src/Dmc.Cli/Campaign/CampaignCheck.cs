@@ -8,7 +8,7 @@ namespace Dmc.Campaign;
 /// <c>dmc campaign check [NAME]</c> (plan 063, issue #358): whether a campaign's story is moving, counted from its session
 /// logs alone, with no model call. For each of the last <see cref="Shown"/> logs it counts the scenes and the <c>Beat:</c>,
 /// <c>Encounter:</c> and <c>Slip:</c> lines outside comments, then gives one verdict, steady or drifting. Drifting means no
-/// beat moved in the last <see cref="Window"/> sessions, or slips of at least 1 a session there and at least twice the
+/// beat moved in the last <see cref="Window"/> finished sessions that played a scene, or slips of at least 1 a session there and at least twice the
 /// earlier average. Encounters are reported but are never a reason: the story leads, not a fight count. It prints no
 /// plan content, so the player may see every line.
 /// </summary>
@@ -31,8 +31,15 @@ internal static partial class CampaignCheck
     [GeneratedRegex(@"^### Scene [0-9]+:")]
     private static partial Regex SceneHeading();
 
-    /// <summary>A Beat, Encounter or Slip line: a list item, its label maybe in backticks.</summary>
-    [GeneratedRegex(@"^\s*-\s*`?(Beat|Encounter|Slip):")]
+    /// <summary>The Session end's "Where we stopped" line with nothing after it: the sitting is still going on.</summary>
+    [GeneratedRegex(@"^\s*-\s*\*\*Where we stopped\*\*:\s*$")]
+    private static partial Regex StillOpen();
+
+    /// <summary>
+    /// A Beat, Encounter or Slip line: maybe a list item, its label in any case, maybe in backticks, bold or italics, maybe
+    /// followed by a citation in brackets, then a colon (<c>- Beat:</c>, <c>- **Beat:**</c>, <c>Beat (s12.3):</c>).
+    /// </summary>
+    [GeneratedRegex(@"^\s*(?:[-*]\s+)?[`*_]*(beat|encounter|slip)[`*_]*(?:\s*\([^)]*\))?\s*[`*_]*:", RegexOptions.IgnoreCase)]
     private static partial Regex Marked();
 
     /// <summary>What one session log holds.</summary>
@@ -42,7 +49,10 @@ internal static partial class CampaignCheck
     /// <param name="Encounters">Its Encounter lines.</param>
     /// <param name="Slips">Its Slip lines.</param>
     /// <param name="Tracked">Whether it was made from a template that asks for Beat lines; an older log is not judged on beats.</param>
-    internal sealed record Log(int Number, int Scenes, int Beats, int Encounters, int Slips, bool Tracked);
+    /// <param name="SlipsTracked">Whether it was made from a template that asks for Slip lines; an older log is left out of the slip averages.</param>
+    /// <param name="Open">Whether its Session end is not written yet: a sitting still going on, which is not judged.</param>
+    internal sealed record Log(int Number, int Scenes, int Beats, int Encounters, int Slips, bool Tracked,
+        bool SlipsTracked = true, bool Open = false);
 
     /// <summary>The session logs of a campaign, oldest first.</summary>
     /// <param name="campaignFolder">The campaign's folder.</param>
@@ -56,10 +66,12 @@ internal static partial class CampaignCheck
         foreach (string path in Directory.GetFiles(sessions))
         {
             var name = LogName().Match(Path.GetFileName(path));
-            if (!name.Success)
+            if (!name.Success || !int.TryParse(name.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int number))
                 continue;
             var lines = Measurement.ReadLines(path);
             bool tracked = lines.Any(l => l.Text.Contains("Beat:", StringComparison.Ordinal));
+            bool slipsTracked = lines.Any(l => l.Text.Contains("Slip:", StringComparison.Ordinal));
+            bool open = lines.Any(l => StillOpen().IsMatch(l.Text));
             int scenes = 0, beats = 0, encounters = 0, slips = 0;
             foreach (string text in ReadSet.OutsideComments(lines))
             {
@@ -68,14 +80,14 @@ internal static partial class CampaignCheck
                 var marked = Marked().Match(text);
                 if (!marked.Success)
                     continue;
-                switch (marked.Groups[1].Value)
+                switch (marked.Groups[1].Value.ToLowerInvariant())
                 {
-                    case "Beat": beats++; break;
-                    case "Encounter": encounters++; break;
+                    case "beat": beats++; break;
+                    case "encounter": encounters++; break;
                     default: slips++; break;
                 }
             }
-            logs.Add(new Log(int.Parse(name.Groups[1].ValueSpan, CultureInfo.InvariantCulture), scenes, beats, encounters, slips, tracked));
+            logs.Add(new Log(number, scenes, beats, encounters, slips, tracked, slipsTracked, open));
         }
         return [.. logs.OrderBy(l => l.Number)];
     }
@@ -90,28 +102,36 @@ internal static partial class CampaignCheck
         var shown = logs.Skip(Math.Max(0, logs.Count - Shown)).ToList();
         var lines = new List<string> { $"{Prefix}{campaign}, sessions {shown[0].Number} to {shown[^1].Number}" };
         foreach (var log in shown)
-            lines.Add(log.Tracked
+            lines.Add((log.Tracked
                 ? $"s{log.Number}: {log.Scenes} scenes, {log.Beats} beats, {log.Encounters} encounters, {log.Slips} slips"
-                : $"s{log.Number}: {log.Scenes} scenes, {log.Slips} slips (no Beat lines yet)");
+                : $"s{log.Number}: {log.Scenes} scenes, {log.Slips} slips (no Beat lines yet)") + (log.Open ? " (in progress)" : ""));
 
-        var tracked = logs.Where(l => l.Tracked).ToList();
+        // Only finished sittings that played a scene are judged: a resume that played nothing, or the sitting still going on
+        // when a save runs mid-session, says nothing about the story.
+        var judged = logs.Where(l => l.Scenes > 0 && !l.Open).ToList();
+        var tracked = judged.Where(l => l.Tracked).ToList();
         if (tracked.Count > 0)
             lines.Add($"since the last beat: {Since(tracked, l => l.Beats)}; since the last encounter: {Since(tracked, l => l.Encounters)}");
 
-        var window = logs.Skip(Math.Max(0, logs.Count - Window)).ToList();
-        var earlier = logs.Take(logs.Count - window.Count).ToList();
-        double recent = window.Average(l => l.Slips);
-        double before = earlier.Count > 0 ? earlier.Average(l => l.Slips) : 0;
-        string slips = string.Create(CultureInfo.InvariantCulture, $"slips: {recent:0.0} a session in the last {window.Count}");
-        if (earlier.Count > 0)
-            slips += string.Create(CultureInfo.InvariantCulture, $", {before:0.0} before");
-        lines.Add(slips);
-
         var reasons = new List<string>();
-        if (window.Count == Window && window.All(l => l.Tracked) && window.All(l => l.Beats == 0))
-            reasons.Add($"no beat moved in {Window} sessions");
-        if (earlier.Count > 0 && recent >= 1 && recent >= 2 * before)
-            reasons.Add("slips up");
+        var window = judged.Skip(Math.Max(0, judged.Count - Window)).ToList();
+        if (window.Count == 0)
+            lines.Add("slips: no finished session with a scene yet");
+        else
+        {
+            // Logs from before the template's Slip line hold none, so they are left out of the earlier average.
+            var earlier = judged.Take(judged.Count - window.Count).Where(l => l.SlipsTracked).ToList();
+            double recent = window.Average(l => l.Slips);
+            double before = earlier.Count > 0 ? earlier.Average(l => l.Slips) : 0;
+            string slips = string.Create(CultureInfo.InvariantCulture, $"slips: {recent:0.0} a session in the last {window.Count}");
+            if (earlier.Count > 0)
+                slips += string.Create(CultureInfo.InvariantCulture, $", {before:0.0} before");
+            lines.Add(slips);
+            if (window.Count == Window && window.All(l => l.Tracked) && window.All(l => l.Beats == 0))
+                reasons.Add($"no beat moved in {Window} sessions");
+            if (earlier.Count > 0 && recent >= 1 && recent >= 2 * before)
+                reasons.Add("slips up");
+        }
         lines.Add(reasons.Count == 0 ? $"{Prefix}steady" : $"{Prefix}drifting ({string.Join("; ", reasons)})");
         return lines;
     }

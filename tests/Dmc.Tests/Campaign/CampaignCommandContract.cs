@@ -106,7 +106,7 @@ public abstract class CampaignCommandContract
     {
         foreach (string[] args in new[] { new[] { "--help" }, ["export", "--help"], ["import", "--help"], ["show", "--help"], ["-h"],
                      ["standard", "--help"], ["backups", "--help"], ["backup", "--help"], ["verify", "--help"], ["restore", "--help"], ["close", "--help"],
-                     ["links", "--help"], ["sequel", "--help"] })
+                     ["links", "--help"], ["check", "--help"], ["sequel", "--help"] })
         {
             var result = Campaign(args);
             Assert.AreEqual(0, result.ExitCode, string.Join(' ', args) + ": " + result.Stderr);
@@ -114,7 +114,7 @@ public abstract class CampaignCommandContract
             foreach (string word in new[] { "dmc campaign export NAME [--out PATH] [--force]", "dmc campaign import FILE [--as NAME]", "dmc campaign show FILE", "--out", "--force", "--as",
                          "dmc campaign standard [NAME] [--init]", "dmc campaign backups NAME", "dmc campaign backup NAME [--prune oldest|old]",
                          "dmc campaign verify NAME [--backup FILE] [--accounting FILE] [--list] [--all]", "dmc campaign restore NAME [--from FILE] [--yes]",
-                         "dmc campaign close NAME [--yes]", "dmc campaign links [NAME]", "dmc campaign sequel NAME --start",
+                         "dmc campaign close NAME [--yes]", "dmc campaign links [NAME]", "dmc campaign check [NAME]", "dmc campaign sequel NAME --start",
                          "dmc campaign sequel NAME --list [--all]", "dmc campaign sequel NAME --check", "dmc campaign sequel NAME --sample [--round N]", "--round" })
                 StringAssert.Contains(result.Stdout, word, $"dmc campaign {string.Join(' ', args)}");
         }
@@ -143,6 +143,8 @@ public abstract class CampaignCommandContract
     [DataRow("close rorn --yes=1", "argument --yes: ignored explicit argument '1'")]
     [DataRow("close rorn --prune old", "unrecognized arguments: --prune old")]
     [DataRow("close rorn other", "unrecognized arguments: other")]
+    [DataRow("check rorn --frob", "unrecognized arguments: --frob")]
+    [DataRow("check rorn other", "unrecognized arguments: other")]
     [DataRow("migrate rorn", "give export, import, show, standard, backups, backup, verify, compare, restore, close, links, check or sequel (try dmc campaign --help)")]
     public void AMistakeWithTheNewVerbsIsOneLineAndExitTwo(string line, string message)
     {
@@ -160,6 +162,29 @@ public abstract class CampaignCommandContract
         var result = Campaign("standard", CampaignName);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
         Assert.AreEqual("current\n", result.Stdout);
+    }
+
+    /// <summary>
+    /// <c>check</c> (plan 063) prints its report and a verdict on stdout, exit 0, and writes nothing; an unknown campaign
+    /// is one line on stderr and a non-zero exit.
+    /// </summary>
+    [TestMethod]
+    public void CheckPrintsAVerdictAndWritesNothing()
+    {
+        string[] before = Snapshot(_folder);
+        var result = Campaign("check", CampaignName);
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.IsTrue(result.StdoutLines.Length > 0 && result.StdoutLines.All(l => l.StartsWith("check: ", StringComparison.Ordinal)
+            || l.StartsWith('s')), result.Stdout);
+        StringAssert.StartsWith(result.StdoutLines[^1], "check: ");
+        Assert.AreEqual("", result.Stderr);
+        CollectionAssert.AreEqual(before, Snapshot(_folder));
+
+        var unknown = Campaign("check", "no-such-campaign");
+        Assert.AreNotEqual(0, unknown.ExitCode, unknown.ToString());
+        Assert.AreEqual("", unknown.Stdout);
+        Assert.AreEqual(1, unknown.Stderr.TrimEnd().Split('\n').Length, unknown.Stderr);
+        CollectionAssert.AreEqual(before, Snapshot(_folder));
     }
 
     [TestMethod]

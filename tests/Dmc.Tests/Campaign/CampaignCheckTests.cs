@@ -37,9 +37,12 @@ public sealed class CampaignCheckTests
     /// <param name="slips">Slip lines.</param>
     /// <param name="scenes">Scenes in all, at least the larger of beats and encounters.</param>
     /// <param name="tracked">Whether the log comes from the template with Beat lines.</param>
-    void Log(int number, int beats = 0, int encounters = 0, int slips = 0, int scenes = 2, bool tracked = true)
+    /// <param name="comment">The scene block comment, when it is neither of the two above.</param>
+    /// <param name="open">Whether the Session end is still blank, as in a sitting still going on.</param>
+    void Log(int number, int beats = 0, int encounters = 0, int slips = 0, int scenes = 2, bool tracked = true,
+        string? comment = null, bool open = false)
     {
-        var text = new StringBuilder($"# Session {number}\n\n## Scenes\n\n{(tracked ? NewComment : OldComment)}\n");
+        var text = new StringBuilder($"# Session {number}\n\n## Scenes\n\n{comment ?? (tracked ? NewComment : OldComment)}\n");
         for (int i = 1; i <= scenes; i++)
         {
             text.Append($"### Scene {i}: a scene (somewhere)\n\n- What happened.\n");
@@ -51,7 +54,7 @@ public sealed class CampaignCheckTests
         }
         for (int i = 0; i < slips; i++)
             text.Append("- `Slip: a wrong name (canon)`\n");
-        text.Append("\n## Session end\n\n- **Loose ends from this session**: none\n");
+        text.Append($"\n## Session end\n\n- **Where we stopped**:{(open ? "" : " the gate")}\n- **Loose ends from this session**: none\n");
         Write(_root, $"adventures/c/story/sessions/session-{number:000}.md", text.ToString());
     }
 
@@ -149,5 +152,56 @@ public sealed class CampaignCheckTests
         StringAssert.StartsWith(report[0], "check: c, sessions 1005 to 1010");
         Assert.AreEqual("check: drifting (no beat moved in 3 sessions; slips up)", report[^1]);
         Assert.IsLessThanOrEqualTo(1000, Encoding.UTF8.GetByteCount(string.Join("\n", report)));
+    }
+
+    /// <summary>A sitting that played no scene, and one still going on, are shown but not judged.</summary>
+    [TestMethod]
+    public void EmptyAndOpenSittingsAreNotJudged()
+    {
+        Log(1, beats: 1);
+        Log(2, scenes: 0);
+        Log(3, scenes: 0);
+        Log(4, scenes: 0);
+        Assert.AreEqual("check: steady", Verdict());
+        Log(5);
+        Log(6);
+        Log(7, open: true);
+        var report = Report();
+        Assert.AreEqual("check: steady", report[^1]);
+        Assert.Contains("s7: 2 scenes, 0 beats, 0 encounters, 0 slips (in progress)", report);
+        Log(7);
+        Assert.AreEqual("check: drifting (no beat moved in 3 sessions)", Verdict());
+    }
+
+    /// <summary>Beat lines in bold, with a citation, in lower case or with no list mark all count.</summary>
+    [TestMethod]
+    public void BeatLinesInOtherFormsCount()
+    {
+        Write(_root, "adventures/c/story/sessions/session-001.md",
+            "# Session 1\n\n" + NewComment + "\n### Scene 1: a\n\n- **Beat:** the north moves\n- Beat (s1.1): the letter\n"
+            + "- `beat: the oath`\nBeat: the gate\n- _Encounter_: chase, catch him, lost\n- **Slip**: a name (canon)\n- Beaten: not a beat\n");
+        var log = CampaignCheck.Logs(Path.Combine(_root, "adventures", "c")).Single();
+        Assert.AreEqual((4, 1, 1), (log.Beats, log.Encounters, log.Slips));
+    }
+
+    /// <summary>Logs from before the template's Slip line are left out of the earlier slip average.</summary>
+    [TestMethod]
+    public void LogsBeforeSlipLinesAreNotAveraged()
+    {
+        for (int s = 1; s <= 5; s++)
+            Log(s, beats: 1, comment: "<!--\n### Scene N: short title\n-->\n");
+        for (int s = 6; s <= 8; s++)
+            Log(s, beats: 1, slips: 1);
+        Assert.AreEqual("check: steady", Verdict());
+        StringAssert.Contains(string.Join("\n", Report()), "slips: 1.0 a session in the last 3\n");
+    }
+
+    /// <summary>A log whose number does not fit is skipped, not a crash.</summary>
+    [TestMethod]
+    public void AnOversizedSessionNumberIsSkipped()
+    {
+        Log(1, beats: 1);
+        Write(_root, "adventures/c/story/sessions/session-99999999999.md", "# Session\n");
+        Assert.AreEqual(1, CampaignCheck.Logs(Path.Combine(_root, "adventures", "c")).Single().Number);
     }
 }

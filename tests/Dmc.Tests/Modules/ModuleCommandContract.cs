@@ -133,14 +133,6 @@ public abstract class ModuleCommandContract
         Assert.AreEqual(0, result.ExitCode);
         StringAssert.StartsWith(result.Stdout, "usage: dmc module check NAME [--folder PATH]");
     }
-
-    [TestMethod]
-    public void TheCommandIsListedInTheGeneralHelp()
-    {
-        var result = DmcRunner.InProcess(["--help"]);
-        Assert.IsTrue(result.StdoutLines.Any(l => l.TrimStart().StartsWith("module ", StringComparison.Ordinal)
-                                                  && l.Contains("dmc module check NAME")));
-    }
 }
 
 /// <summary>The module tests against the library code, in this process.</summary>

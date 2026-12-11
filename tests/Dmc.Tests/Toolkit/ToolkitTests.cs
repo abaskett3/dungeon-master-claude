@@ -1083,8 +1083,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// Spec 027 (issue #266): <c>review-feedback</c> names one of four kinds of cause for each entry, with what shows it;
-    /// only the first kind ends in changed words, a fix of that kind that adds words goes through the slip test, and the
-    /// hold of spec 023 it replaces is gone.
+    /// only the first kind ends in changed words, and a fix of that kind that adds words is held until the maintainer says
+    /// otherwise on its own issue (issue #343, which replaced the slip-test trial when the slip test was dropped).
     /// </summary>
     [TestMethod]
     public void ReviewFeedbackNamesTheKindOfEachCause()
@@ -1095,7 +1095,7 @@ public sealed partial class ToolkitTests
             StringAssert.Contains(skill, kind, "spec 027 FR-001");
         Assert.AreEqual(4, skill.Split("Example: ").Length - 1, "spec 027 FR-005: a worked example for each kind");
         StringAssert.Contains(skill, "**Only kind 1 ends in changed words**", "spec 027 FR-002");
-        StringAssert.Contains(skill, "is proposed as a slip-test trial", "spec 027 FR-002");
+        StringAssert.Contains(skill, "is listed under \"Held: adds words\" with its byte cost", "issue #343, replacing spec 027 FR-002's trial");
         StringAssert.Contains(skill, "Kinds 2, 3 and 4 never add a sentence to the prompts", "spec 027 FR-003");
         StringAssert.Contains(skill, "Record \"the model does not do this reliably\" and add no sentence", "spec 027 FR-003");
         Assert.DoesNotContain("The hold ends at the first of", skill, "spec 027 FR-004: the hold of spec 023 is replaced");
@@ -1405,10 +1405,12 @@ public sealed partial class ToolkitTests
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
     /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
+    /// Spec 056 lowers it by 9: the in-world date's "(Harptos, no weekday)" became "(no weekday)", as the campaign's
+    /// <c>calendar.json</c> names its calendar.
     /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
-    /// could know" bullet), leaving the file at 31,157.
+    /// could know" bullet), leaving the file at 31,148.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_157;
+    const int DmRulesBytesAllowed = 31_148;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

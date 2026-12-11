@@ -82,7 +82,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 - **Numbers `dmc` computes with**: `STR` to `CHA` (a score from 1 to 30) and `STR save` to `CHA save` (signed) print as
   the ability table in `Abilities`; `Proficiency bonus` and `Passive Perception`. Attacks of a PC are entries of the
   list `Attacks` in `Combat`: `Boathook | +5 | 1d8+3 piercing | reach 10 ft`.
-- **A date** is a full in-world date: the day, its month of the Harptos calendar and its year (`the 14th of Eleasis,
+- **A date** is a full in-world date: the day, its month of the campaign's calendar and its year (`the 14th of Eleasis,
   1493 DR`), never a day alone. `dmc` refuses a month date with no year ("the 14th of Eleasis"), and warns of "the"
   and a day with no month ("ready on the 14th"): give it its month and year, unless it is not a date. Words in quotation marks are left as they were said or written;
   give the full date outside them.

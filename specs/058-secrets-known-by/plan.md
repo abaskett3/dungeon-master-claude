@@ -16,7 +16,7 @@ doing only if A works.
 2. The hook prints, once a scene, for each person in the scene, the secrets about someone in the scene that they do
    not know.
 3. New campaigns and play keep the file.
-4. Migration 015 fills it for an open campaign.
+4. Migration 016 fills it for an open campaign.
 5. The #335 replay's moment 3 passes its line below.
 
 ## The changes
@@ -80,7 +80,7 @@ All figures are estimates, to be measured in the build.
 
 ## Migration (Development 2)
 
-**Migration 015** (`kit/migrations/015-secrets-known-by.md`), model-run like 014. It writes `story/secrets.json` from:
+**Migration 016** (`kit/migrations/016-secrets-known-by.md`), model-run like 014 and 015. It writes `story/secrets.json` from:
 - the brief, wherever the campaign keeps it (judgment: `player-options.md` or `story/`);
 - `dm-notes.md` § Secrets;
 - each sheet's or record's `## Secrets`.
@@ -103,7 +103,7 @@ delivered as an arm's context text (spec 029, because a fork restores `adventure
   original passes.
 - `RowsReminder`: the line for a person who does not know a secret, including the PC; none for someone who knows it;
   none when no one it is about is in the scene; once a scene; within `CapBytes`.
-- Migration 015's fixture and its shape check.
+- Migration 016's fixture and its shape check.
 - The toolkit size tests.
 
 **Documents:** `.docs/dmc-reference.md` (the rows part), `.docs/campaign-files.md`, `.docs/architecture.md`,

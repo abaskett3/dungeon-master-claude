@@ -115,7 +115,7 @@ internal static class CalendarDraft
                     {
                         int day = Array.IndexOf(NewYearWords, m.Groups["n"].Value) + 1;
                         var date = old.Place(nym, day, old.AliasSpan is { } s ? [s] : spans, out _);
-                        changes.Add(new CalendarChange(rel, i + 1, m.Index + 1, m.Value, date is { } d ? Harptos.Text(d) : Ask, "\"the Nth day of the new year\""));
+                        changes.Add(new CalendarChange(rel, i + 1, m.Index + 1, m.Value, date is { } d ? CalendarSystem.Default.Text(d) : Ask, "\"the Nth day of the new year\""));
                     }
                 if (holidayRx is not null)
                     foreach (Match m in holidayRx.Matches(line))
@@ -133,7 +133,7 @@ internal static class CalendarDraft
         return new Regex(
             @"(?:(?<wd>\b(?:" + Weekdays + @"))(?<wdsep>,?\s+))?(?<the>\bthe\s+)?(?<d1>(?<![\w.])\d{1,2})(?:st|nd|rd|th)" +
             @"(?:(?<j>\s+(?:to|and|or|through)\s+|\s*[-–]\s*)(?<the2>the\s+)?(?<d2>\d{1,2})(?:st|nd|rd|th))?" +
-            @"(?:\s+of)?\s+(?<m>" + months + @")\b(?<yr>" + Harptos.YearForm.Replace("(?<y>", "(?:") + ")?",
+            @"(?:\s+of)?\s+(?<m>" + months + @")\b(?<yr>" + CalendarSystem.Default.YearForm.Replace("(?<y>", "(?:") + ")?",
             RegexOptions.CultureInvariant);
     }
 
@@ -171,18 +171,18 @@ internal static class CalendarDraft
             int d2 = int.Parse(m.Groups["d2"].Value, CultureInfo.InvariantCulture);
             if (old.Place(month, d2, tried, out _) is not { } b)
                 return new CalendarChange(file, line, m.Index + 1, m.Value, Ask, "a ruling (which span)");
-            var (am, ad, af) = Harptos.Parts(a);
-            var (bm, bd, bf) = Harptos.Parts(b);
+            var (am, ad, af) = CalendarSystem.Default.Parts(a);
+            var (bm, bd, bf) = CalendarSystem.Default.Parts(b);
             text = af is null && bf is null && am == bm && a.Year == b.Year
-                ? $"{(m.Groups["the"].Success ? "the " : "")}{Harptos.Ordinal(ad)}{m.Groups["j"].Value}{(m.Groups["the2"].Success ? "the " : "")}{Harptos.Ordinal(bd)} of {Harptos.Months[am - 1]}, {a.Year.ToString(CultureInfo.InvariantCulture)} DR"
-                : $"{Written(a, m.Groups["the"].Success)} to {Harptos.Text(b)}";
+                ? $"{(m.Groups["the"].Success ? "the " : "")}{CalendarSystem.Ordinal(ad)}{m.Groups["j"].Value}{(m.Groups["the2"].Success ? "the " : "")}{CalendarSystem.Ordinal(bd)} of {CalendarSystem.Default.Months[am - 1]}, {a.Year.ToString(CultureInfo.InvariantCulture)} {CalendarSystem.Default.Era}"
+                : $"{Written(a, m.Groups["the"].Success)} to {CalendarSystem.Default.Text(b)}";
         }
         else
         {
             text = Written(a, m.Groups["the"].Success);
         }
         if (m.Groups["wd"].Success)
-            text = Harptos.Parts(a).Festival is not null
+            text = CalendarSystem.Default.Parts(a).Festival is not null
                 ? $"{m.Groups["wd"].Value}, {text}"
                 : $"{m.Groups["wd"].Value}{m.Groups["wdsep"].Value}{text}";
         string group = (span?.Name ?? "?") + (session ? ", session logs" : "");
@@ -192,9 +192,9 @@ internal static class CalendarDraft
     /// <summary>A Harptos date as the line wrote its old one: with <c>the</c> before a day when it had one.</summary>
     /// <param name="date">The date.</param>
     /// <param name="the">Whether the old words had <c>the</c>.</param>
-    static string Written(HarptosDate date, bool the)
+    static string Written(CalendarDate date, bool the)
     {
-        string text = Harptos.Text(date);
+        string text = CalendarSystem.Default.Text(date);
         return !the && text.StartsWith("the ", StringComparison.Ordinal) ? text[4..] : text;
     }
 

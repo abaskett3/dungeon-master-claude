@@ -26,7 +26,7 @@ adventures/
   <campaign>/
     .standard                the campaign's standard: one whole number (no file means 1); written by dmc campaign verify and standard --init
     .closed                  only in a closed campaign: when it was closed and its closing backup; written by dmc campaign close --yes, never removed
-    calendar.json            the weekday reference every weekday is counted from, and in a converted campaign its old calendar and spans (spec 037); see The calendar
+    calendar.json            the campaign's calendar, its own week, the weekday reference, and in a converted campaign its old calendar and spans (specs 037, 056); see The calendar
     backups/                 backups of the campaign taken before a migration (dmc campaign backup); never exported
       <campaign>_backup_<yyyyMMddHHmmss>.zip   a whole campaign export, checked when written
       <campaign>_closed_<yyyyMMddHHmmss>.zip   only in a closed campaign: the closing backup, never counted, pruned or removed
@@ -76,7 +76,7 @@ adventures/
 | `character-sheets/minor-npcs.md` | Before standard 11: one line each: name, role, place, a trait, attitude to the PC | When a named minor NPC appears | none (the template is `records/minor-npcs.json` from standard 11) | No |
 | `records/minor-npcs.json` | From standard 11 (spec 036 T042), in place of `minor-npcs.md`: one entry a minor NPC (`name`, `role`, `where`, `trait`, `attitude`, `met`, a `source`), and `notes` printed above the table. `dmc records show <campaign> --minor` prints it as `minor-npcs.md`; recall searches the print; the check refuses an entry for a person whose record holds their sheet. The prompt hook prints the row of one the Present line names (spec 055), and a sequel's `dmc campaign sequel --start` copies the closed campaign's table, naming it in each scene source, when the sequel's has no rows | When a named minor NPC appears | `templates/campaign/records/minor-npcs.json` | No |
 | `records/<name>.json` | One person (spec 032, standard 10): each word someone uses for them (`usage` from a person or a group, `name` from anyone), with who never says it and when it is used; each relationship that names them (stored once, shown from both sides); their limits, what they cannot do. Every row and limit has a source: a scene in the session logs, a scene of a campaign this one continues, the player's words quoted, `setup` or `inference`. A person of a closed earlier campaign has theirs here, with `"of"`. From standard 11 (spec 036), the rest of the person's sheet too: `"sheet"` names the sheet file it replaces (`npc-<name>.md`, `pc-<name>.md`), `facts` hold one value a key (a status, an AC, a score) and `lists` one fact an entry (looks, what they know, history), each with a `section` of the sheet, `"card": true` for the play card, and a source; a date in any of them is a full in-world date (its month, and its year when `game-state.md`'s in-world date has one). `dmc` prints it as the sheet, in the template's shape, and the Markdown sheet is gone; the `-history.md` files and `minor-npcs.md` stay Markdown. JSON, because `dmc` checks it: the `PostToolUse` hook refuses a bad edit in one line | When play settles a word, a relationship or a limit; with Edit, a new person with Write (`records-format.md` of the `character-sheet-update` skill) | none (`dmc` writes no record) | Not read whole: resume prints the party's with `dmc records show` (a sheet held in a record with `--card` or `--sheet`), and the prompt hook prints those of the people present or named |
-| `story/secrets.json` | From standard 15 (plan 058): each secret or backstory fact not everyone in play knows, once: `text`, `about` (people, places or things; optional), `knownBy` (who knows it; only grows) and a `source`. The hook's rows part prints what each person in the scene does not know | When someone learns one, or one is set down | `templates/campaign/story/secrets.json` | No |
+| `story/secrets.json` | From standard 16 (plan 058): each secret or backstory fact not everyone in play knows, once: `text`, `about` (people, places or things; optional), `knownBy` (who knows it; only grows) and a `source`. The hook's rows part prints what each person in the scene does not know | When someone learns one, or one is set down | `templates/campaign/story/secrets.json` | No |
 | `story/summary.md` | Premise, earlier arcs, recent events, where things stand; within its budget (below) | At every full save | `templates/campaign/story/summary.md` | Yes |
 | `story/canon.md` | Rulings, people (each entry starting with the person's bold name; who calls them what is in `records/`), places, factions, lore, items, prices and promises, standing orders not in play, timeline (with one line per finished fight: what the characters did or said): one line per fact, with the session | The moment a fact is established; pruned at full saves | `templates/campaign/story/canon.md` | Whole while small (below); past that, Rulings, Prices, debts and promises and any "Always read" section whole, and the scene's best matches, which `dmc recall <campaign> --scene` prints |
 | `story/canon-archive.md` | Facts moved out of `canon.md` once their subject can no longer come up (rulings never move) | At every full save where `dmc size` finds canon over its limit, until it is under the archive mark (below) | none | No; searched when a subject returns, and by the prompt hook for a person the player names |
@@ -165,12 +165,18 @@ the digest first and the closed campaign's own files last, and nothing writes to
 
 ## The calendar
 
-Every campaign keeps the Harptos calendar (spec 037, issue #302; `templates/calendar.md`), and writes each date with
-its year and no weekday (`the 30th of Eleint, 1493 DR`, `Highharvestide, 1493 DR`). `calendar.json`, at the top of the
-campaign folder, holds the **weekday reference**, one date whose weekday is known
-(`{ "weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" } }`); `dmc` counts every other weekday from it
-and gives it to each date it returns. `dmc-new-campaign` writes it, a sequel copying its Continues campaign's so the
-weeks run on. Migration 012 writes it into an older campaign.
+Every campaign keeps one calendar, chosen when it starts, and writes each date with its year and no weekday (`the
+30th of Eleint, 1493 DR`, `Highharvestide, 1493 DR`) (spec 037, issue #302; spec 056, issue #337;
+`templates/calendar.md`). `calendar.json`, at the top of the campaign folder, names it in `calendar`: a calendar the kit
+ships (`harptos`, Harptos as written with no weekdays, the default; or `greyhawk`, whose seven-day weeks start again
+each month), or a calendar of the campaign's own written out in the shape of `templates/calendars/*.json`. A `week`
+next to it gives the calendar a week of its own, and a week that runs through the year needs the **weekday
+reference**, one date whose weekday is known (`"weekday": { "date": "the 1st of Hammer, 1494 DR", "is": "Tuesday" }`);
+`dmc` counts every other weekday and gives it to each date it returns. A campaign with no `calendar.json`, or one that
+names no calendar, keeps Harptos as written. Campaigns from before spec 056 kept Harptos with seven-day weeks: migration
+015 writes `"calendar": "harptos"` and the week Monday to Sunday into their file. `dmc-new-campaign` writes it, a sequel
+copying its Continues campaign's `calendar`, `week` and `weekday` so the calendar and the weeks run on. Migration 012
+writes it into an older campaign.
 
 A campaign that kept another calendar also holds, after migration 012, the `old` calendar, its `spans` with their
 anchors, the `lines` rules and the `holidays` it was converted by, as a record of the player's rulings
@@ -180,7 +186,7 @@ player approves, then the run.
 
 | File | What reads and writes it |
 |---|---|
-| `calendar.json` | Written by `dmc-new-campaign`, by migration 012, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar`, `records show`, `recall` and `lookup`, and by the check `calendar-in-place`. |
+| `calendar.json` | Written by `dmc-new-campaign`, by migrations 012 and 015, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar` (which refuses a file that does not read), `records show`, `recall`, `lookup` and the record checks (which read such a file as Harptos with no weekdays), and by the checks `calendar-in-place` and `calendar-named`. |
 | `backups/<campaign>.calendar-draft.md` | Written by `dmc calendar draft`; DMC writes the player's rulings and approval into it. Read by `apply`. Outside what `verify` compares. |
 | `backups/<campaign>.calendar.json` | Written by `draft --calendar`; `apply` installs it as `calendar.json`. |
 

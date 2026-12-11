@@ -1,0 +1,8 @@
+{
+  "base": "ford",
+  "tokens": [
+    { "id": "@", "name": "Wren", "kind": "pc", "at": "B2" },
+    { "id": "M", "name": "Mara Quill", "kind": "party", "at": "C2" },
+    { "id": "1", "name": "Drowned thrall", "kind": "enemy", "at": "F4" }
+  ]
+}

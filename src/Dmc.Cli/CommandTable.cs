@@ -22,7 +22,6 @@ public static class CommandTable
         new SheetCommand(),
         new RecordsCommand(),
         new CalendarCommand(),
-        new LabelsCommand(),
         new LookupCommand(),
         new ModuleCommand(),
         new RecallCommand(),

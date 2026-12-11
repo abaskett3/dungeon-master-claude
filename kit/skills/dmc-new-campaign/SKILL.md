@@ -94,10 +94,11 @@ If the player wants a companion or an ally, create it the same way from `templat
 Before the first scene, write down enough that you will stay consistent later:
 
 - `story/dm-notes.md`: the central conflict, the main antagonist and what they want, two or three secrets, a few possible directions. Keep it loose; this is a plan, not a script. For a homebrew campaign, fill in the Arc plan for the first arc as step 4a and the template's comment lay out, checking the party's gaps against the threats you plan, and give each antagonist a next move with its session. Fill in the Opposition table for whatever stands between the character and the first goal, sized for the party as described under "Combat encounters" in `CLAUDE.md`, and check that the party has some way to rest or heal along the way.
+- `story/secrets.json`: an entry for each secret, and each backstory fact (the brief's included) that not everyone in play knows, with who knows it, as `records-format.md` § Secrets of `dmc-character-sheet-update` says.
 - `story/canon.md`: the facts the player already knows (setting name, starting town, anyone they know).
 - `records/`: a record with a sheet (`npc-<name>.md`, from `templates/npc-sheet.md`) for each NPC who will matter in the first session.
-- `calendar.json`: the weekday reference, `{ "weekday": { "date": "<the first in-world date>", "is": "<its weekday>" } }`, so `dmc` gives every date its weekday (`templates/calendar.md`). A sequel copies its Continues campaign's `weekday` line, so the weeks run on; otherwise ask the player the first day's weekday.
-- `game-state.md`: starting location, the full in-world date (Harptos, with its year, no weekday) and time, the PC's current HP and resources, the opening quest hook if there is one.
+- `calendar.json`: the campaign's calendar (`templates/calendar.md`). A sequel copies its Continues campaign's `calendar.json` lines `calendar`, `week` and `weekday` as they are, so the calendar and the weeks run on; a `weekday` with no `calendar` gets the two lines migration 015 adds. Otherwise use the module's or setting's calendar if the kit has it, else ask the player: Harptos (the default), Greyhawk, or one they make up, which you write out as that template says. Write `{ "calendar": "<name>" }`, and a `weekday` line when its week runs through the year: ask the player the first day's weekday.
+- `game-state.md`: starting location, the full in-world date (in its calendar, with its year, no weekday) and time, the PC's current HP and resources, the opening quest hook if there is one.
 - `story/summary.md`: a two or three sentence premise.
 - `story/sessions/session-001.md` from `templates/session-log.md`.
 

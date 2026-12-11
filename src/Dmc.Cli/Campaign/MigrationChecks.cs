@@ -50,6 +50,8 @@ internal static partial class MigrationChecks
         ["calendar-in-place"] = CalendarInPlace,
         ["fronts-and-clues-guidance-current"] = FrontsAndCluesGuidanceCurrent,
         ["party-words-in-place"] = PartyWordsInPlace,
+        ["calendar-named"] = CalendarNamed,
+        ["secrets-ledger-in-place"] = SecretsLedgerInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -277,7 +279,7 @@ internal static partial class MigrationChecks
             else
                 records.Add(record!);
         }
-        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), records).Errors)
+        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), records).Errors)
             yield return error;
         var persons = new HashSet<string>(records.Select(r => r.Person), StringComparer.OrdinalIgnoreCase);
         foreach (var (path, text) in SheetsOf(input.New, npcOnly: false))
@@ -295,8 +297,8 @@ internal static partial class MigrationChecks
     }
 
     /// <summary>
-    /// <c>calendar-in-place</c> (the calendar migration, spec 037 FR-010 and FR-002): <c>calendar.json</c> is there with a
-    /// weekday reference that reads, and when it records an old calendar, no date of that calendar is left without its
+    /// <c>calendar-in-place</c> (the calendar migration, spec 037 FR-010 and FR-002; spec 056): <c>calendar.json</c> is there,
+    /// reads, names its calendar, and has the weekday reference its week needs, and when it records an old calendar, no date of that calendar is left without its
     /// year in the files a draft reads (a holiday word is the player's to rule, and not checked).
     /// </summary>
     /// <param name="input">The campaign before and after.</param>
@@ -312,14 +314,15 @@ internal static partial class MigrationChecks
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(text);
-            problem = Calendar.CalendarFile.ReferenceOf(doc.RootElement, out string? error) is null
-                ? error ?? "no \"weekday\" reference"
-                : null;
+            problem = Calendar.CalendarFile.Of(doc.RootElement) is { Reference: null, System.NeedsReference: true }
+                ? "no \"weekday\" reference"
+                : !Calendar.CalendarFile.NamesCalendar(text) ? "no \"calendar\": name the calendar the campaign converts into" : null;
             old = Calendar.OldCalendar.Parse(doc.RootElement);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or DmcException)
         {
-            problem = e.Message;
+            // CalendarFile names the file in its message; the line below names it once.
+            problem = e.Message.StartsWith(Calendar.CalendarFile.Name + ": ", StringComparison.Ordinal) ? e.Message[(Calendar.CalendarFile.Name.Length + 2)..] : e.Message;
             old = null;
         }
         if (problem is not null)
@@ -332,6 +335,46 @@ internal static partial class MigrationChecks
         var files = input.New.Where(f => Calendar.CalendarDraft.Reads(f.Key)).OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => (f.Key, f.Value));
         foreach (var change in Calendar.CalendarDraft.Scan(files, old).Where(c => c.New != Calendar.CalendarDraft.Keep).Take(10))
             yield return $"{change.File}:{change.Line}: an old date is left: {change.Old}";
+    }
+
+    /// <summary>The calendar of the migrated campaign's <c>calendar.json</c>, or the default when it has none that reads.</summary>
+    /// <param name="input">The campaign before and after.</param>
+    static Calendar.CalendarSystem CalendarOf(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
+            return Calendar.CalendarSystem.Default;
+        try
+        {
+            return Calendar.CalendarFile.Parse(text).System;
+        }
+        catch (DmcException)
+        {
+            return Calendar.CalendarSystem.Default;
+        }
+    }
+
+    /// <summary>
+    /// <c>calendar-named</c> (migration 015, spec 056): a campaign's <c>calendar.json</c>, when it has one, reads: it names
+    /// a calendar the kit ships or writes one of its own, and a weekday reference in it fits that calendar's week. A file
+    /// with a reference and no <c>calendar</c>, from before spec 056, fails, since the default calendar has no week.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> CalendarNamed(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Calendar.CalendarFile.Name, out string? text))
+            yield break;
+        string? problem = null;
+        try
+        {
+            if (Calendar.CalendarFile.Parse(text) is { Reference: null, System.NeedsReference: true })
+                problem = $"{Calendar.CalendarFile.Name}: no \"weekday\" reference for a week that runs through the year";
+        }
+        catch (DmcException e)
+        {
+            problem = e.Message;
+        }
+        if (problem is not null)
+            yield return problem;
     }
 
     /// <summary>
@@ -352,7 +395,7 @@ internal static partial class MigrationChecks
             else
                 records.Add(record!);
         }
-        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), records).Errors)
+        foreach (string error in PersonRecords.RecordRules.Check(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), records).Errors)
             yield return error;
         foreach (var (path, _) in SheetsOf(input.New, npcOnly: false))
             yield return $"{path} is still a Markdown sheet: move its lines into its person's record";
@@ -367,7 +410,7 @@ internal static partial class MigrationChecks
                 yield return error;
             else
             {
-                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), archive!))
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), archive!))
                     yield return problem;
                 if (archive!.Archive is { } file)
                     archives.Add(file);
@@ -387,7 +430,7 @@ internal static partial class MigrationChecks
             if (PersonRecords.RecordArchives.ParseMinor(table, out var read) is { } error)
                 yield return error;
             else
-                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input)), read!, records))
+                foreach (string problem in PersonRecords.RecordArchives.Errors(PersonRecords.SceneBook.Lenient(ContinuesAnother(input), CalendarOf(input)), read!, records))
                     yield return problem;
         }
     }
@@ -612,6 +655,19 @@ internal static partial class MigrationChecks
         if (input.New.TryGetValue(DmNotes, out string? notes) && RawSection(notes, Flags.ArcPlan) is { } plan
             && Comment.Matches(plan).Any(c => c.Value.Split('\n').Any(l => l.Trim() == OldCharacterArcsLine)))
             yield return $"{DmNotes}'s {Flags.ArcPlan} comment still has the earlier Character arcs line, which does not say when an ally gets a character arc";
+    }
+
+    /// <summary>
+    /// <c>secrets-ledger-in-place</c> (migration 016, plan 058): the campaign has <c>story/secrets.json</c>, and it reads
+    /// as <see cref="Retrieval.Secrets.Parse"/> reads it. An empty ledger passes: a campaign may have no secret yet.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> SecretsLedgerInPlace(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Retrieval.Secrets.Label, out string? ledger))
+            yield return $"{Retrieval.Secrets.Label} is missing";
+        else if (Retrieval.Secrets.Parse(ledger, out _) is { } bad)
+            yield return bad;
     }
 
     /// <summary>

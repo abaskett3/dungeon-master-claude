@@ -886,6 +886,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** going on as before; a hold with no end date (the slip test may slip, and the player loses small fixes for good).
 - **Limits:** The hold applies to the review, not to play; DMC still records feedback the same way. Fewer small fixes reach the player for some weeks. A held change that the slip test cannot run (a rule about pacing, say) is proposed again after the end date with no result, as before the hold.
 - **Source:** Issue #248 (Phase 0 of #238); `specs/023-hold-word-only-fixes/`; decision D5 accepted by the maintainer on 2026-11-24.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": the hold is back, with no end date; a fix that adds words changes the kit only on the maintainer's word on its own issue.
 
 ## The slip test is a C# program that forks real play, scored over fork points (issue #249, spec 024)
 
@@ -893,8 +894,9 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Decision:** The slip test is `slip-test`, a console program in `src/Dmc.SlipTest/` beside `dmc`, built and tested with the solution and never released. A fork-mode replay continues a copy of the play log, rewritten by the runner, with `--fork-session`; the arm's rules go into the log's recorded `CLAUDE.md`, both arms get a rewrite, and the copy's campaign files are restored from Claude Code's file history to the fork's moment. The unit of every interval is the fork point: a bootstrap over points, paired between arms, seed 249. The runs, the pass line and the key are locked by hash before the first run.
 - **Reason:** A continued conversation keeps the instructions its log records (#237's pilot), so the log is where a change to the rules has to go; a live probe (spec 024 research R1) showed an edited log is continued and its edit reaches the model. An edit before a thinking block drops that block (R3), which is why the control is rewritten too and the pilot compares thinking between arms. Runs from one base session are not independent and slips come in groups (#240 rule 4), so runs are not the unit. A C# program can be tested in CI on invented logs, which the parsing, the restore and the statistics need; the maintainer writes C#.
 - **Rejected:** a PowerShell script beside `tools/recall-test.ps1` (no tests in CI for about ten times its size); a `dmc` subcommand (it would ship to every player); a Wilson interval over runs (treats runs as independent).
-- **Limits:** The maintainer's log and file-history format is checked by the pilot, not by the tests: this container keeps no file history for `-p` runs. A dry run here found that Claude Code records the rules without their trailing newline and records them again as changed when the text differs, so the runner records them trimmed; and that the environment notice of a cloud session names a scratchpad folder per session, which a fork always changes. The limits of #249 are in [development.md](development.md#the-slip-test).
+- **Limits:** The maintainer's log and file-history format is checked by the pilot, not by the tests: this container keeps no file history for `-p` runs. A dry run here found that Claude Code records the rules without their trailing newline and records them again as changed when the text differs, so the runner records them trimmed; and that the environment notice of a cloud session names a scratchpad folder per session, which a fork always changes. The limits of #249 are in `specs/024-slip-test-runner/` (the runner, removed by #343).
 - **Source:** Issue #249 (Phase 1 of #238); `specs/024-slip-test-runner/`.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `src/Dmc.SlipTest/` and its tests are removed, and with them every later decision on the runner (specs 026, 029, 040, 043, 044, 045, 048).
 
 ## Every story session's slips are counted, conduct slips included (issue #251, spec 025)
 
@@ -931,6 +933,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** keeping the hold with a later end date (it pauses the loop but does not change it); no words ever (a contradiction in the rules is a real cause that only words can fix).
 - **Limits:** The kind is the reviewer's reading of the evidence. Telling kind 4 from kind 2 needs the log, which the digest gives; without it the skill names no kind and says what it would need to read. The hold of spec 023 ended when `.docs/roadmap.md` showed the slip test done (PR #275), so this rule takes over from it with no gap.
 - **Source:** Issue #266 (Phase 4 of #238); `specs/027-cause-kinds/`; decision D5 of #238 and spec 023.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": a kind-1 fix that makes a file longer is held, not tried with the slip test. The four kinds stand.
 
 ## "Fixed" means the slip stopped (issue #267, spec 028)
 
@@ -940,6 +943,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** a rate test against the rate before the release (an entry's occurrences give no count of the fault before it); a new entry for a slip that came back (it starts from zero, which is what hid the failed fixes); a migration of old entries (the skills read the old word).
 - **Limits:** A fault rarer than 1 in 100 turns can still pass when it was never fixed: the condition shows the fault is rare, not gone. Whether a slip is "the entry's fault" is the reviewer's judgment.
 - **Source:** Issue #267 (Phase 4 of #238); `specs/028-fixed-condition/`; #250's baseline; spec 025.
+- **Partly superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `filed #N` no longer waits for the PR to state a slip-test result. The rest stands.
 
 ## A PR that changes play states its slip-test result (issue #268, constitution 5.1.0)
 
@@ -949,6 +953,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** a PR template (the repository has none, and the rule would have two homes); requiring a run for every change (a document or a test changes no reply).
 - **Limits:** A trial costs about $1.30 for a fork point's first run on Opus, and $0.10 to $0.20 for later runs while the cache lasts (#249's base rate), and its points need the maintainer's logs, so a PR from the cloud states the trial and the maintainer runs it. PRs merged before 2026-11-26 need no statement, the cutoff `review-feedback` § 2 already uses for a filed entry (spec 028). Applied on the maintainer's word from a reviewed draft, not with `/speckit-constitution`.
 - **Source:** Issue #268 (Phase 4 of #238); #237; #249.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": no PR states a slip-test result; `CLAUDE.md` and the constitution (6.0.0) drop the rule.
 
 ## The oracle arm's text arrives as a hook output (issue #284, spec 029)
 
@@ -1050,7 +1055,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** With `--fork-session`, Claude Code 2.1.317 hands the UserPromptSubmit hook the fork's own new log before writing it, so `dmc context-check` read nothing and printed nothing in every fork of #263's first pilot, in both arms, while play had output at every point (#289's defect 1, found again in fresh mode). Resuming in place gives the hook a log that exists, as in play. Fresh mode's arms resume their own base sessions, so their thinking counts differ by design; Claude Code drops all of each base's thinking blocks on resume.
 - **Rejected:** A wrapper that hands the hook another log (#289's interim fix, outside the repository); `--fork-session` with a copy of the base log under the fork's id (the id is not known before the run).
 - **Cost:** Each run re-writes its arm's base context to the prompt cache, as the forks did (about $1.1 to $1.6 a run on #263's base at API prices).
-- **Source:** Issues #289, #290, #263; `src/Dmc.SlipTest/ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`.
+- **Source:** Issues #289, #290, #263; `src/Dmc.SlipTest/ClaudeRunner.cs`, `Runner.cs`, `PilotCheck.cs`. The runner was removed by #343.
 
 ## The slip test's base log leaves out the fork turn's request records, and the copy folder must be trusted (issue #289, spec 040)
 
@@ -1060,7 +1065,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Also (T007's pilot, 2026-11-29):** the arm's rules never reached a fork's request. Claude Code (2.1.33x) keeps an attachment's text as sent in the record's `rendered` property, and on resume sends that text as it is, rendering the attachment again only when `rendered` is missing. The runner replaced only the recorded file's content, so every fork sent play's rules, and #252's rebuilt pilot read the treatment's whole first request from the control's cache. The runner now replaces the rules in `rendered` too (or removes it when play's rules are not found whole), and the pilot's rules check looks there. Fork-mode trials that compared rules files before this fix compared nothing. A second local check confirmed it: each treatment run now writes its own cache. That check also found why #252's c1 lost play's canon reminder: the play campaign's `.closed` mark, made after that play, has no file-history backup and was copied as it is now, and the canon reminder prints nothing for a closed campaign. The copy now drops any closed mark made after the fork. Other files that file history does not track are still copied as they are now.
 - **Rejected:** Changing Claude Code's config to trust the copy (the trust step stays the maintainer's, FR-003); matching any record whose text contains the message (an assistant reply that quotes a short message would go); putting the count in `runs.tsv` (its columns are fixed by the contract).
 - **Limits:** The record's shape and the trust rule were read from Claude Code 2.1.332's code, not its documentation. Not verified on the maintainer's computer: where play's log puts the record, and how it silenced the canon reminder, since `dmc context-check` reads reminders only from `attachment` records. SC-001 and SC-002, the pilots of #252 and #270 without the interim wrapper, check both.
-- **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`.
+- **Source:** Issue #289; `specs/040-slip-test-fork-defects/`; `src/Dmc.SlipTest/LogRewriter.cs`, `Trust.cs`, `Runner.cs`, `PilotCheck.cs`. The runner was removed by #343.
 
 ## Each slip-test run keeps its file changes as a diff (spec 048)
 
@@ -1070,7 +1075,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** Copying the changed files whole into a folder per run (a scorer reads a diff faster, and an added file's diff already holds it whole); comparing the whole copy (the files the arm lays over it are the runner's, and the campaign files are what a pass line scores); `git diff --no-index` (one more program the maintainer's computer must have).
 - **Limits:** Only `adventures/` is compared. A fresh base session's files are kept whole in `base/<arm>-adventures/`, as before, with no diff. When the arms' campaign files differ (a fresh overlay with its own `adventures/`), the diffs' paths and context can tell the arms apart, so a blind score of such a trial leaves them out or states the limit. Every file under `adventures/` is read twice a run; campaign folders are text and small, so no hashing is done first.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
-- **Source:** Issue #315; #262; `specs/048-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`.
+- **Source:** Issue #315; #262; `specs/048-slip-test-run-diffs/`; `src/Dmc.SlipTest/RunChanges.cs`, `Runner.cs`, `Failures.cs`, `BlindExport.cs`. The runner was removed by #343.
 
 ## A failed slip-test call is recorded and never scored (spec 045)
 
@@ -1078,7 +1083,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Decision:** A Claude Code call of a run or base session that fails (no start, an error exit with no output, no result, or an error result: `is_error`, a `subtype` other than `success`, or a result starting `API Error` or `Claude AI usage limit reached`) is a row of `failures.tsv`, with its output kept beside the run's files. It is not a row of `runs.tsv`, so the next `run` repeats it. `export` refuses a `runs.tsv` row whose saved output reports an error, and `score` reports the failed calls and their cost.
 - **Reason:** In the #307 kit pilot on the maintainer's computer, a run failed with what looked like a usage limit; the runner stopped and kept nothing of it, and a rerun went through. A trial's cost and its failures should be on record, and a usage-limit result Claude Code may not mark as an error must never be scored as a reply.
 - **Rejected:** Recording a failure as a `runs.tsv` row with a flag (every reader of `runs.tsv` would have to leave it out, and the repeat would need a second row).
-- **Source:** `specs/045-slip-test-fresh-dmc/` (user story 2); `src/Dmc.SlipTest/Failures.cs`, `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs`.
+- **Source:** `specs/045-slip-test-fresh-dmc/` (user story 2); `src/Dmc.SlipTest/Failures.cs`, `ClaudeRunner.cs`, `Runner.cs`, `BlindExport.cs`, `Scoring.cs`. The runner was removed by #343.
 
 ## A dmc per arm works in fresh mode too (spec 045)
 
@@ -1087,7 +1092,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** T029, the slip test of spec 036 (#291), compares the released `dmc` 0.4.3 on a standard-8 campaign with spec 036's `dmc` on the migrated campaign (standard 11, with records). Fork mode restores both arms' campaign files to play's moment, before any record existed, so only fresh mode's overlays can give the treatment its files. The maintainer approved fresh mode for T029.
 - **Rejected:** Fork mode as it is (the treatment's `dmc` would find no records); fresh mode with one `dmc` (the control would not be the released program, and main's `dmc` would see the control's campaign as behind).
 - **Limits:** As in fork mode, the trace shows the `UserPromptSubmit` hooks' shell only; the maintainer's check of spec 044 (SC-003) found the turn's own commands get the same `dmc`.
-- **Source:** `specs/045-slip-test-fresh-dmc/`; `src/Dmc.SlipTest/Trial.cs`, `Runner.cs`, `PilotCheck.cs`, `ArmDmc.cs`.
+- **Source:** `specs/045-slip-test-fresh-dmc/`; `src/Dmc.SlipTest/Trial.cs`, `Runner.cs`, `PilotCheck.cs`, `ArmDmc.cs`. The runner was removed by #343.
 
 ## A fork-mode arm may be a whole kit (spec 044)
 
@@ -1097,7 +1102,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** Fresh mode for #307 (its forks start from a resume, not from play's moments); leaving the history's skill loads as play's (a skill loaded before the fork would keep its old text in the treatment).
 - **And a dmc per arm:** `trial.json`'s `dmc` may give an arm a folder with its own `dmc` program, put first on the `PATH` of that arm's runs, for the slip test of spec 036 (#291), whose control is the released `dmc` 0.4.3 (kit standard 8) and whose treatment is spec 036's. A `UserPromptSubmit` hook added for the run (the event `dmc context-check` runs on) writes where its shell found `dmc` and that one's version to a trace file, and prints nothing; the pilot's `dmc` row fails a run whose hook found another folder or version. The program is locked with the trial's files. Rejected: a wrapper program that logs each call (it would have to be a `.exe` for PowerShell and a script for Bash on Windows, and would change how arguments reach `dmc`); a hook that prints the version (the model would see it).
 - **Limits:** The skill listing's descriptions and a skill's other files read earlier stay as play has them. The trace shows the hooks' shell; the replayed turn's own commands inherit the same `PATH`, but a shell profile that rewrites `PATH` could change what they find, which the maintainer's check confirms. The load's shape is read from Claude Code 2.1.332's code; the maintainer's pilot checks it.
-- **Source:** `specs/044-slip-test-kit-arms/`; `src/Dmc.SlipTest/ArmKit.cs`, `ArmDmc.cs`, `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `LogRewriter.cs`, `PilotCheck.cs`, `ContextHook.cs`.
+- **Source:** `specs/044-slip-test-kit-arms/`; `src/Dmc.SlipTest/ArmKit.cs`, `ArmDmc.cs`, `Trial.cs`, `ClaudeRunner.cs`, `Runner.cs`, `LogRewriter.cs`, `PilotCheck.cs`, `ContextHook.cs`. The runner was removed by #343.
 
 ## Every speaker's own words print before the rest of anyone's block (issue #290, spec 032)
 
@@ -1255,6 +1260,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## The label check is built before its trial and wired only after it
 
 - **Date:** 2026-11-29
+- **Superseded 2026-12-10** by "The label check is removed" (issue #345): no hook runs it and `dmc labels` is gone.
 - **Decision:** `dmc labels check` (spec 039, issue #258) is built in `dmc` with its offline trial, `slip-test labels`, and is not added to `kit/settings.json`. A label is a name of the records (full names, `name` rows, capitalised parts of a full name, the minor table), never a `usage` word. A name is met when a row from the PC, the PC's own files, the player's typed words or quoted speech in DMC's replies or the session logs hold it; narration does not count. The check watches `game-state.md`, canon, the summary and the session logs.
 - **Reason:**
   - Plan #238 builds a fix only when its trial passes, and #258's trial needs the maintainer's Claude Code logs. Building the check in `dmc` lets the trial try the code the hook will run, and the wiring PR add one hook line.
@@ -1277,10 +1283,12 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - The records are today's, not each day's (spec 039 research R4); the summary says so, so the result on #258 says so too.
 - **Cost:** none in play: `kit/` and `dmc` do not change.
 - **Source:** Issue #310; #258; `specs/043-labels-records-from/`.
+- **Superseded 2026-12-10** by "The slip test is dropped (issue #343, constitution 6.0.0)": `slip-test labels` is removed with the runner.
 
 ## The label check counts what the player has seen, and runs in shadow mode
 
 - **Date:** 2026-11-30
+- **Superseded 2026-12-10** by "The label check is removed" (issue #345): no hook runs it and `dmc labels` is gone.
 - **Decision:** `dmc labels check` counts a name as seen when DMC's replies of the play session (narration too) or any session log holds it, when the name without its leading titles is seen, and never treats a description ("the miller's widow") as a label (spec 046, issue #318, part of #258). `kit/settings.json` runs it as `dmc labels check --shadow`, a `PreToolUse` hook that logs each flag to `.dmc/labels-shadow.tsv` and refuses nothing. `slip-test labels --shadow` scores the shadow log on fresh play. The backtest counts a session log only when it was played before the play session's first day.
 - **Reason:**
   - #258's trial (2026-11-29) found 4 real flags in 26. Every one of the 22 false flags had one of three causes: the name was in DMC's narration earlier that session (8), in an earlier session log (11), or behind a rank (3). The unscored flags before 2026-11-18 add descriptions (23).
@@ -1320,6 +1328,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Decision:** Every campaign keeps the Harptos calendar: twelve months of 30 days, five festival days and Shieldmeet, years in DR, and seven-day weeks, Monday to Sunday, that run through festival days. DMC writes a date with its year and no weekday; whenever `dmc` returns a date from a campaign's files (`records show`, `recall`, `lookup`, `calendar today` and `day`), it returns it full, its weekday counted from one weekday reference in the campaign's `calendar.json`. `dmc` reads and returns: it refuses a date Harptos does not have, and never a weekday. The two closed campaigns are converted by anchor dates both calendars share (The Silver Egg from the 1st of Hammer 1493, Rorn's Landing and the time between from Midsummer 1493), on a change list the player approves, by `dmc calendar apply`, the one writer allowed in a closed campaign, which closes it again with a new closing backup. One PR, on `main` alone as migration 012, ahead of spec 050 (the player's ruling of 2026-12-05, after spec 050 missed its cost bound and was parked).
 - **Reason:** A memory has to tell one year's Midwinter from the next, so every date needs a year; the campaigns' own 13-month calendar had none and a month Harptos lacks. The model counted weekdays and could slip; the player ruled that `dmc` holds the computation "so that the model doesn't guess", and that the application only reads the data and returns it, making no decision. The 41 days the anchors add between the campaigns, and Midwinter 1493 falling on the road home, were accepted. The closed campaigns are changed as an exception the player granted. The calendar went first so it does not wait on spec 050; spec 050's date reader learns festival days from `Calendar/Harptos` when it lands.
 - **Source:** Issue #302; `specs/037-harptos-calendar/` (the player's rulings of 2026-11-28 and 2026-12-01).
+- **Superseded in part** by § A campaign's calendar, chosen when it starts (spec 056): the calendar is now the campaign's, and Harptos with seven-day weeks is one campaign's choice, not every campaign's.
 
 ## Spec Kit is removed; a change is planned on its issue
 
@@ -1355,6 +1364,39 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** No slip test: the maintainer stopped the Slips trials (2026-12-07). The replay of the first attempt's failed moments, a check rather than a trial, costs money and waits on the maintainer's OK. Migration 014 was not run live with a model here; its golden fixture and check are tested.
 - **Source:** Issue #335 and its comments (the cut list, the vocabulary, the approval); `specs/055-dm-agency/plan.md`; the maintainer's rulings in the review thread, 2026-12-06 to 2026-12-07.
 
+## A campaign's calendar, chosen when it starts
+
+- **Date:** 2026-12-10
+- **Decision:** A campaign keeps the calendar it starts with, and a sequel keeps its predecessor's (spec 056, issue #337). A calendar is data: `dmc` builds it from a definition (`Calendar/CalendarSystem`) and holds no calendar in code. The kit ships two, `kit/templates/calendars/harptos.json` (Harptos as written, with no weekdays; the default for a campaign that names none) and `greyhawk.json`; a campaign names one in `calendar.json`'s `calendar`, or writes one of its own there, and a `week` beside it gives a calendar a week of its own. Harptos with seven-day weeks is `"calendar": "harptos"` with the week Monday to Sunday; migration 015 (standard 15, check `calendar-named`) writes that into every campaign from before. The calendar commands refuse a `calendar.json` that does not read; the readers (`records show`, `recall`, `lookup`, the record checks) return its dates as written.
+  - **The kit ships two calendars, and players make up any other** (the maintainer, 2026-12-08: "We shouldn't strangle players into one thing"). Harptos with seven-day weeks is not shipped; it is a campaign's own.
+  - **Harptos as written has no weekday** (the maintainer, 2026-12-07): its dates print as `the 1st of Hammer, 1492 DR`, `Midsummer, 1493 DR`, with no day of the tenday.
+  - **Greyhawk is the 2024 *Dungeon Master's Guide*'s** (p. 146): Needfest first, twelve 28-day months and four 6-day festivals, 360 days, years in CY, and seven-day weeks, Starday to Freeday, each month four of them, so the week starts again on each month's 1st (`"monthly": true`) and a festival has no weekday. The book's wheel spells "Godmonth", which the file keeps.
+  - **A festival is an entry of `months`** with `"festival": true`, and a one-day entry is a named day written by its name, so Harptos's festival days and Greyhawk's festivals fit one list. A leap day is one named day after a named entry every so many years.
+  - **What a made-up calendar can hold:** any months and festivals, one leap day every N years, and a week that runs through the year, starts again each month, or is absent. Moons and other leap rules wait for a player who needs them.
+  - **`era` is required**, so a year reads as it did: three or four digits, or up to four with the era (`12 AT`).
+  - **A campaign's `week`** replaces its calendar's, so a shipped calendar with a week of the campaign's own is two lines, not a copy of the calendar (the plan wrote the whole definition into `calendar.json`; the build found the two lines simpler for migration 015 and for the model).
+  - **Migration 015** rather than reading a file with no `calendar` as the old calendar: the default is the player's Harptos as written, and the migration writes each older campaign's calendar down.
+  - **Migration 012 converts into Harptos with seven-day weeks**, and now writes that calendar into `calendar.json`; converting into another calendar is out of scope.
+- **Reason:** Issue #337: a campaign in another world could not keep its own calendar, and the kit named Harptos and its months in its rules, skills, template and code. The player keeps the choice; `dmc` keeps the counting.
+- **Cost:** `kit/dm-rules.md` -9 bytes ("(Harptos, no weekday)" became "(no weekday)"), its byte cap lowered to 31,060; `dmc-new-campaign` +297 bytes; `dmc-resume-campaign` -9 bytes; `records-format.md` +3 bytes; `templates/calendar.md` from 3,801 to 4,254 bytes (read at a campaign's start and by migration 012, not in play). `dmc size` is unchanged.
+- **Limits:** No slip test (the maintainer, 2026-12-08). A `calendar.json` that does not read gives the readers Harptos with no weekdays rather than a refusal, so a typo in a made-up calendar shows first in `dmc calendar today`, which the resume runs.
+- **Source:** Issue #337 and its comments; `specs/056-campaign-calendar/plan.md`; the maintainer's rulings of 2026-12-07 and 2026-12-08.
+
+## A looked-up stat block beats a copy in the files
+
+- **Date:** 2026-12-10
+- **Decision:**
+  - `kit/dm-rules.md` § Accuracy and consistency, source 1, is "What happened in play": "If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed." It is the rule's one home; Combat encounters step 1 already takes the block from `dmc lookup` and is unchanged.
+  - Source 3 is "The rules in the edition named in `player-options.md`", without "5e": the edition is whichever SRD or rules reference the player set up. The kit's other "5e" mentions stay; `:3`'s "D&D 5e" names the game family.
+  - The Opposition table's template asks for "Stat block (name and source; in full only if invented or changed)", and its comment says groups, not stat blocks, are sized for the party.
+  - Stat blocks only, not rules: a ruling recorded under Rulings in `canon.md` is meant to win.
+  - No migration: no code reads the table's header (it reads the second cell), an old copy loses to its source under source 1, and old rows leave the table when their combat ends.
+  - `kit/dm-rules.md`'s byte cap rises by 134, to 31,194 (from 31,060 after spec 056, the campaign calendar).
+  - Source 1 stays play-only (the maintainer, 2026-12-10, after the PR's review asked whether facts set before play and changes made when a block was planned should count): setup canon, an NPC sheet adapted from a creature and a designed variant lose to their source unless the files name what play changed.
+- **Reason:** At #335's replay, moment 4, a treatment run ran `dmc lookup rules` for the ankheg and then fought on the 2014 block copied into `dm-notes.md`. Source 1 said "If the files say it, that is what is true", so a copy in a planning file outranked the edition's block; the template asked for a full block, which `dmc-new-campaign` fills before any lookup. A copy that only differs from its source cannot pass as a change, so a change must be named. The heading says what source 1 means, and keeps `dm-notes.md` out of it: its template says nothing there is true until it appears in play. Rewording the source list to "what happened in play" puts source 1 in the same terms as source 2, where play's divergence from a module already wins.
+- **Limits:** No slip test: the maintainer stopped the Slips program on 2026-12-10 (#343), so the change is judged in real play. A copy that names a change it never had would still win. The floor for an encounter play already set (moment 4's other miss) is not addressed here.
+- **Source:** Issue #338; `specs/062-lookup-beats-notes/plan.md` (planned as 056, renumbered when #337's plan took that number); the maintainer's wording, the "5e" removal, the heading and the OK in the project thread, 2026-12-10.
+
 ## Workflow artifacts are deleted after 7 days
 
 - **Date:** 2026-12-10
@@ -1362,3 +1404,53 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** On 2026-12-10 the four release builds of PR #339 failed because the account's Actions artifact storage was full. Only `release.yml` uploads artifacts, about 170 MB a run (four archives of 21 to 22 MB and an 87 MB dry-run bundle), kept 90 days by default; 691 artifacts older than 7 days, about 20 GB, were deleted by hand. The maintainer asked for a nightly job that deletes artifacts older than 7 days. Changing the retention setting alone would not have reached the artifacts already stored.
 - **Limits:** The sweep bounds artifacts by age, not size: the artifacts of the week to 2026-12-10 total about 1.6 GB, and the account's quota was not checked. GitHub recalculates storage use some hours after a delete. A scheduled run can only be tried after the merge, from the default branch.
 - **Source:** Issue #340; `specs/057-nightly-artifact-cleanup/plan.md`; the maintainer's request and OK in the project thread, 2026-12-10.
+
+## The slip test is dropped (issue #343, constitution 6.0.0)
+
+- **Date:** 2026-12-10
+- **Decision:** No rule asks for a slip test. `CLAUDE.md` § Git and GitHub loses its **Slip test** bullet, and the constitution's Development Workflow loses the bullet that pointed at it (6.0.0). The `plan-change`, `build-change` and `review-feedback` skills lose their slip-test steps, and `.docs/development.md` loses § The slip test. The runner, `src/Dmc.SlipTest/` with `slip-test labels`, is removed with its 127 tests (`tests/Dmc.Tests/SlipTest/`, `tests/Dmc.Tests/Labels/LabelBacktestTests.cs`). A kind-1 feedback fix that makes a file longer is held: `review-feedback` lists it under "Held: adds words" with its byte cost, and it changes the kit only on the maintainer's word on its own issue.
+- **Reason:** The maintainer cancelled the Slips program (#238) on 2026-12-10. Across the scored trials no shipped change showed a measured drop in slips, and a full trial cost about $300 and 7 hours (spec 050's third trial: $332.17 for 120 runs). The maintainer asked for the runner to be removed, not kept as an optional tool. The hold on fixes that only add words is what #238's cancellation kept: no added sentence showed a measured gain.
+- **Rejected:** keeping the runner as an optional tool (its tests would still run on every CI pass, for a tool nobody runs); letting a fix that adds words through like any kind-1 fix (the kit would grow again with no check). #248 had rejected a hold with no end date because the slip test would end it; nothing will now, so the maintainer chose the hold.
+- **Version:** MAJOR, 5.2.1 to 6.0.0. § Governance names MAJOR for a principle removed and gives no bump for removing a workflow bullet; this removes a requirement every PR that changed play had to meet, so it takes the removal kind, and no reader of 5.x takes the rule as still holding.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no kit file changes, so play is unchanged and no migration is needed.
+- **Limits:** `specs/` and the older entries here keep their slip-test history; the hook line of #191 (`SheetRequestReminder`) and `RowsAtSlipPointsCheck` stay, since they test `dmc`. `review-transcript` § 7 still counts slips in play. #258's label check in play is #345's.
+- **Source:** Issue #343 and the maintainer's OK and ruling on it (2026-12-10); #238's cancellation comment; `specs/059-drop-slip-test/plan.md`.
+
+## The label check is removed
+
+- **Date:** 2026-12-10
+- **Decision:** No play hook runs the label check: `kit/settings.json` loses its only `PreToolUse` hook, `dmc labels check --shadow`. `dmc labels` and its code (`src/Dmc.Cli/Labels/`, `LabelsCommand.cs`) and tests are removed, not kept as an unused command. Players' `.dmc/labels-shadow.tsv` files are left where they are. #258 closes with its result.
+- **Reason:**
+  - #258's offline trial failed (4 of 26 flags real, against a pass line of 80%). The fixed check ran in shadow mode, refusing nothing, to be scored in fresh play; with the Slips program cancelled (#238, 2026-12-10) that score will never be taken, so the hook started `dmc` before every edit for no use.
+  - Nothing else calls the code: `slip-test labels` went with the runner in #343. Keeping 41 KB of code and its tests for a check no hook runs is upkeep with no user (Development 8). Git history and `specs/039`, `043` and `046` keep it.
+  - The rule the check enforced, "Say only what the listener could know" in `kit/dm-rules.md`, stays as it is.
+- **Cost:** `kit/dm-rules.md` 0 bytes; `kit/settings.json` 272 bytes fewer. One `dmc` start fewer before each Edit, Write and MultiEdit; the model's context does not change, because the hook printed nothing. No migration: `.claude/settings.json` is generated, so `dmc update` drops the hook, and an old settings file with the new `dmc` stays harmless (the hook discards its output and exits 0).
+- **Source:** Issue #345; #258 (the trial's result); #238's cancellation; `specs/060-label-check-off/plan.md`.
+
+## Local work lives in worktrees and one scratch root
+
+- **Date:** 2026-12-10
+- **Decision:** On a computer with a lasting checkout, each branch is worked in its own worktree at `.claude/worktrees/<branch>/` inside the main checkout, which stays on `main`; git ignores the folder. Whatever cannot sit in a checkout (a scratch DMC folder, a campaign copy, logs) goes in `dmc-scratch/<branch>/` beside the main checkout (`D:\Repositories\dmc-scratch\<branch>\` on the maintainer's computer), or `dmc-scratch/<yyyy-mm-dd>-<what>/` for work with no branch. No test runs in the player's own DMC folder. Before adding a worktree, a session removes each one whose PR is merged or closed and whose `git status` is clean, with its branch and scratch folder, and lists any other; it deletes no other folder without the maintainer's word. `CLAUDE.md` § Git and GitHub ("Where work happens") is the rule's home; `/plan-change` and `/build-change` point at it. Cloud sessions, whose clone is thrown away, are out of scope.
+- **Reason:** Sessions on the maintainer's computer each picked a place to build or test, and `D:\Claude\` collected a dozen one-off folders (`slip-253r`, `dmq`, `test-campaign`, `wt-253r` and others) that nobody could safely delete. `.claude/worktrees/` is where Claude Code's own `claude --worktree` and `EnterWorktree` put worktrees (https://code.claude.com/docs/en/worktrees), and it sits inside the checkout folder the maintainer has already approved. Scratch cannot go inside a checkout, because `dmc install` refuses a folder with `kit/dm-rules.md` in or above it (`src/Dmc.Cli/Commands/InstallCommand.cs`, `CheckFolder`). The maintainer chose the scratch root, with one subfolder per branch and no `dmc-scratch-*` folders beside it. Clean-up runs before the next worktree is made because no session is alive at the merge; merged PRs are found through GitHub because they are squash-merged and the repository keeps merged branches, so `git branch --merged` cannot tell.
+- **Rejected:** worktrees beside the checkout (each a new folder to approve, scattered over `D:\Repositories\`); a script that makes and removes them (two git commands do not need one, Development 8); clean-up in `/build-change`'s last step (it ends before the merge).
+- **Limits:** The folders already under `D:\Claude\` are tidied separately, each on the maintainer's word. Nothing enforces the rule; a session that ignores it is caught by the next one's list.
+- **Cost:** No kit file changes and no migration. The developer `CLAUDE.md` grows from 3,117 to about 4,200 bytes.
+- **Source:** Issue #351, `specs/061-local-worktrees/plan.md`, and the maintainer's OK in the project thread, 2026-12-10.
+
+## A ledger of who knows each secret, printed per person in the hook
+
+- **Date:** 2026-12-10
+- **Decision:** A campaign holds each secret or backstory fact that not everyone in play knows once, in `story/secrets.json`, with `about` and `knownBy`. Once a scene, the hook's rows part prints for each person there the secrets they do not know about the people, places or things in the scene (plan 058, phase A of #253). `knownBy` only grows. The PC is included, as `kit/dm-rules.md` says no character knows a fact until play shows it. `about` is optional and may name places and things; a secret about nothing is tracked but never printed (the maintainer, 2026-12-10). The file sits in `story/`, because `records/` reads every JSON file as a person.
+- **Reason:** In the #335 replay a companion used a fact from the brief in 4 of 4 runs, in both arms, and PR #328's general line ("a person knows only their lines…") did not change that. A list of what someone does not know cannot be kept per person (the maintainer, 2026-12-10); one entry per secret can, and the hook works out who lacks it.
+- **Cost:** `kit/dm-rules.md` +88 bytes (31,194 to 31,282, cap raised to that); `records-format.md` +1,184 bytes, `dmc-new-campaign` +221, `dmc-character-sheet-update` +90. The resume reads nothing new. The hook's line prints within the rows part's existing 2,400-byte cap.
+- **Limits:** The line prints with the person's block, once a scene keyed by who is present, so a place named later in the scene or an entry added mid-scene waits for the next scene (the code review of PR #342). Phase B, a later issue, splits the brief and makes the ledger the one home of secrets; until then `dm-notes.md` § Secrets and the sheets still hold the text too. No slip test: the maintainer dropped the slip-test gate and wound down the Slips program (2026-12-10), so phase A is judged in real play and the planned replay is on hold.
+- **Source:** Issue #253; `specs/058-secrets-known-by/plan.md`.
+
+## The resume reads less of `dm-notes.md` and canon (issue #256, spec 051)
+
+- **Date:** 2026-12-01, amended 2026-12-10
+- **Decision:** The resume reads `dm-notes.md` from its top to the line before its first `## Secrets` heading, then its `## Foreshadowing` and `## About this player` sections (whole when Arc plan, Antagonists or Opposition comes after Secrets), and canon as Rulings (and any other section marked Always read, except Prices, debts and promises) plus `dmc recall --scene`, whenever canon is 4,800 tokens or more (what the scene read can print). Prices, debts and promises is searched by the scene read and the hook, and stays never archived. This amends the Phase D gate's canon rollback (above), which read canon whole under its 30,400 limit.
+- **Reason:** Cost (constitution Core 3): 12k to 21k tokens less at each resume of the maintainer's two campaigns. It was planned to ship only if a slip test showed it no worse; the Slips work and the slip test were cancelled on 2026-12-10 (#238, #343), and the player chose to go on without the test. Rulings are kept because a ruling on a mechanic is hard to recall by subject. **Risk:** Phase D's canon cut drew 3 canon slips in 3 sessions, each a line outside the sections read; this cut reads less of canon than the rollback did, so a rise in such slips is the sign to revert step 7.
+- **Cost:** `dmc size` on the audited copy (2026-12-10, against spec 050's build): Rorn's Landing 78.8k to 66.8k (`dm-notes.md` 14.7k to 8.9k, canon 18.7k to 12.4k); The Silver Egg 90.7k to 69.3k (`dm-notes.md` 21.6k to 18.0k, canon 30.0k to 11.9k). One or two more Read calls. The PR's review added Foreshadowing to the read (a due consequence is DMC's to raise, not the player's), about +1.2k on Rorn's Landing, not in the figures above; `dm-notes.md`'s budget and long lines are measured over the whole file. The hook's canon reminder now also prints for a canon between 4,800 and 30,400 tokens, since the resume no longer reads it whole. `kit/dm-rules.md` 0 bytes; resume skill about +280 bytes, full save −8, canon template −13.
+- **Migration:** none. No file changes shape; Prices' old "Always read" comment is ignored by `dmc`.
+- **Source:** Issue #256; #237 (H2); #291 (T050); `specs/051-lean-resume/`.

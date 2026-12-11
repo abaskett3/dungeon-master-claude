@@ -1083,8 +1083,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// Spec 027 (issue #266): <c>review-feedback</c> names one of four kinds of cause for each entry, with what shows it;
-    /// only the first kind ends in changed words, a fix of that kind that adds words goes through the slip test, and the
-    /// hold of spec 023 it replaces is gone.
+    /// only the first kind ends in changed words, and a fix of that kind that adds words is held until the maintainer says
+    /// otherwise on its own issue (issue #343, which replaced the slip-test trial when the slip test was dropped).
     /// </summary>
     [TestMethod]
     public void ReviewFeedbackNamesTheKindOfEachCause()
@@ -1095,7 +1095,7 @@ public sealed partial class ToolkitTests
             StringAssert.Contains(skill, kind, "spec 027 FR-001");
         Assert.AreEqual(4, skill.Split("Example: ").Length - 1, "spec 027 FR-005: a worked example for each kind");
         StringAssert.Contains(skill, "**Only kind 1 ends in changed words**", "spec 027 FR-002");
-        StringAssert.Contains(skill, "is proposed as a slip-test trial", "spec 027 FR-002");
+        StringAssert.Contains(skill, "is listed under \"Held: adds words\" with its byte cost", "issue #343, replacing spec 027 FR-002's trial");
         StringAssert.Contains(skill, "Kinds 2, 3 and 4 never add a sentence to the prompts", "spec 027 FR-003");
         StringAssert.Contains(skill, "Record \"the model does not do this reliably\" and add no sentence", "spec 027 FR-003");
         Assert.DoesNotContain("The hold ends at the first of", skill, "spec 027 FR-004: the hold of spec 023 is replaced");
@@ -1405,8 +1405,14 @@ public sealed partial class ToolkitTests
     /// module-world bullet is paid for by cuts in the same section, leaving the file at 32,503 bytes. Spec 038 (FR-006) kept it:
     /// the inference rule (+216) is paid for by cuts that change no instruction (-192) and 24 of the 31 bytes left
     /// under the cap, leaving the file at 32,503 bytes. Spec 055 rewrote the file at 31,069 bytes and lowers the cap to that.
+    /// Spec 056 lowers it by 9: the in-world date's "(Harptos, no weekday)" became "(no weekday)", as the campaign's
+    /// <c>calendar.json</c> names its calendar. Spec 062 (issue #338) raises it by 134 for source 1, what happened in
+    /// play, against a copied stat block (+131), and its heading (+3), less 3 for "5e" leaving source 3 (about 34 more
+    /// tokens per turn).
+    /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
+    /// could know" bullet), leaving the file at 31,282.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_069;
+    const int DmRulesBytesAllowed = 31_282;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1490,6 +1496,22 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
+    /// Spec 062 (issue #338): a stat block copied into the campaign files from the module or the rules loses to its
+    /// source unless the copy names what play changed, source 3 names no edition family, and the Opposition table's
+    /// template asks for a block's name and source, in full only if invented or changed.
+    /// </summary>
+    [TestMethod]
+    public void ALookedUpStatBlockBeatsACopyInTheFiles()
+    {
+        string accuracy = SectionOf(Read("kit/dm-rules.md"), "Accuracy and consistency");
+        StringAssert.Contains(accuracy, "1. **What happened in play.** If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed.", "spec 062 A");
+        StringAssert.Contains(accuracy, "3. **The rules** in the edition named in `player-options.md`.", "spec 062 A2");
+        string notes = Read("kit/templates/campaign/story/dm-notes.md");
+        StringAssert.Contains(notes, "| Stat block (name and source; in full only if invented or changed) |", "spec 062 B");
+        Assert.IsFalse(notes.Contains("Stat block (AC, HP, attacks)", StringComparison.Ordinal), "spec 062 B: the template asks for a full copy again");
+    }
+
+    /// <summary>
     /// Spec 038 (issue #261): § Accuracy and consistency is the one home of what an inference is. A line marked
     /// <c>(inference)</c> is a guess, not a fact, so DMC neither narrates it as settled nor builds on it, and what DMC
     /// infers and play never settled is written only so marked. <c>dmc-update-game-state</c> points at that home instead
@@ -1499,7 +1521,7 @@ public sealed partial class ToolkitTests
     public void AnInferenceIsAGuessNotAFact()
     {
         string accuracy = SectionOf(Read("kit/dm-rules.md"), "Accuracy and consistency");
-        StringAssert.Contains(accuracy, "If the files say it, that is what is true. A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague.", "spec 038 FR-001, FR-002");
+        StringAssert.Contains(accuracy, "If the files say what happened in play, that is what is true. A stat block copied from the module or the rules is not: the source wins, unless the copy names what play changed. A line marked `(inference)` is a guess: never narrate it as settled or build on it; ask, or keep it vague.", "spec 038 FR-001, FR-002");
         StringAssert.Contains(accuracy, "Write what you infer and play never settled (who slept, what someone is like) only so marked, or not at all.", "spec 038 FR-003");
         string gameState = Read("kit/skills/dmc-update-game-state/SKILL.md");
         StringAssert.Contains(gameState, "is marked `(inference)` or left out, as CLAUDE.md § Accuracy and consistency says", "spec 038 FR-004");

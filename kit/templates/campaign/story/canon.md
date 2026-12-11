@@ -26,7 +26,7 @@ Enemy numbers and anything else the PC does not know belong in `dm-notes.md`, no
 
 ## Prices, debts and promises
 
-<!-- Always read, never archived. What things cost here, who owes what to whom, what the PC has sworn or been promised. Delete a debt once paid and a promise once kept. -->
+<!-- Never archived. What things cost here, who owes what to whom, what the PC has sworn or been promised. Delete a debt once paid and a promise once kept. -->
 
 ## Timeline
 

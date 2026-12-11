@@ -82,11 +82,33 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 - **Numbers `dmc` computes with**: `STR` to `CHA` (a score from 1 to 30) and `STR save` to `CHA save` (signed) print as
   the ability table in `Abilities`; `Proficiency bonus` and `Passive Perception`. Attacks of a PC are entries of the
   list `Attacks` in `Combat`: `Boathook | +5 | 1d8+3 piercing | reach 10 ft`.
-- **A date** is a full in-world date: the day, its month of the Harptos calendar and its year (`the 14th of Eleasis,
+- **A date** is a full in-world date: the day, its month of the campaign's calendar and its year (`the 14th of Eleasis,
   1493 DR`), never a day alone. `dmc` refuses a month date with no year ("the 14th of Eleasis"), and warns of "the"
   and a day with no month ("ready on the 14th"): give it its month and year, unless it is not a date. Words in quotation marks are left as they were said or written;
   give the full date outside them.
 - **Every fact and entry has a source**, as a row does.
+
+## Secrets
+
+`story/secrets.json` holds each secret or backstory fact that not everyone in play knows, once, with who knows it:
+
+```json
+{ "secrets": [
+  { "text": "Old Tobin carved Hessa's ring.", "about": ["Hessa Kettering"], "knownBy": ["Hessa Kettering", "Old Tobin"], "source": "brief" }
+] }
+```
+
+- **One entry is one fact, cut where knowledge differs.** What anyone can see (Hessa wears a ring) is not a secret;
+  who carved it is. A further layer only some know is its own entry.
+- **`about`**: the people, places or things it concerns; none for a secret about nothing (a trap's trigger), which the
+  hook never prints. **`knownBy`**: everyone who knows it; anyone not listed does not, the PC included. Name people in
+  full, as records do; someone with no record may be named too.
+- **`source`**: as a row's, or `brief` for the player's brief.
+- **When someone learns it in play**, add them to `knownBy` in the same reply. `dmc` refuses an edit that takes
+  anyone out of it.
+- **A new secret** (one you invent, or a backstory fact the files hold) gets an entry when it is set down.
+
+The hook prints, once a scene, what each person there does not know about the people, places or things in it.
 
 ## A sheet's archive and the minor table
 

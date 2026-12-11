@@ -41,7 +41,7 @@ No code, no kit file, no test changes.
 
 ## Cost (Development 1)
 
-0 bytes, no kit file changes: nothing a play session loads changes. The developer `CLAUDE.md` (3,117 bytes, `wc -c`) grows by about 700 bytes, about 175 tokens per developer turn at the usual 4 bytes a token (an estimate). The two planning skills (2,840 and 2,081 bytes) grow by about 300 bytes each, under the 4 KB each `ToolkitTests.cs:983` allows, and load only when run.
+0 bytes, no kit file changes: nothing a play session loads changes. The developer `CLAUDE.md` (3,117 bytes, `wc -c`) grows by 1,076 bytes to 4,193 (`wc -c` after the build; the plan first said about 700), about 270 tokens per developer turn at 4 bytes a token (an estimate). The two planning skills (2,840 and 2,081 bytes) grow by about 300 bytes each, under the 4 KB each `ToolkitTests.cs:983` allows, and load only when run.
 
 Other principles: install and update gain no step (Development 3); no campaign state or player-facing behaviour changes (Core 1, 2, Dungeon Master 1-4).
 

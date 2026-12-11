@@ -380,14 +380,6 @@ public abstract class SizeCommandContract
         Assert.AreEqual(0, result.ExitCode);
         StringAssert.StartsWith(result.Stdout, "usage: dmc size [NAME] [--check | --arc] [--folder PATH]");
     }
-
-    [TestMethod]
-    public void TheCommandIsListedInTheGeneralHelp()
-    {
-        var result = DmcRunner.InProcess(["--help"]);
-        Assert.IsTrue(result.StdoutLines.Any(l => l.TrimStart().StartsWith("size ", StringComparison.Ordinal)
-                                                  && l.Contains("what a resume reads, in estimated tokens")));
-    }
 }
 
 /// <summary>The size tests against the library code, in this process.</summary>

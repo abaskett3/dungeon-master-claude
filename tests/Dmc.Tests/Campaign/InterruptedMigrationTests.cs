@@ -59,6 +59,9 @@ public sealed class InterruptedMigrationTests
     {
         var (root, backup, _) = HalfDone();
         using var __ = root;
+        // The campaign as the first backup holds it, for comparison.
+        string original = Path.Combine(root.Folder, "original");
+        CampaignImporter.ExtractCampaign(ExportSummary.Open(root.InBackups(backup)), original);
         string later = "rorn_backup_29991231235959.zip";
         File.Copy(root.InBackups(backup), root.InBackups(later));
         var result = MigrationRoot.Run("restore", MigrationRoot.Name, "--yes");
@@ -67,6 +70,10 @@ public sealed class InterruptedMigrationTests
         StringAssert.Contains(root.Read("story/canon.md"), "The party crossed the river. (s1.2)");
         CollectionAssert.AreEqual(new[] { "behind: standard 1, kit 2: 002-test-2.md" }, MigrationRoot.Run("standard", MigrationRoot.Name).StdoutLines);
         Assert.IsEmpty(Directory.GetFiles(root.Backups(), "*.migrating"));
-        _ = ReadFiles(root.Campaign());
+        var restored = ReadFiles(root.Campaign()).Where(f => !f.Key.StartsWith("backups/", StringComparison.Ordinal)).ToDictionary();
+        var want = ReadFiles(original);
+        CollectionAssert.AreEquivalent(want.Keys.ToArray(), restored.Keys.ToArray(), "the restored campaign has the backup's files");
+        foreach (var (path, bytes) in want)
+            CollectionAssert.AreEqual(bytes, restored[path], path);
     }
 }

@@ -5,7 +5,7 @@ namespace Dmc.Tests.ContextCheck;
 
 /// <summary>
 /// The sheet-request line <c>dmc context-check</c> prints last (spec 031 FR-019), in this process and through the
-/// published binary: one line for a message that names a sheet, the slip test's plain request among them, and nothing
+/// published binary: one line for a message that names a sheet, requests seen in play among them, and nothing
 /// for any other message or a command.
 /// </summary>
 public abstract class SheetRequestReminderContract
@@ -22,7 +22,7 @@ public abstract class SheetRequestReminderContract
     /// <summary>The hook's JSON for a prompt, with no folder or log, so no other part prints.</summary>
     static string Input(string prompt) => new JsonObject { ["prompt"] = prompt }.ToJsonString();
 
-    /// <summary>A message that names a sheet, party or single, gets the line once (fork points A and B of the slip test among them).</summary>
+    /// <summary>A message that names a sheet, party or single, gets the line once (requests seen in play among them).</summary>
     [TestMethod]
     public void AMessageThatNamesASheetGetsTheLine()
     {

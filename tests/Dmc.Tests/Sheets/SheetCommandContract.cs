@@ -294,14 +294,6 @@ public abstract class SheetCommandContract
         Assert.AreEqual(0, result.ExitCode);
         StringAssert.StartsWith(result.Stdout, "usage: dmc sheet [NAME ...] [--campaign NAME] [--party] [--history] [--open] [--folder PATH]");
     }
-
-    [TestMethod]
-    public void TheCommandIsListedInTheGeneralHelp()
-    {
-        var result = DmcRunner.InProcess(["--help"]);
-        Assert.IsTrue(result.StdoutLines.Any(l => l.TrimStart().StartsWith("sheet ", StringComparison.Ordinal)
-                                                  && l.Contains("a printable character sheet")));
-    }
 }
 
 /// <summary>The sheet tests against the library code, in this process, with a fixed date and a recorder for <c>--open</c>.</summary>

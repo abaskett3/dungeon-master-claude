@@ -1083,8 +1083,8 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// Spec 027 (issue #266): <c>review-feedback</c> names one of four kinds of cause for each entry, with what shows it;
-    /// only the first kind ends in changed words, a fix of that kind that adds words goes through the slip test, and the
-    /// hold of spec 023 it replaces is gone.
+    /// only the first kind ends in changed words, and a fix of that kind that adds words is held until the maintainer says
+    /// otherwise on its own issue (issue #343, which replaced the slip-test trial when the slip test was dropped).
     /// </summary>
     [TestMethod]
     public void ReviewFeedbackNamesTheKindOfEachCause()
@@ -1095,7 +1095,7 @@ public sealed partial class ToolkitTests
             StringAssert.Contains(skill, kind, "spec 027 FR-001");
         Assert.AreEqual(4, skill.Split("Example: ").Length - 1, "spec 027 FR-005: a worked example for each kind");
         StringAssert.Contains(skill, "**Only kind 1 ends in changed words**", "spec 027 FR-002");
-        StringAssert.Contains(skill, "is proposed as a slip-test trial", "spec 027 FR-002");
+        StringAssert.Contains(skill, "is listed under \"Held: adds words\" with its byte cost", "issue #343, replacing spec 027 FR-002's trial");
         StringAssert.Contains(skill, "Kinds 2, 3 and 4 never add a sentence to the prompts", "spec 027 FR-003");
         StringAssert.Contains(skill, "Record \"the model does not do this reliably\" and add no sentence", "spec 027 FR-003");
         Assert.DoesNotContain("The hold ends at the first of", skill, "spec 027 FR-004: the hold of spec 023 is replaced");

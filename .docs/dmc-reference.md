@@ -318,13 +318,14 @@ dmc campaign compare NAME [--with FILE] [--all]
 dmc campaign restore NAME [--from FILE] [--yes]
 dmc campaign close NAME [--yes]
 dmc campaign links [NAME]
+dmc campaign check [NAME]
 dmc campaign sequel NAME --start
 dmc campaign sequel NAME --list [--all]
 dmc campaign sequel NAME --check
 dmc campaign sequel NAME --sample [--round N]
 ```
 
-Moves a whole campaign in and out of one file: a backup, a copy under another name, or a move to another computer. `export`, `import` and `show` work on one campaign and never delete or overwrite anything that was already there, except a file named by `--out` with `--force`. `standard`, `backups`, `backup`, `verify` and `restore` are the exact steps of bringing a campaign's files up to the kit's standard; see [Migrations](#migrations) below. `compare` checks a campaign against any export of it and writes nothing; see [Comparing a campaign with an export](#comparing-a-campaign-with-an-export). `close` closes a finished campaign for good; see [Closing a campaign](#closing-a-campaign). `links` lists the campaigns linked to one; see [Linked campaigns](#linked-campaigns). `sequel` is the exact parts of a sequel's import of the closed campaign it continues; see [A sequel's import](#a-sequels-import).
+Moves a whole campaign in and out of one file: a backup, a copy under another name, or a move to another computer. `export`, `import` and `show` work on one campaign and never delete or overwrite anything that was already there, except a file named by `--out` with `--force`. `standard`, `backups`, `backup`, `verify` and `restore` are the exact steps of bringing a campaign's files up to the kit's standard; see [Migrations](#migrations) below. `compare` checks a campaign against any export of it and writes nothing; see [Comparing a campaign with an export](#comparing-a-campaign-with-an-export). `close` closes a finished campaign for good; see [Closing a campaign](#closing-a-campaign). `links` lists the campaigns linked to one; see [Linked campaigns](#linked-campaigns). `check` measures whether the story has stalled; see [Checking a campaign's story](#checking-a-campaigns-story). `sequel` is the exact parts of a sequel's import of the closed campaign it continues; see [A sequel's import](#a-sequels-import).
 
 | Argument | Meaning |
 |---|---|
@@ -719,6 +720,26 @@ fact 1: places.md:44 | The tollhouse at Mardle Ford charges a copper per wheel (
 person 1: character-sheets/npc-kibil-rornson.md | Kibil Rornson (carried)
 person 2: character-sheets/minor-npcs.md:9 | Old Hesketh
 ```
+
+### Checking a campaign's story
+
+Added by plan 063 (issue #358). `dmc campaign check [NAME]` reads the session logs of a campaign (the active one when NAME is left out) and prints at most 10 lines, each starting `check: `, and writes nothing. It is the measuring half of the `/dmc-check-campaign` skill, and the full save runs it after `dmc size --arc`.
+
+```
+check: my-campaign, sessions 34 to 39
+s34: 5 scenes, 0 beats, 0 encounters, 1 slips
+...
+since the last beat: 3 sessions; since the last encounter: 5 sessions
+slips: 1.7 a session in the last 3, 0.4 before
+check: drifting (no beat moved in 3 sessions; slips up)
+```
+
+It shows the last 6 logs. Per log it counts the `### Scene N:` headings and the `Beat:`, `Encounter:` and `Slip:` lines, outside HTML comments, so the template's sample lines do not count. A label counts in any case, in backticks, bold or italics, with or without a list mark or a citation in brackets (`- **Beat:**`, `Beat (s12.3):`). Only finished sittings that played a scene are judged: a log with no scene, or the current one while its Session end's "Where we stopped" is blank (a save mid-sitting), is listed, the latter marked "(in progress)", and left out of the verdict. Logs from before the template's Slip line are left out of the earlier slip average. A log with no `Beat:` line at all was written before the template had one and shows "(no Beat lines yet)"; it is never judged on beats, and the "since the last" line, counted over every log with Beat lines, is left out until one has them. The last line is `check: steady` or `check: drifting (...)` with its reasons:
+
+- **No beat moved**: the last 3 logs all have Beat lines in use and none has a `Beat:` line.
+- **Slips up**: there are earlier logs, the last 3 average at least one slip a session, and at least twice the earlier average.
+
+A missing encounter alone never makes a campaign drift: the story leads, and an encounter comes when it fits. A campaign with no logs prints one line saying so and `check: steady`. An unknown campaign is the usual one-line error.
 
 ## size
 

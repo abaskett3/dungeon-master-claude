@@ -51,8 +51,8 @@
 ## Simpler ways considered
 
 - **Count loose ends carried forward.** Rejected. A local scripted pass over Rorn's Landing's logs (unverified here: not in the repo) found loose ends carried 10 to 18 sessions inside the healthy stretch, sessions 14 to 28. The count cannot tell drift from normal debts.
-- **Count fights, or in-world time.** Counting fights sets the quota the player rejected. In-world time does not separate the stretches: sessions 14 to 28 and 29 to 39 each cover about three in-world days (the same unverified pass).
-- **Arc flags and people without records in the count.** Arc flags are spoilers; the full save loops on them and the skill runs them privately. A name with no record cannot be found by `RecordIndex`, which returns only people who have records (`src/Dmc.Cli/PersonRecords/RecordIndex.cs:56`). That check goes to the skill as a step instead.
+- **Count fights, or in-world time.** Fights set the quota the player rejected; in-world time does not separate the stretches (about three days each; same pass).
+- **Arc flags and people without records in the count.** Arc flags are spoilers; the full save loops on them and the skill runs them privately. `RecordIndex` returns only people with records (`src/Dmc.Cli/PersonRecords/RecordIndex.cs:56`), so that check is a skill step.
 - **A model-run audit (`review-transcript`).** Tokens every run (Core 3).
 
 ## Cost (Development 1)

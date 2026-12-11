@@ -27,3 +27,6 @@ TestResults/
 
 # Personal Claude Code overrides
 .claude/settings.local.json
+
+# Local worktrees, one per branch (CLAUDE.md § Git and GitHub, "Where work happens")
+.claude/worktrees/

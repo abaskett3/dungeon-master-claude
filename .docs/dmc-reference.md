@@ -884,16 +884,6 @@ Harptos, `Needfest has six days` in Greyhawk), or a day number on a named day (`
 name alone is the holiday, not a date. A year is three or four digits, or up to four with the calendar's era (`12 AT`,
 `412 A.R.`). `dmc calendar day` names the month's own length the same way.
 
-## labels
-
-Added in release 0.5.0 (spec 039, issue #258). The play settings run it in shadow mode, `check --shadow`, as a `PreToolUse` hook on Edit, Write and MultiEdit (spec 046): it refuses nothing until its trial passes.
-
-```
-dmc labels check [--shadow] < hook-input.json
-```
-
-The check for DM labels in changes the player can see. Claude Code shows the player the diff of every edit, so a name the character has not met must not reach `game-state.md`, `story/canon.md`, `story/summary.md` or a session log (`kit/dm-rules.md`, "Say only what the listener could know"). `check` reads a `PreToolUse` hook input for an Edit, Write or MultiEdit of one of those files in the active campaign, open and with `records/`. A label is a name from the records of the campaign and of those it continues: a person's full name, a `name` row's word, and a part of the full name that starts with a capital and is not a title or common word (a part, and any one-word name with a capital, is matched only with its capital), and the same for the minor table; never the PC's, and never a `usage` word ("Mama"). A label counts only when the edit adds it: the new text holds it and the old (the file on disk, for a Write) does not. It is seen when a row from the PC, or the PC's own sheet or record (its names, facts and entries, not who calls the PC what), holds it, or the player typed it in this play session, or DMC's replies in this session hold it (narration too), or a session log played before the day this play session started does. A label that starts with titles ("Watchman Tull") is seen when the name without them is, unless only one title or common word is left ("King" in "The Old King"); a name that starts with "the", "a" or "an" and has a later word in lower case ("the miller's widow") is a description, not a label, though a name among its parts ("Brackley" in "The Brackley twins") is (spec 046). An unseen label is refused before the edit with one line on stderr and exit 2, which names the file, the word and the person and says to describe them, or to add the row from the PC with its source first if the PC has learned the name. With `--shadow` nothing is refused: each flag is appended as one row to `.dmc/labels-shadow.tsv` in the DMC folder (the time, the play session, the tool call's id, the campaign, the file, the tool, the word, its persons and the line), and the check always exits 0 with no output. Anything else, bad input included, exits 0 with no output. The full contract: `specs/039-dm-labels/contracts/dmc-labels.md`, as `specs/046-labels-seen-and-shadow/contracts/dmc-labels.md` changes it.
-
 ## module
 
 ```

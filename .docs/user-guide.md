@@ -213,7 +213,7 @@ Settings you can change:
 
 | Setting | Choices (default first) |
 |---|---|
-| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign), `story` (no death without your agreement), `gritty` (the dice decide) |
+| Lethality, per campaign | `balanced` (real danger, but bad luck alone will not end the campaign, except in a boss battle DMC warns you of), `story` (no death without your agreement), `gritty` (the dice decide) |
 | Combat difficulty, per campaign | `medium`, `easy`, `hard` |
 | Edition, per campaign | 5e 2014, 5e 2024 |
 | Who rolls | you roll for your character and party checks, or DMC rolls everything |

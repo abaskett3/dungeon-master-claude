@@ -57,6 +57,10 @@ internal static partial class RecordEdit
 
         if (path.StartsWith(records, StringComparison.OrdinalIgnoreCase) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             return Record(folder, campaign, campaignFolder, path, tool, toolName, root.TryGetProperty("tool_response", out var response) ? response : null, RecordFiles.String(root, "transcript_path"));
+        // The ledger of who knows each secret (plan 058): the file reads, and no one leaves a secret's knownBy.
+        if (string.Equals(path, Retrieval.Secrets.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
+            && Retrieval.Secrets.CheckEdit(File.ReadAllText(path), OriginalFile(root.TryGetProperty("tool_response", out var asItWas) ? asItWas : null)) is { } refusal)
+            return new Outcome($"dmc records: {refusal}. Fix it now, or put it back as it was.", null);
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
             && CreditsInEdit(oldText, newText)
             && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))

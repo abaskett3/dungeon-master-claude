@@ -1409,8 +1409,10 @@ public sealed partial class ToolkitTests
     /// <c>calendar.json</c> names its calendar. Spec 062 (issue #338) raises it by 134 for source 1, what happened in
     /// play, against a copied stat block (+131), and its heading (+3), less 3 for "5e" leaving source 3 (about 34 more
     /// tokens per turn).
+    /// Plan 058 adds 88 bytes pointing to <c>story/secrets.json</c> (the dm-notes row and the "Say only what the listener
+    /// could know" bullet), leaving the file at 31,282.
     /// </summary>
-    const int DmRulesBytesAllowed = 31_194;
+    const int DmRulesBytesAllowed = 31_282;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

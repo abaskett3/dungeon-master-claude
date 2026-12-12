@@ -325,6 +325,7 @@ dmc campaign sequel NAME --start
 dmc campaign sequel NAME --list [--all]
 dmc campaign sequel NAME --check
 dmc campaign sequel NAME --sample [--round N]
+dmc campaign sequel NAME --place FILE
 ```
 
 Moves a whole campaign in and out of one file: a backup, a copy under another name, or a move to another computer. `export`, `import` and `show` work on one campaign and never delete or overwrite anything that was already there, except a file named by `--out` with `--force`. `standard`, `backups`, `backup`, `verify` and `restore` are the exact steps of bringing a campaign's files up to the kit's standard; see [Migrations](#migrations) below. `compare` checks a campaign against any export of it and writes nothing; see [Comparing a campaign with an export](#comparing-a-campaign-with-an-export). `close` closes a finished campaign for good; see [Closing a campaign](#closing-a-campaign). `links` lists the campaigns linked to one; see [Linked campaigns](#linked-campaigns). `check` measures whether the story has stalled; see [Checking a campaign's story](#checking-a-campaigns-story). `sequel` is the exact parts of a sequel's import of the closed campaign it continues; see [A sequel's import](#a-sequels-import).
@@ -638,8 +639,8 @@ adventures/ (there are: …)`); a usage mistake exits 2.
 Added in release 0.4.0 (spec 011, issue #179, Phase B, PR 2). `sequel` works on a digest of the closed campaign that NAME's Continues
 line names, in `adventures/NAME/digests/<closed>/` ([campaign-files.md](campaign-files.md#a-digest) has its shape).
 `dmc-new-campaign` § 1c runs it; the judgments (which subject a line goes under, what is merged or dropped) are DMC's.
-Only `--start` writes, and only under `adventures/NAME/digests/` and to `adventures/NAME/records/minor-npcs.json`; nothing is ever written to the closed campaign. Every
-form takes exactly one of `--start`, `--list`, `--check` and `--sample`; `--all` goes only with `--list`, and
+Only `--start` and `--place` write: `--start` only under `adventures/NAME/digests/` and to `adventures/NAME/records/minor-npcs.json`, `--place` only the digest's subject and secrets files; nothing is ever written to the closed campaign. Every
+form takes exactly one of `--start`, `--list`, `--check`, `--sample` and `--place FILE`; `--all` goes only with `--list`, and
 `--round N` (1 or more, default 1) only with `--sample`.
 
 Every form first checks, and refuses with one line and exit 1, in this order:
@@ -674,6 +675,45 @@ part 1: player-options.md, story/dm-notes.md (the brief)
 part 2: story/canon.md, story/canon-archive.md 1-310
 part 3: story/canon-archive.md 311-702, character-sheets/ (19 files)
 part 4: story/sessions/session-001.md to session-009.md
+```
+
+**`--place FILE`** (plan 357, issue #198) copies the lines a part of the import names into the digest, word for word
+from the closing backup, so the part writes one short line per source line or range instead of retyping it. It refuses,
+as every form does, and also when the digest has no `index.md` (`digests/<OTHER>/index.md is missing (dmc campaign
+sequel NAME --start writes it)`) or FILE is missing (`no placement file FILE in adventures/NAME/`). FILE is relative to
+NAME's folder; § 1c writes `import/part-<N>.tsv`. This is the format's one home; `dmc campaign --help` names its columns.
+One placement a line, its columns separated by tabs (empty columns at the end are ignored); a blank line and a line starting with `#` are skipped:
+
+| Columns | What is written |
+|---|---|
+| `<path>:<n>` or `<path>:<n>-<m>`, kind, heading | Each line of the range, worded as its unit (as `--list` prints it), written `- <unit>`; a heading in a range written `### <unit>`. `<path>` is an accounted file of OTHER, `<n>` and `<m>` its line numbers in the closing backup (as `--list` and Read show them); a record's line is its fact or entry, worded as its print words it |
+| `text`, kind, heading, line | The line as given, written `- <line>`: a fact that lives only in a session log, or a merged or cut line, which the accounting then names |
+| either, then the outcome, for kind `secrets` | The line, then ` Outcome: <outcome>` (`revealed sN`, `never revealed`, `abandoned`) |
+
+The kind is one of `people`, `places`, `factions`, `items`, `world` and `secrets`; the heading is the subject's, without
+`## `. Every line is checked before anything is written. Each bad one prints `refused: line N: <reason>` (at most 40,
+then `(+N more)`) and the command exits 1 with `place refused: N lines`, writing nothing. A line is refused when it has
+fewer than three columns or too many; its address is not `path:N`, `path:N-M` or `text`, names a file that is not
+accounted, starts before line 1, runs backwards or past the file's end, or holds no unit; a single line is a heading (copy it in a range with
+its lines, or account it); the kind is unknown; the heading is empty or starts with `#`; a `text` line has no text; a
+secret has no outcome, or a line that is not a secret has one; or a secret is under 20 characters, since with its
+outcome after it its line no longer holds it as a copy (place it as `text` and account it `merged`).
+
+Each unit goes at the end of its subject's `## ` section, the heading found in the kind's files ignoring case and keeping
+its first spelling, or in a new section at the end of the kind's last file by number (`people.md`, `people-2.md`, ...
+`people-10.md`); a kind with no file gets `<kind>.md`, opening `# <Kind> of OTHER`. A unit the subject's own section
+already holds (the same line, or inside a longer one at 20 characters or more) is skipped, so a rerun changes nothing
+and a fact two sheets share goes under both; a range's heading is skipped only when its lines are too. When a line takes a file past the Read cap mark (18,000 tokens, as `--check`
+measures it), its section moves, whole, to the end of the kind's last file if it fits there, else to a new
+`<kind>-N.md`, so every file keeps whole subjects. A section over the mark alone keeps a file to itself, and `--check`'s
+`too large:` line sends it back to DMC. `--place` only adds and moves sections; a misplaced line is DMC's to move by hand.
+It prints one line, then each new subject and each subject it moved (at most 40, then `(+N more)`):
+
+```
+$ dmc campaign sequel ember-gate --place import/part-3.tsv
+placed digests/grey-tarn/: 214 lines (201 copied, 9 written, 4 already there)
+new: people.md: Marta Greel
+moved: people.md to people-2.md: Brannoc Ashby
 ```
 
 **The accounted lines** are read from the closing backup, never the live folder: every line of `story/canon.md`,

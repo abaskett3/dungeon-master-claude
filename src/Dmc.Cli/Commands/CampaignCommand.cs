@@ -7,7 +7,7 @@ namespace Dmc.Commands;
 /// <c>dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|check|sequel NAME-or-FILE</c>: moves a whole campaign in and out
 /// of one file. <c>export</c> writes a campaign folder (and the general player options) to a ZIP with a manifest of sizes
 /// and checksums; <c>import</c> checks such a file completely, then creates the campaign all or nothing under a name that
-/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark, a permanent closing backup and its copy in <c>exports/</c>; every writing verb then refuses the campaign. <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>check</c> says whether the campaign's story is moving, counted from its session logs (plan 063); it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, its accounting, its check and the sample draw.
+/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark, a permanent closing backup and its copy in <c>exports/</c>; every writing verb then refuses the campaign. <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>check</c> says whether the campaign's story is moving, counted from its session logs (plan 063); it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, the copying of the lines each part places (plan 357), its accounting, its check and the sample draw.
 /// </summary>
 /// <remarks>
 /// Arguments are read the way Python's <c>argparse</c> reads them (see <see cref="CampaignArguments"/>), with its messages,
@@ -41,6 +41,7 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign sequel NAME --list [--all]
        dmc campaign sequel NAME --check
        dmc campaign sequel NAME --sample [--round N]
+       dmc campaign sequel NAME --place FILE
 
 Moves a whole campaign in and out of one ZIP file: a backup, a copy under another name, or a move to another computer.
 Brings a campaign's files up to the kit's standard with DMC, safely: a backup first, a check that nothing was lost, and
@@ -83,7 +84,10 @@ closed campaign it continues.
             digests the closed campaign holds, and prints the parts to give DMC's subagents. --list prints the lines of
             the closed campaign not yet in the digest or its accounting.tsv. --check proves the digest: every line
             accounted, the copies unchanged, each file under the read limit, each subject heading once. --sample draws
-            the facts and people of the sample test. Only --start writes, and never to the closed campaign.
+            the facts and people of the sample test. --place copies the lines FILE names into the digest, word for
+            word from the closing backup, each under its subject, moving whole subjects to keep each file under the
+            read limit; it refuses the whole file, writing nothing, if any line is wrong. Only --start and --place
+            write, and never to the closed campaign.
 
   NAME          a folder under adventures/ (standard, links, check: default the active campaign)
   FILE          an export file; its name does not matter, the campaign name is read from inside it
@@ -103,6 +107,10 @@ closed campaign it continues.
   --start, --check, --sample
                 sequel: start the digest, check it, or draw the sample test
   --round       sequel --sample: the round to draw, 1 or more (default 1); a new round is a new draw
+  --place       sequel: the placement file, relative to adventures/NAME/ (import/part-N.tsv). One line each, tab-separated:
+                path:N or path:N-M (closing backup line numbers) or text; a kind (people, places, factions, items,
+                world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last.
+                The full format: .docs/dmc-reference.md in the DMC repository, § A sequel's import
   --from        restore: the backup to restore (default: the one of the unfinished migration, else the latest)
   --yes         restore, close: do it; without it nothing changes
 
@@ -389,10 +397,10 @@ A published module is not exported; ingest it again from your own copy.
         return 0;
     }
 
-    /// <summary>Runs one form of <c>sequel</c> (contracts/campaign-sequel.md) and prints its lines.</summary>
+    /// <summary>Runs one form of <c>sequel</c> (contracts/campaign-sequel.md; plan 357) and prints its lines.</summary>
     /// <param name="request">The parsed <c>sequel</c> request.</param>
     /// <param name="io">Standard output gets the lines.</param>
-    /// <exception cref="DmcException">A refusal; or <c>--check</c> failed, after its lines are printed.</exception>
+    /// <exception cref="DmcException">A refusal; or <c>--check</c> failed, or <c>--place</c> refused lines, after its lines are printed.</exception>
     static int RunSequel(SequelRequest request, Io io)
     {
         string root = DmcFolder.Require();
@@ -409,13 +417,16 @@ A published module is not exported; ingest it again from your own copy.
             case SequelForm.Check:
                 (lines, failure) = SequelDigest.Check(root, request.Name);
                 break;
+            case SequelForm.Place:
+                (lines, failure) = SequelPlacement.Place(root, request.Name, request.File!);
+                break;
             default:
                 lines = SampleDraw.Run(root, request.Name, request.Round);
                 break;
         }
         foreach (string line in lines)
             io.Out.WriteLine(line);
-        return failure is null ? 0 : throw new DmcException("check failed: " + failure);
+        return failure is null ? 0 : throw new DmcException((request.Form == SequelForm.Place ? "place refused: " : "check failed: ") + failure);
     }
 
     /// <summary>Prints what a file holds.</summary>

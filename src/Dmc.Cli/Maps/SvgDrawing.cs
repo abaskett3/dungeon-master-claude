@@ -57,14 +57,14 @@ public static class SvgDrawing
     /// <summary>When more share a cell, the last place is a "+N" badge.</summary>
     public const int ShownInACell = 4;
 
-    /// <summary>The height of a pointy-top hex whose width is <see cref="Cell"/> (plan 069).</summary>
+    /// <summary>The height of a pointy-top hex whose width is <see cref="Cell"/> (plan 070).</summary>
     public static readonly double HexHeight = Cell * 2 / Math.Sqrt(3);
 
     /// <summary>How far apart the rows of a hex map are: three quarters of <see cref="HexHeight"/>.</summary>
     public static readonly double HexRowStep = Cell * Math.Sqrt(3) / 2;
 
     /// <summary>
-    /// The one place a cell becomes pixels (plan 069): the top-left corner of a <see cref="Cell"/>-sized box centred on
+    /// The one place a cell becomes pixels (plan 070): the top-left corner of a <see cref="Cell"/>-sized box centred on
     /// the cell, relative to where the grid's first column and row start. On squares the box is the square. On hexes
     /// the rows are <see cref="HexRowStep"/> apart and each odd row (counted from 0) is shifted half a hex right; the
     /// box is the square inside the hex, where a tile's glyphs and a creature fit.
@@ -162,7 +162,7 @@ public static class SvgDrawing
     /// <param name="y">The top edge.</param>
     /// <param name="s">The side of the square: <see cref="Cell"/> on the map, smaller in the key.</param>
     /// <param name="color">The legend entry's colour, which replaces the terrain's main one; null for the default.</param>
-    /// <param name="hex">True on a hex map (plan 069): the tile's ground is a hex of width <paramref name="s"/> centred in the square, and its glyphs stay in the square.</param>
+    /// <param name="hex">True on a hex map (plan 070): the tile's ground is a hex of width <paramref name="s"/> centred in the square, and its glyphs stay in the square.</param>
     public static string Tile(string terrain, int symbol, double x, double y, double s, string? color = null, bool hex = false)
     {
         var @out = new StringBuilder();
@@ -426,7 +426,7 @@ public static class SvgDrawing
     /// creatures and the key to the symbols. Its size is worked out from the contents, in the units the PNG uses as
     /// pixels. With a <see cref="MapModel.View"/>, only those columns and rows are drawn, under their own names, and the
     /// creatures outside it are named under the map; each creature's <see cref="Aura"/> is shaded under it (spec 016
-    /// FR-025). A map with neither draws exactly as before. A hex map (<see cref="MapModel.Hex"/>, plan 069) draws
+    /// FR-025). A map with neither draws exactly as before. A hex map (<see cref="MapModel.Hex"/>, plan 070) draws
     /// each cell as a pointy-top hex in offset rows, through <see cref="CellBox"/>; a square map draws exactly as before.
     /// </summary>
     /// <param name="m">A map that passed <see cref="MapChecker.Check"/>.</param>
@@ -437,7 +437,7 @@ public static class SvgDrawing
         int cols = view.Col1 - view.Col0 + 1, rows = view.Row1 - view.Row0 + 1;
         int mapW = cols * Cell, mapH = rows * Cell;
         bool hex = m.Hex;
-        if (hex) // plan 069: offset rows of hexes, half a hex wider where an odd row is drawn
+        if (hex) // plan 070: offset rows of hexes, half a hex wider where an odd row is drawn
         {
             mapW += rows > 1 || (view.Row0 & 1) == 1 ? Cell / 2 : 0;
             mapH = (int)Math.Ceiling((rows - 1) * HexRowStep + HexHeight);
@@ -548,7 +548,7 @@ public static class SvgDrawing
         // auras, under the creatures: every cell within reach, clipped to the part drawn (spec 016 FR-025)
         foreach (var token in m.Tokens.Where(t => t.Aura is not null))
         {
-            if (hex) // plan 069: each hex within reach, shaded
+            if (hex) // plan 070: each hex within reach, shaded
             {
                 string tint = Kinded(token.Kind);
                 var shaded = token.AuraCells(m.Cols, m.Rows, m.CellFt).Where(p => view.Holds(p.Col, p.Row)).ToList();

@@ -5,7 +5,7 @@ using static Dmc.Tests.Map.MapFixtures;
 namespace Dmc.Tests.Map;
 
 /// <summary>
-/// Hex maps (plan 069, issue #373), in this process: the geometry (<see cref="HexGrid"/>), what the checker accepts and
+/// Hex maps (plan 070, issue #373), in this process: the geometry (<see cref="HexGrid"/>), what the checker accepts and
 /// refuses with <c>"hex": true</c>, distances in hexes, auras, and the picture. Square maps are covered, unchanged, by
 /// the other map tests.
 /// </summary>

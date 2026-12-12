@@ -1,7 +1,7 @@
-# Plan 069: hex maps, opt-in beside squares
+# Plan 070: hex maps, opt-in beside squares
 
-Issue #373. Branch `claude/project-thread-h178b4`, not `069-hex-maps`: a cloud session pushes only its assigned branch.
-069 follows 068 (open on `claude/project-thread-3l0yh0`); `356-` is named for its issue.
+Issue #373. Branch `claude/project-thread-h178b4`, not `070-hex-maps`: a cloud session pushes only its assigned branch.
+070: 069 went to #371 (PR #375), which merged first; `356-` is named for its issue.
 
 The DMG is not in this repository: its page cites (checked for #373) are unverified here.
 

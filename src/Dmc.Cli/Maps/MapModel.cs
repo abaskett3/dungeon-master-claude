@@ -36,7 +36,7 @@ public sealed record Token(string Id, string Name, string Kind, int Size, string
     }
 
     /// <summary>
-    /// The hexes an aura covers on a hex map (plan 069), clipped to the map: every hex within its reach, counted in hex
+    /// The hexes an aura covers on a hex map (plan 070), clipped to the map: every hex within its reach, counted in hex
     /// steps, of any of the creature's own hexes; empty without an aura. A square map uses <see cref="AuraArea"/>.
     /// </summary>
     /// <param name="cols">The map's width in cells.</param>
@@ -106,7 +106,7 @@ public sealed record Label(int Col, int Row, string Text);
 /// <param name="Current">The creature whose turn it is, one of <paramref name="Initiative"/>, or null.</param>
 /// <param name="View">The part of the map drawn, or null for all of it. Tokens, labels and distances keep their cells on the whole map.</param>
 /// <param name="Hex">
-/// True for a hex map (<c>"hex": true</c>, plan 069): pointy-top hexes with odd rows, counted from 0, shifted half a hex
+/// True for a hex map (<c>"hex": true</c>, plan 070): pointy-top hexes with odd rows, counted from 0, shifted half a hex
 /// right. False for squares, the default.
 /// </param>
 public sealed record MapModel(string Title, string Notes, int[][] Grid, int Cols, int Rows,
@@ -175,7 +175,7 @@ public static class MapRules
 }
 
 /// <summary>
-/// The geometry of a hex map (plan 069), in cells, with no pixels: pointy-top hexes in rows, every odd row (counted
+/// The geometry of a hex map (plan 070), in cells, with no pixels: pointy-top hexes in rows, every odd row (counted
 /// from 0) shifted half a hex to the right, so a cell keeps its square name (<c>E4</c>). Each hex has six neighbours,
 /// all 5 ft away on a 5 ft map.
 /// </summary>

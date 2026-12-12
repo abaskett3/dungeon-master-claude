@@ -102,7 +102,7 @@ public static class MapChecker
     /// Read a place or scene file; a scene's "base" is merged underneath it. A scene is a file with a <c>base</c>, the
     /// name of a place file in the same folder (without <c>.json</c>): every key of the scene replaces the place's key of
     /// the same name, except that the place's <c>initiative</c> and <c>current</c> are dropped, because a turn order
-    /// belongs to the scene that holds it. A scene may repeat its place's scale and its <c>hex</c> (plan 069) but not change
+    /// belongs to the scene that holds it. A scene may repeat its place's scale and its <c>hex</c> (plan 070) but not change
     /// them, and a place cannot itself have a base.
     /// </summary>
     /// <param name="path">The place or scene file.</param>
@@ -134,7 +134,7 @@ public static class MapChecker
                                            + $"is drawn at {PyJson.Dumps(baseFt)}: a scene cannot change its place's scale.");
                 }
             }
-            // A scene stands on its place's grid: it may repeat the place's "hex" but not change it (plan 069).
+            // A scene stands on its place's grid: it may repeat the place's "hex" but not change it (plan 070).
             object? baseHex = merged.TryGetValue("hex", out var placeHex) ? placeHex : false;
             // only two true-or-false values are compared; a value that is neither is reported by Check
             if (data.TryGetValue("hex", out var ownHex) && ownHex is bool && baseHex is bool && !Equals(ownHex, baseHex))
@@ -239,7 +239,7 @@ public static class MapChecker
 
     /// <summary>
     /// Validate the map and return it in the form the drawing code uses. Checks the grid (rectangular, every symbol
-    /// known), the scale, the grid's shape (<c>hex</c>, plan 069) and the <c>north</c> direction; each creature (id of one or two characters and unique, a
+    /// known), the scale, the grid's shape (<c>hex</c>, plan 070) and the <c>north</c> direction; each creature (id of one or two characters and unique, a
     /// known kind, a size from 1 to 4, a cell on the map and not in a wall or empty space, and, at 5 ft, a cell of its
     /// own); each label; that <c>edges</c> has only top, bottom, left and right; and, when drawing, the turn order
     /// (<c>initiative</c> and <c>current</c>).

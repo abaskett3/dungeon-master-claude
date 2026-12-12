@@ -2,7 +2,7 @@ namespace Dmc.Maps;
 
 /// <summary>
 /// Distances between creatures and cells. At 5 ft and 30 ft they count squares the 5e way (a diagonal step costs
-/// the same as a straight one), or on a hex map the fewest steps between hexes (plan 069). On a mile-scale map they are the true straight line between cell centres. Above
+/// the same as a straight one), or on a hex map the fewest steps between hexes (plan 070). On a mile-scale map they are the true straight line between cell centres. Above
 /// 5 ft a square is bigger than a creature, so they are approximate.
 /// </summary>
 public static class Distances

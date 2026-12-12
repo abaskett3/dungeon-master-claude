@@ -75,7 +75,7 @@ creatures. The format of the file is in .claude/skills/dmc-draw-map/map-format.m
             var measured = MapChecker.Check(MapChecker.LoadMap(mapPath), turnOrder: false);
             var a = Cells.Parse(parsed.Measure[0], measured.Cols, measured.Rows, "--measure");
             var b = Cells.Parse(parsed.Measure[1], measured.Cols, measured.Rows, "--measure");
-            io.Out.WriteLine(Distances.MeasureText(a, b, measured.CellFt));
+            io.Out.WriteLine(Distances.MeasureText(a, b, measured.CellFt, measured.Hex));
             return 0;
         }
 

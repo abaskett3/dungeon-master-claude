@@ -102,8 +102,8 @@ public static class MapChecker
     /// Read a place or scene file; a scene's "base" is merged underneath it. A scene is a file with a <c>base</c>, the
     /// name of a place file in the same folder (without <c>.json</c>): every key of the scene replaces the place's key of
     /// the same name, except that the place's <c>initiative</c> and <c>current</c> are dropped, because a turn order
-    /// belongs to the scene that holds it. A scene may repeat its place's scale but not change it, and a place cannot
-    /// itself have a base.
+    /// belongs to the scene that holds it. A scene may repeat its place's scale and its <c>hex</c> (plan 070) but not change
+    /// them, and a place cannot itself have a base.
     /// </summary>
     /// <param name="path">The place or scene file.</param>
     /// <returns>The merged object, which has a <c>grid</c>. Nothing else about it is checked yet: see <see cref="Check"/>.</returns>
@@ -133,6 +133,14 @@ public static class MapChecker
                     throw new DmcException($"{path} sets \"cell_ft\": {PyJson.Dumps(ownFt)}, but its base \"{baseName}\" "
                                            + $"is drawn at {PyJson.Dumps(baseFt)}: a scene cannot change its place's scale.");
                 }
+            }
+            // A scene stands on its place's grid: it may repeat the place's "hex" but not change it (plan 070).
+            object? baseHex = merged.TryGetValue("hex", out var placeHex) ? placeHex : false;
+            // only two true-or-false values are compared; a value that is neither is reported by Check
+            if (data.TryGetValue("hex", out var ownHex) && ownHex is bool && baseHex is bool && !Equals(ownHex, baseHex))
+            {
+                throw new DmcException($"{path} sets \"hex\": {PyJson.Dumps(ownHex)}, but its base \"{baseName}\" "
+                                       + $"is drawn on {(Equals(baseHex, true) ? "hexes" : "squares")}: a scene cannot change its place's grid.");
             }
             // A fight's turn order belongs to the scene that holds it, never to the place it stands on.
             merged.Remove("initiative");
@@ -231,7 +239,7 @@ public static class MapChecker
 
     /// <summary>
     /// Validate the map and return it in the form the drawing code uses. Checks the grid (rectangular, every symbol
-    /// known), the scale and the <c>north</c> direction; each creature (id of one or two characters and unique, a
+    /// known), the scale, the grid's shape (<c>hex</c>, plan 070) and the <c>north</c> direction; each creature (id of one or two characters and unique, a
     /// known kind, a size from 1 to 4, a cell on the map and not in a wall or empty space, and, at 5 ft, a cell of its
     /// own); each label; that <c>edges</c> has only top, bottom, left and right; and, when drawing, the turn order
     /// (<c>initiative</c> and <c>current</c>).
@@ -271,6 +279,12 @@ public static class MapChecker
 
         // load_json has already checked a scale by file name; this one guards direct callers.
         int cellFt = CheckScale(Get(data, "cell_ft", 5L));
+        object? hexValue = Get(data, "hex", false);
+        if (hexValue is not bool hex)
+            throw Fail($"\"hex\" must be true or false, not {PyJson.Dumps(hexValue)}.");
+        if (hex && MapRules.IsOverland(cellFt))
+            throw Fail("\"hex\": true is for maps at 5 or 30 ft; an overland map is drawn in squares.");
+        string cellWord = hex ? "hex" : "square";
 
         object? northValue = Get(data, "north", "up");
         string? north = null;
@@ -305,19 +319,27 @@ public static class MapChecker
             }
             object? sizeValue = Get(token, "size", 1L);
             if (!Py.TryExactInt(sizeValue, out var sizeNumber) || sizeNumber < 1 || sizeNumber > 4)
-                throw Fail($"token {id}: size must be 1, 2, 3 or 4 (cells across).");
+                throw Fail(hex && !MapRules.IsCoarse(cellFt) ? $"token {id}: size must be 1, 2, 3 or 4 (1, 3, 7 or 12 hexes)."
+                               : $"token {id}: size must be 1, 2, 3 or 4 (cells across).");
             int size = (int)sizeNumber;
             int span = MapRules.IsCoarse(cellFt) ? 1 : size; // cells across on this map
             var (col, row) = Cells.Parse(token["at"], cols, rows, $"token {id} ({name})");
             var cells = new List<(int, int)>();
-            for (int dy = 0; dy < span; dy++)
+            if (hex)
             {
-                for (int dx = 0; dx < span; dx++)
-                    cells.Add((col + dx, row + dy));
+                cells = HexGrid.Footprint(col, row, span);
+            }
+            else
+            {
+                for (int dy = 0; dy < span; dy++)
+                {
+                    for (int dx = 0; dx < span; dx++)
+                        cells.Add((col + dx, row + dy));
+                }
             }
             foreach (var (c, r) in cells)
             {
-                if (c >= cols || r >= rows)
+                if (c < 0 || c >= cols || r >= rows) // a hex footprint's lower rows can reach left of its anchor
                 {
                     throw Fail($"token {id} ({name}) at {Cells.CellName(col, row)} with size {Py.Str(sizeValue)} "
                                + "runs off the map.");
@@ -333,7 +355,7 @@ public static class MapChecker
                 taken[(c, r)] = id;
             }
             tokens.Add(new Token(id, name, kind, size, Py.Str(sizeValue), span, col, row, cells,
-                Py.Str(Get(token, "note", "")), Py.Truthy(Get(token, "down", false)), CheckAura(token, id, name, cellFt)));
+                Py.Str(Get(token, "note", "")), Py.Truthy(Get(token, "down", false)), CheckAura(token, id, name, cellFt, cellWord)));
         }
 
         var labels = new List<Label>();
@@ -359,7 +381,7 @@ public static class MapChecker
 
         return new MapModel(Py.Str(Get(data, "title", "Map")), Py.Str(Get(data, "notes", "")), grid, cols, rows, legend,
             cellFt, Py.Str(Get(data, "scale_note", "")), north, tokens, labels, edgeText, initiative, current,
-            CheckView(Get(data, "view", null), cols, rows));
+            CheckView(Get(data, "view", null), cols, rows), hex);
     }
 
     /// <summary>
@@ -369,9 +391,10 @@ public static class MapChecker
     /// <param name="token">The token's object.</param>
     /// <param name="id">Its id, for the error.</param>
     /// <param name="name">Its name, for the error.</param>
-    /// <param name="cellFt">Feet in one square.</param>
+    /// <param name="cellFt">Feet in one square or hex.</param>
+    /// <param name="cellWord">"square" or "hex", for the error.</param>
     /// <exception cref="DmcException">The aura is not an object, its reach is not a positive multiple of the cell, or it has no name.</exception>
-    static Aura? CheckAura(PyDict token, string id, string name, int cellFt)
+    static Aura? CheckAura(PyDict token, string id, string name, int cellFt, string cellWord)
     {
         object? value = Get(token, "aura", null);
         if (value is null)
@@ -379,7 +402,7 @@ public static class MapChecker
         if (value is not PyDict aura)
             throw Fail($"token {id} ({name}): \"aura\" must be an object with \"ft\" and \"name\".");
         if (!Py.TryExactInt(Get(aura, "ft", null), out var ft) || ft <= 0 || ft % cellFt != 0 || ft > int.MaxValue)
-            throw Fail($"token {id} ({name}): aura \"ft\" must be a positive multiple of the map's {cellFt} ft squares.");
+            throw Fail($"token {id} ({name}): aura \"ft\" must be a positive multiple of the map's {cellFt} ft {cellWord}s.");
         if (Get(aura, "name", null) is not string { Length: > 0 } auraName || auraName.Trim().Length == 0)
             throw Fail($"token {id} ({name}): the aura needs a \"name\".");
         return new Aura((int)ft, auraName);

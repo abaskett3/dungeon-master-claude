@@ -34,6 +34,32 @@ public sealed record Token(string Id, string Name, string Kind, int Size, string
         return (Math.Max(0, Col - reach), Math.Max(0, Row - reach),
                 Math.Min(cols - 1, Col + Span - 1 + reach), Math.Min(rows - 1, Row + Span - 1 + reach));
     }
+
+    /// <summary>
+    /// The hexes an aura covers on a hex map (plan 070), clipped to the map: every hex within its reach, counted in hex
+    /// steps, of any of the creature's own hexes; empty without an aura. A square map uses <see cref="AuraArea"/>.
+    /// </summary>
+    /// <param name="cols">The map's width in cells.</param>
+    /// <param name="rows">The map's height in cells.</param>
+    /// <param name="cellFt">Feet in one hex.</param>
+    public IReadOnlyList<(int Col, int Row)> AuraCells(int cols, int rows, int cellFt)
+    {
+        if (Aura is null)
+            return [];
+        int reach = Aura.Ft / cellFt;
+        var inside = new List<(int, int)>();
+        int r0 = Math.Max(0, Cells.Min(p => p.Row) - reach), r1 = Math.Min(rows - 1, Cells.Max(p => p.Row) + reach);
+        int c0 = Math.Max(0, Cells.Min(p => p.Col) - reach - 1), c1 = Math.Min(cols - 1, Cells.Max(p => p.Col) + reach + 1);
+        for (int r = r0; r <= r1; r++)
+        {
+            for (int c = c0; c <= c1; c++)
+            {
+                if (Cells.Any(p => HexGrid.Distance(p, (c, r)) <= reach))
+                    inside.Add((c, r));
+            }
+        }
+        return inside;
+    }
 }
 
 /// <summary>An area around a creature that moves with it, such as the cold of a rime stone (spec 016 FR-025).</summary>
@@ -79,10 +105,14 @@ public sealed record Label(int Col, int Row, string Text);
 /// </param>
 /// <param name="Current">The creature whose turn it is, one of <paramref name="Initiative"/>, or null.</param>
 /// <param name="View">The part of the map drawn, or null for all of it. Tokens, labels and distances keep their cells on the whole map.</param>
+/// <param name="Hex">
+/// True for a hex map (<c>"hex": true</c>, plan 070): pointy-top hexes with odd rows, counted from 0, shifted half a hex
+/// right. False for squares, the default.
+/// </param>
 public sealed record MapModel(string Title, string Notes, int[][] Grid, int Cols, int Rows,
     SortedDictionary<int, LegendEntry> Legend, int CellFt, string ScaleNote, string? North,
     IReadOnlyList<Token> Tokens, IReadOnlyList<Label> Labels, IReadOnlyDictionary<string, string> Edges,
-    IReadOnlyList<Token>? Initiative = null, Token? Current = null, MapView? View = null);
+    IReadOnlyList<Token>? Initiative = null, Token? Current = null, MapView? View = null, bool Hex = false);
 
 /// <summary>The fixed rules of the map format: scales, symbols, terrains and kinds of creature.</summary>
 public static class MapRules
@@ -142,4 +172,76 @@ public static class MapRules
 
     /// <summary>Any square bigger than a creature's 5 ft: tokens share cells and size counts as 1.</summary>
     public static bool IsCoarse(int cellFt) => cellFt > 5;
+}
+
+/// <summary>
+/// The geometry of a hex map (plan 070), in cells, with no pixels: pointy-top hexes in rows, every odd row (counted
+/// from 0) shifted half a hex to the right, so a cell keeps its square name (<c>E4</c>). Each hex has six neighbours,
+/// all 5 ft away on a 5 ft map.
+/// </summary>
+public static class HexGrid
+{
+    /// <summary>A cell's axial coordinates (q, r): r is the row, and q counts hexes along it so that neighbours differ by one step.</summary>
+    /// <param name="cell">The cell, column and row from 0.</param>
+    public static (int Q, int R) ToAxial((int Col, int Row) cell) => (cell.Col - (cell.Row - (cell.Row & 1)) / 2, cell.Row);
+
+    /// <summary>The cell at axial coordinates (q, r): the reverse of <see cref="ToAxial"/>.</summary>
+    /// <param name="q">The axial q.</param>
+    /// <param name="r">The axial r, which is the row.</param>
+    public static (int Col, int Row) FromAxial(int q, int r) => (q + (r - (r & 1)) / 2, r);
+
+    /// <summary>The fewest steps from one hex to the other through neighbours.</summary>
+    /// <param name="a">One cell.</param>
+    /// <param name="b">The other.</param>
+    public static int Distance((int Col, int Row) a, (int Col, int Row) b)
+    {
+        var (q1, r1) = ToAxial(a);
+        var (q2, r2) = ToAxial(b);
+        int dq = q1 - q2, dr = r1 - r2;
+        return (Math.Abs(dq) + Math.Abs(dr) + Math.Abs(dq + dr)) / 2;
+    }
+
+    /// <summary>Hex steps between the nearest pair of cells of two creatures.</summary>
+    /// <param name="a">The cells of one creature. Must not be empty.</param>
+    /// <param name="b">The cells of the other. Must not be empty.</param>
+    public static int Between(IEnumerable<(int Col, int Row)> a, IEnumerable<(int Col, int Row)> b)
+    {
+        var bList = b.ToList();
+        return a.Min(p => bList.Min(q => Distance(p, q)));
+    }
+
+    /// <summary>How many hexes a creature of each size covers at 5 ft: 1, 3, 7 and 12 (DMG 2024, p. 44).</summary>
+    /// <param name="size">The declared size, 1 to 4.</param>
+    public static int Count(int size) => size switch { 2 => 3, 3 => 7, 4 => 12, _ => 1 };
+
+    /// <summary>
+    /// The hexes a creature covers, with <paramref name="col"/>, <paramref name="row"/> the left hex of its top row:
+    /// size 1 is that hex; 2 a triangle (it, its east neighbour, and the hex below between them); 3 a hex and its ring
+    /// of six (rows of 2, 3 and 2); 4 twelve hexes, three in each of four rows. A lower row may reach one column further
+    /// left than the anchor, so a cell may have a column of -1; the checker refuses it as off the map.
+    /// </summary>
+    /// <param name="col">The anchor's column.</param>
+    /// <param name="row">The anchor's row.</param>
+    /// <param name="size">The declared size, 1 to 4.</param>
+    public static List<(int Col, int Row)> Footprint(int col, int row, int size)
+    {
+        var (q, r) = ToAxial((col, row));
+        (int, int)[] steps = size switch
+        {
+            2 => [(0, 0), (1, 0), (0, 1)],
+            3 => [(0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (-1, 2), (0, 2)],
+            _ => [(0, 0)],
+        };
+        if (size == 4)
+        {
+            var cells = new List<(int, int)>();
+            for (int dy = 0; dy < 4; dy++)
+            {
+                for (int dx = 0; dx < 3; dx++)
+                    cells.Add((col + dx, row + dy));
+            }
+            return cells;
+        }
+        return steps.Select(s => FromAxial(q + s.Item1, r + s.Item2)).ToList();
+    }
 }

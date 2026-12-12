@@ -143,6 +143,10 @@ internal static class RecallScope
                 }
                 files.Add(new ScopeFile(place, relative, tier, weight * Math.Pow(StepFactor, distance) * factor, digestLink));
             }
+            // A place record (plan 182), searched as canon in its print, where its facts were before.
+            foreach (var (file, record) in PlaceRecords.Read(place.Folder))
+                files.Add(new ScopeFile(place, PlaceRecords.Folder + "/" + file, Tier.Canon, CanonWeight * Math.Pow(StepFactor, place.Distance) * factor,
+                    Text: string.Concat(PlaceRecords.Print(record).Select(l => l + "\n"))));
             // A sheet a record prints where its Markdown file is gone (spec 036 T031), searched as a sheet.
             var loaded = PersonRecords.RecordFiles.Read(place.Folder);
             foreach (var printed in PersonRecords.RecordSheet.Printed(place.Folder, loaded))

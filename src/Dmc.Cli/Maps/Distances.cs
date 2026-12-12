@@ -2,7 +2,7 @@ namespace Dmc.Maps;
 
 /// <summary>
 /// Distances between creatures and cells. At 5 ft and 30 ft they count squares the 5e way (a diagonal step costs
-/// the same as a straight one). On a mile-scale map they are the true straight line between cell centres. Above
+/// the same as a straight one), or on a hex map the fewest steps between hexes (plan 070). On a mile-scale map they are the true straight line between cell centres. Above
 /// 5 ft a square is bigger than a creature, so they are approximate.
 /// </summary>
 public static class Distances
@@ -44,37 +44,51 @@ public static class Distances
         return $"{Py.G((long)(squares * cellFt))} ft";
     }
 
-    /// <summary>Squares apart: Chebyshev on a foot-scale map (the 5e rule), a straight line on an overland one.</summary>
-    public static double SquaresApart(IReadOnlyList<(int Col, int Row)> a, IReadOnlyList<(int Col, int Row)> b, int cellFt) =>
-        MapRules.IsOverland(cellFt) ? StraightSquares(a, b) : SquaresBetween(a, b);
+    /// <summary>
+    /// Cells apart: Chebyshev on a foot-scale map (the 5e rule), hex steps on a hex map, a straight line on an overland one.
+    /// </summary>
+    /// <param name="a">The cells of one creature.</param>
+    /// <param name="b">The cells of the other.</param>
+    /// <param name="cellFt">Feet in one cell.</param>
+    /// <param name="hex">True on a hex map, which is never overland.</param>
+    public static double SquaresApart(IReadOnlyList<(int Col, int Row)> a, IReadOnlyList<(int Col, int Row)> b, int cellFt, bool hex = false) =>
+        hex ? HexGrid.Between(a, b) : MapRules.IsOverland(cellFt) ? StraightSquares(a, b) : SquaresBetween(a, b);
 
-    /// <summary>A distance as text. Above 5 ft a square is bigger than a creature, so it is "about", and one cell is "same square".</summary>
-    public static string DistanceText(double squares, int cellFt)
+    /// <summary>A distance as text. Above 5 ft a cell is bigger than a creature, so it is "about", and one cell is "same square" (or "same hex").</summary>
+    /// <param name="squares">The distance in cells.</param>
+    /// <param name="cellFt">Feet in one cell.</param>
+    /// <param name="hex">True on a hex map.</param>
+    public static string DistanceText(double squares, int cellFt, bool hex = false)
     {
         if (!MapRules.IsCoarse(cellFt))
             return FormatDistance(squares, cellFt);
         if (squares == 0)
-            return $"same square (within {FormatDistance(1, cellFt)})";
+            return $"same {(hex ? "hex" : "square")} (within {FormatDistance(1, cellFt)})";
         return "about " + FormatDistance(squares, cellFt);
     }
 
     /// <summary>The distance between two creatures as text: <see cref="SquaresApart"/> run through <see cref="DistanceText"/>.</summary>
     /// <param name="a">The cells of one creature.</param>
     /// <param name="b">The cells of the other.</param>
-    /// <param name="cellFt">Feet in one square.</param>
-    public static string Distance(IReadOnlyList<(int Col, int Row)> a, IReadOnlyList<(int Col, int Row)> b, int cellFt) =>
-        DistanceText(SquaresApart(a, b, cellFt), cellFt);
+    /// <param name="cellFt">Feet in one cell.</param>
+    /// <param name="hex">True on a hex map.</param>
+    public static string Distance(IReadOnlyList<(int Col, int Row)> a, IReadOnlyList<(int Col, int Row)> b, int cellFt, bool hex = false) =>
+        DistanceText(SquaresApart(a, b, cellFt, hex), cellFt, hex);
 
-    /// <summary>The line <c>--measure</c> prints for two cells.</summary>
-    public static string MeasureText((int Col, int Row) a, (int Col, int Row) b, int cellFt)
+    /// <summary>The line <c>--measure</c> prints for two cells: "3 squares, 15 ft", or "3 hexes, 15 ft" on a hex map.</summary>
+    /// <param name="a">The first cell.</param>
+    /// <param name="b">The second cell.</param>
+    /// <param name="cellFt">Feet in one cell.</param>
+    /// <param name="hex">True on a hex map.</param>
+    public static string MeasureText((int Col, int Row) a, (int Col, int Row) b, int cellFt, bool hex = false)
     {
-        double squares = SquaresApart([a], [b], cellFt);
+        double squares = SquaresApart([a], [b], cellFt, hex);
         string span = $"{Cells.CellName(a.Col, a.Row)} to {Cells.CellName(b.Col, b.Row)}: ";
-        string far = DistanceText(squares, cellFt);
+        string far = DistanceText(squares, cellFt, hex);
         if (MapRules.IsCoarse(cellFt) && squares == 0)
             return span + far;
-        if (!MapRules.IsOverland(cellFt)) // a count of squares only means something on a grid
-            far = $"{squares} square{(squares == 1 ? "" : "s")}, {far}";
+        if (!MapRules.IsOverland(cellFt)) // a count of cells only means something on a grid
+            far = hex ? $"{squares} hex{(squares == 1 ? "" : "es")}, {far}" : $"{squares} square{(squares == 1 ? "" : "s")}, {far}";
         return $"{span}{far} (straight line, walls ignored)";
     }
 
@@ -99,9 +113,18 @@ public static class Distances
         var lines = new List<string>();
         foreach (var source in m.Tokens.Where(t => t.Aura is not null))
         {
-            var (c0, r0, c1, r1) = source.AuraArea(m.Cols, m.Rows, m.CellFt)!.Value;
-            var inside = m.Tokens.Where(t => t != source && t.Cells.Any(p => p.Col >= c0 && p.Col <= c1 && p.Row >= r0 && p.Row <= r1))
-                .Select(t => $"{t.Id} {t.Name}").ToList();
+            Func<(int Col, int Row), bool> within;
+            if (m.Hex)
+            {
+                var hexes = source.AuraCells(m.Cols, m.Rows, m.CellFt).ToHashSet();
+                within = hexes.Contains;
+            }
+            else
+            {
+                var (c0, r0, c1, r1) = source.AuraArea(m.Cols, m.Rows, m.CellFt)!.Value;
+                within = p => p.Col >= c0 && p.Col <= c1 && p.Row >= r0 && p.Row <= r1;
+            }
+            var inside = m.Tokens.Where(t => t != source && t.Cells.Any(within)).Select(t => $"{t.Id} {t.Name}").ToList();
             if (lines.Count == 0)
                 lines.Add("Inside auras (reach from the creature's edge):");
             lines.Add($"  {source.Id} {source.Name}'s {source.Aura!.Name} ({Py.G((long)source.Aura.Ft)} ft):  "
@@ -132,7 +155,7 @@ public static class Distances
                 var a = tokens[i];
                 var b = tokens[j];
                 lines.Add($"  {a.Id} {a.Name} ({Cells.CellName(a.Col, a.Row)})  <->  {b.Id} {b.Name} ({Cells.CellName(b.Col, b.Row)})"
-                          + $":  {Distance(a.Cells, b.Cells, m.CellFt)}");
+                          + $":  {Distance(a.Cells, b.Cells, m.CellFt, m.Hex)}");
             }
         }
         return lines;

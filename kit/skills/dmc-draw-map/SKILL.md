@@ -9,9 +9,9 @@ A map exists to remove confusion. You describe the place as a small data file; `
 
 ## Before drawing
 
-Check `maps/` in the active campaign folder for an existing map of this place and start from it, unless Pending in `game-state.md` lists it as "from the undone stretch" of a rewind: never load or draw that one. The layout must agree with what you have already described and with `story/canon.md`: same exits, same distances, same features. If your earlier description was vague, the map now fixes the details; log anything new in canon.
+Check `maps/` in the active campaign folder for an existing map of this place and start from it, unless Pending in `game-state.md` lists it as "from the undone stretch" of a rewind: never load or draw that one. The layout must agree with what you have already described and with the place's record in `places/` (or `story/canon.md` if it has none): same exits, same distances, same features. If your earlier description was vague, the map now fixes the details; log anything new there.
 
-An older map may exist only as `maps/<place>.md` with an ASCII drawing, or as a `.json` whose `"cell_ft"` is null or not a standard scale, which `dmc map` rejects. Read its notes and any spoiler warning, then redraw it as a `.json` at 5 or 30 ft (a local place) or a mile scale (an overland map), whichever fits in about 30 cells, agreeing with the distances in `canon.md`, and keep the `.md` for its notes.
+An older map may exist only as `maps/<place>.md` with an ASCII drawing, or as a `.json` whose `"cell_ft"` is null or not a standard scale, which `dmc map` rejects. Read its notes and any spoiler warning, then redraw it as a `.json` at 5 or 30 ft (a local place) or a mile scale (an overland map), whichever fits in about 30 cells, agreeing with the distances in its record or `canon.md`, and keep the `.md` for its notes.
 
 ## The files
 
@@ -60,6 +60,7 @@ Rules for the grid:
 
 - One character per cell, no spaces between cells, every row the same length. A space means nothing is there (pad short rows with spaces).
 - Every map is to scale, never squeezed, under about 30 cells wide. Combat uses 5 ft squares (the default), or `"cell_ft": 30` when the place is too large for 5 ft (a battlefield, a wide cavern, a town); draw only the part in play and describe the rest in `"edges"`. A combat on a saved place larger than the part in play sets `"view": {"cols": "C-R", "rows": "3-17"}` in `live.json` to that part before any cell goes into the tracker, so the map is drawn at that size under the place's own cell names; never run combat on a trimmed copy of the place. Never use a mile scale for combat: 5280, 31680 and 316800 (1, 6, 60 miles a square) are for overland travel maps. A scene takes its place's scale; it cannot change it.
+- When the player options say `Map grid: hex`, a new place at 5 or 30 ft gets `"hex": true` (see `map-format.md` § Hex maps); a saved place keeps its own grid.
 - North is up unless `"north"` says otherwise (`"down"`, `"left"`, `"right"`, or `null` when no direction has been established).
 - Cells are named by column letter and row number, as printed along the edges of the picture: `E4` is the fifth cell of the fourth row. Use the same names in the combat tracker's Position column and when talking to the player, who can answer the same way ("I move to F4").
 
@@ -93,7 +94,7 @@ dmc map adventures/<campaign>/maps/live.json --png
 ```
 
 - It refuses a map with a mistake in it (rows of different lengths, an unknown symbol, a creature in a wall or off the edge, two creatures on one cell) and says what is wrong. Fix the file and run it again.
-- It prints the distance between every pair of creatures. **Use those numbers** whenever you state a distance or a position, in the state of play and in rulings on range and movement. For a distance between two cells, run it with `--measure E4 H9`. Distances are straight lines that ignore walls: squares at 5 ft, "about N ft" at 30 ft, "about N miles" on a mile-scale map, and "same square" for one cell above 5 ft; a route around a wall is longer, so count it along the path.
+- It prints the distance between every pair of creatures. **Use those numbers** whenever you state a distance or a position, in the state of play and in rulings on range and movement. For a distance between two cells, run it with `--measure E4 H9`. Distances are straight lines that ignore walls: squares (hexes on a hex map) at 5 ft, "about N ft" at 30 ft, "about N miles" on a mile-scale map, and "same square" (or "same hex") for one cell above 5 ft; a route around a wall is longer, so count it along the path.
 - `--png` also writes `maps/live.png`. When the layout is new or has changed, look at it with the Read tool and check it against what you described before telling the player it is there. For a redraw where only tokens moved, the distance list is enough and `--png` can be left off.
 - The first time in a session, for a place map you show by hand, add `--open` (a combat's `live.json` is opened by the hook instead): it opens `maps/live.html` in the player's browser. Tell them once, in a line, that the map is in their browser and updates by itself. After that, do not open it again; each run updates the open tab within a couple of seconds. Just say the map is updated.
 
@@ -111,6 +112,6 @@ When the player options say the player is remote (`Maps are shown as: remote`), 
 
 ## When there is no picture
 
-If the player options ask for text maps, draw the same grid in a fenced code block instead: plain ASCII, a space between cells, the legend underneath, 30 cells wide at most. Keep the same scale and state it under the legend ("1 square = 5 ft").
+If the player options ask for text maps, draw the same grid in a fenced code block instead: plain ASCII, a space between cells, the legend underneath, 30 cells wide at most. Keep the same scale and state it under the legend ("1 square = 5 ft"). On a hex map, indent rows 2, 4, 6... by one character.
 
 For relationships that are not spatial (a faction web, a family tree, a timeline), a simple indented list or box-and-arrow diagram in a code block is still the right tool.

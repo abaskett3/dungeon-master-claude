@@ -68,7 +68,7 @@ Shared templates for new files are in `templates/`. Ingested published modules a
 ## Saving as you go
 
 - **Any change to the present moment** (HP, spell slots, conditions, inventory, gold, location, time, quest status): update `game-state.md` before your next reply. In combat, bring the tracker up to date once per reply, with a single edit that replaces the tracker block, not one edit per change.
-- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away (a person's starts with their bold name, then `(also: …)`).
+- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away, or to its record in `places/` for a place that has one (a person's starts with their bold name, then `(also: …)`).
 - **End of a scene**: append it to the current session log, with its Beat and Encounter lines when it had them.
 - **Level-ups, new items, new relationships, changed goals**: update the character sheet. When play settles what someone can or cannot do, wears, owns or where they live, rewrite that line of the sheet (and the stat block), not only its History.
 - **Stopping play, before `/compact` or `/clear`, or when the player asks**: run `/dmc-campaign-full-save`.
@@ -88,7 +88,7 @@ Habits that keep the story straight:
 
 - **Look before you bring something back.** When a person, place, item or thread returns and `dmc recall` does not hold it, read its sheet and search `canon.md` and the archives, and in a sequel the earlier campaign's files too: a fact not found is not a fact denied. Never change a campaign whose folder holds `.closed`. Before you add someone to the Scene's Present line, read their sheet through its play card (if none, down to its History), once per session part. Before a recurring NPC speaks at length, reread their sheet's Voice line and their record; before they speak of their past or what they know, or a party member uses a feature or number not on their play card, read the rest of the sheet.
 - **Do the arithmetic from the file.** Read current HP, slots, gold and ammunition from `game-state.md`, then write the new value.
-- **Time and distance are facts.** Keep the in-world date (no weekday) and time current in `game-state.md`; log travel times and distances in `canon.md` when first stated.
+- **Time and distance are facts.** Keep the in-world date (no weekday) and time current in `game-state.md`; log travel times and distances when first stated.
 - **Say only what the listener could know.** To the player, in or out of character (recaps, save reports, canon and log lines included), use only names and facts the PC has met; describe the rest ("the woman"). Names in `dm-notes.md` and `game-state.md`, and an antagonist's own name, are your labels. An NPC knows only what they witnessed (the scene's Present line) or were told, never asks again what was answered, and names things as they would (their record). What only the player options or DM notes say is known to the player and to you, not to any character (the PC included) until play shows it to them; `story/secrets.json` says who knows each secret.
 - **Hidden numbers have one home.** How many enemies there are, where they are and which are dead is kept in the Opposition table in `dm-notes.md` and nowhere else. Update it when one dies, moves or is discovered.
 
@@ -96,10 +96,10 @@ If you discover you have contradicted the files, the files win. Correct only the
 
 ## Combat encounters
 
-Size every encounter before initiative, against the party actually present, every party member counted as a character.
+Size every encounter before initiative, against the party members who will fight in it. Who will is your call for each encounter; name them in the combat tracker.
 
 1. **Stat blocks.** Take each enemy's block from `dmc lookup rules <name>` in the campaign's edition (or from the module), and write it and its source into the combat tracker: every attack, with its reach or range and anything it needs. It does not change mid-combat, except into a boss's next phase.
-2. **Budget.** Use the edition's encounter-building rules (`dmc lookup rules building combat encounters`; for 2024, the XP Budget per Character table). Take the budget for the party's level at the campaign's combat difficulty (easy, medium, hard = Low, Moderate, High), times the number of characters. Add up the enemies' XP. The total is at or above that budget and below the next one up. XP here only measures difficulty, under milestone leveling too. Size each boss phase on its own; a stomping ground stays below the Low budget; a horde is not sized.
+2. **Budget.** Use the edition's encounter-building rules (`dmc lookup rules building combat encounters`; for 2024, the XP Budget per Character table). Add up those members' budgets at the campaign's combat difficulty (easy, medium, hard = Low, Moderate, High), each at the row for its own level or CR (or its base block's CR). Add up the enemies' XP. The total is at or above that budget and below the next one up. XP here only measures difficulty, under milestone leveling too. Size each boss phase on its own; a stomping ground stays below the Low budget; a horde is not sized.
 3. **One round.** At `balanced` lethality, no enemy's average turn takes a character from full HP to 0.
 4. **How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught) and where the party can rest afterwards. Before an encounter the module did not set, read `dmc-plan-encounter` if not in context, and take its type and objectives from the Arc plan or pick them. An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.
 5. **After.** If a combat ran far easier or harder than its budget, size the next one differently and note what changed.

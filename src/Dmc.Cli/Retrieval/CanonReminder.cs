@@ -145,55 +145,17 @@ internal static class CanonReminder
 
     /// <summary>
     /// The people already reminded in the log's current part: the names in every reminder header the hook printed after
-    /// the latest compaction boundary. A missing or unreadable log has none. Only the lines that could be a boundary or
-    /// hold a header are parsed.
+    /// the latest compaction boundary (<see cref="HookLog.LinesSinceCompaction"/>). A missing or unreadable log has none.
     /// </summary>
     /// <param name="log">The session's log, a JSON-lines file.</param>
     internal static HashSet<string> Reminded(string log)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        if (!File.Exists(log))
-            return names;
-        foreach (string line in File.ReadLines(log))
+        foreach (string text in HookLog.LinesSinceCompaction(log))
         {
-            bool boundary = line.Contains("compact_boundary", StringComparison.Ordinal);
-            if (!boundary && !line.Contains(HeaderStart, StringComparison.Ordinal))
-                continue;
-            JsonDocument record;
-            try
-            {
-                record = JsonDocument.Parse(line);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-            using (record)
-            {
-                var root = record.RootElement;
-                if (root.ValueKind != JsonValueKind.Object)
-                    continue;
-                if (boundary && String(root, "type") == "system" && String(root, "subtype") == "compact_boundary")
-                {
-                    names.Clear();
-                    continue;
-                }
-                if (String(root, "type") != "attachment" || !root.TryGetProperty("attachment", out var attachment)
-                    || attachment.ValueKind != JsonValueKind.Object || String(attachment, "hookEvent") != "UserPromptSubmit")
-                    continue;
-                foreach (string text in (String(attachment, "content") ?? "").Split('\n'))
-                {
-                    if (text.StartsWith(HeaderStart, StringComparison.Ordinal) && text.EndsWith(HeaderEnd, StringComparison.Ordinal))
-                        names.UnionWith(text[HeaderStart.Length..^HeaderEnd.Length].Split(NameSeparator));
-                }
-            }
+            if (text.StartsWith(HeaderStart, StringComparison.Ordinal) && text.EndsWith(HeaderEnd, StringComparison.Ordinal))
+                names.UnionWith(text[HeaderStart.Length..^HeaderEnd.Length].Split(NameSeparator));
         }
         return names;
     }
-
-    /// <summary>A string property of a JSON object, or null.</summary>
-    /// <param name="element">The object.</param>
-    /// <param name="name">The property's name.</param>
-    static string? String(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

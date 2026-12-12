@@ -354,8 +354,9 @@ internal static partial class SequelDigest
     /// The accounted units of a closed campaign's files (FR-021, research R9), in source order, each text once: every line of
     /// <c>story/canon.md</c>, <c>story/canon-archive.md</c>, <c>module-progress.md</c> and every file in <c>character-sheets/</c>;
     /// in <c>story/dm-notes.md</c> only § Secrets and in <c>story/summary.md</c> only § How it ended; and in a record that holds
-    /// a person's sheet (spec 036), each fact and list entry (<see cref="RecordUnits"/>). A source the campaign lacks counts no
-    /// units.
+    /// a person's sheet (spec 036), each fact and list entry (<see cref="RecordUnits"/>); and in a place record (plan 182), each
+    /// line of its print (<see cref="Retrieval.PlaceRecords.Print"/>), on the file's line that holds its fact. A source the campaign lacks
+    /// counts no units.
     /// </summary>
     /// <param name="files">The closed campaign's files, from its closing backup.</param>
     /// <exception cref="DmcException">Two different units share an id.</exception>
@@ -372,6 +373,8 @@ internal static partial class SequelDigest
                 "story/dm-notes.md" => SectionUnits(text, "Secrets"),
                 "story/summary.md" => SectionUnits(text, "How it ended"),
                 _ when IsRecord(path) || IsOtherRecord(path) => RecordUnits(text, archive: path.EndsWith("-history.json", StringComparison.Ordinal)),
+                _ when Retrieval.PlaceRecords.IsRecordPath(path) => [.. Retrieval.PlaceRecords.PrintWithLines(path[(Retrieval.PlaceRecords.Folder.Length + 1)..], text)
+                    .SelectMany(p => ContentUnits.Split(p.Text).Select(u => (p.Line, u)))],
                 _ => ContentUnits.Lines(text),
             };
             foreach (var (line, unit) in lines)
@@ -500,6 +503,8 @@ internal static partial class SequelDigest
         foreach (string path in files.Keys.Where(p => IsRecord(p) && HoldsASheet(p, files[p])).Order(StringComparer.Ordinal))
             yield return path;
         foreach (string path in files.Keys.Where(IsOtherRecord).Order(StringComparer.Ordinal))
+            yield return path;
+        foreach (string path in files.Keys.Where(Retrieval.PlaceRecords.IsRecordPath).Order(StringComparer.Ordinal))
             yield return path;
         foreach (string path in new[] { "story/dm-notes.md", "story/summary.md", "module-progress.md" }.Where(files.ContainsKey))
             yield return path;

@@ -124,6 +124,7 @@ public sealed class PlayLogsTests
         // Only the subagent wrote to the campaign: the session is still the campaign's.
         s.LogAt(Path.Combine(s.Projects, "s1", "subagents", "agent-1.jsonl"), ("Write", s.In("story/canon.md")));
         File.WriteAllText(Path.Combine(s.Projects, "s1", "notes.json"), "{}");
+        File.SetLastWriteTimeUtc(Path.Combine(s.Projects, "s1", "notes.json"), Written);
         s.History("s1", "abc@v1");
 
         var session = PlayLogs.Of(s.Root.Folder, MigrationRoot.Name, s.Environment, Now).Single();

@@ -213,8 +213,11 @@ public abstract partial class SequelCommandContract
 
     /// <summary>A usage mistake is one line and exit 2.</summary>
     [TestMethod]
-    [DataRow("sequel ember-gate", "give one of --start, --list, --check or --sample")]
-    [DataRow("sequel ember-gate --start --check", "give one of --start, --list, --check or --sample")]
+    [DataRow("sequel ember-gate", "give one of --start, --list, --check, --sample or --place")]
+    [DataRow("sequel ember-gate --start --check", "give one of --start, --list, --check, --sample or --place")]
+    [DataRow("sequel ember-gate --check --place import/part-2.tsv", "give one of --start, --list, --check, --sample or --place")]
+    [DataRow("sequel ember-gate --place", "argument --place: expected one argument")]
+    [DataRow("sequel ember-gate --place import/part-2.tsv --all", "argument --all: only with --list")]
     [DataRow("sequel ember-gate --check --all", "argument --all: only with --list")]
     [DataRow("sequel ember-gate --list --round 2", "argument --round: only with --sample")]
     [DataRow("sequel ember-gate --sample --round 0", "argument --round: must be a whole number of 1 or more, not '0'")]
@@ -231,14 +234,67 @@ public abstract partial class SequelCommandContract
         Assert.AreEqual($"dmc campaign: {message}", result.Stderr.TrimEnd());
     }
 
-    /// <summary><c>dmc campaign sequel --help</c> shows the four forms.</summary>
+    /// <summary><c>dmc campaign sequel --help</c> shows the five forms, and names the placement file's columns (plan 357).</summary>
     [TestMethod]
-    public void HelpNamesTheFourForms()
+    public void HelpNamesTheFiveForms()
     {
         var result = Campaign("sequel", "--help");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]" })
+        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE" })
             StringAssert.Contains(result.Stdout, "dmc campaign " + form);
+        StringAssert.Contains(result.Stdout, "path:N or path:N-M");
+        StringAssert.Contains(result.Stdout, "factions, items, world, secrets)");
+    }
+
+    /// <summary>Writes a placement file in the sequel's <c>import/</c>.</summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <param name="text">What it holds.</param>
+    static void WritePlacement(MigrationRoot root, string text)
+    {
+        string file = Path.Combine(root.Campaign(SequelName), "import", "part-2.tsv");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, text);
+    }
+
+    /// <summary>
+    /// <c>--place</c> prints its placed line and the new subjects, exit 0, and writes only the digest's subject and secrets
+    /// files (plan 357).
+    /// </summary>
+    [TestMethod]
+    public void PlacePrintsWhatItPlacedAndWritesOnlyTheDigest()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root);
+        Assert.AreEqual(0, Sequel("--start").ExitCode);
+        WritePlacement(root, "story/canon.md:11-12\tpeople\tBrannoc Ashby\ntext\tsecrets\tMarta Greel\tShe rows at night, alone. (s2)\tnever revealed\n");
+        string[] before = DmcFolders.SnapshotAll(root.Folder);
+        var result = Sequel("--place", "import/part-2.tsv");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[]
+        {
+            "placed digests/grey-tarn/: 3 lines (2 copied, 1 written, 0 already there)",
+            "new: people.md: Brannoc Ashby",
+            "new: secrets.md: Marta Greel",
+        }, result.StdoutLines);
+        Assert.AreEqual("", result.Stderr);
+        var changed = DmcFolders.SnapshotAll(root.Folder).Except(before).Select(c => c.Split(' ')[0]).ToList();
+        CollectionAssert.AreEquivalent(new[] { $"adventures/{SequelName}/digests/grey-tarn/people.md", $"adventures/{SequelName}/digests/grey-tarn/secrets.md" }, changed);
+    }
+
+    /// <summary><c>--place</c> with a bad line prints <c>refused:</c> lines, exits 1 with <c>place refused: N lines</c>, and writes nothing.</summary>
+    [TestMethod]
+    public void APlacementWithABadLineIsRefusedWhole()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root);
+        Assert.AreEqual(0, Sequel("--start").ExitCode);
+        WritePlacement(root, "story/canon.md:11\tpeople\tBrannoc Ashby\nstory/canon.md:11\tnpcs\tBrannoc Ashby\n");
+        string[] before = DmcFolders.SnapshotAll(root.Folder);
+        var result = Sequel("--place", "import/part-2.tsv");
+        Assert.AreEqual(1, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[] { "refused: line 2: npcs is not a kind (give people, places, factions, items, world, secrets)" }, result.StdoutLines);
+        Assert.AreEqual("dmc campaign: place refused: 1 line", result.Stderr.TrimEnd());
+        CollectionAssert.AreEqual(before, DmcFolders.SnapshotAll(root.Folder));
     }
 }
 

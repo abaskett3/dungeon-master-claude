@@ -274,25 +274,28 @@ in one terminal: two linked campaigns played at once are not supported.
 
 ### A digest
 
-`dmc-new-campaign` § 1c writes a sequel's digest when it starts the sequel, with subagents, part by part, and
-`dmc campaign sequel` does the exact parts ([dmc-reference.md](dmc-reference.md#a-sequels-import)). Everything is
+`dmc-new-campaign` § 1c writes a sequel's digest when it starts the sequel, with subagents, part by part: each part
+says where its lines go, and `dmc campaign sequel --place` copies them. `dmc campaign sequel` does the exact parts ([dmc-reference.md](dmc-reference.md#a-sequels-import)). Everything is
 written in the sequel; nothing is ever written to the closed campaign. In `digests/<closed>/`:
 
 | File | Holds | Written by |
 |---|---|---|
 | `index.md` | Format, Campaign, Closing backup (its file name and SHA-256), Chain (the digests copied with it, nearest first), Carried (the characters the sequel carried over), Files. No facts. | `sequel --start`; Carried by DMC |
-| `people.md`, `places.md`, `factions.md`, `items.md` | One `## ` heading per subject, then its lines. A living character's stat block goes under their heading. A kind near the Read cap mark (18,000 tokens of Read cost) goes on in `people-2.md` and so on, each part holding whole subjects. | DMC |
-| `world.md` | `## Rulings`, `## Prices, debts and promises`, `## Lore`, `## How it ended`, `## Module` (the deviations and module NPCs' statuses of `module-progress.md`, DM-only in recall) and any other subject of the world. | DMC |
+| `people.md`, `places.md`, `factions.md`, `items.md` | One `## ` heading per subject, then its lines (`- <line>`; a heading copied with its lines `### <heading>`). A living character's stat block goes under their heading. A kind near the Read cap mark (18,000 tokens of Read cost) goes on in `people-2.md` and so on, each part holding whole subjects. | `sequel --place`, from DMC's placements |
+| `world.md` | `## Rulings`, `## Prices, debts and promises`, `## Lore`, `## How it ended`, `## Module` (the deviations and module NPCs' statuses of `module-progress.md`, DM-only in recall) and any other subject of the world. | `sequel --place`, from DMC's placements |
 | `spine.md` | Per session log, in session order, `## <its # title> (session-NNN.md)`, then `- sN.M <the text after "Scene M: ">` for each scene heading, word for word; a log with no scene headings has its line alone. | `sequel --start` |
-| `secrets.md` | The closed campaign's secrets, one `## ` heading per subject, each line ending with its outcome (`revealed sN`, `never revealed`, `abandoned`); a sheet's own `## Secrets` lines under the character's name. DM-only in recall. | DMC |
+| `secrets.md` | The closed campaign's secrets, one `## ` heading per subject, each line ending ` Outcome: <outcome>` (`revealed sN`, `never revealed`, `abandoned`); a sheet's own `## Secrets` lines under the character's name. Near the cap it goes on in `secrets-2.md`, DM-only too. DM-only in recall. A digest written before `--place` may end a line with its outcome in other words. | `sequel --place`, from DMC's placements |
 | `accounting.tsv` | One line per line of the closed campaign not copied word for word: `<id>`, a tab, `merged`, a tab and words of the line it went into; or `<id>`, a tab, `dropped:<class>`, a tab and the reason. The classes are `superseded`, `not-canon`, `structure`, `bookkeeping` and `stat-block`. | DMC |
 
 Every line copied keeps its `sN` or `sN.M`, and a fact that lived only in a session log is added under its subject
 with its `sN.M`. Plans the story overtook, scene and combat state, a dead character's stat block, dice bookkeeping in
 the logs, maps, `import/`, `exports/`, `backups/`, the module's own text and whatever the closing save named as not
 canon are left out. Every line of the brief keeps its `sN` or `sN.M` and names the campaign it came from. A part
-reads only the sections it adds to, found with `dmc lookup` or a search, never a whole digest file, and before it ends
-moves whole subjects to the kind's next file for each `too large:` line of `sequel --check`. Without subagents, the
+edits no digest file: it writes `import/part-<N>.tsv`, a placement a line (a source line or range of the closing backup,
+or `text` and a line DMC wrote, with its kind and subject), and `sequel --place` copies the lines word for word under
+their subjects, skips a line its subject already holds, and moves whole subjects to the kind's last or a new file to
+keep each under the Read cap mark ([dmc-reference.md](dmc-reference.md#a-sequels-import) has the format). A subject
+over the mark alone gets a file of its own, which `sequel --check` names `too large:` for DMC to trim. Without subagents, the
 import does one part per session, and the sample is answered in a session that reads only the digest. The lines that
 must be accounted for are those of `story/canon.md`, `story/canon-archive.md`,
 `module-progress.md` and every file in `character-sheets/`, with § Secrets of `story/dm-notes.md` and § How it ended of

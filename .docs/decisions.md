@@ -618,9 +618,10 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** A top-level `dmc sequel`; four verbs (`sequel-start` and the rest).
 - **Source:** Issue #179; `specs/011-linked-campaigns/` (research R8).
 
-## Each part of a sequel's import reads only the subjects it adds to, and keeps its files under the cap (issue #179, Phase B)
+## Each part of a sequel's import reads only the subjects it adds to, and keeps its files under the cap (superseded 2026-12-12 by "`dmc` copies a sequel's lines, and the model only places them")
 
 - **Date:** 2026-11-12
+- **Superseded 2026-12-12** by "`dmc` copies a sequel's lines, and the model only places them (issue #198, option A)": a part no longer edits the digest, so it neither looks up the sections it adds to nor moves subjects for size; `dmc campaign sequel --place` does both.
 - **Decision:** In `dmc-new-campaign` § 1c, a part's subagent finds a subject an earlier part wrote with `dmc lookup <folder> <heading>` or a search of the digest and reads only that section, never a whole digest file. Before it ends it runs `dmc campaign sequel <folder> --check` and, for each `too large:` line, moves whole subjects into the kind's next part (`people-2.md`, then `people-3.md`) and checks again.
 - **Reason:** In the Phase 9 rehearsal, The Silver Egg's digest built into a copy of Rorn's Landing, each subagent was told to read "what earlier parts wrote" and read the whole growing digest, so each part was slower than the last. One judged a 36k-token `people.md` to be "about 20k", nearly twice the cap. With both rules, the full run passed `--check` (1,510 units; 16 files, the largest 19.6k tokens) and the sample's first round.
 - **Limits:** The import is still slow: 59 minutes and 41.4M tokens for the digest alone, because the model retypes every line it copies. The fix for that changes `dmc` and is proposed in issue #198.
@@ -654,6 +655,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
   - **It was slower.** 105 minutes from start to the passed sample, against Sonnet's 73. Haiku wrote 1.08M output tokens, 0.63M of them thinking, against Sonnet's 0.59M. The import is bound by how fast the model writes the lines it copies, so a smaller model that writes more does not make it faster. The run cost $7.99 at list price.
 - **Rejected:** Haiku for the parts; Haiku at a lower effort, which would write less but was not measured and would risk the accounting the run already needed a fix round for.
 - **Limits:** One run of each. The speed fix proposed in issue #198, `dmc` copying the lines and the model only placing them, is still open.
+- **Later (2026-12-12):** the speed fix was built as "`dmc` copies a sequel's lines, and the model only places them (issue #198, option A)". The parts' model is unchanged by it; running them on Opus (the maintainer's decision of 2026-11-17 on #198, on hold) stays out of its scope.
 - **Source:** Issue #198 (the comparison is posted there); spec 011 Phase 9 (T076, T077).
 
 ## Legacy files are a running list ordered by session numbers (issue #179, Phase B)
@@ -1565,3 +1567,27 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **The code review of PR #374:** a record past the cap would never print (now its `here` lines fill what is left); a way printed only from the record that holds it (now from both); `place-in-canon` flagged any line that named a place (now only a line that opens with it); a case-insensitive folder match, `null` for an empty list, and the sequel digest's units on the JSON line of their fact.
 - **Limits:** No direction or distance is checked for consistency (phase B). The print matches names as whole words, so a Location that names a place only by a word not in its name or aliases prints nothing. A sequel reaches its predecessor's place records through `dmc recall` only when the predecessor's folder is present, and through the digest otherwise.
 - **Source:** Issue #182 and its comments; `specs/182-place-records/plan.md`; the project thread of 2026-12-11.
+
+## `dmc` copies a sequel's lines, and the model only places them (issue #198, option A)
+
+- **Date:** 2026-12-12
+- **Decision:** A new form, `dmc campaign sequel NAME --place FILE`. Each tab-separated line of FILE is a closing-backup address (`path:N` or `path:N-M`) or `text` and a line, then a kind (`people`, `places`, `factions`, `items`, `world`, `secrets`), the subject's heading and, for a secret, its outcome. `dmc` copies each addressed line word for word under its subject, skips a line the subject's section already holds, and moves a section whole to the kind's last or a new file when a line would take its file past the Read cap mark. In `dmc-new-campaign` § 1c no part edits a digest file: it writes `import/part-<N>.tsv` and runs `--place`, fixing each `refused:` line.
+- **The maintainer's rulings (#198, 2026-12-11, in the project thread):** build it ("sounds good you can create another issue for the other work and build this"). Scope is option A only, the copying and the moves for size; the log parts and the accounting and sample went to issue #377, since their cost is reading and judgment, not copying. The live proof is the plan's recommendation: rerun the import that set the 73-minute Sonnet baseline in the maintainer's test folder, on the maintainer's computer after the merge.
+- **Decisions taken (plan 357):**
+  - **Option A** (the maintainer, 2026-11-14): the model keeps every judgment (which subject, what is merged or dropped); only the copying is mechanical. Running the parts on Opus is out of scope.
+  - **One file per part, run by that part,** so a refusal goes back to the part that can fix it.
+  - **Addresses are line numbers and ranges,** as Read and `--list` show them; a range covers a sheet's section. Unit ids were not built.
+  - **Log facts are `text` lines:** the live digest's model-written lines were mostly syntheses of several log bullets, not copies.
+  - **Lines keep the order they were placed in,** and the parts run one after another, in source order, so a later part's lines follow an earlier one's under the subjects it placed.
+  - **A secret's outcome is a required column,** written after the line as ` Outcome: <outcome>`, since the kit asks for each secret with its outcome.
+  - **A bad file is refused whole, and a line a subject already holds is skipped,** so a rerun is safe and a fact two sheets share goes under both. A misspelled heading shows in the `new:` lines.
+  - **Headings in a range are written `### `,** so `heading twice:` sees only subjects; a single-line address of a heading is refused.
+  - **A secret under 20 characters is refused as an address:** with its outcome after it, its line no longer holds it as a copy (the 20-character floor of `verify`), so it goes as `text` and is accounted `merged`.
+  - **A section moves when a line takes its file past the mark,** to the kind's last file by number if it fits, else a new file; one over the mark alone keeps a file to itself and `--check`'s `too large:` sends it back to DMC at the accounting step. `--place` never changes or removes a line; the DM moves a misplaced one by hand.
+  - **The format's home is `.docs/dmc-reference.md`;** a DMC folder has no `.docs/`, so `dmc campaign --help` names the columns and § 1c points the parts to the help.
+- **Reason:** Each part retyped the lines it copied, so a real sequel's first scene waited hours. In the maintainer's live import of 2026-12-05 (98 sessions, 17 parts), 1,945 of the digest's 2,317 non-heading lines (664 of 824 KB) were exact copies of a source line, and parts 3 to 9 noted about 49 whole-subject moves for size. From file times (inferred), parts 1 to 9 took about 86 minutes.
+- **Rejected:** Option B, copying the sources unsorted (lookup loses one gathered section per subject, and superseded lines stay); no `text` lines (log facts by Edit, finding files and the cap again); no size handling (about 49 moves live); `(continued N)` sections (lookup matches a heading exactly first, so it would miss them); name matching, parallel parts and unit ids as addresses (not needed for the saving).
+- **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-new-campaign` −333 bytes (21,725 to 21,392), paid when it loads. `dmc size` unchanged. Expected saving (estimate): about 88 KB of placement lines written by the parts, against 664 KB retyped.
+- **Migration:** none. The digest's format, `--check`, `--list`, `--sample` and the accounting are unchanged, so a hand-built digest still passes, and an import in progress goes on: `--place` adds to hand-written files, keeping what is above their first heading. `import/part-<N>.tsv` is a record nothing reads.
+- **Limits:** The live proof run is pending (above). The log parts (about 53 minutes live) and the accounting and sample (about an hour) are unchanged; they are issue #377.
+- **Source:** Issue #198 and its comments; `specs/357-sequel-place/plan.md`.

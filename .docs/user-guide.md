@@ -86,7 +86,8 @@ campaign. Before the first scene, DMC:
    new campaign's own files go what play needs at once: open threads, house rules and your standing requests, rulings,
    prices, debts and promises, and a sheet for each character who carries over, built from their own history (an
    elf who lost her resistance to charms keeps it lost). Everything else goes into a digest in the new campaign's
-   `digests/` folder, which DMC searches when a subject comes back but never reads at the start of a session;
+   `digests/` folder, which DMC searches when a subject comes back but never reads at the start of a session. Each
+   helper only says where each line goes; `dmc` copies the lines word for word from the closing backup;
 3. checks that no line of the earlier campaign was lost (`dmc` compares the digest with the closing backup), and tests
    it: a helper that has seen only the digest answers questions about 20 facts and 5 people, and DMC compares the
    answers with the earlier campaign's files. A miss is fixed and tested again with a new draw.

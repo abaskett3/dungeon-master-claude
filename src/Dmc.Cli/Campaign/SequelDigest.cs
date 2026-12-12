@@ -51,9 +51,10 @@ internal enum UnitStatus
 /// parts of a sequel's import of the closed campaign it continues. The refusals common to every form; <c>--start</c>, which
 /// writes the digest's <c>index.md</c>, its <c>spine.md</c> and the copies of the digests the closed campaign holds, and prints
 /// the parts plan; the accounted units, read from the closing backup, never the live folder; <c>--list</c>; and <c>--check</c>,
-/// the whole proof. Only <c>--start</c> writes: under <c>adventures/NAME/digests/</c>, and the sequel's <c>records/minor-npcs.json</c>
-/// when it has none (spec 055); nothing is ever written to the
-/// closed campaign (FR-016). The judgments (what goes under which subject, what is merged or dropped) are DMC's.
+/// the whole proof. Two forms write: <c>--start</c>, under <c>adventures/NAME/digests/</c> and to the sequel's
+/// <c>records/minor-npcs.json</c> when it has none (spec 055), and <c>--place</c> (<see cref="SequelPlacement"/>, plan 357),
+/// which copies the lines a part names into the digest's subject and secrets files; nothing is ever written to the closed
+/// campaign (FR-016). The judgments (what goes under which subject, what is merged or dropped) are DMC's.
 /// </summary>
 internal static partial class SequelDigest
 {
@@ -367,17 +368,7 @@ internal static partial class SequelDigest
         var ids = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string path in Sources(files))
         {
-            string text = Text(files[path]);
-            var lines = path switch
-            {
-                "story/dm-notes.md" => SectionUnits(text, "Secrets"),
-                "story/summary.md" => SectionUnits(text, "How it ended"),
-                _ when IsRecord(path) || IsOtherRecord(path) => RecordUnits(text, archive: path.EndsWith("-history.json", StringComparison.Ordinal)),
-                _ when Retrieval.PlaceRecords.IsRecordPath(path) => [.. Retrieval.PlaceRecords.PrintWithLines(path[(Retrieval.PlaceRecords.Folder.Length + 1)..], text)
-                    .SelectMany(p => ContentUnits.Split(p.Text).Select(u => (p.Line, u)))],
-                _ => ContentUnits.Lines(text),
-            };
-            foreach (var (line, unit) in lines)
+            foreach (var (line, unit, _) in SourceUnits(path, Text(files[path])))
             {
                 if (!seen.Add(unit))
                     continue;
@@ -389,6 +380,32 @@ internal static partial class SequelDigest
             }
         }
         return units;
+    }
+
+    /// <summary>
+    /// The units of one accounted source, worded as <see cref="Units"/> words them, each with its line and duplicates kept:
+    /// § Secrets of the DM notes and § How it ended of the summary only, a record's facts and entries
+    /// (<see cref="RecordUnits"/>), a place record's print, and every line of any other source. A unit is a heading when
+    /// its line is one (<see cref="ContentUnits.IsHeading"/>); a record's units never are. <see cref="Units"/> keeps each
+    /// text once; <see cref="SequelPlacement"/> copies the units of the lines a placement names.
+    /// </summary>
+    /// <param name="path">The source's campaign path, with <c>/</c> separators.</param>
+    /// <param name="text">Its text, without a byte-order mark.</param>
+    internal static List<(int Line, string Unit, bool Heading)> SourceUnits(string path, string text)
+    {
+        if (IsRecord(path) || IsOtherRecord(path))
+            return [.. RecordUnits(text, archive: path.EndsWith("-history.json", StringComparison.Ordinal)).Select(u => (u.Line, u.Unit, false))];
+        if (Retrieval.PlaceRecords.IsRecordPath(path))
+            return [.. Retrieval.PlaceRecords.PrintWithLines(path[(Retrieval.PlaceRecords.Folder.Length + 1)..], text)
+                .SelectMany(p => ContentUnits.Lines(p.Text).Select(u => (p.Line, u.Unit, ContentUnits.IsHeading(p.Text.Split('\n')[u.Line - 1]))))];
+        var units = path switch
+        {
+            "story/dm-notes.md" => SectionUnits(text, "Secrets"),
+            "story/summary.md" => SectionUnits(text, "How it ended"),
+            _ => ContentUnits.Lines(text),
+        };
+        string[] lines = ContentUnits.StripComments(text).Split('\n');
+        return [.. units.Select(u => (u.Line, u.Unit, ContentUnits.IsHeading(lines[u.Line - 1])))];
     }
 
     /// <summary>
@@ -491,9 +508,9 @@ internal static partial class SequelDigest
         return (units, statuses, problems);
     }
 
-    /// <summary>The accounted sources a closed campaign has, in the order the plan and the units take them.</summary>
+    /// <summary>The accounted sources a closed campaign has, in the order the plan and the units take them; a placement may name only these.</summary>
     /// <param name="files">The closed campaign's files.</param>
-    static IEnumerable<string> Sources(IReadOnlyDictionary<string, byte[]> files)
+    internal static IEnumerable<string> Sources(IReadOnlyDictionary<string, byte[]> files)
     {
         string[] fixedFirst = ["story/canon.md", "story/canon-archive.md"];
         foreach (string path in fixedFirst.Where(files.ContainsKey))

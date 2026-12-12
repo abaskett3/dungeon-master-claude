@@ -76,14 +76,18 @@ internal enum SequelForm
 
     /// <summary><c>--sample</c>: the sample draw.</summary>
     Sample,
+
+    /// <summary><c>--place FILE</c>: copy the lines a part's placement file names into the digest (plan 357).</summary>
+    Place,
 }
 
-/// <summary><c>dmc campaign sequel NAME --start|--list [--all]|--check|--sample [--round N]</c> (spec 011 contracts/campaign-sequel.md).</summary>
+/// <summary><c>dmc campaign sequel NAME --start|--list [--all]|--check|--sample [--round N]|--place FILE</c> (spec 011 contracts/campaign-sequel.md; plan 357).</summary>
 /// <param name="Name">The sequel: a folder under <c>adventures/</c> whose Continues line names a closed campaign.</param>
 /// <param name="Form">Which form.</param>
 /// <param name="All"><c>--list</c>: print every unaccounted unit, not the first 40.</param>
 /// <param name="Round"><c>--sample</c>: the round, 1 or more; 1 by default.</param>
-internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round) : CampaignRequest;
+/// <param name="File"><c>--place</c>: the placement file, relative to the sequel's folder; null for the other forms.</param>
+internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round, string? File = null) : CampaignRequest;
 
 /// <summary>
 /// Reads the command line of <c>dmc campaign</c> the way <c>dmc digest</c> and <c>dmc pdf</c> do (see <see cref="Argparse"/>): an
@@ -103,7 +107,7 @@ internal static class CampaignArguments
     const string NeedVerb = "give export, import, show, standard, backups, backup, verify, compare, restore, close, links, check or sequel (try dmc campaign --help)";
 
     /// <summary>The message for a <c>sequel</c> without exactly one form (exit code 2).</summary>
-    internal const string NeedForm = "give one of --start, --list, --check or --sample";
+    internal const string NeedForm = "give one of --start, --list, --check, --sample or --place";
 
     /// <summary>The message for an <c>--as</c> that is not a valid campaign name (exit code 2); <see cref="CampaignImporter"/> says the same when it is called with one.</summary>
     internal const string AsMessage = "--as must be lowercase letters, digits and hyphens, starting with a letter or digit";
@@ -122,7 +126,7 @@ internal static class CampaignArguments
         Compare => ["--help", "--with", "--all"],
         Restore => ["--help", "--from", "--yes"],
         Close => ["--help", "--yes"],
-        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round"],
+        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--place"],
         _ => ["--help"],
     };
 
@@ -210,7 +214,7 @@ internal static class CampaignArguments
 
         string Value(string option) => values.GetValueOrDefault(option)!;
         if (verb == Sequel)
-            return SequelOf(target!, flags, Value("--round"));
+            return SequelOf(target!, flags, Value("--round"), Value("--place"));
         return verb switch
         {
             Export => new ExportRequest(target!, Value("--out"), flags.Contains("--force")),
@@ -229,19 +233,21 @@ internal static class CampaignArguments
     }
 
     /// <summary>
-    /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c> and <c>--sample</c>; <c>--all</c> only
-    /// with <c>--list</c>; <c>--round N</c>, N of 1 or more, only with <c>--sample</c>.
+    /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c>, <c>--sample</c> and
+    /// <c>--place FILE</c>; <c>--all</c> only with <c>--list</c>; <c>--round N</c>, N of 1 or more, only with <c>--sample</c>.
     /// </summary>
     /// <param name="name">The sequel's name.</param>
     /// <param name="flags">The flags given.</param>
     /// <param name="round">The value of <c>--round</c>, or null.</param>
+    /// <param name="place">The value of <c>--place</c>, or null.</param>
     /// <exception cref="DmcException">A usage mistake, exit code 2.</exception>
-    static SequelRequest SequelOf(string name, HashSet<string> flags, string? round)
+    static SequelRequest SequelOf(string name, HashSet<string> flags, string? round, string? place)
     {
-        var forms = new (string Flag, SequelForm Form)[]
+        var forms = new (bool Given, SequelForm Form)[]
         {
-            ("--start", SequelForm.Start), ("--list", SequelForm.List), ("--check", SequelForm.Check), ("--sample", SequelForm.Sample),
-        }.Where(f => flags.Contains(f.Flag)).ToList();
+            (flags.Contains("--start"), SequelForm.Start), (flags.Contains("--list"), SequelForm.List), (flags.Contains("--check"), SequelForm.Check),
+            (flags.Contains("--sample"), SequelForm.Sample), (place is not null, SequelForm.Place),
+        }.Where(f => f.Given).ToList();
         if (forms.Count != 1)
             throw Argparse.Usage(NeedForm);
         var form = forms[0].Form;
@@ -255,7 +261,7 @@ internal static class CampaignArguments
             if (!int.TryParse(round, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out number) || number < 1)
                 throw Argparse.Usage($"argument --round: must be a whole number of 1 or more, not {Maps.Py.Repr(round)}");
         }
-        return new SequelRequest(name, form, flags.Contains("--all"), number);
+        return new SequelRequest(name, form, flags.Contains("--all"), number, place);
     }
 
     /// <summary>What <c>--help</c> does: null, which means "print the help text". A value written after "=" is an error, as in argparse.</summary>

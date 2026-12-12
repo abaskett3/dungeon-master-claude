@@ -22,13 +22,13 @@ public sealed partial class ToolkitTests
         return text[start..end];
     }
 
-    /// <summary>§ 1c runs the four forms of <c>dmc campaign sequel</c>, writes the digest and keeps its progress in <c>import/progress.md</c>.</summary>
+    /// <summary>§ 1c runs the five forms of <c>dmc campaign sequel</c>, writes the digest and keeps its progress in <c>import/progress.md</c>.</summary>
     [TestMethod]
-    public void TheSequelSectionRunsTheFourForms()
+    public void TheSequelSectionRunsTheFiveForms()
     {
         string section = SequelSection();
         StringAssert.Contains(section, "dmc campaign sequel");
-        foreach (string form in new[] { "--start", "--list", "--check", "--sample", "--round" })
+        foreach (string form in new[] { "--start", "--list", "--check", "--sample", "--round", "--place" })
             StringAssert.Contains(section, form);
         StringAssert.Contains(section, "import/progress.md");
         StringAssert.Contains(section, "digests/");
@@ -68,16 +68,20 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// What the rehearsal on The Silver Egg found: each part's subagent re-read the whole growing digest (slower each part),
-    /// and judged a 36k-token <c>people.md</c> "about 20k". A subagent looks up only the subjects it adds to, and moves whole
-    /// subjects to the next part on each <c>too large:</c> line of <c>--check</c> before it ends.
+    /// Plan 357 (issue #198): a part retyped every line it copied, so the import took hours; now it writes a placement file
+    /// and <c>dmc campaign sequel --place</c> copies the lines and keeps the files under the cap. A part never edits a digest
+    /// file, so it no longer reads the digest's sections or moves subjects itself (the rehearsal's earlier fix, which this
+    /// replaces), and never reads the whole digest.
     /// </summary>
     [TestMethod]
-    public void EachPartLooksUpItsSubjectsAndKeepsTheFilesUnderTheCap()
+    public void EachPartPlacesItsLinesWithoutEditingTheDigest()
     {
         string section = SequelSection();
-        StringAssert.Contains(section, "finds that subject with `dmc lookup <folder> <heading>` or a search of the digest and reads only that section, never a whole digest file");
-        StringAssert.Contains(section, "for each `too large:` line, moves whole subjects from that file into the kind's next part");
+        StringAssert.Contains(section, "It writes no digest file: it writes `import/part-<N>.tsv`");
+        StringAssert.Contains(section, "runs `dmc campaign sequel <folder> --place import/part-<N>.tsv`, fixing each `refused:` line until it passes");
+        StringAssert.Contains(section, "(the format: `dmc campaign --help`)");
+        StringAssert.Contains(section, "placed as `text`");
+        Assert.DoesNotContain("moves whole subjects", section, "dmc moves subjects for size");
         Assert.DoesNotContain("what earlier parts wrote before adding to it", section, "a part never reads the whole digest");
     }
 

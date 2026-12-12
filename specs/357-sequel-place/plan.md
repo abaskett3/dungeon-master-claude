@@ -32,7 +32,7 @@ Bare line numbers are `SequelDigest.cs`'s.
 - **`kit/skills/dmc-new-campaign/SKILL.md` § 1c.**
   - Step 3 loses the lookup sentence (191 bytes), the `too large:` sentence (215) and `:47`'s `people-2` clause (117). New (172): "It writes no digest file: it writes `import/part-<N>.tsv` and runs `dmc campaign sequel <folder> --place import/part-<N>.tsv`, fixing each `refused:` line until it passes."
   - Bullets say "placed"; a log-only fact, merged or cut line is `text`. Part 1's secrets use kind `secrets`; step 5 fixes with `--place`.
-  - The format's one home is `.docs/dmc-reference.md`; help and § 1c point to it. A DMC folder has no `.docs/` (`.docs/architecture.md:58`), so the help line also names the columns.
+  - The format's one home is `.docs/dmc-reference.md`; the help points to it. A DMC folder has no `.docs/` (`.docs/architecture.md:58`), so the help line also names the columns, and § 1c points to the help (`dmc campaign --help`). (Corrected in the build: § 1c pointing to `.docs/` would name a file the part cannot read.)
 
 ## Simpler ways considered (Development 8)
 

@@ -10,9 +10,9 @@ namespace Dmc.Campaign;
 /// names into the digest, word for word from the closing backup, so the part writes one short line per source line or range
 /// instead of retyping it. FILE, relative to the sequel's folder (<c>import/part-&lt;N&gt;.tsv</c>), holds one tab-separated
 /// placement a line: <c>&lt;path&gt;:&lt;n&gt;[-&lt;m&gt;]</c> (an accounted source of the closed campaign, in the closing
-/// backup's line numbers) or <c>text</c> and the line to write; then a kind (<c>people</c>, <c>places</c>, <c>factions</c>,
-/// <c>items</c>, <c>world</c>, <c>secrets</c>) and the subject's heading; and, for <c>secrets</c> only, the outcome, written
-/// after the line as <c> Outcome: &lt;o&gt;</c>. Blank lines and lines starting with <c>#</c> are skipped.
+/// backup's line numbers) or <c>text</c>; then a kind (<c>people</c>, <c>places</c>, <c>factions</c>, <c>items</c>,
+/// <c>world</c>, <c>secrets</c>) and the subject's heading; for <c>text</c>, the line to write; and, for <c>secrets</c> only,
+/// the outcome, written after the line as <c> Outcome: &lt;o&gt;</c>. Blank lines and lines starting with <c>#</c> are skipped.
 /// </summary>
 /// <remarks>
 /// Every line is checked first; a bad one is refused with its reason and nothing is written. Then each unit goes at the end
@@ -51,7 +51,8 @@ internal static partial class SequelPlacement
     /// <param name="Written">The line as it is written: <c>- &lt;unit&gt;</c>, with the outcome for a secret, or <c>### &lt;unit&gt;</c> for a heading.</param>
     /// <param name="Unit">The unit it places: a section that holds it (<see cref="SequelDigest.Holds"/>), or holds the written line, skips it.</param>
     /// <param name="Copied">True for a unit copied from a source, false for a <c>text</c> line.</param>
-    sealed record PlacedLine(string Written, string Unit, bool Copied)
+    /// <param name="Heading">True for a heading copied in a range, written <c>### </c>.</param>
+    sealed record PlacedLine(string Written, string Unit, bool Copied, bool Heading = false)
     {
         /// <summary>The written line as a unit, as the digest's check reads it.</summary>
         public string WrittenUnit { get; } = ContentUnits.Normalise(Written)!;
@@ -181,7 +182,11 @@ internal static partial class SequelPlacement
         Dictionary<string, (List<(int Line, string Unit, bool Heading)> Units, int Lines)> cache, out Placement? placement)
     {
         placement = null;
-        string[] columns = line.Split('\t');
+        // Empty columns at the end, as a spreadsheet's trailing tab leaves, are no columns.
+        var split = line.Split('\t').ToList();
+        while (split.Count > 3 && split[^1].Trim().Length == 0)
+            split.RemoveAt(split.Count - 1);
+        string[] columns = [.. split];
         if (columns.Length < 3)
             return "give an address or text, a kind and a heading, separated by tabs";
         string address = columns[0].Trim();
@@ -228,7 +233,9 @@ internal static partial class SequelPlacement
             read = (SequelDigest.SourceUnits(path, text), text.TrimEnd('\n').Split('\n').Length);
             cache[path] = read;
         }
-        if (from < 1 || to < from)
+        if (from < 1)
+            return $"{address}: lines start at 1";
+        if (to < from)
             return $"{address}: the range runs backwards";
         if (to > read.Lines)
             return string.Create(CultureInfo.InvariantCulture, $"{address}: past the end of {path} ({read.Lines} lines)");
@@ -241,7 +248,7 @@ internal static partial class SequelPlacement
         if (kind == Secrets && units.FirstOrDefault(u => !u.Heading && u.Unit.Length < CampaignVerifier.ContainedFloor) is { Unit: { } shortOne })
             return $"{address}: a secret under {CampaignVerifier.ContainedFloor} characters is not found once its outcome follows (\"{shortOne}\"): place it as text and account it merged";
         placement = new Placement(kind, heading,
-            [.. units.Select(u => new PlacedLine(u.Heading ? "### " + u.Unit : "- " + u.Unit + tail, u.Unit, true))]);
+            [.. units.Select(u => new PlacedLine(u.Heading ? "### " + u.Unit : "- " + u.Unit + tail, u.Unit, true, u.Heading))]);
         return null;
     }
 
@@ -257,9 +264,13 @@ internal static partial class SequelPlacement
             if (!kinds.TryGetValue(placement.Kind, out var files))
                 kinds[placement.Kind] = files = Load(source.DigestFolder, placement.Kind);
             var (file, section) = Find(files, placement.Heading) ?? NewSection(source, files, placement);
-            foreach (var line in placement.Lines)
+            for (int i = 0; i < placement.Lines.Count; i++)
             {
-                if (section.Units.Contains(line.WrittenUnit) || section.Units.Any(u => SequelDigest.Holds(u, line.Unit)))
+                var line = placement.Lines[i];
+                // A range's heading is skipped only when its lines are too, so lines written are never left under
+                // another heading that happens to come last in the section.
+                var group = line.Heading ? placement.Lines.Skip(i + 1).TakeWhile(l => !l.Heading).ToList() : [];
+                if (Held(section, line) && group.All(l => Held(section, l)))
                 {
                     skipped++;
                     continue;
@@ -304,6 +315,12 @@ internal static partial class SequelPlacement
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"(+{notes.Count - Cap} more)"));
         return lines;
     }
+
+    /// <summary>True when a section already holds a line: its written form, or its unit as <see cref="SequelDigest.Holds"/> tests a copy.</summary>
+    /// <param name="section">The subject's section.</param>
+    /// <param name="line">The line to place.</param>
+    static bool Held(Section section, PlacedLine line) =>
+        section.Units.Contains(line.WrittenUnit) || section.Units.Any(u => SequelDigest.Holds(u, line.Unit));
 
     /// <summary>The section of a subject in a kind's files, its heading compared ignoring case; the first when there are two.</summary>
     /// <param name="files">The kind's files, by number.</param>

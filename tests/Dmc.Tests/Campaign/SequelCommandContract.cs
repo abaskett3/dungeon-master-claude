@@ -243,7 +243,7 @@ public abstract partial class SequelCommandContract
         foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE" })
             StringAssert.Contains(result.Stdout, "dmc campaign " + form);
         StringAssert.Contains(result.Stdout, "path:N or path:N-M");
-        StringAssert.Contains(result.Stdout, "factions, items, world, secrets)");
+        StringAssert.Contains(result.Stdout, "world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last");
     }
 
     /// <summary>Writes a placement file in the sequel's <c>import/</c>.</summary>

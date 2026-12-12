@@ -52,6 +52,7 @@ public sealed class SequelPlacementTests
     static void WriteDigest(MigrationRoot root, string file, string text) =>
         File.WriteAllBytes(Path.Combine(DigestFolder(root), file), new UTF8Encoding(false).GetBytes(text));
 
+    /// <summary>A line is copied word for word under its subject, in a new file of its kind that opens with its title.</summary>
     [TestMethod]
     public void ALineIsCopiedUnderItsSubjectInANewFile()
     {
@@ -68,6 +69,7 @@ public sealed class SequelPlacementTests
             Digest(root, "world.md"));
     }
 
+    /// <summary>A range's heading is written <c>### </c> with its lines, so <c>--check</c> never counts it as a subject.</summary>
     [TestMethod]
     public void ARangesHeadingsAreWrittenBelowTheSubjectsLevel()
     {
@@ -86,6 +88,7 @@ public sealed class SequelPlacementTests
         Assert.DoesNotContain("heading twice", check.Stdout, "a range's heading is no subject");
     }
 
+    /// <summary>A record's line is copied as its fact or entry, worded as the record's print words it; a row is no line to copy.</summary>
     [TestMethod]
     public void ARecordsFactIsCopiedAsItsPrintWordsIt()
     {
@@ -104,6 +107,7 @@ public sealed class SequelPlacementTests
         Assert.AreEqual("refused: line 1: records/wren.json:5: no line to copy there", bad.StdoutLines.Single(), "a row is no unit");
     }
 
+    /// <summary>A <c>text</c> line is written as given, and a secret ends with <c> Outcome: </c> and still counts as copied.</summary>
     [TestMethod]
     public void ATextLineAndASecretsOutcomeAreWritten()
     {
@@ -124,6 +128,7 @@ public sealed class SequelPlacementTests
         Assert.DoesNotContain("Marta the ferrywoman", list.Stdout, "a secret with its outcome is copied");
     }
 
+    /// <summary>A subject's heading is found ignoring case, and keeps the spelling it was first written with.</summary>
     [TestMethod]
     public void AHeadingIsFoundIgnoringCaseAndKeepsItsFirstSpelling()
     {
@@ -137,6 +142,7 @@ public sealed class SequelPlacementTests
             "- Rook owes Brannoc 40 gp for the silvered spear. (s1.1)\n", Digest(root, "people.md"));
     }
 
+    /// <summary>A fact two subjects share goes under both: the skip looks only at the subject's own section.</summary>
     [TestMethod]
     public void AFactTwoSubjectsShareGoesUnderBoth()
     {
@@ -149,6 +155,7 @@ public sealed class SequelPlacementTests
         Assert.AreEqual(2, people.Split("- Brannoc Ashby is the smith").Length - 1, people);
     }
 
+    /// <summary>A hand-written file keeps what is above its first heading, CRLF and all, and a heading inside a comment is no subject.</summary>
     [TestMethod]
     public void AHandWrittenFileKeepsItsTopAndAHeadingInACommentIsNoSubject()
     {
@@ -162,6 +169,7 @@ public sealed class SequelPlacementTests
             "## Rook\n\n- Rook owes Brannoc 40 gp for the silvered spear. (s1.1)\n", Digest(root, "people.md"));
     }
 
+    /// <summary>A new subject goes in the kind's last file by number, not by name; a known subject's line goes at the end of its section.</summary>
     [TestMethod]
     public void ANewSubjectGoesInTheKindsLastFileByNumber()
     {
@@ -185,6 +193,7 @@ public sealed class SequelPlacementTests
     static string Filler(string heading, int lines) =>
         $"## {heading}\n\n" + string.Concat(Enumerable.Range(0, lines).Select(i => $"- {heading} filler line {i}: {new string('x', 80)}\n"));
 
+    /// <summary>A section that a line takes past the Read cap mark moves, whole, to a new file, and <c>--check</c> passes its size and headings.</summary>
     [TestMethod]
     public void ASectionThatWouldPassTheCapMovesWhole()
     {
@@ -204,6 +213,7 @@ public sealed class SequelPlacementTests
         Assert.DoesNotContain("heading twice", check.Stdout, check.Stdout);
     }
 
+    /// <summary>A subject over the cap alone keeps a file to itself, a later new subject goes to the next file, and <c>--check</c> names it <c>too large:</c>.</summary>
     [TestMethod]
     public void ASubjectOverTheCapAloneGetsItsOwnFileAndCheckNamesIt()
     {
@@ -222,6 +232,7 @@ public sealed class SequelPlacementTests
         StringAssert.Contains(check.Stdout, $"too large: digests/{ClosedName}/people-2.md");
     }
 
+    /// <summary>Placing the same file again skips every line and changes no file.</summary>
     [TestMethod]
     public void ARerunChangesNothing()
     {
@@ -236,6 +247,7 @@ public sealed class SequelPlacementTests
         CollectionAssert.AreEqual(before, DmcFolders.SnapshotAll(root.Folder));
     }
 
+    /// <summary>Every bad line is refused with its reason, all in one run, and nothing is written.</summary>
     [TestMethod]
     public void EachBadLineIsRefusedAndNothingIsWritten()
     {
@@ -285,6 +297,42 @@ public sealed class SequelPlacementTests
         CollectionAssert.AreEqual(before, after, "a refused file writes nothing");
     }
 
+    /// <summary>
+    /// A range's heading that its section already holds is written again when lines under it are new, so they never land
+    /// under the sub-heading that happens to come last (the code review's finding); when its lines are held too, it is skipped.
+    /// </summary>
+    [TestMethod]
+    public void ARangesHeadingIsSkippedOnlyWithItsLines()
+    {
+        using var root = new MigrationRoot();
+        Started(root);
+        var result = Place(root, "story/canon.md:9-11\tpeople\tTarnhold folk", "story/canon.md:31-33\tpeople\tTarnhold folk",
+            "character-sheets/npc-brannoc.md:9-11\tpeople\tTarnhold folk");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        StringAssert.EndsWith(Digest(root, "people.md"), "### Prices, debts and promises\n- Rook owes Brannoc 40 gp for the silvered spear. (s1.1)\n" +
+            "### Playing them\n- **Appearance**: bald, soot in his beard, forearms like hams\n");
+        WriteDigest(root, "people.md", Digest(root, "people.md") + "### Elsewhere\n- a later line\n");
+        var again = Place(root, "story/canon.md:9-12\tpeople\tTarnhold folk", "story/canon.md:14-17\tpeople\tTarnhold folk");
+        Assert.AreEqual(0, again.ExitCode, again.ToString());
+        StringAssert.StartsWith(again.StdoutLines[0], $"placed digests/{ClosedName}/: 6 lines (5 copied, 0 written, 1 already there)");
+        StringAssert.EndsWith(Digest(root, "people.md"), "### Elsewhere\n- a later line\n### People\n- Marta Greel runs the ferry across Grey Tarn. (s1.2)\n### Places\n" +
+            "- Tarnhold is a walled village on the north shore of Grey Tarn. (s1.1)\n- The Ember Wood lies a day's walk south of the tarn. (s2.1)\n");
+    }
+
+    /// <summary>Empty columns at the end of a line, as a spreadsheet's trailing tab leaves, are ignored; line 0 is refused for what it is.</summary>
+    [TestMethod]
+    public void TrailingEmptyColumnsAreIgnoredAndLinesStartAtOne()
+    {
+        using var root = new MigrationRoot();
+        Started(root);
+        var bad = Place(root, "story/canon.md:7\tworld\tRulings\t\t", "story/canon.md:0-3\tworld\tRulings");
+        Assert.AreEqual(1, bad.ExitCode, bad.ToString());
+        CollectionAssert.AreEqual(new[] { "refused: line 2: story/canon.md:0-3: lines start at 1" }, bad.StdoutLines);
+        var good = Place(root, "story/canon.md:7\tworld\tRulings\t");
+        Assert.AreEqual(0, good.ExitCode, good.ToString());
+    }
+
+    /// <summary><c>--place</c> refuses a digest that was never started and a placement file that is missing.</summary>
     [TestMethod]
     public void AMissingFileOrIndexIsRefused()
     {

@@ -70,8 +70,8 @@ public sealed partial class ToolkitTests
     /// <summary>
     /// Plan 357 (issue #198): a part retyped every line it copied, so the import took hours; now it writes a placement file
     /// and <c>dmc campaign sequel --place</c> copies the lines and keeps the files under the cap. A part never edits a digest
-    /// file, so it no longer reads the digest's sections or moves subjects itself (the rehearsal's earlier fix, which this
-    /// replaces), and never reads the whole digest.
+    /// file, so it no longer moves subjects itself (the rehearsal's earlier fix, which this replaces); it still finds the
+    /// heading an earlier part placed a subject under, and never reads the whole digest.
     /// </summary>
     [TestMethod]
     public void EachPartPlacesItsLinesWithoutEditingTheDigest()
@@ -81,6 +81,8 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(section, "runs `dmc campaign sequel <folder> --place import/part-<N>.tsv`, fixing each `refused:` line until it passes");
         StringAssert.Contains(section, "(the format: `dmc campaign --help`)");
         StringAssert.Contains(section, "placed as `text`");
+        StringAssert.Contains(section, "A subject an earlier part placed keeps its heading: find it with `dmc lookup <folder> <heading>`", "the code review's finding: a later part reuses a heading");
+        StringAssert.Contains(section, "a `too large:` file of one subject is cut by merging or dropping its superseded lines, never split");
         Assert.DoesNotContain("moves whole subjects", section, "dmc moves subjects for size");
         Assert.DoesNotContain("what earlier parts wrote before adding to it", section, "a part never reads the whole digest");
     }

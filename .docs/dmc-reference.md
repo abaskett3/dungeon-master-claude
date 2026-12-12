@@ -682,7 +682,7 @@ from the closing backup, so the part writes one short line per source line or ra
 as every form does, and also when the digest has no `index.md` (`digests/<OTHER>/index.md is missing (dmc campaign
 sequel NAME --start writes it)`) or FILE is missing (`no placement file FILE in adventures/NAME/`). FILE is relative to
 NAME's folder; § 1c writes `import/part-<N>.tsv`. This is the format's one home; `dmc campaign --help` names its columns.
-One placement a line, its columns separated by tabs; a blank line and a line starting with `#` are skipped:
+One placement a line, its columns separated by tabs (empty columns at the end are ignored); a blank line and a line starting with `#` are skipped:
 
 | Columns | What is written |
 |---|---|
@@ -694,7 +694,7 @@ The kind is one of `people`, `places`, `factions`, `items`, `world` and `secrets
 `## `. Every line is checked before anything is written. Each bad one prints `refused: line N: <reason>` (at most 40,
 then `(+N more)`) and the command exits 1 with `place refused: N lines`, writing nothing. A line is refused when it has
 fewer than three columns or too many; its address is not `path:N`, `path:N-M` or `text`, names a file that is not
-accounted, runs backwards or past the file's end, or holds no unit; a single line is a heading (copy it in a range with
+accounted, starts before line 1, runs backwards or past the file's end, or holds no unit; a single line is a heading (copy it in a range with
 its lines, or account it); the kind is unknown; the heading is empty or starts with `#`; a `text` line has no text; a
 secret has no outcome, or a line that is not a secret has one; or a secret is under 20 characters, since with its
 outcome after it its line no longer holds it as a copy (place it as `text` and account it `merged`).
@@ -703,7 +703,7 @@ Each unit goes at the end of its subject's `## ` section, the heading found in t
 its first spelling, or in a new section at the end of the kind's last file by number (`people.md`, `people-2.md`, ...
 `people-10.md`); a kind with no file gets `<kind>.md`, opening `# <Kind> of OTHER`. A unit the subject's own section
 already holds (the same line, or inside a longer one at 20 characters or more) is skipped, so a rerun changes nothing
-and a fact two sheets share goes under both. When a line takes a file past the Read cap mark (18,000 tokens, as `--check`
+and a fact two sheets share goes under both; a range's heading is skipped only when its lines are too. When a line takes a file past the Read cap mark (18,000 tokens, as `--check`
 measures it), its section moves, whole, to the end of the kind's last file if it fits there, else to a new
 `<kind>-N.md`, so every file keeps whole subjects. A section over the mark alone keeps a file to itself, and `--check`'s
 `too large:` line sends it back to DMC. `--place` only adds and moves sections; a misplaced line is DMC's to move by hand.

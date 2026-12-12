@@ -292,7 +292,7 @@ with its `sN.M`. Plans the story overtook, scene and combat state, a dead charac
 the logs, maps, `import/`, `exports/`, `backups/`, the module's own text and whatever the closing save named as not
 canon are left out. Every line of the brief keeps its `sN` or `sN.M` and names the campaign it came from. A part
 edits no digest file: it writes `import/part-<N>.tsv`, a placement a line (a source line or range of the closing backup,
-or `text` and a line DMC wrote, with its kind and subject), and `sequel --place` copies the lines word for word under
+or `text`; then its kind and subject, and for `text` the line DMC wrote), and `sequel --place` copies the lines word for word under
 their subjects, skips a line its subject already holds, and moves whole subjects to the kind's last or a new file to
 keep each under the Read cap mark ([dmc-reference.md](dmc-reference.md#a-sequels-import) has the format). A subject
 over the mark alone gets a file of its own, which `sequel --check` names `too large:` for DMC to trim. Without subagents, the

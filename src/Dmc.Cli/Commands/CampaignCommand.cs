@@ -108,9 +108,9 @@ closed campaign it continues.
                 sequel: start the digest, check it, or draw the sample test
   --round       sequel --sample: the round to draw, 1 or more (default 1); a new round is a new draw
   --place       sequel: the placement file, relative to adventures/NAME/ (import/part-N.tsv). One line each, tab-separated:
-                path:N or path:N-M (closing backup line numbers) or text and the line, then a kind (people, places,
-                factions, items, world, secrets), the subject's heading, and for secrets its outcome. The full format:
-                .docs/dmc-reference.md in the DMC repository, § A sequel's import
+                path:N or path:N-M (closing backup line numbers) or text; a kind (people, places, factions, items,
+                world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last.
+                The full format: .docs/dmc-reference.md in the DMC repository, § A sequel's import
   --from        restore: the backup to restore (default: the one of the unfinished migration, else the latest)
   --yes         restore, close: do it; without it nothing changes
 

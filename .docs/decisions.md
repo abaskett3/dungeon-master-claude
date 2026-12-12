@@ -1541,6 +1541,18 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none; `(to X)` and the records are unchanged.
 - **Source:** Issue #371; `specs/069-sample-third-person/plan.md`; the maintainer's OK in the project thread, 2026-12-11.
 
+## Hex maps, opt-in beside squares (issue #373, plan 070)
+
+- **Date:** 2026-12-11
+- **Decision:** A map file may say `"hex": true` (5 or 30 ft only): pointy-top hexes, rows 2, 4, 6... shifted half a hex right, cells named as on squares, distances in hex steps, sizes 2, 3 and 4 covering 3, 7 and 12 hexes (2024 DMG, p. 44), auras covering every hex within reach. A `Map grid` line in the player options (`square` by default) tells DMC to write the key in new places; a saved place keeps its grid, and a scene cannot change its place's. The DMG's rulings for areas and cover on hexes (pp. 44-45) are written in `map-format.md` for DMC's own rulings; `dmc` computes neither.
+- **The maintainer's rulings (2026-12-11, #373):** square stays the default and hex is the player's choice; the plan's recommendations for the two open questions were taken (the setting is `Map grid: square`; the Gargantuan footprint follows the DMG's diagram).
+- **Reason:** The DMG offers hexes as an alternative to squares for tactical maps (p. 44), and some players prefer them. Squares stay the default because "dungeon corridors with straight walls and right angles don't map easily onto hexes" (p. 44).
+- **Rejected:** a `dmc map --hex` flag with nothing in the file (the Stop hook's `dmc redraw` reads only the file, so it would draw squares); hex drawing with square distances; a second renderer; flat-top hexes in offset columns (rows would no longer be the file's strings); overland hex maps (overland distance is a straight line, and hex crawling is a travel procedure, not a drawing).
+- **The Gargantuan shape:** the 12 hexes are three in each of four rows. The DMG gives only the count in its text and the shape in a picture, which could not be read reliably from the text tools used here; the maintainer can compare it with the p. 44 diagram.
+- **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-draw-map/SKILL.md` +253 bytes (11,562 to 11,815), paid when the skill loads; `map-format.md` +1,179 bytes, read only when DMC needs the full format; `templates/player-options.md` +40 bytes, which is read at every resume only where a new `adventures/player-options.md` is made from it.
+- **Migration:** none. `"hex"` is optional and its absence means squares; the `Map grid` line is optional and its absence means squares.
+- **Source:** Issue #373; `specs/070-hex-maps/plan.md`; 2024 DMG ch. 2, "Miniatures", pp. 44-45, and 2024 PHB ch. 1, "Playing on a Grid".
+
 ## Places that matter get a record, printed when the scene names them (issue #182, plan 182)
 
 - **Date:** 2026-12-11

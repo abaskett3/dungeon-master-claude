@@ -10,7 +10,7 @@ namespace Dmc.Tests.Campaign;
 [TestClass]
 public sealed class BackupTests
 {
-    /// <summary>Puts stand-in backups in a campaign's <c>backups/</c>, with names a day apart in 2020, oldest first, each with its companions.</summary>
+    /// <summary>Puts stand-in backups in a campaign's backups folder, with names a day apart in 2020, oldest first, each with its companions.</summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="count">How many.</param>
     /// <returns>Their file names, oldest first.</returns>
@@ -79,7 +79,7 @@ public sealed class BackupTests
         string closing = ClosedCampaign.Read(root.Campaign())!.Backup;
         var result = MigrationRoot.Run("backups", MigrationRoot.Name);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        string[] expected = [$"{count} backups", .. names, $"closed: backups/{closing}"];
+        string[] expected = [$"{count} backups", .. names, $"closed: exports/backups/rorn/{closing}"];
         CollectionAssert.AreEqual(expected, result.StdoutLines);
     }
 
@@ -118,7 +118,7 @@ public sealed class BackupTests
         string stamp = file["rorn_backup_".Length..^4];
         var taken = DateTime.ParseExact(stamp, "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture);
         Assert.IsLessThan(5, Math.Abs((taken - before).TotalSeconds), "the name is the local time of the backup");
-        CollectionAssert.AreEqual(new[] { $"backed up rorn: {files} files to backups/{file}" }, result.StdoutLines);
+        CollectionAssert.AreEqual(new[] { $"backed up rorn: {files} files to exports/backups/rorn/{file}" }, result.StdoutLines);
         Assert.IsTrue(File.Exists(root.InBackups(file + ".migrating")), "the mark is written");
 
         // The backup is a whole export of the campaign, .standard included, and dmc campaign show reads it.
@@ -224,7 +224,8 @@ public sealed class BackupTests
     {
         using var root = new MigrationRoot();
         root.WriteCampaign();
-        // backups/ is a file, so the folder cannot be made.
+        // The backups folder is a file, so the folder cannot be made.
+        Directory.CreateDirectory(Path.GetDirectoryName(root.Backups())!);
         File.WriteAllText(root.Backups(), "in the way");
         var result = MigrationRoot.Run("backup", MigrationRoot.Name, "--prune", "old");
         Assert.AreEqual(1, result.ExitCode);

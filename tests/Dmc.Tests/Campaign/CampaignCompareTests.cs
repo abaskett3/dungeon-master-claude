@@ -186,8 +186,8 @@ public sealed class CampaignCompareTests
     }
 
     /// <summary>
-    /// An import of the closing backup's copy in <c>exports/</c> has no <c>backups/</c>: compare and verify both find the copy
-    /// with no file named (spec 033 FR-003, FR-007).
+    /// An import of the closing backup under another name has no backups folder of its own: compare and verify both find the
+    /// closing backup in the folder of the campaign it was taken of, with no file named (spec 033 FR-003, FR-007; spec 062).
     /// </summary>
     [TestMethod]
     public void AnImportedClosedCampaignFindsItsClosingBackupInExports()
@@ -196,7 +196,7 @@ public sealed class CampaignCompareTests
         root.WriteCampaign();
         Assert.AreEqual(0, MigrationRoot.Run("close", MigrationRoot.Name, "--yes").ExitCode);
         string backup = ClosedCampaign.Read(root.Campaign())!.Backup;
-        Assert.AreEqual(0, MigrationRoot.Run("import", Path.Combine(root.Folder, "exports", backup), "--as", "rorn-copy").ExitCode);
+        Assert.AreEqual(0, MigrationRoot.Run("import", root.InBackups(backup), "--as", "rorn-copy").ExitCode);
         Assert.IsFalse(File.Exists(root.InBackups(backup, "rorn-copy")));
 
         var compare = MigrationRoot.Run("compare", "rorn-copy");
@@ -208,7 +208,7 @@ public sealed class CampaignCompareTests
         CollectionAssert.AreEqual(new[] { $"verified rorn-copy: closed, 5 files match {backup}" }, verify.StdoutLines);
     }
 
-    /// <summary>A closing backup in neither <c>backups/</c> nor <c>exports/</c> needs <c>--with</c>, which then works.</summary>
+    /// <summary>A closing backup in neither <c>exports/backups/</c> nor <c>exports/</c> needs <c>--with</c>, which then works.</summary>
     [TestMethod]
     public void AClosingBackupInNeitherFolderNeedsWith()
     {
@@ -218,11 +218,10 @@ public sealed class CampaignCompareTests
         string backup = ClosedCampaign.Read(root.Campaign())!.Backup;
         string moved = Path.Combine(root.Folder, "moved.zip");
         File.Move(root.InBackups(backup), moved);
-        File.Delete(Path.Combine(root.Folder, "exports", backup));
 
         var result = MigrationRoot.Run("compare", MigrationRoot.Name);
         Assert.AreEqual(1, result.ExitCode);
-        Assert.AreEqual($"dmc campaign: no backup {backup} in backups/ or exports/: name it with --with", result.Stderr.TrimEnd());
+        Assert.AreEqual($"dmc campaign: no backup {backup} in exports/backups/ or exports/: name it with --with", result.Stderr.TrimEnd());
         Assert.AreEqual(0, MigrationRoot.Run("compare", MigrationRoot.Name, "--with", moved).ExitCode);
     }
 
@@ -265,7 +264,7 @@ public sealed class CampaignCompareTests
         Assert.AreEqual("dmc campaign: unrecognized arguments: --list", result.Stderr.TrimEnd());
     }
 
-    /// <summary>On a closed campaign, a bare file name given to <c>--with</c> is found in <c>exports/</c> too, as the default is.</summary>
+    /// <summary>On a closed campaign, a bare file name given to <c>--with</c> is found in another campaign's backups folder too, as the default is.</summary>
     [TestMethod]
     public void ABareWithNameOnAClosedCampaignIsFoundInExports()
     {
@@ -273,7 +272,7 @@ public sealed class CampaignCompareTests
         root.WriteCampaign();
         Assert.AreEqual(0, MigrationRoot.Run("close", MigrationRoot.Name, "--yes").ExitCode);
         string backup = ClosedCampaign.Read(root.Campaign())!.Backup;
-        Assert.AreEqual(0, MigrationRoot.Run("import", Path.Combine(root.Folder, "exports", backup), "--as", "rorn-copy").ExitCode);
+        Assert.AreEqual(0, MigrationRoot.Run("import", root.InBackups(backup), "--as", "rorn-copy").ExitCode);
         var compare = MigrationRoot.Run("compare", "rorn-copy", "--with", backup);
         Assert.AreEqual(0, compare.ExitCode, compare.ToString());
         var verify = MigrationRoot.Run("verify", "rorn-copy", "--backup", backup);

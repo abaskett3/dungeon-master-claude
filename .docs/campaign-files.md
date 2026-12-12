@@ -8,10 +8,18 @@ Everything below is in a **DMC folder**, the folder a player plays in (written b
 
 `feedback/` sits in the DMC folder, beside `adventures/`. It is not part of any campaign: feedback about how DMC itself runs the game is kept there (see [Feedback entries](#feedback-entries)), never in a campaign folder.
 
-`exports/` sits in the DMC folder too. `dmc campaign export` writes its ZIP files there, one per export (`<campaign>-<YYYYMMDDHHmm>.zip`), and `dmc campaign close` puts the copy of a closing backup there (`<campaign>_closed_<yyyyMMddHHmmss>.zip`). Each file holds a whole campaign, `story/dm-notes.md` and other spoilers included, and is not part of any campaign; keep copies outside `adventures/`, where DMC would search them. `dmc sheet` writes printable character sheets to `exports/sheets/<campaign>/` (`<sheet>.html`, `party.html` or `sheets.html`, each replaced by the next export of the same name); these hold only what the player character could know, so they are safe to share with the player.
+`exports/` sits in the DMC folder too. `dmc campaign export` writes its ZIP files there, one per export (`<campaign>-<YYYYMMDDHHmm>.zip`), and every campaign's backups, its closing backup included, are in `exports/backups/<campaign>/` (spec 062, issue #353; before it they were in the campaign's own `backups/`, which any `dmc campaign`, `calendar` or `records` command now moves here, and a close also put a copy of the closing backup in `exports/`, which stays where it is). Each file holds a whole campaign, `story/dm-notes.md` and other spoilers included, and is not part of any campaign; keep copies outside `adventures/`, where DMC would search them. `dmc sheet` writes printable character sheets to `exports/sheets/<campaign>/` (`<sheet>.html`, `party.html` or `sheets.html`, each replaced by the next export of the same name); these hold only what the player character could know, so they are safe to share with the player.
 
 ```
-exports/                     one ZIP per dmc campaign export, and the copy of each closing backup, in the DMC folder (whole campaigns, spoilers included)
+exports/                     one ZIP per dmc campaign export, in the DMC folder (whole campaigns, spoilers included)
+  backups/<campaign>/        the campaign's backups (dmc campaign backup, close); never exported
+    <campaign>_backup_<yyyyMMddHHmmss>.zip   a whole campaign export, checked when written; with its play logs after backup --play-logs
+    <campaign>_closed_<yyyyMMddHHmmss>.zip   only for a closed campaign: the closing backup, with its play logs, never counted, pruned or removed
+    <backup>.zip.migrating                   a migration from this backup is under way (only when one was pending)
+    <backup>.zip.accounting.tsv              what the migration reworded or dropped, written by DMC
+    <backup>.zip.verified.tsv                the migrated campaign's files and hashes, written by a passing verify
+    <backup>.zip.records-draft.json, .sheets-draft.json   what dmc records draft proposes for migrations 010 and 011
+    <campaign>.calendar-draft.md, <campaign>.calendar.json   dmc calendar draft's change list and calendar (migration 012)
   sheets/<campaign>/         printable character sheets dmc sheet writes (no spoilers)
 adventures/
   .gitignore, .gitattributes  only when the player keeps adventures/ in git: their copies of templates/adventures.gitignore and templates/adventures.gitattributes
@@ -27,12 +35,6 @@ adventures/
     .standard                the campaign's standard: one whole number (no file means 1); written by dmc campaign verify and standard --init
     .closed                  only in a closed campaign: when it was closed and its closing backup; written by dmc campaign close --yes, never removed
     calendar.json            the campaign's calendar, its own week, the weekday reference, and in a converted campaign its old calendar and spans (specs 037, 056); see The calendar
-    backups/                 backups of the campaign taken before a migration (dmc campaign backup); never exported
-      <campaign>_backup_<yyyyMMddHHmmss>.zip   a whole campaign export, checked when written
-      <campaign>_closed_<yyyyMMddHHmmss>.zip   only in a closed campaign: the closing backup, never counted, pruned or removed
-      <backup>.zip.migrating                   a migration from this backup is under way (only when one was pending)
-      <backup>.zip.accounting.tsv              what the migration reworded or dropped, written by DMC
-      <backup>.zip.verified.tsv                the migrated campaign's files and hashes, written by a passing verify
     player-options.md        this campaign's settings and overrides
     game-state.md            the present moment
     character-sheets/
@@ -128,13 +130,13 @@ verified or restored), or `closed: <time>` for a closed campaign, which is never
 | File | What reads and writes it |
 |---|---|
 | `.standard` | Written only by `dmc campaign verify` on a pass and by `dmc campaign standard NAME --init` (the new-campaign skill); restored with a backup. Read by `standard`, `verify`, `import`, `refresh` and `update`. DMC never edits it. |
-| `backups/<campaign>_backup_<stamp>.zip` | Written by `dmc campaign backup`, a campaign export checked whole. Removed only by `backup --prune`, on the player's yes to the question `dmc campaign backups` prints when three or more are kept. Read by `verify`, `restore` and `compare`. Never part of an export or of another backup; an import of an export made by an older `dmc` that holds one leaves it out. Ordered by the UTC time in its manifest. `compare` checks the campaign against the latest one, or the one `--with` names, and writes nothing. |
-| `backups/<backup>.zip.migrating` | Written by `backup` when the campaign is behind the kit; every mark of the campaign is removed by a passing `verify` or by any `restore`. While it exists the migration is unfinished: `backup` refuses, and `verify` and `restore` use that backup. |
-| `backups/<backup>.zip.accounting.tsv` | Written by DMC during a migration, one tab-separated line per unit the migration did not keep verbatim: `<id>`, `reworded` or `dropped:<class>`, and an anchor or a reason; `skipped`, a file and a reason for a file left unmigrated. `verify` reads it. |
-| `backups/<backup>.zip.verified.tsv` | Written by a passing `verify`: each campaign file's path and SHA-256. `restore` reads it to warn about play since the migration. |
+| `exports/backups/<campaign>/<campaign>_backup_<stamp>.zip` | Written by `dmc campaign backup`, a campaign export checked whole; with `--play-logs` it holds the campaign's play logs too (see [Play logs in a backup](#play-logs-in-a-backup)). Removed only by `backup --prune`, on the player's yes to the question `dmc campaign backups` prints when three or more are kept. Read by `verify`, `restore` and `compare`. Never part of an export or of another backup; an import of an export made by an older `dmc` that holds one leaves it out. Ordered by the UTC time in its manifest. `compare` checks the campaign against the latest one, or the one `--with` names, and writes nothing. |
+| `<backup>.zip.migrating` | Written by `backup` when the campaign is behind the kit; every mark of the campaign is removed by a passing `verify` or by any `restore`. While it exists the migration is unfinished: `backup` refuses, and `verify` and `restore` use that backup. |
+| `<backup>.zip.accounting.tsv` | Written by DMC during a migration, one tab-separated line per unit the migration did not keep verbatim: `<id>`, `reworded` or `dropped:<class>`, and an anchor or a reason; `skipped`, a file and a reason for a file left unmigrated. `verify` reads it. |
+| `<backup>.zip.verified.tsv` | Written by a passing `verify`: each campaign file's path and SHA-256. `restore` reads it to warn about play since the migration. |
 
-A backup's companion files go with it when it is pruned. Verification compares the campaign's files without `backups/`
-and `.standard`. The procedure is the `dmc-migrate-campaign` skill; the commands are in
+A backup's companion files sit beside it and go with it when it is pruned. Verification compares the campaign's files
+without `.standard` (and without a `backups/` folder of before spec 062, should one still be there). The procedure is the `dmc-migrate-campaign` skill; the commands are in
 [dmc-reference.md](dmc-reference.md#migrations), and the user guide says what the player sees.
 
 ## Closing a campaign
@@ -153,14 +155,15 @@ The closing save moves nothing to `story/canon-archive.md` or to a sheet's `-his
 and adds no planned break: a closed campaign is never resumed into play. There is no template change, so open campaigns
 need no migration.
 
-`dmc campaign close <campaign> --yes` then writes the two copies of the closing backup, each checked, and the mark
-last, so a failure, or the close being stopped part-way, leaves the campaign open; a failure removes what the run wrote.
+`dmc campaign close <campaign> --yes` then writes the closing backup, with the campaign's play logs, checks it, and
+writes the mark last, so a failure, or the close being stopped part-way, leaves the campaign open; a failure removes what
+the run wrote. Only then does it remove the play logs it holds from Claude Code's folder (see
+[Play logs in a backup](#play-logs-in-a-backup)); a removal that fails leaves the campaign closed and is reported.
 
 | File | What reads and writes it |
 |---|---|
 | `.closed` | One line, `<UTC time> <closing backup file name>`. Written only by `close --yes`; nothing removes it. Its presence closes the campaign: every `dmc` command that writes under the folder refuses, `standard` prints `closed: <time>`, resume says the campaign is closed and offers a sequel, and DMC is told never to change its files (`CLAUDE.md` § Accuracy) and is denied edits to the mark. Travels with every export, so an import of a closing backup is closed too. |
-| `backups/<campaign>_closed_<stamp>.zip` | The closing backup: an export of the campaign with its mark, checked whole. Its name is outside the counted backups' pattern, so no prune ever removes it. `verify` and `compare` compare the campaign with it, byte for byte, and write nothing; when it is not in `backups/` (an import of its copy) they use the copy of the same name in `exports/`. |
-| `exports/<campaign>_closed_<stamp>.zip` | A byte copy of the closing backup in the DMC folder, checked by SHA-256, so the campaign survives losing its folder. Keep a further copy somewhere else. |
+| `exports/backups/<campaign>/<campaign>_closed_<stamp>.zip` | The closing backup: an export of the campaign with its mark and its play logs, checked whole. It is outside `adventures/`, so the campaign survives losing its folder, and outside git; keep a further copy somewhere else. Its name is outside the counted backups' pattern, so no prune ever removes it. `verify`, `compare` and `sequel` compare the campaign with it, byte for byte, and write nothing; when it is not in the campaign's own folder (an import under another name) they look in every campaign's folder under `exports/backups/`, then in `exports/`, where a close before spec 062 put a copy. A sequel that finds it nowhere asks the player where it is (`sequel --start --backup FILE`) and copies it in. |
 
 A sequel is a new campaign whose `player-options.md` Continues line names the closed one. It starts by importing the
 closed campaign into a brief, folded into its own files, and a digest ([A digest](#a-digest)); `dmc recall` searches
@@ -184,20 +187,47 @@ writes it into an older campaign.
 A campaign that kept another calendar also holds, after migration 012, the `old` calendar, its `spans` with their
 anchors, the `lines` rules and the `holidays` it was converted by, as a record of the player's rulings
 (`templates/calendar.md` § Converting another calendar). The conversion is `dmc calendar draft` and `apply`
-([dmc-reference.md](dmc-reference.md#calendar)): a change list in `backups/<campaign>.calendar-draft.md` that the
+([dmc-reference.md](dmc-reference.md#calendar)): a change list in `exports/backups/<campaign>/<campaign>.calendar-draft.md` that the
 player approves, then the run.
 
 | File | What reads and writes it |
 |---|---|
 | `calendar.json` | Written by `dmc-new-campaign`, by migrations 012 and 015, or by `dmc calendar apply` from the draft's `--calendar` file. Read by `dmc calendar` (which refuses a file that does not read), `records show`, `recall`, `lookup` and the record checks (which read such a file as Harptos with no weekdays), and by the checks `calendar-in-place` and `calendar-named`. |
-| `backups/<campaign>.calendar-draft.md` | Written by `dmc calendar draft`; DMC writes the player's rulings and approval into it. Read by `apply`. Outside what `verify` compares. |
-| `backups/<campaign>.calendar.json` | Written by `draft --calendar`; `apply` installs it as `calendar.json`. |
+| `exports/backups/<campaign>/<campaign>.calendar-draft.md` | Written by `dmc calendar draft`; DMC writes the player's rulings and approval into it. Read by `apply`. Outside what `verify` compares. |
+| `exports/backups/<campaign>/<campaign>.calendar.json` | Written by `draft --calendar`; `apply` installs it as `calendar.json`. |
 
 **The closed-campaign exception.** The player, the creator of the project and lone player of the two closed campaigns,
 granted on 2026-11-28 that their calendar may be converted after they closed. Only `dmc calendar apply`, on the
 player's word, writes in a closed campaign: it checks the campaign against its closing backup first, backs it up,
-writes the approved changes and `calendar.json`, and closes it again with a new closing backup in `backups/` and
-`exports/` and the mark naming it. The old closing backups stay. The campaign keeps its standard.
+writes the approved changes and `calendar.json`, and closes it again with a new closing backup in `exports/backups/<campaign>/` and the mark naming it. The old closing
+backups stay, and the first one keeps the play logs. The campaign keeps its standard.
+
+## Play logs in a backup
+
+Claude Code keeps every session of a DMC folder in one folder of its own, `~/.claude/projects/<the DMC folder's path,
+each character other than a letter or digit made ->/` (or under `CLAUDE_CONFIG_DIR`): `<session>.jsonl`, the session's
+own folder (its subagents' logs) beside it, and `~/.claude/file-history/<session>/`, the copies of files the session
+changed. Every campaign's sessions are mixed there, and Claude Code removes a session after `cleanupPeriodDays` (30 by
+default). Spec 062 (issue #353) keeps a campaign's sessions in its backups:
+
+- **Which sessions are the campaign's.** A session belongs to each campaign it wrote a file in (`Write`, `Edit`,
+  `MultiEdit` or `NotebookEdit` on a path under `adventures/<campaign>/`, its subagents' logs included); one that wrote
+  to none belongs to the campaign it read at least 20 times and five times more than any other; else to none. Paths are
+  compared after slashes, Git Bash's `/d/...`, a relative path against the session's `cwd` and (on Windows) case are
+  made alike. A session started in a subfolder of the DMC folder is not found.
+- **What a backup holds.** `dmc campaign backup --play-logs` and every closing backup hold each of the campaign's
+  sessions under `play-logs/`: `projects/<session>.jsonl`, `projects/<session>/...` and `file-history/<session>/...`,
+  each listed in the manifest's `playLogs` with its size and SHA-256 (format 2; a backup without them stays format 1).
+  Each file is taken at the length it had when found, so a running session's log cannot make the two disagree; the
+  backup is checked against the list before it counts as written.
+- **Close removes them.** Once the campaign is closed, the close removes the originals of the sessions its closing
+  backup holds, and their emptied folders, except a session written in the last 10 minutes (it may still be running) and
+  one that also belongs to another campaign still open (that campaign's own close takes it).
+- **Restore puts them back.** `restore` writes a session log that is missing or shorter in Claude Code's folder, and any
+  other file that is missing, from the backup; it never removes or shortens one.
+- **Nothing else reads them.** Import, export, verify, compare, sequel and recall leave them alone.
+
+A campaign closed before spec 062 has no play logs in its closing backup: its sessions stay in Claude Code's folder.
 
 ## Linked campaigns
 
@@ -289,7 +319,7 @@ written in the sequel; nothing is ever written to the closed campaign. In `diges
 
 Every line copied keeps its `sN` or `sN.M`, and a fact that lived only in a session log is added under its subject
 with its `sN.M`. Plans the story overtook, scene and combat state, a dead character's stat block, dice bookkeeping in
-the logs, maps, `import/`, `exports/`, `backups/`, the module's own text and whatever the closing save named as not
+the logs, maps, `import/`, `exports/`, the module's own text and whatever the closing save named as not
 canon are left out. Every line of the brief keeps its `sN` or `sN.M` and names the campaign it came from. A part
 reads only the sections it adds to, found with `dmc lookup` or a search, never a whole digest file, and before it ends
 moves whole subjects to the kind's next file for each `too large:` line of `sequel --check`. Without subagents, the

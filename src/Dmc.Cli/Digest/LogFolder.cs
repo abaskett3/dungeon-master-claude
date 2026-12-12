@@ -14,11 +14,18 @@ internal static class LogFolder
     /// </summary>
     /// <param name="root">The DMC folder (<see cref="DmcFolder.Require"/> in the real program).</param>
     /// <param name="environment">Reads an environment variable; null for one that is not set. A test passes its own.</param>
-    public static string Of(string root, Func<string, string?> environment)
+    public static string Of(string root, Func<string, string?> environment) =>
+        Path.Combine(Config(environment), "projects", ProjectName(root));
+
+    /// <summary>
+    /// Claude Code's own folder: <c>$CLAUDE_CONFIG_DIR</c>, or <c>~/.claude</c> when it is unset or empty. It holds
+    /// <c>projects/</c>, the session logs, and <c>file-history/</c>, the copies of files each session changed.
+    /// </summary>
+    /// <param name="environment">Reads an environment variable; null for one that is not set. A test passes its own.</param>
+    public static string Config(Func<string, string?> environment)
     {
         string? configured = environment("CLAUDE_CONFIG_DIR");
-        string baseFolder = string.IsNullOrEmpty(configured) ? Path.Combine(HomeFolder(environment), ".claude") : configured;
-        return Path.Combine(baseFolder, "projects", ProjectName(root));
+        return string.IsNullOrEmpty(configured) ? Path.Combine(HomeFolder(environment), ".claude") : configured;
     }
 
     /// <summary>The log folder of a DMC folder, from the real environment.</summary>

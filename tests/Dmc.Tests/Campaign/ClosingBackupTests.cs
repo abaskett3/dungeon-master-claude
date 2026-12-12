@@ -5,7 +5,7 @@ namespace Dmc.Tests.Campaign;
 
 /// <summary>
 /// The closing backup survives (spec 010 US3, SC-002, FR-012, FR-018; research R4, R5): no backup or prune ever counts or
-/// removes it, and its copy in <c>exports/</c> stands alone: with the campaign folder gone it shows, imports, and the
+/// removes it, and it stands alone: moved away, with the campaign folder gone, it shows, imports, and the
 /// import is closed too.
 /// </summary>
 [TestClass]
@@ -40,14 +40,16 @@ public sealed class ClosingBackupTests
     }
 
     [TestMethod]
-    public void TheCopyInExportsStandsAloneAndItsImportIsClosed()
+    public void TheClosingBackupStandsAloneAndItsImportIsClosed()
     {
         using var root = new MigrationRoot();
         root.WriteCampaign();
         root.Write("module-progress.md", "# Module progress\n\n- **Module folder**: `modules/the-silver-egg/`\n");
         Assert.AreEqual(0, MigrationRoot.Run("close", MigrationRoot.Name, "--yes").ExitCode);
         var mark = ClosedCampaign.Read(root.Campaign())!;
-        string copy = Path.Combine(root.Folder, "exports", mark.Backup);
+        string copy = Path.Combine(root.Folder, "elsewhere", mark.Backup);
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Move(root.InBackups(mark.Backup), copy);
         DmcFolders.Delete(root.Campaign());
 
         var show = MigrationRoot.Run("show", copy);
@@ -63,8 +65,8 @@ public sealed class ClosingBackupTests
         Assert.AreEqual("rorn-copy is closed: start a sequel to continue its story", import.StdoutLines[^1]);
         Assert.IsTrue(root.Has(".closed", "rorn-copy"));
         CollectionAssert.AreEqual(new[] { "closed: " + mark.Time }, MigrationRoot.Run("standard", "rorn-copy").StdoutLines);
-        // The import's mark names a backup its backups/ never got, so backups does not claim it.
-        Assert.AreEqual("closed: no closing backup in backups/", MigrationRoot.Run("backups", "rorn-copy").StdoutLines[^1]);
+        // The import's mark names a backup its backups folder never got, so backups does not claim it.
+        Assert.AreEqual("closed: no closing backup in exports/backups/rorn-copy/", MigrationRoot.Run("backups", "rorn-copy").StdoutLines[^1]);
 
         var verify = MigrationRoot.Run("verify", "rorn-copy", "--backup", copy);
         Assert.AreEqual(0, verify.ExitCode, verify.ToString());

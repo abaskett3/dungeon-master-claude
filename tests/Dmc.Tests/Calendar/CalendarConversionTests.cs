@@ -138,7 +138,8 @@ public sealed class CalendarConversionTests
         string newClosing = ClosedCampaign.Read(root.Campaign())!.Backup;
         Assert.AreNotEqual(oldClosing, newClosing);
         Assert.IsTrue(File.Exists(root.InBackups(oldClosing)), "the old closing backup stays");
-        Assert.IsTrue(File.Exists(Path.Combine(root.Folder, "exports", newClosing)));
+        Assert.IsTrue(File.Exists(root.InBackups(newClosing)), "the new closing backup is in the backups folder");
+        Assert.IsFalse(File.Exists(Path.Combine(root.Folder, "exports", newClosing)), "and nowhere else (spec 062)");
         Assert.AreEqual(1, Directory.GetFiles(root.Backups(), "*_backup_*.zip").Length, "the backup before the run");
         Assert.AreEqual(0, MigrationRoot.Run("verify", MigrationRoot.Name).ExitCode);
         Assert.AreEqual("Sunday the 30th of Eleint, 1493 DR", Calendar("day", MigrationRoot.Name, "the 30th of Eleint, 1493 DR").StdoutLines[0]);

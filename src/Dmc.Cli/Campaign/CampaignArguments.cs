@@ -27,10 +27,11 @@ internal sealed record StandardRequest(string? Name, bool Init) : CampaignReques
 /// <param name="Name">A folder under <c>adventures/</c>.</param>
 internal sealed record BackupsRequest(string Name) : CampaignRequest;
 
-/// <summary><c>dmc campaign backup NAME [--prune oldest|old]</c>.</summary>
+/// <summary><c>dmc campaign backup NAME [--prune oldest|old] [--play-logs]</c>.</summary>
 /// <param name="Name">A folder under <c>adventures/</c>.</param>
 /// <param name="Prune">What older backups the player agreed to remove.</param>
-internal sealed record BackupRequest(string Name, PruneMode Prune) : CampaignRequest;
+/// <param name="PlayLogs">Add the campaign's Claude Code play logs to the backup (spec 062).</param>
+internal sealed record BackupRequest(string Name, PruneMode Prune, bool PlayLogs = false) : CampaignRequest;
 
 /// <summary><c>dmc campaign verify NAME [--backup FILE] [--accounting FILE] [--list] [--all]</c>.</summary>
 /// <param name="Name">A folder under <c>adventures/</c>.</param>
@@ -78,12 +79,13 @@ internal enum SequelForm
     Sample,
 }
 
-/// <summary><c>dmc campaign sequel NAME --start|--list [--all]|--check|--sample [--round N]</c> (spec 011 contracts/campaign-sequel.md).</summary>
+/// <summary><c>dmc campaign sequel NAME --start [--backup FILE]|--list [--all]|--check|--sample [--round N]</c> (spec 011 contracts/campaign-sequel.md).</summary>
 /// <param name="Name">The sequel: a folder under <c>adventures/</c> whose Continues line names a closed campaign.</param>
 /// <param name="Form">Which form.</param>
 /// <param name="All"><c>--list</c>: print every unaccounted unit, not the first 40.</param>
 /// <param name="Round"><c>--sample</c>: the round, 1 or more; 1 by default.</param>
-internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round) : CampaignRequest;
+/// <param name="Backup">With <c>--start</c>: where the closed campaign's closing backup is, when it is not in its backups folder (spec 062); else null.</param>
+internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round, string? Backup = null) : CampaignRequest;
 
 /// <summary>
 /// Reads the command line of <c>dmc campaign</c> the way <c>dmc digest</c> and <c>dmc pdf</c> do (see <see cref="Argparse"/>): an
@@ -109,7 +111,7 @@ internal static class CampaignArguments
     internal const string AsMessage = "--as must be lowercase letters, digits and hyphens, starting with a letter or digit";
 
     /// <summary>The options that take no value.</summary>
-    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample"];
+    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample", "--play-logs"];
 
     /// <summary>The options each verb accepts.</summary>
     static string[] OptionsOf(string verb) => verb switch
@@ -117,12 +119,12 @@ internal static class CampaignArguments
         Export => ["--help", "--out", "--force"],
         Import => ["--help", "--as"],
         Standard => ["--help", "--init"],
-        Backup => ["--help", "--prune"],
+        Backup => ["--help", "--prune", "--play-logs"],
         Verify => ["--help", "--backup", "--accounting", "--list", "--all"],
         Compare => ["--help", "--with", "--all"],
         Restore => ["--help", "--from", "--yes"],
         Close => ["--help", "--yes"],
-        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round"],
+        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--backup"],
         _ => ["--help"],
     };
 
@@ -210,7 +212,7 @@ internal static class CampaignArguments
 
         string Value(string option) => values.GetValueOrDefault(option)!;
         if (verb == Sequel)
-            return SequelOf(target!, flags, Value("--round"));
+            return SequelOf(target!, flags, Value("--round"), Value("--backup"));
         return verb switch
         {
             Export => new ExportRequest(target!, Value("--out"), flags.Contains("--force")),
@@ -218,7 +220,7 @@ internal static class CampaignArguments
             Show => new ShowRequest(target!),
             Standard => new StandardRequest(target, flags.Contains("--init")),
             Backups => new BackupsRequest(target!),
-            Backup => new BackupRequest(target!, prune),
+            Backup => new BackupRequest(target!, prune, flags.Contains("--play-logs")),
             Verify => new VerifyRequest(target!, new VerifyOptions(Value("--backup"), Value("--accounting"), flags.Contains("--list"), flags.Contains("--all"))),
             Compare => new CompareRequest(target!, Value("--with"), flags.Contains("--all")),
             Restore => new RestoreRequest(target!, Value("--from"), flags.Contains("--yes")),
@@ -230,13 +232,14 @@ internal static class CampaignArguments
 
     /// <summary>
     /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c> and <c>--sample</c>; <c>--all</c> only
-    /// with <c>--list</c>; <c>--round N</c>, N of 1 or more, only with <c>--sample</c>.
+    /// with <c>--list</c>; <c>--round N</c>, N of 1 or more, only with <c>--sample</c>; <c>--backup FILE</c> only with <c>--start</c>.
     /// </summary>
     /// <param name="name">The sequel's name.</param>
     /// <param name="flags">The flags given.</param>
     /// <param name="round">The value of <c>--round</c>, or null.</param>
+    /// <param name="backup">The value of <c>--backup</c>, or null.</param>
     /// <exception cref="DmcException">A usage mistake, exit code 2.</exception>
-    static SequelRequest SequelOf(string name, HashSet<string> flags, string? round)
+    static SequelRequest SequelOf(string name, HashSet<string> flags, string? round, string? backup)
     {
         var forms = new (string Flag, SequelForm Form)[]
         {
@@ -247,6 +250,8 @@ internal static class CampaignArguments
         var form = forms[0].Form;
         if (flags.Contains("--all") && form != SequelForm.List)
             throw Argparse.Usage("argument --all: only with --list");
+        if (backup is not null && form != SequelForm.Start)
+            throw Argparse.Usage("argument --backup: only with --start");
         int number = 1;
         if (round is not null)
         {
@@ -255,7 +260,7 @@ internal static class CampaignArguments
             if (!int.TryParse(round, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out number) || number < 1)
                 throw Argparse.Usage($"argument --round: must be a whole number of 1 or more, not {Maps.Py.Repr(round)}");
         }
-        return new SequelRequest(name, form, flags.Contains("--all"), number);
+        return new SequelRequest(name, form, flags.Contains("--all"), number, backup);
     }
 
     /// <summary>What <c>--help</c> does: null, which means "print the help text". A value written after "=" is an error, as in argparse.</summary>

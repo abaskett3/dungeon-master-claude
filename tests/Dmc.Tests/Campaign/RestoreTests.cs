@@ -7,7 +7,7 @@ namespace Dmc.Tests.Campaign;
 /// <summary>
 /// <c>dmc campaign restore NAME [--from FILE] [--yes]</c> (contracts/campaign-commands.md § restore; research R9; spec FR-005g,
 /// SC-009): a plan by default, the warning about changes since the migration was verified, a restore that makes the
-/// campaign equal the backup file for file with <c>backups/</c> kept, and recovery from an interrupted restore.
+/// campaign equal the backup file for file with the backups untouched, and recovery from an interrupted restore.
 /// </summary>
 [TestClass]
 public sealed class RestoreTests
@@ -33,7 +33,21 @@ public sealed class RestoreTests
         [.. Directory.GetDirectories(root.Adventures).Where(d => Path.GetFileName(d).StartsWith('.'))];
 
     /// <summary>The backups folder of the sample campaign as path and SHA-256 of each file, for "byte-identical" checks.</summary>
-    static string[] BackupsSnapshot(MigrationRoot root) => DmcFolders.Snapshot(root.Campaign(), "backups");
+    static string[] BackupsSnapshot(MigrationRoot root) => DmcFolders.Snapshot(Path.Combine(root.Folder, "exports"), "backups");
+
+    /// <summary>
+    /// Leaves what a restore by a dmc before spec 062 left when killed after moving the campaign's <c>backups/</c> into its
+    /// staging folder: the staging folder holding every file of the backups folder, which is then gone.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <returns>The staging folder.</returns>
+    static string LegacyStaging(MigrationRoot root)
+    {
+        string staging = Path.Combine(root.Adventures, ".restore-rorn-0123abcd");
+        Directory.CreateDirectory(staging);
+        Directory.Move(root.Backups(), Path.Combine(staging, "backups"));
+        return staging;
+    }
 
     [TestMethod]
     public void WithoutYesItPrintsThePlanAndChangesNothing()
@@ -224,7 +238,6 @@ public sealed class RestoreTests
 
     [TestMethod]
     [DataRow("staged")]
-    [DataRow("backups-moved")]
     [DataRow("aside")]
     public void AFailureBeforeTheRenameIntoPlaceLeavesTheCampaignAsItWas(string step)
     {
@@ -308,10 +321,10 @@ public sealed class RestoreTests
     [TestMethod]
     public void ARestoreKilledAfterMovingBackupsIsPutBackByStandardWithItsMark()
     {
-        // backups/, with the mark, sits in the staging folder: the campaign must not read as behind or current meanwhile.
+        // A restore before spec 062 moved backups/, with the mark, into the staging folder: it goes to the backups folder.
         var (root, backup) = Migrated();
         using var _ = root;
-        KilledAt(root, "backups-moved");
+        LegacyStaging(root);
         Assert.IsFalse(Directory.Exists(root.Backups()));
         var result = MigrationRoot.Run("standard", MigrationRoot.Name);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
@@ -325,14 +338,14 @@ public sealed class RestoreTests
         var (root, backup) = Migrated();
         using var _ = root;
         root.Account(backup, "# accounting");
-        KilledAt(root, "backups-moved");
+        LegacyStaging(root);
         Directory.CreateDirectory(root.Backups());
         File.WriteAllText(root.InBackups("notes.txt"), "made since");
         File.WriteAllText(root.InBackups(backup + ".accounting.tsv"), "clashes");
         var result = Restore();
         Assert.AreEqual(0, result.ExitCode, result.ToString());
         StringAssert.StartsWith(result.StdoutLines[0], "recovered rorn from an interrupted restore; adventures/.restore-rorn-");
-        StringAssert.Contains(result.StdoutLines[0], "still holds backups that could not go back");
+        StringAssert.Contains(result.StdoutLines[0], "still holds backups that could not go into exports/backups/rorn/");
         Assert.IsTrue(File.Exists(root.InBackups(backup)), "the backup is back");
         Assert.IsTrue(File.Exists(root.InBackups(backup + ".migrating")), "with its mark");
         Assert.AreEqual("made since", File.ReadAllText(root.InBackups("notes.txt")));

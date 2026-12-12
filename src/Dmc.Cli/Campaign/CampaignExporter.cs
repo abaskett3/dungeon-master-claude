@@ -17,9 +17,10 @@ internal sealed record ExportResult(string Archive, int Files, bool GeneralOptio
 /// to a ZIP with a <c>manifest.json</c> of every file's size and SHA-256 (research R2, R3). Every file is read once, into memory,
 /// and the same bytes give the checksum and go into the archive, so a file that changes during the export cannot make the
 /// two disagree. The archive is written under a <c>.partial-</c> name and renamed when complete, so a file under the final
-/// name is always whole (R7). Nothing under <c>adventures/</c> is ever changed, except that a backup and a closing backup
-/// are written to the campaign's own <c>backups/</c>. The library takes the DMC folder as a parameter, so a test can aim it
-/// at a temporary folder.
+/// name is always whole (R7). Nothing under <c>adventures/</c> is ever changed: backups and closing backups go to the
+/// campaign's backups folder, <c>exports/backups/&lt;campaign&gt;/</c> (spec 062), and may hold its play logs
+/// (<see cref="PlayLogs"/>), which are streamed, never read whole. The library takes the DMC folder as a parameter, so a test
+/// can aim it at a temporary folder.
 /// </summary>
 internal static class CampaignExporter
 {
@@ -50,21 +51,21 @@ internal static class CampaignExporter
         Export(root, request, now, toBackups: false, fileName: null);
 
     /// <summary>
-    /// Writes a backup of a campaign: an export to the campaign's own <c>backups/</c> folder, named
+    /// Writes a backup of a campaign: an export to the campaign's backups folder (<see cref="BackupFolder.Of"/>), named
     /// <c>&lt;campaign&gt;_backup_&lt;yyyyMMddHHmmss&gt;.zip</c> (local time), with <c>-2</c>, <c>-3</c> ... on a clash (research
-    /// R8). With <see cref="ClosingBackup"/>, this is the only way an export is written inside <c>adventures/</c>: the
-    /// destination is fixed here, never taken from <c>--out</c> (FR-005e). An existing file is never replaced.
+    /// R8). The destination is fixed here, never taken from <c>--out</c> (FR-005e). An existing file is never replaced.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="name">The campaign's folder name.</param>
     /// <param name="now">The moment of the backup; the clock when null.</param>
+    /// <param name="logs">The play log files to add under <c>play-logs/</c> (<c>backup --play-logs</c>, spec 062); null or empty for none.</param>
     /// <returns>The file written and what it holds.</returns>
     /// <exception cref="DmcException">The campaign cannot be read or the file could not be written. Nothing is left under the final name.</exception>
-    public static ExportResult Backup(string root, string name, DateTime? now = null) =>
-        Export(root, new ExportRequest(name, null, Force: false), now, toBackups: true, fileName: null);
+    public static ExportResult Backup(string root, string name, DateTime? now = null, IReadOnlyList<PlayLogFile>? logs = null) =>
+        Export(root, new ExportRequest(name, null, Force: false), now, toBackups: true, fileName: null, logs: logs);
 
     /// <summary>
-    /// Writes a campaign's closing backup (spec 010 research R4): an export to the campaign's own <c>backups/</c> folder under
+    /// Writes a campaign's closing backup (spec 010 research R4): an export to the campaign's backups folder under
     /// exactly the file name the close fixed, <c>&lt;campaign&gt;_closed_&lt;yyyyMMddHHmmss&gt;.zip</c>, holding the campaign's
     /// files and the closed mark the close will write last. The destination is fixed here, never taken from <c>--out</c>, and
     /// a file already by that name is never replaced: the export fails instead.
@@ -74,10 +75,11 @@ internal static class CampaignExporter
     /// <param name="fileName">The closing backup's file name, from <see cref="BackupFolder.ClosedName"/>.</param>
     /// <param name="now">The moment of the close: the manifest's <c>exportedAt</c>.</param>
     /// <param name="mark">The mark's bytes, held as <c>.closed</c> though the campaign folder does not hold it yet.</param>
+    /// <param name="logs">The campaign's play log files, which a closing backup always holds (spec 062); empty when it has none.</param>
     /// <returns>The file written and what it holds.</returns>
     /// <exception cref="DmcException">The campaign cannot be read, a file by that name exists, or the file could not be written. Nothing is left under the name.</exception>
-    public static ExportResult ClosingBackup(string root, string name, string fileName, DateTime now, byte[] mark) =>
-        Export(root, new ExportRequest(name, null, Force: false), now, toBackups: true, fileName, mark);
+    public static ExportResult ClosingBackup(string root, string name, string fileName, DateTime now, byte[] mark, IReadOnlyList<PlayLogFile>? logs = null) =>
+        Export(root, new ExportRequest(name, null, Force: false), now, toBackups: true, fileName, mark, logs);
 
     /// <summary>Counts the files an export of a campaign would hold now, reading and checking them as an export does but writing nothing.</summary>
     /// <param name="root">The DMC folder.</param>
@@ -101,14 +103,16 @@ internal static class CampaignExporter
         }
     }
 
-    /// <summary>Exports a campaign to the destination <see cref="Plan"/> chooses, or to its <c>backups/</c> folder.</summary>
+    /// <summary>Exports a campaign to the destination <see cref="Plan"/> chooses, or to its backups folder.</summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="request">What was asked.</param>
     /// <param name="now">The moment of the export; the clock when null.</param>
-    /// <param name="toBackups">True for a backup: the destination is the campaign's <c>backups/</c> folder and <c>--out</c> is not read.</param>
-    /// <param name="fileName">For a closing backup, its exact file name in <c>backups/</c>, never replaced; null for an ordinary backup's free name or an export.</param>
+    /// <param name="toBackups">True for a backup: the destination is the campaign's backups folder and <c>--out</c> is not read.</param>
+    /// <param name="fileName">For a closing backup, its exact file name in the backups folder, never replaced; null for an ordinary backup's free name or an export.</param>
     /// <param name="mark">For a closing backup, the closed mark's bytes, added as <c>.closed</c>; null otherwise.</param>
-    static ExportResult Export(string root, ExportRequest request, DateTime? now, bool toBackups, string? fileName, byte[]? mark = null)
+    /// <param name="logs">Play log files to add under <c>play-logs/</c>; null or empty for none, and then the archive is format 1.</param>
+    static ExportResult Export(string root, ExportRequest request, DateTime? now, bool toBackups, string? fileName, byte[]? mark = null,
+        IReadOnlyList<PlayLogFile>? logs = null)
     {
         DateTime moment = (now ?? DateTime.UtcNow).ToUniversalTime();
         string adventures = Path.Combine(root, "adventures");
@@ -141,9 +145,11 @@ internal static class CampaignExporter
 
             var module = ReadModule(files);
             byte[]? general = ReadGeneralOptions(adventures);
+            // Hashed first, at the length each file had when found, because the manifest is the archive's first entry.
+            List<FileEntry>? playLogs = logs is { Count: > 0 } ? PlayLogs.Describe(logs) : null;
             var manifest = new Manifest
             {
-                FormatVersion = Manifest.CurrentFormatVersion,
+                FormatVersion = playLogs is null ? Manifest.PlainFormatVersion : Manifest.CurrentFormatVersion,
                 Campaign = request.Name,
                 ExportedAt = moment.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                 DmcVersion = CommandLine.Version,
@@ -151,8 +157,9 @@ internal static class CampaignExporter
                 PlayerOptions = general is null ? null : Describe(ExportSummary.PlayerOptionsEntry, general),
                 Files = [.. files.Select(f => Describe(f.Path, f.Bytes))],
                 Folders = folders,
+                PlayLogs = playLogs,
             };
-            string archive = Write(destination, request, manifest, files, folders, general, moment);
+            string archive = Write(destination, request, manifest, files, folders, general, moment, playLogs is null ? null : logs);
             return new ExportResult(archive, files.Count, general is not null);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -230,7 +237,8 @@ internal static class CampaignExporter
             empty.Add(relative);
         foreach (var entry in entries)
         {
-            // The campaign's own backups are never part of an export or of another backup (FR-005d).
+            // A campaign's backups are never part of an export or of another backup (FR-005d). Since spec 062 they live in
+            // exports/backups/, and MoveLegacy moves an old backups/ out first; this skip covers one it could not move.
             if (relative.Length == 0 && entry.Name == BackupFolder.FolderName)
                 continue;
             string path = relative.Length == 0 ? entry.Name : relative + "/" + entry.Name;
@@ -309,10 +317,11 @@ internal static class CampaignExporter
     /// <param name="folders">The campaign's empty folders, in manifest order.</param>
     /// <param name="general">The general player options, or null.</param>
     /// <param name="moment">The moment of the export, stamped on every entry.</param>
+    /// <param name="logs">The play log files the manifest lists, written last; null for none.</param>
     /// <returns>The full path of the finished file.</returns>
     /// <exception cref="IOException">The folder or file cannot be made or written. The partial file has been deleted.</exception>
     static string Write(Destination destination, ExportRequest request, Manifest manifest, List<Item> files,
-        List<string> folders, byte[]? general, DateTime moment)
+        List<string> folders, byte[]? general, DateTime moment, IReadOnlyList<PlayLogFile>? logs)
     {
         Directory.CreateDirectory(destination.Folder);
         string target = destination.File ?? FreeName(destination.Folder, destination.Stem);
@@ -330,6 +339,8 @@ internal static class CampaignExporter
                     Add(zip, ExportSummary.CampaignPrefix + file.Path, file.Bytes, stamp);
                 foreach (string folder in folders)
                     zip.CreateEntry(ExportSummary.CampaignPrefix + folder + "/").LastWriteTime = stamp;
+                if (logs is not null)
+                    PlayLogs.Add(zip, logs, stamp);
             }
             // Never over an existing file, unless --out named it and --force was given; a closing backup never has --force.
             File.Move(partial, target, overwrite: destination.File is not null && request.Force);

@@ -7,7 +7,7 @@ namespace Dmc.Commands;
 /// <c>dmc campaign export|import|show|standard|backups|backup|verify|compare|restore|close|links|check|sequel NAME-or-FILE</c>: moves a whole campaign in and out
 /// of one file. <c>export</c> writes a campaign folder (and the general player options) to a ZIP with a manifest of sizes
 /// and checksums; <c>import</c> checks such a file completely, then creates the campaign all or nothing under a name that
-/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark, a permanent closing backup and its copy in <c>exports/</c>; every writing verb then refuses the campaign. <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>check</c> says whether the campaign's story is moving, counted from its session logs (plan 063); it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, its accounting, its check and the sample draw.
+/// is free; <c>show</c> says what a file holds and writes nothing. <c>standard</c>, <c>backups</c>, <c>backup</c>, <c>verify</c> and <c>restore</c> are the exact steps of bringing a campaign's files up to the kit's standard (spec 005): where it stands, a checked backup, the no-loss check, and the way back. <c>compare</c> checks a campaign against any export of it and writes nothing (spec 033). <c>close</c> closes a finished campaign for good (spec 010): the mark and a permanent closing backup holding its play logs, which then leave Claude Code's folder (spec 062); every writing verb then refuses the campaign. Backups live in <c>exports/backups/NAME/</c> (spec 062). <c>links</c> lists the campaigns linked to one, through the Continuity sections of their <c>player-options.md</c> (spec 011), with their modules and any problem with a link line; it writes nothing. <c>check</c> says whether the campaign's story is moving, counted from its session logs (plan 063); it writes nothing. <c>sequel</c> is the exact parts of a sequel's import of the closed campaign it continues (spec 011): the digest's start, its accounting, its check and the sample draw.
 /// </summary>
 /// <remarks>
 /// Arguments are read the way Python's <c>argparse</c> reads them (see <see cref="CampaignArguments"/>), with its messages,
@@ -30,14 +30,14 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign show FILE
        dmc campaign standard [NAME] [--init]
        dmc campaign backups NAME
-       dmc campaign backup NAME [--prune oldest|old]
+       dmc campaign backup NAME [--prune oldest|old] [--play-logs]
        dmc campaign verify NAME [--backup FILE] [--accounting FILE] [--list] [--all]
        dmc campaign compare NAME [--with FILE] [--all]
        dmc campaign restore NAME [--from FILE] [--yes]
        dmc campaign close NAME [--yes]
        dmc campaign links [NAME]
        dmc campaign check [NAME]
-       dmc campaign sequel NAME --start
+       dmc campaign sequel NAME --start [--backup FILE]
        dmc campaign sequel NAME --list [--all]
        dmc campaign sequel NAME --check
        dmc campaign sequel NAME --sample [--round N]
@@ -49,7 +49,7 @@ closed campaign it continues.
 
   export    writes adventures/NAME, and the general adventures/player-options.md if there is one, to a file. Nothing in
             adventures/ is changed. The file name is NAME-YYYYMMDDHHmm.zip (local time) in exports/ in the DMC folder.
-            The campaign's backups/ folder is left out.
+            The campaign's backups are never in it.
   import    checks the whole file, then creates adventures/<name> from it, all or nothing. It never changes an existing
             campaign, never replaces an existing adventures/player-options.md and never changes the active campaign.
   show      prints what a file holds (name, date, files, module) and writes nothing.
@@ -58,16 +58,19 @@ closed campaign it continues.
             except --init.
   backups   lists the campaign's backups, oldest first, and ends with the question to ask the player when it is time
             to remove old ones.
-  backup    writes a checked backup to adventures/NAME/backups/ and, when a migration is pending, marks it as under way.
+  backup    writes a checked backup to exports/backups/NAME/ and, when a migration is pending, marks it as under way.
+            With --play-logs it holds the campaign's Claude Code play logs too.
   verify    checks that every line of the backup is in the migrated campaign or accounted for, and that each pending
             migration's checks pass; then records the new standard. Changes nothing when it fails.
   compare   checks every file of the campaign against an export of it (the latest backup, a closed campaign's
             closing backup, or the file --with names) by path and content, and names each file changed, added or
             missing. Line endings and the map page are no change. Writes nothing, pass or fail.
-  restore   puts the campaign back as a backup holds it, keeping backups/. Without --yes, prints the plan only.
-  close     closes a current campaign for good: marks it closed, writes a checked closing backup that is never pruned
-            to adventures/NAME/backups/ and a copy of it to exports/. Nothing changes a closed campaign again; a
-            sequel continues its story. Without --yes, prints the plan only.
+  restore   puts the campaign back as a backup holds it; the backups are not touched. Play logs the backup holds that
+            Claude Code's folder lacks are put back; none there is removed. Without --yes, prints the plan only.
+  close     closes a current campaign for good: marks it closed, and writes a checked closing backup that is never
+            pruned to exports/backups/NAME/, holding the campaign's play logs; then removes those logs from Claude
+            Code's folder, except a session that may still be running or that belongs to another open campaign too.
+            Nothing changes a closed campaign again; a sequel continues its story. Without --yes, prints the plan only.
   links     lists the campaigns linked to this one through the Continuity sections of their player-options.md (the
             links it names and those that name it, followed on), nearest first: name, link (continues, sequel, side or
             world), steps away, and open, closed or missing, with "digest" when a nearer campaign holds its digest;
@@ -83,7 +86,8 @@ closed campaign it continues.
             digests the closed campaign holds, and prints the parts to give DMC's subagents. --list prints the lines of
             the closed campaign not yet in the digest or its accounting.tsv. --check proves the digest: every line
             accounted, the copies unchanged, each file under the read limit, each subject heading once. --sample draws
-            the facts and people of the sample test. Only --start writes, and never to the closed campaign.
+            the facts and people of the sample test. Only --start writes, and never to the closed campaign. When the
+            closing backup is not found, --start asks where it is; --backup FILE gives it, and it is copied in.
 
   NAME          a folder under adventures/ (standard, links, check: default the active campaign)
   FILE          an export file; its name does not matter, the campaign name is read from inside it
@@ -94,11 +98,13 @@ closed campaign it continues.
   --init        standard: record the kit's standard for a new campaign that has no record
   --prune       backup: after the backup, remove the oldest backup (oldest) or all but the latest two older ones (old);
                 only on the player's yes to the question backups asks
-  --backup      verify: the backup to compare with (default: the one of the unfinished migration, else the latest)
-  --accounting  verify: the accounting file (default: backups/<backup file>.accounting.tsv)
+  --play-logs   backup: add the campaign's Claude Code play logs (a close always adds them)
+  --backup      verify: the backup to compare with (default: the one of the unfinished migration, else the latest);
+                sequel --start: where the closed campaign's closing backup is, when it is not in exports/backups/
+  --accounting  verify: the accounting file (default: exports/backups/NAME/<backup file>.accounting.tsv)
   --list        verify, sequel: print what is still to account for, and write nothing
-  --with        compare: the export to compare with, a file in backups/ or a path (default: a closed campaign's
-                closing backup, in backups/ or exports/; else the latest backup)
+  --with        compare: the export to compare with, a file in exports/backups/NAME/ or a path (default: a closed
+                campaign's closing backup, in exports/backups/ or exports/; else the latest backup)
   --all         verify, sequel --list: print every unaccounted line, not the first 40; compare: every difference
   --start, --check, --sample
                 sequel: start the digest, check it, or draw the sample test
@@ -157,7 +163,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the result line.</param>
     static int RunExport(ExportRequest request, Io io)
     {
-        var result = CampaignExporter.Export(DmcFolder.Require(), request);
+        var result = CampaignExporter.Export(Root(io), request);
         string options = result.GeneralOptions ? " and the general player options" : "";
         io.Out.WriteLine($"exported {request.Name}: {result.Files} files{options} to {result.Archive}");
         return 0;
@@ -168,7 +174,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the result lines.</param>
     static int RunImport(ImportRequest request, Io io)
     {
-        var result = CampaignImporter.Import(DmcFolder.Require(), request, io.Err);
+        var result = CampaignImporter.Import(Root(io), request, io.Err);
         io.Out.WriteLine($"imported {result.Name}: {result.Files} files to {result.Folder}");
         if (result.LeftOut > 0)
             io.Out.WriteLine(string.Create(CultureInfo.InvariantCulture,
@@ -223,7 +229,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the one line.</param>
     static int RunStandard(StandardRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         string adventures = Path.Combine(root, "adventures");
         string named = request.Name ?? Dmc.Size.SizeReport.ActiveName(adventures)
             ?? throw new DmcException("no active campaign: name one (dmc campaign standard NAME)");
@@ -242,6 +248,20 @@ A published module is not exported; ingest it again from your own copy.
         }
         io.Out.WriteLine(StandardRecord.Status(root, name).Line);
         return 0;
+    }
+
+    /// <summary>
+    /// The DMC folder of this run (<see cref="DmcFolder.Require"/>), after moving every campaign's backups from before spec 062
+    /// to <c>exports/backups/</c> (<see cref="BackupFolder.MoveLegacy"/>), so that every verb reads and writes them there.
+    /// </summary>
+    /// <param name="io">Standard output gets a line for each campaign whose backups moved.</param>
+    /// <exception cref="DmcException">There is no DMC folder, or a backup could not be moved.</exception>
+    static string Root(Io io)
+    {
+        string root = DmcFolder.Require();
+        foreach (string line in BackupFolder.MoveLegacy(root))
+            io.Out.WriteLine(line);
+        return root;
     }
 
     /// <summary>
@@ -266,7 +286,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the count, the file names and the question or the closing backup.</param>
     static int RunBackups(BackupsRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         Recover(root, request.Name, io);
         string adventures = Path.Combine(root, "adventures");
         string campaign = Path.Combine(adventures, CampaignExporter.FindCampaign(adventures, request.Name));
@@ -276,12 +296,13 @@ A published module is not exported; ingest it again from your own copy.
             io.Out.WriteLine(backup.FileName);
         if (ClosedCampaign.IsClosed(campaign))
         {
-            // The mark's name only when the file is there: an imported closed campaign's mark names a backup its backups/ never got.
+            // The mark's name only when the file is there: an imported closed campaign's mark names a backup its folder never got.
             string? named = ClosedCampaign.Read(campaign)?.Backup;
             string? closing = named is not null && File.Exists(Path.Combine(BackupFolder.Of(campaign), named))
                 ? named
                 : BackupFolder.Closing(campaign, request.Name).FirstOrDefault();
-            io.Out.WriteLine(closing is null ? "closed: no closing backup in backups/" : $"closed: {BackupFolder.FolderName}/{closing}");
+            string label = BackupFolder.Label(Path.GetFileName(campaign));
+            io.Out.WriteLine(closing is null ? $"closed: no closing backup in {label}" : $"closed: {label}{closing}");
             return 0;
         }
         if (BackupFolder.AskLine(backups, BackupFolder.Marked(campaign, request.Name) is not null) is { } ask)
@@ -294,11 +315,12 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the result line.</param>
     static int RunBackup(BackupRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         Recover(root, request.Name, io);
-        var result = CampaignBackup.Take(root, request.Name, request.Prune);
+        var result = CampaignBackup.Take(root, request.Name, request.Prune, playLogs: request.PlayLogs);
+        string logs = request.PlayLogs ? string.Create(CultureInfo.InvariantCulture, $" and {result.PlayLogs} play logs") : "";
         string line = string.Create(CultureInfo.InvariantCulture,
-            $"backed up {request.Name}: {result.Files} files to {BackupFolder.FolderName}/{result.FileName}");
+            $"backed up {request.Name}: {result.Files} files{logs} to {BackupFolder.Label(request.Name)}{result.FileName}");
         if (request.Prune != PruneMode.None)
             line += string.Create(CultureInfo.InvariantCulture, $"; removed {result.Removed} older");
         if (result.NotRemoved.Count > 0)
@@ -313,7 +335,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <exception cref="DmcException">The verification failed (after its lines are printed), or cannot run.</exception>
     static int RunVerify(VerifyRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         Recover(root, request.Name, io);
         var outcome = CampaignVerifier.Run(root, request.Name, request.Options);
         foreach (string line in outcome.Lines)
@@ -327,7 +349,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <exception cref="DmcException">A file differs (after the lines are printed), or the comparison cannot run.</exception>
     static int RunCompare(CompareRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         Recover(root, request.Name, io);
         var outcome = CampaignComparer.Run(root, request.Name, request.With, request.All);
         foreach (string line in outcome.Lines)
@@ -340,7 +362,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the lines.</param>
     static int RunRestore(RestoreRequest request, Io io)
     {
-        foreach (string line in CampaignRestorer.Run(DmcFolder.Require(), request.Name, request.From, request.Yes))
+        foreach (string line in CampaignRestorer.Run(Root(io), request.Name, request.From, request.Yes))
             io.Out.WriteLine(line);
         return 0;
     }
@@ -350,12 +372,19 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the lines.</param>
     static int RunClose(CloseRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         Recover(root, request.Name, io);
         var plan = request.Yes ? CampaignCloser.Close(root, request.Name) : CampaignCloser.Plan(root, request.Name);
-        string verb = request.Yes ? "closed" : "would close";
-        io.Out.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"{verb} {plan.Name}: {plan.Files} files to {BackupFolder.FolderName}/{plan.Backup} and exports/{plan.Backup}"));
+        string line = string.Create(CultureInfo.InvariantCulture,
+            $"{(request.Yes ? "closed" : "would close")} {plan.Name}: {plan.Files} files and {plan.PlayLogs} play logs to {BackupFolder.Label(plan.Name)}{plan.Backup}");
+        if (!request.Yes)
+            line += string.Create(CultureInfo.InvariantCulture, $" ({plan.ToRemove} play logs to remove)");
+        else if (plan.NotRemoved == 0)
+            line += string.Create(CultureInfo.InvariantCulture, $"; removed {plan.Removed} play logs");
+        else
+            line += string.Create(CultureInfo.InvariantCulture,
+                $"; removed {plan.Removed} play logs; could not remove {plan.NotRemoved} play logs: they stay in Claude Code's folder");
+        io.Out.WriteLine(line);
         return 0;
     }
 
@@ -364,7 +393,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <param name="io">Standard output gets the lines.</param>
     static int RunLinks(LinksRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         string adventures = Path.Combine(root, "adventures");
         string named = request.Name ?? Dmc.Size.SizeReport.ActiveName(adventures)
             ?? throw new DmcException("no active campaign: name one (dmc campaign links NAME)");
@@ -380,7 +409,7 @@ A published module is not exported; ingest it again from your own copy.
     /// <exception cref="DmcException">No campaign named and none active, or the campaign is missing.</exception>
     static int RunCheck(CheckRequest request, Io io)
     {
-        string adventures = Path.Combine(DmcFolder.Require(), "adventures");
+        string adventures = Path.Combine(Root(io), "adventures");
         string named = request.Name ?? Dmc.Size.SizeReport.ActiveName(adventures)
             ?? throw new DmcException("no active campaign: name one (dmc campaign check NAME)");
         string name = CampaignExporter.FindCampaign(adventures, named);
@@ -395,13 +424,13 @@ A published module is not exported; ingest it again from your own copy.
     /// <exception cref="DmcException">A refusal; or <c>--check</c> failed, after its lines are printed.</exception>
     static int RunSequel(SequelRequest request, Io io)
     {
-        string root = DmcFolder.Require();
+        string root = Root(io);
         List<string> lines;
         string? failure = null;
         switch (request.Form)
         {
             case SequelForm.Start:
-                lines = SequelDigest.Start(root, request.Name);
+                lines = SequelDigest.Start(root, request.Name, request.Backup);
                 break;
             case SequelForm.List:
                 lines = SequelDigest.List(root, request.Name, request.All);
@@ -424,7 +453,7 @@ A published module is not exported; ingest it again from your own copy.
     static int RunShow(ShowRequest request, Io io)
     {
         // Every line is built before any is printed, so a file that is refused prints only the refusal.
-        foreach (string line in ExportSummary.Open(request.File).ShowLines(DmcFolder.Require()).ToList())
+        foreach (string line in ExportSummary.Open(request.File).ShowLines(Root(io)).ToList())
             io.Out.WriteLine(line);
         return 0;
     }

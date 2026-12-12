@@ -1,0 +1,7 @@
+{
+  "name": "Pinebrook",
+  "kind": { "text": "a farming village", "source": "s1.3" },
+  "neighbours": [{ "place": "the Marrow ford", "direction": "south", "travel": "a day", "source": "s1.3" }],
+  "here": [{ "text": "Old Wenna sells cantrip trinkets", "source": "s1.3" }],
+  "notHere": [{ "text": "rune work", "source": "s1.3" }]
+}

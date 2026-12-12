@@ -25,7 +25,7 @@ internal static partial class RecordCheck
     [GeneratedRegex(@"[A-Za-z']{3,}", RegexOptions.CultureInvariant)]
     private static partial Regex Word();
 
-    /// <summary>The findings for a campaign's records, and its sheets' sample lines.</summary>
+    /// <summary>The findings for a campaign's records, its sheets' sample lines, and its place records (plan 182).</summary>
     /// <param name="dmcFolder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
     public static List<string> Records(string dmcFolder, string campaign)
@@ -44,6 +44,8 @@ internal static partial class RecordCheck
         findings.AddRange(Samples(root, RecordIndex.Build(dmcFolder, campaign)));
         findings.AddRange(SheetAndRecord(root, loaded.Records));
         findings.AddRange(OtherAndRecord(root, loaded));
+        // Place records and canon's place lines (plan 182).
+        findings.AddRange(Retrieval.PlaceRecords.Findings(root));
         return findings;
     }
 

@@ -76,6 +76,10 @@ internal static partial class RecordEdit
         if (string.Equals(path, Retrieval.Secrets.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
             && Retrieval.Secrets.CheckEdit(File.ReadAllText(path), OriginalFile(root.TryGetProperty("tool_response", out var asItWas) ? asItWas : null)) is { } refusal)
             return new Outcome($"dmc records: {refusal}. Fix it now, or put it back as it was.", null);
+        // A place record (plan 182) must read.
+        if (Retrieval.PlaceRecords.IsRecordPath(Relative(campaignFolder, path)) && File.Exists(path)
+            && Retrieval.PlaceRecords.Parse(Path.GetFileName(path), File.ReadAllText(path), out _) is { } badPlace)
+            return new Outcome($"dmc records: {badPlace}. Fix it now, or put it back as it was.", null);
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
             && CreditsInEdit(oldText, newText)
             && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))

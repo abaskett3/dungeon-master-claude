@@ -16,7 +16,7 @@ Enemy numbers and anything else the PC does not know belong in `dm-notes.md`, no
 
 ## Places
 
-<!-- Locations, what is there, distances and travel times between them. -->
+<!-- Locations, what is there, distances and travel times between them. A place with a record: see `places/`. -->
 
 ## Factions and powers
 

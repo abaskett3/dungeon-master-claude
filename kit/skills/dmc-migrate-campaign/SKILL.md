@@ -40,8 +40,9 @@ close, or a migration of another campaign), come back here and go on to step 3 f
 ## 3. Back up
 
 Run `dmc campaign backups <campaign>`. If its last line starts `ask:`, put that question to the player in plain words,
-once. Then run `dmc campaign backup <campaign>`, adding the flag the `ask:` line names (`--prune oldest` or
-`--prune old`) only if the player said yes. If the backup fails, say so and stop: nothing has changed.
+once. Ask too, once, whether the backup should hold the campaign's play logs (Claude Code's records of its sessions).
+Then run `dmc campaign backup <campaign>`, adding the flag the `ask:` line names (`--prune oldest` or `--prune old`)
+only if the player said yes, and `--play-logs` only if they want the logs. If the backup fails, say so and stop: nothing has changed.
 
 The backup's file name is in the line it prints. The accounting file is the same name with `.accounting.tsv` added,
 in the same folder: `exports/backups/<campaign>/<backup file>.accounting.tsv`.

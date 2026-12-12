@@ -403,8 +403,9 @@ What happens, in order:
 
 1. **DMC tells you what will change**, including anything it may remove and why (a session-by-session log that one line
    replaces, say), and waits for your yes.
-2. **A backup is taken**: the whole campaign, checked, in `exports/backups/<campaign>/`. When you already keep three,
-   DMC asks whether the oldest may go (or, with more, all but the latest two); a no keeps them all.
+2. **A backup is taken**: the whole campaign, checked, in `exports/backups/<campaign>/`. DMC asks whether it should hold
+   your play logs too. When you already keep three, DMC asks whether the oldest may go (or, with more, all but the
+   latest two); a no keeps them all.
 3. **DMC rewrites the files**, following the steps for each change in order, and asks you about anything it is unsure of
    (whether a fight is really over, say). A file it does not recognise, because you edited it by hand, is left as it is
    and named to you.

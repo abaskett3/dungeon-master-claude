@@ -1530,6 +1530,17 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. No file's shape changes; the names go in the combat tracker's free text, and each encounter is sized before initiative, so a budget already written in a campaign is re-sized in play.
 - **Source:** Issue #370; `specs/068-weak-party-members/plan.md`.
 
+## A sample line about a third person names its listener (issue #371, plan 069)
+
+- **Date:** 2026-12-11
+- **Decision:** `dmc records check`'s `(to X)` sample check (`RecordCheck.Samples`) reports a word that means someone else to the speaker only when the line has no word the speaker may use for X: their own usage row for X, or a name row whose `never` list leaves them out, and not a word the speaker uses for someone else. The finding reads `in {speaker}'s words, "{word}" means {person}, not {X}, whom the line is to`, no longer `to {speaker}, …`, which read as if the line were spoken to the speaker. The class stays `sample-breaks-rows`.
+- **Reason:** Hala's card sample "Unca Shawe! Hawa fwy now! Nytha say no high." (to Shale) speaks to Shale about Tam, and the check read "Nytha" as a word for Shale. The false finding came back on every check since migration 010 (#303) and again in play on 2026-12-11, where DMC edited the player's record to quiet it. A line that sets the listener's word beside a word for someone else teaches whom each word is for; the slip the check exists for, calling the listener by someone else's word, is still caught.
+- **Accepted limits:** a sample with no word for its listener that speaks of someone else ("Nytha say no high." to Shale) is still a finding: name the listener in the line. A line that holds a word the speaker may use for the listener anywhere in it, as a call or only as a mention ("Cap, Hessa says come!" to Hessa), is not checked for its other words; the text alone cannot tell that from Hala's line. A word that is both the listener's name and the speaker's own word for someone else does not clear a line (the code review of PR 375).
+- **Rejected:** rewriting Hala's line (hides the bug for one line; the player chose it); dropping the "means someone else" half (Kibil really calls Shale "Nytha", so the slip is easy); a `(to X; of Y)` marker (a change to the voice-note shape in two templates and a skill, with a migration note, and DMC must remember to write it; kept for later if the first limit proves common).
+- **Cost:** 0 kit bytes; `dmc size` unchanged. A finding of this kind is about 20 bytes longer.
+- **Migration:** none; `(to X)` and the records are unchanged.
+- **Source:** Issue #371; `specs/069-sample-third-person/plan.md`; the maintainer's OK in the project thread, 2026-12-11.
+
 ## Places that matter get a record, printed when the scene names them (issue #182, plan 182)
 
 - **Date:** 2026-12-11

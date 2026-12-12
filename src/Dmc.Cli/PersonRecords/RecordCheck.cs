@@ -152,8 +152,9 @@ internal static partial class RecordCheck
 
     /// <summary>
     /// The sample lines of each sheet against the rows: a word on the speaker's <c>never</c> list that they use for no one
-    /// else (<c>sample-breaks-rows</c>); for a sample that names whom it addresses, <c>(to X)</c>, a word the speaker uses
-    /// only for someone else; and a sample with a word a limit of the speaker is about, lisped or not (<c>sample-stale</c>).
+    /// else (<c>sample-breaks-rows</c>); for a sample that names whom it addresses, <c>(to X)</c>, and has no word the
+    /// speaker may use for X (<see cref="Calls"/>), a word the speaker uses only for someone else (#371: a sample that
+    /// calls X rightly may speak of others); and a sample with a word a limit of the speaker is about, lisped or not (<c>sample-stale</c>).
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="index">The rows to check against.</param>
@@ -176,14 +177,16 @@ internal static partial class RecordCheck
                 foreach (var entry in said.Where(f => !f.Rows.Any(r => r.Row.From == speaker && r.Row.Kind == RowKind.Usage))
                              .SelectMany(f => f.Rows).Where(e => (e.Row.Never ?? []).Contains(speaker)))
                     findings.Add($"sample-breaks-rows: {where}: {speaker} never says \"{entry.Row.Word}\" for {entry.Person} ({entry.Row.Source})");
-                if (addressee is not null)
+                // A sample that calls its listener by a word the speaker may use for them speaks of anyone else it names
+                // ("Unca Shawe! … Nytha say no high." to Shale, #371): only a sample with no such word is checked.
+                if (addressee is not null && !said.Any(f => Calls(f, speaker, addressee)))
                 {
                     foreach (var found in said)
                     {
                         // A speaker's word for themselves ("Kibiw fwy high!" to Shale) is not a word for whom they address.
                         var mine = found.Rows.Where(r => r.Row.From == speaker && r.Row.Kind == RowKind.Usage && r.Person != speaker).ToList();
-                        if (mine.Count > 0 && mine.All(r => r.Person != addressee))
-                            findings.Add($"sample-breaks-rows: {where}: to {speaker}, \"{found.Word}\" means {string.Join(" and ", mine.Select(r => r.Person).Distinct())}, not {addressee}");
+                        if (mine.Count > 0)
+                            findings.Add($"sample-breaks-rows: {where}: in {speaker}'s words, \"{found.Word}\" means {string.Join(" and ", mine.Select(r => r.Person).Distinct())}, not {addressee}, whom the line is to");
                     }
                 }
                 if (index.Record(speaker) is { } record)
@@ -195,6 +198,28 @@ internal static partial class RecordCheck
         }
         return findings;
     }
+
+    /// <summary>
+    /// Whether a word in a sample calls its listener: a row of it is one the speaker may use for them, and the speaker
+    /// has no usage row of it for anyone else (a word that is the listener's name and the speaker's word for someone else
+    /// is the slip, not the call; the code review of PR 375).
+    /// </summary>
+    /// <param name="found">The word found in the sample.</param>
+    /// <param name="speaker">The speaker's full name.</param>
+    /// <param name="addressee">Whom the sample is to.</param>
+    static bool Calls(RecordIndex.Found found, string speaker, string addressee) =>
+        found.Rows.Any(r => r.Person == addressee && MayCall(r.Row, speaker))
+        && !found.Rows.Any(r => r.Row.From == speaker && r.Row.Kind == RowKind.Usage && r.Person != addressee && r.Person != speaker);
+
+    /// <summary>
+    /// Whether a row is a word the speaker may use for its person: the speaker's own usage row, or a name row from
+    /// anyone whose <c>never</c> list leaves the speaker out (plan 069).
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <param name="speaker">The speaker's full name.</param>
+    static bool MayCall(Row row, string speaker) =>
+        row.Kind == RowKind.Usage && row.From == speaker
+        || row.Kind == RowKind.Name && !(row.Never ?? []).Contains(speaker);
 
     /// <summary>The key words of a limit: the words of three letters or more after "cannot" and the like, not common words.</summary>
     /// <param name="limit">The limit's text.</param>

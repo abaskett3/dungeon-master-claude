@@ -576,6 +576,24 @@ public sealed class MapDrawingTests
         Assert.DoesNotContain("ON THE MAP", words);
     }
 
+    /// <summary>The panel is one group marked with its left edge, top, bottom and the map's bottom (plan 379); an empty panel has none.</summary>
+    [TestMethod]
+    public void ThePanelIsOneGroupMarkedWithItsExtent()
+    {
+        string svg = SvgDrawing.Render(Checked(("tokens", SceneTokens())));
+        var marks = System.Text.RegularExpressions.Regex.Matches(svg, "<g data-panel=\"(\\d+) (\\d+) (\\d+) (\\d+)\">");
+        Assert.HasCount(1, marks);
+        var root = System.Xml.Linq.XElement.Parse(svg);
+        int height = int.Parse((string)root.Attribute("height")!);
+        int top = int.Parse(marks[0].Groups[2].Value), bottom = int.Parse(marks[0].Groups[3].Value), mapBottom = int.Parse(marks[0].Groups[4].Value);
+        Assert.IsLessThan(bottom, top);
+        Assert.AreEqual(height, Math.Max(bottom, mapBottom), "the picture is as tall as the taller of panel and map");
+        StringAssert.Contains(string.Concat(root.Elements().Where(e => e.Attribute("data-panel") is not null).Single().DescendantNodes().OfType<System.Xml.Linq.XText>().Select(t => t.Value)), "ON THE MAP");
+
+        string empty = SvgDrawing.Render(Checked(("grid", Arr("....", "....")), ("tokens", Arr())));
+        Assert.DoesNotContain("data-panel", empty);
+    }
+
     /// <summary>The list is in the panel only when the map has an initiative, the current turn is marked once, and nothing else changes.</summary>
     [TestMethod]
     public void TheTurnOrderIsDrawnBesideTheGridOnlyWhenTheMapHasOne()

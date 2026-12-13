@@ -1576,3 +1576,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` 0 bytes; the migrate, close and new-campaign skills and migration 012 change by a few dozen bytes, read only at a migration, close or sequel. `dmc size` is unchanged.
 - **Migration:** none. `backups/` was never a campaign file, so no campaign's standard changes; `MoveLegacy` moves the folders.
 - **Source:** Issue #353; `specs/062-play-logs-in-backups/plan.md`; the maintainer's OK in the project thread, 2026-12-11.
+
+## A long map panel scrolls in a box of its own (issue #379, plan 379)
+
+- **Date:** 2026-12-13
+- **Decision:** `SvgDrawing.Render` wraps the panel's elements (turn order, "On the map", key) in one `<g data-panel="X TOP BOTTOM MAPBOTTOM">`. When BOTTOM is below MAPBOTTOM, the page moves the group into `#panel`, a fixed box beside the map at the map's scale with `overflow-y: auto`, ends the main SVG at MAPBOTTOM, and aligns the map to the top so the box has the window's height, less room for the "updated" stamp. A shorter panel, or a data file with no group, draws as before. The box keeps its scroll position across redraws and does not scroll itself to the TURN plate.
+- **The maintainer's rulings (2026-12-13, in the project thread):** the plan's recommendations accepted: the panel at the map's scale, and no scrolling to the TURN plate.
+- **Reason:** The page scales one SVG to fit the window, and the SVG is as tall as the taller of map and panel, so in a fight with about 20 creatures (Highharvestide, 2026-12-12) the panel shrank the grid to about half the window. Marking the group keeps one picture for the PNG and puts the whole change in the page. Scrolling to the turn on every redraw would move the list under a player who is reading it.
+- **Rejected:** CSS alone (it can only scroll the whole picture, map included); `Render` returning two SVGs plus the full one for the PNG (doubles the data file and changes its keys, which `MapCommandContract` pins); drawing the SVG twice in the page under two `viewBox`es (every tooltip twice); `data-` attributes on the `<svg>` (the group is what moves, so it carries the numbers); the map left centred vertically (the box then began half way down the window).
+- **Cost:** `kit/dm-rules.md` and the skills 0 bytes; the model never reads the page. `live-data.js` grows by one `<g>` pair, about 40 bytes.
+- **Migration:** none. The page files are redrawn every time and git-ignored; an old open tab ignores the group, and the new page given an old `live-data.js` finds none.
+- **Source:** Issue #379; `specs/379-map-panel-scroll/plan.md`; the maintainer's screenshot and OK in the project thread, 2026-12-13.

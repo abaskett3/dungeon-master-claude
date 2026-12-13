@@ -395,7 +395,7 @@ before spec 062): `verify` and `restore` compare only these.
 `exports/backups/NAME/` of the DMC folder, outside `adventures/`, so a campaign kept in git holds none. Every
 `dmc campaign` command, and `dmc calendar` and `dmc records`, first moves each campaign's `adventures/NAME/backups/`
 there, open or closed, file by file and never over a file already there, prints `moved NAME's backups to
-exports/backups/NAME/` (on standard error for `calendar` and `records`), names any file left behind, and removes the old
+exports/backups/NAME/` on standard error (so each verb's own output is unchanged), names any file left behind, and removes the old
 folder once empty; a file that cannot be moved stops the command.
 
 **standard** prints one line and changes nothing, except with `--init`. Without `NAME`, the active campaign.
@@ -511,7 +511,9 @@ put back its play logs: <reason>` (the campaign is restored all the same). A fai
 rename into place puts the campaign back (`could not restore NAME: <reason>; the campaign is as it was`). A run that
 finds the campaign renamed aside by an interrupted restore puts it back first and says
 `recovered NAME from an interrupted restore`. With `--yes` the backup is read once, checked as it is extracted.
-A closed campaign is refused, with or without `--yes` (below).
+A closed campaign is refused, with or without `--yes` (below), and so is a campaign whose old `backups/` still holds a
+file that could not move, which the restore would delete with the old folder (`NAME cannot be restored:
+adventures/NAME/backups/ still holds files that could not move to exports/backups/NAME/: move them by hand first`).
 
 **Recovery.** `standard`, `backups`, `backup`, `verify`, `compare` and `restore` each first put back what an interrupted restore
 left, and print `recovered NAME from an interrupted restore` before their own output, followed by `; <folder> ...` for
@@ -568,10 +570,11 @@ exports/backups/NAME/<file> (<r> play logs to remove)`, writing nothing. With `-
 `exports/backups/NAME/NAME_closed_<yyyyMMddHHmmss>.zip` (local time, an ordinary export holding the mark and the
 campaign's play logs, checked whole, play logs included), then the mark `adventures/NAME/.closed` last, so a close that
 fails or is stopped part-way leaves the campaign open. Then it removes the play logs the closing backup holds from
-Claude Code's folder, except a session written in the last 10 minutes and one that belongs to another open campaign too
+Claude Code's folder, each session's own log last, except a session written in the last 10 minutes, one whose files
+changed after they were found (it is looked at again just before), and one that belongs to another open campaign too
 ([campaign-files.md](campaign-files.md#play-logs-in-a-backup)), and prints `closed NAME: <n> files and <p> play logs to
-exports/backups/NAME/<file>; removed <r> play logs`, or `...; could not remove <k> play logs: they stay in Claude Code's
-folder` (the campaign is closed all the same). Before spec 062 a close wrote the closing backup in the campaign's
+exports/backups/NAME/<file>; removed <r> play logs`, or `...; could not remove <k> play logs: what is left of them stays in
+Claude Code's folder` (the campaign is closed all the same). Before spec 062 a close wrote the closing backup in the campaign's
 `backups/` and a byte copy in `exports/`. The three share one moment: the mark's time,
 the manifest's `exportedAt` and the name. The name is fixed once and never suffixed. The closing backup's name does not
 match the counted backups' pattern, so `backups`, `--prune`, `verify` and `restore` never count, offer, prune or pick it.

@@ -254,13 +254,13 @@ A published module is not exported; ingest it again from your own copy.
     /// The DMC folder of this run (<see cref="DmcFolder.Require"/>), after moving every campaign's backups from before spec 062
     /// to <c>exports/backups/</c> (<see cref="BackupFolder.MoveLegacy"/>), so that every verb reads and writes them there.
     /// </summary>
-    /// <param name="io">Standard output gets a line for each campaign whose backups moved.</param>
+    /// <param name="io">Standard error gets a line for each campaign whose backups moved, so standard output stays each verb's own.</param>
     /// <exception cref="DmcException">There is no DMC folder, or a backup could not be moved.</exception>
     static string Root(Io io)
     {
         string root = DmcFolder.Require();
         foreach (string line in BackupFolder.MoveLegacy(root))
-            io.Out.WriteLine(line);
+            io.Err.WriteLine(line);
         return root;
     }
 
@@ -383,7 +383,7 @@ A published module is not exported; ingest it again from your own copy.
             line += string.Create(CultureInfo.InvariantCulture, $"; removed {plan.Removed} play logs");
         else
             line += string.Create(CultureInfo.InvariantCulture,
-                $"; removed {plan.Removed} play logs; could not remove {plan.NotRemoved} play logs: they stay in Claude Code's folder");
+                $"; removed {plan.Removed} play logs; could not remove {plan.NotRemoved} play logs: what is left of them stays in Claude Code's folder");
         io.Out.WriteLine(line);
         return 0;
     }

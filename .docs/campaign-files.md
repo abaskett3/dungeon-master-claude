@@ -221,8 +221,9 @@ default). Spec 062 (issue #353) keeps a campaign's sessions in its backups:
   Each file is taken at the length it had when found, so a running session's log cannot make the two disagree; the
   backup is checked against the list before it counts as written.
 - **Close removes them.** Once the campaign is closed, the close removes the originals of the sessions its closing
-  backup holds, and their emptied folders, except a session written in the last 10 minutes (it may still be running) and
-  one that also belongs to another campaign still open (that campaign's own close takes it).
+  backup holds, and their emptied folders, except a session written in the last 10 minutes (it may still be running),
+  one whose files changed after the close found them (looked at again just before removal), and one that also belongs
+  to another campaign still open (that campaign's own close takes it).
 - **Restore puts them back.** `restore` writes a session log that is missing or shorter in Claude Code's folder, and any
   other file that is missing, from the backup; it never removes or shortens one.
 - **Nothing else reads them.** Import, export, verify, compare, sequel and recall leave them alone.

@@ -39,6 +39,7 @@ public sealed class ClosingBackupTests
         Assert.IsTrue(File.Exists(root.InBackups(closing)));
     }
 
+    /// <summary>The closing backup, moved away with the campaign folder gone, shows, imports, and its import is closed.</summary>
     [TestMethod]
     public void TheClosingBackupStandsAloneAndItsImportIsClosed()
     {

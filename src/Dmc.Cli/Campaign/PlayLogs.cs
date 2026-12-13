@@ -171,8 +171,8 @@ internal static partial class PlayLogs
 
     /// <summary>
     /// Removes the originals of a closed campaign's sessions, once its closing backup holds them and is checked: every file of
-    /// each session, then its emptied folders. A session that may still be running (<see cref="PlaySession.Recent"/>) or that
-    /// also belongs to a campaign still open is kept.
+    /// each session, its own log last, then its emptied folders. A session that may still be running (<see cref="PlaySession.Recent"/>),
+    /// that changed since it was found (<see cref="Unchanged"/>) or that also belongs to a campaign still open is kept.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sessions">The sessions the closing backup holds.</param>
@@ -188,9 +188,15 @@ internal static partial class PlayLogs
         {
             if (!Removable(root, session, closed))
                 continue;
+            if (!Unchanged(session, DateTime.Now))
+            {
+                left++;
+                continue;
+            }
             try
             {
-                foreach (var file in session.Files)
+                // The logs go last, so a failure part-way leaves the session's own log where Claude Code finds it.
+                foreach (var file in session.Files.OrderBy(f => f.Source.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) ? 1 : 0))
                     File.Delete(file.Source);
                 foreach (string folder in new[] { Path.Combine(projects, session.Id), Path.Combine(history, session.Id) })
                 {
@@ -205,6 +211,24 @@ internal static partial class PlayLogs
             }
         }
         return (removed, left);
+    }
+
+    /// <summary>
+    /// Whether a session's files are still as the backup holds them, checked just before they are removed: each is no longer
+    /// than when it was found (a missing one is fine) and none was written in the last <see cref="RecentMinutes"/> minutes. A
+    /// session that wrote again while the close ran, as one left open in another terminal can, is kept.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="now">The local time now.</param>
+    static bool Unchanged(PlaySession session, DateTime now)
+    {
+        foreach (var file in session.Files)
+        {
+            var info = new FileInfo(file.Source);
+            if (info.Exists && (info.Length != file.Length || info.LastWriteTime > now.AddMinutes(-RecentMinutes)))
+                return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -248,10 +272,17 @@ internal static partial class PlayLogs
             var entry = zip.GetEntry(Prefix + log.Path) ?? throw new DmcException($"{summary.Path} is damaged: {Prefix + log.Path} is missing");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             string partial = target + ".partial-" + Guid.NewGuid().ToString("N")[..8];
-            using (var input = entry.Open())
-            using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write))
-                input.CopyTo(output);
-            File.Move(partial, target, overwrite: true);
+            try
+            {
+                using (var input = entry.Open())
+                using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write))
+                    input.CopyTo(output);
+                File.Move(partial, target, overwrite: true);
+            }
+            finally
+            {
+                CampaignBackup.Remove(partial);
+            }
             written++;
         }
         return written;
@@ -293,8 +324,10 @@ internal static partial class PlayLogs
                         continue;
                     foreach (var block in content.EnumerateArray())
                     {
-                        if (block.ValueKind != JsonValueKind.Object || !block.TryGetProperty("type", out var type) || type.GetString() != "tool_use"
-                            || !block.TryGetProperty("name", out var tool) || !block.TryGetProperty("input", out var input)
+                        if (block.ValueKind != JsonValueKind.Object || !block.TryGetProperty("type", out var type)
+                            || type.ValueKind != JsonValueKind.String || type.GetString() != "tool_use"
+                            || !block.TryGetProperty("name", out var tool) || tool.ValueKind != JsonValueKind.String
+                            || !block.TryGetProperty("input", out var input)
                             || input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("file_path", out var path) || path.ValueKind != JsonValueKind.String)
                             continue;
                         string? name = tool.GetString();

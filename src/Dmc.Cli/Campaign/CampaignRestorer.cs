@@ -37,7 +37,7 @@ internal static class CampaignRestorer
     /// <param name="yes">True to restore; false to print the plan only.</param>
     /// <param name="environment">Reads an environment variable, to find Claude Code's folder; the real environment when null.</param>
     /// <returns>The lines to print.</returns>
-    /// <exception cref="DmcException">No such campaign; the campaign is closed (spec 010: refused, plan or not, before anything is read); the backup is missing, damaged or another campaign's; or the restore failed, in which case the campaign is as it was.</exception>
+    /// <exception cref="DmcException">No such campaign; the campaign is closed (spec 010: refused, plan or not, before anything is read); its <c>backups/</c> from before spec 062 still holds files that could not move (the restore would delete them with the old campaign); the backup is missing, damaged or another campaign's; or the restore failed, in which case the campaign is as it was.</exception>
     public static IReadOnlyList<string> Run(string root, string name, string? from, bool yes, Func<string, string?>? environment = null)
     {
         string adventures = Path.Combine(root, "adventures");
@@ -47,6 +47,9 @@ internal static class CampaignRestorer
 
         string campaign = Path.Combine(adventures, CampaignExporter.FindCampaign(adventures, name));
         ClosedCampaign.Refuse(root, campaign);
+        string legacy = BackupFolder.LegacyOf(campaign);
+        if (Directory.Exists(legacy) && Directory.EnumerateFileSystemEntries(legacy).Any())
+            throw new DmcException($"{name} cannot be restored: adventures/{name}/backups/ still holds files that could not move to {BackupFolder.Label(name)}: move them by hand first");
         string backup = BackupFolder.Resolve(campaign, name, from);
         string file = Path.GetFileName(backup);
         var summary = BackupFolder.Open(backup, name);

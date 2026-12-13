@@ -22,6 +22,7 @@ public sealed class MoveLegacyTests
         File.WriteAllText(Path.Combine(root.LegacyBackups(name), file), text);
     }
 
+    /// <summary>Every campaign's old <c>backups/</c>, open or closed, moves to <c>exports/backups/&lt;campaign&gt;/</c>, and the emptied folder is removed.</summary>
     [TestMethod]
     public void EveryCampaignsBackupsMoveOpenOrClosedAndTheOldFolderGoes()
     {
@@ -44,6 +45,7 @@ public sealed class MoveLegacyTests
         Assert.IsEmpty(BackupFolder.MoveLegacy(root.Folder), "a second run has nothing to move");
     }
 
+    /// <summary>A file of the same name already in the new folder is never replaced; its twin stays in the old folder and is named.</summary>
     [TestMethod]
     public void AFileAlreadyThereIsNeverReplacedAndItsTwinStays()
     {
@@ -66,6 +68,7 @@ public sealed class MoveLegacyTests
         Assert.AreEqual("other", File.ReadAllText(root.InBackups("rorn_backup_20261102120000.zip")));
     }
 
+    /// <summary>A <c>dmc campaign</c> command moves old backups before its own work and says so on standard error.</summary>
     [TestMethod]
     public void ACampaignCommandMovesThemFirstAndSaysSo()
     {
@@ -76,9 +79,30 @@ public sealed class MoveLegacyTests
 
         var result = MigrationRoot.Run("backups", MigrationRoot.Name);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { "moved rorn's backups to exports/backups/rorn/", "1 backups", backup }, result.StdoutLines);
+        CollectionAssert.AreEqual(new[] { "1 backups", backup }, result.StdoutLines, "standard output stays the verb's own");
+        CollectionAssert.AreEqual(new[] { "moved rorn's backups to exports/backups/rorn/" }, result.StderrLines);
     }
 
+    /// <summary>
+    /// A restore refuses while the campaign's old <c>backups/</c> still holds a file that could not move, since the old
+    /// campaign folder, and that file with it, is deleted once the restore is in place.
+    /// </summary>
+    [TestMethod]
+    public void ARestoreRefusesWhileAnOldBackupStaysInTheCampaign()
+    {
+        using var root = new MigrationRoot();
+        root.WriteCampaign();
+        root.Backup();
+        Legacy(root, "rorn.calendar-draft.md", "kept");
+
+        var e = Assert.ThrowsExactly<DmcException>(() => CampaignRestorer.Run(root.Folder, MigrationRoot.Name, null, yes: true));
+        Assert.AreEqual(
+            "rorn cannot be restored: adventures/rorn/backups/ still holds files that could not move to exports/backups/rorn/: move them by hand first",
+            e.Message);
+        Assert.AreEqual("kept", File.ReadAllText(Path.Combine(root.LegacyBackups(), "rorn.calendar-draft.md")));
+    }
+
+    /// <summary>An export leaves out an old <c>backups/</c> folder that could not move.</summary>
     [TestMethod]
     public void AnExportNeverHoldsAnOldBackupsFolderThatCouldNotMove()
     {
@@ -89,6 +113,7 @@ public sealed class MoveLegacyTests
         Assert.IsFalse(ExportSummary.Open(result.Archive).Manifest.Files.Any(f => f.Path.StartsWith("backups/", StringComparison.Ordinal)));
     }
 
+    /// <summary><c>sequel --start</c> asks where a missing closing backup is, and <c>--backup FILE</c> checks it, copies it in and goes on.</summary>
     [TestMethod]
     public void ASequelAsksWhereAMissingClosingBackupIsAndTakesItsAnswer()
     {
@@ -115,6 +140,7 @@ public sealed class MoveLegacyTests
         CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(elsewhere, file)), File.ReadAllBytes(root.InBackups(file, CampaignFixtures.ClosedName)), "copied in");
     }
 
+    /// <summary><c>--backup</c> is a usage error with any sequel form but <c>--start</c>.</summary>
     [TestMethod]
     public void BackupIsOnlyForStart()
     {

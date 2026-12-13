@@ -46,6 +46,7 @@ public sealed partial class CampaignCloseTests
         Assert.IsFalse(root.Has(".closed"));
     }
 
+    /// <summary>With <c>--yes</c> the close writes one closing backup in <c>exports/backups/&lt;campaign&gt;/</c>, holding the mark, and no copy in <c>exports/</c>.</summary>
     [TestMethod]
     public void YesWritesTheMarkAndOneClosingBackup()
     {

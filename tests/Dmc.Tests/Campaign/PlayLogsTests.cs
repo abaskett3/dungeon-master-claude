@@ -95,6 +95,7 @@ public sealed class PlayLogsTests
         }
     }
 
+    /// <summary>A session belongs to every campaign it wrote a file in; one that wrote to none belongs to the campaign it read at least 20 times and five times more than any other, and else to none.</summary>
     [TestMethod]
     public void ASessionBelongsToTheCampaignsItWroteToElseTheOneItReadFarMore()
     {
@@ -116,6 +117,7 @@ public sealed class PlayLogsTests
         CollectionAssert.AreEqual(expected, sessions.Select(x => $"{x.Id}: {string.Join(' ', x.Campaigns)}").ToList());
     }
 
+    /// <summary>A session's files are its log, its subagents' logs and its file history, and a subagent's write counts for the session.</summary>
     [TestMethod]
     public void ASessionTakesItsSubagentLogsAndFileHistory()
     {
@@ -135,6 +137,7 @@ public sealed class PlayLogsTests
         Assert.IsTrue(PlayLogs.Of(s.Root.Folder, MigrationRoot.Name, s.Environment, Written.AddMinutes(5)).Single().Recent);
     }
 
+    /// <summary><c>backup --play-logs</c> writes a format 2 backup holding each of the campaign's session files under <c>play-logs/</c>, listed with size and SHA-256; a backup without them stays format 1.</summary>
     [TestMethod]
     public void ABackupWithPlayLogsHoldsThemCheckedAndIsFormatTwo()
     {
@@ -163,6 +166,7 @@ public sealed class PlayLogsTests
         Assert.IsNull(plain.Manifest.PlayLogs);
     }
 
+    /// <summary>The command line takes <c>--play-logs</c> and its line counts the play logs it backed up.</summary>
     [TestMethod]
     public void TheCommandSaysHowManyPlayLogsItBackedUp()
     {
@@ -182,6 +186,7 @@ public sealed class PlayLogsTests
         }
     }
 
+    /// <summary>A play log entry that does not match its manifest fails the check, naming it.</summary>
     [TestMethod]
     public void ADamagedPlayLogFailsTheCheck()
     {
@@ -200,6 +205,7 @@ public sealed class PlayLogsTests
         Assert.AreEqual($"{path} is damaged: play-logs/projects/s1.jsonl does not match its manifest", e.Message);
     }
 
+    /// <summary>The closing backup holds the campaign's play logs, and the close then removes them, except a session written in the last 10 minutes and one that also belongs to another open campaign.</summary>
     [TestMethod]
     public void ClosingHoldsTheLogsThenRemovesThemButNotARunningOrSharedSession()
     {
@@ -236,6 +242,38 @@ public sealed class PlayLogsTests
         Assert.IsTrue(File.Exists(running), "another campaign's close never removes a session it does not hold");
     }
 
+    /// <summary>
+    /// A session whose log grew after the close found it, as one left open in another terminal can, is kept, so nothing it
+    /// wrote after the backup is lost; a session as it was found is removed.
+    /// </summary>
+    [TestMethod]
+    public void ASessionThatGrewAfterItWasFoundIsKept()
+    {
+        using var s = new Scene();
+        string grew = s.Log("s1", ("Write", s.In("story/canon.md")));
+        string still = s.Log("s2", ("Write", s.In("game-state.md")));
+        var sessions = PlayLogs.Of(s.Root.Folder, MigrationRoot.Name, s.Environment, Now);
+        File.AppendAllText(grew, "{\"type\":\"user\"}\n");
+        File.SetLastWriteTimeUtc(grew, Written);
+
+        Assert.AreEqual((1, 1), PlayLogs.Remove(s.Root.Folder, sessions, MigrationRoot.Name, s.Environment));
+        Assert.IsTrue(File.Exists(grew));
+        Assert.IsFalse(File.Exists(still));
+    }
+
+    /// <summary>A log line whose block type or tool name is not a string is passed over, not a crash.</summary>
+    [TestMethod]
+    public void ALogLineOfAnOddShapeIsPassedOver()
+    {
+        using var s = new Scene();
+        string log = s.Log("s1", ("Write", s.In("story/canon.md")));
+        File.AppendAllText(log, "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":1},{\"type\":\"tool_use\",\"name\":null,\"input\":{\"file_path\":\"x\"}}]}}\n");
+        File.SetLastWriteTimeUtc(log, Written);
+
+        Assert.AreEqual("s1", PlayLogs.Of(s.Root.Folder, MigrationRoot.Name, s.Environment, Now).Single().Id);
+    }
+
+    /// <summary>A campaign with no sessions closes with a format 1 closing backup and removes nothing.</summary>
     [TestMethod]
     public void ACampaignWithNoPlayLogsClosesAsBefore()
     {
@@ -245,6 +283,7 @@ public sealed class PlayLogsTests
         Assert.AreEqual(1, ExportSummary.Open(s.Root.InBackups(closed.Backup)).Manifest.FormatVersion);
     }
 
+    /// <summary>A restore writes a session log that is missing or shorter on disk and any other missing file, and never removes or shortens one.</summary>
     [TestMethod]
     public void RestorePutsBackMissingAndShorterLogsAndRemovesNothing()
     {
@@ -272,6 +311,7 @@ public sealed class PlayLogsTests
         Assert.IsTrue(File.Exists(later), "nothing is removed");
     }
 
+    /// <summary>A play log path that is unsafe or outside <c>projects/</c> and <c>file-history/</c> is refused before anything is read.</summary>
     [TestMethod]
     [DataRow("../escape.jsonl", "contains ..")]
     [DataRow("other/s1.jsonl", "not under projects/ or file-history/")]
@@ -295,6 +335,7 @@ public sealed class PlayLogsTests
         Assert.AreEqual($"{path} holds an entry that cannot be imported: play-logs/{bad} ({why})", e.Message);
     }
 
+    /// <summary>An import of a backup with play logs writes the campaign only, and nothing to Claude Code's folder.</summary>
     [TestMethod]
     public void AnImportOfABackupWithPlayLogsTakesOnlyTheCampaign()
     {

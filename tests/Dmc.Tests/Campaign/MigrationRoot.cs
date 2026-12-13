@@ -31,9 +31,13 @@ internal sealed class MigrationRoot : IDisposable
     /// <param name="name">The campaign's name.</param>
     public string Campaign(string name = Name) => Path.Combine(Adventures, name);
 
-    /// <summary>A campaign's <c>backups/</c> folder.</summary>
+    /// <summary>A campaign's backups folder, <c>exports/backups/&lt;name&gt;/</c> in the DMC folder (spec 062).</summary>
     /// <param name="name">The campaign's name.</param>
-    public string Backups(string name = Name) => Path.Combine(Campaign(name), "backups");
+    public string Backups(string name = Name) => Path.Combine(Folder, "exports", "backups", name);
+
+    /// <summary>A campaign's <c>backups/</c> folder from before spec 062, inside the campaign.</summary>
+    /// <param name="name">The campaign's name.</param>
+    public string LegacyBackups(string name = Name) => Path.Combine(Campaign(name), "backups");
 
     /// <summary>Writes a UTF-8 file (no byte-order mark) under a campaign, making its folder.</summary>
     /// <param name="relative">The path in the campaign, with <c>/</c>.</param>
@@ -123,11 +127,11 @@ internal sealed class MigrationRoot : IDisposable
         var result = Run("backup", name);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
         string line = result.StdoutLines.Single();
-        int at = line.IndexOf("backups/", StringComparison.Ordinal);
-        return line[(at + "backups/".Length)..].Split(';')[0];
+        string written = line.Split(';')[0];
+        return written[(written.LastIndexOf('/') + 1)..];
     }
 
-    /// <summary>The full path of a file in a campaign's <c>backups/</c>.</summary>
+    /// <summary>The full path of a file in a campaign's backups folder.</summary>
     /// <param name="file">The file name.</param>
     /// <param name="name">The campaign's name.</param>
     public string InBackups(string file, string name = Name) => Path.Combine(Backups(name), file);

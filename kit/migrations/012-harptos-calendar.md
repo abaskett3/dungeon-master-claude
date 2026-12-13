@@ -44,7 +44,7 @@ Read `templates/calendar.md` and `templates/calendars/harptos.json` before you s
    calendars have, such as New Year or Midsummer), the anchor's Harptos date with its year, which files or lines take
    which span, the holiday words to review, and the `calendar`, `week` and `weekday` of step 3. If the player gives you a prepared file, use it.
 5. **The change list.** Run `dmc calendar draft <campaign> --calendar <file>`. It writes
-   `backups/<campaign>.calendar-draft.md`: every old date with its Harptos date, in groups, and each line with a
+   `exports/backups/<campaign>/<campaign>.calendar-draft.md`: every old date with its Harptos date, in groups, and each line with a
    holiday word, marked `keep`. Nothing in the campaign changes. Put to the player:
    - the counts and a few lines of each date group, then each group as a whole;
    - every `?`, a date no span holds: the player rules its date, which you write in place of the `?`;

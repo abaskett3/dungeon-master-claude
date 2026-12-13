@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using Dmc.Campaign;
 
@@ -19,7 +18,7 @@ internal sealed record CalendarRun(int Found, int Changed, int Kept, int Files, 
 /// change list. It refuses a list that is not approved or still holds a <c>?</c>, and a list any of whose old words are
 /// not where it says (then nothing is written). In a closed campaign, the one exception the player granted
 /// (2026-11-28): the campaign must match its closing backup first; then a backup; then the changes; then a new closing
-/// backup pair (<c>backups/</c> and <c>exports/</c>) and the mark rewritten to name it. The old closing backups stay.
+/// backup in <c>exports/backups/&lt;campaign&gt;/</c> and the mark rewritten to name it. The old closing backups stay.
 /// It is the only writer allowed in a closed campaign, and writes only the listed files. In an open campaign it writes
 /// the changes and accounts for each changed line in the migration backup's accounting file, so <c>dmc campaign
 /// verify</c> passes.
@@ -68,8 +67,7 @@ internal static class CalendarApply
             if (other.Count > 0)
                 throw new DmcException($"{campaign} does not match its closing backup, so the calendar run stops: {other[0]}");
             // A closing backup's name holds the second: a close in the same second as this run takes the next free one.
-            while (File.Exists(Path.Combine(BackupFolder.Of(folder), BackupFolder.ClosedName(campaign, moment)))
-                   || File.Exists(Path.Combine(root, "exports", BackupFolder.ClosedName(campaign, moment))))
+            while (File.Exists(Path.Combine(BackupFolder.Of(folder), BackupFolder.ClosedName(campaign, moment))))
                 moment = moment.AddSeconds(1);
             backup = CampaignExporter.Backup(root, campaign, moment).Archive;
         }
@@ -172,7 +170,7 @@ internal static class CalendarApply
 
     /// <summary>
     /// Closes a closed campaign again over its changed files: the mark is set aside, a new closing backup is written with a
-    /// new mark and checked, copied to <c>exports/</c> and checked, and the new mark written. A failure puts the old mark
+    /// new mark and checked, and the new mark written. It holds no play logs: the first closing backup keeps those. A failure puts the old mark
     /// back and removes what this step wrote; the changed files stay, with the run's backup to restore from.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
@@ -186,8 +184,7 @@ internal static class CalendarApply
         byte[] oldMark = File.ReadAllBytes(markPath);
         string name = BackupFolder.ClosedName(campaign, moment);
         string backup = Path.Combine(BackupFolder.Of(folder), name);
-        string copy = Path.Combine(root, "exports", name);
-        if (File.Exists(backup) || File.Exists(copy))
+        if (File.Exists(backup))
             throw new DmcException($"{name} already exists: run again in a second");
         byte[] mark = ClosedCampaign.Bytes(moment, name);
         File.Delete(markPath);
@@ -197,17 +194,11 @@ internal static class CalendarApply
             var held = BackupFolder.Open(backup, campaign).ReadCampaign();
             if (!held.TryGetValue(ClosedCampaign.FileName, out var heldMark) || !heldMark.SequenceEqual(mark))
                 throw new DmcException($"{name} does not hold the mark");
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(backup, copy);
-            BackupFolder.Open(copy, campaign).ReadCampaign();
-            if (!SHA256.HashData(File.ReadAllBytes(copy)).SequenceEqual(SHA256.HashData(File.ReadAllBytes(backup))))
-                throw new DmcException($"exports/{name} differs from {BackupFolder.FolderName}/{name}");
             ClosedCampaign.Write(folder, moment, name);
             return name;
         }
         catch (Exception e) when (e is DmcException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            CampaignBackup.Remove(copy);
             CampaignBackup.Remove(backup);
             if (!File.Exists(markPath))
                 File.WriteAllBytes(markPath, oldMark);
@@ -261,8 +252,8 @@ internal static class CalendarApply
     {
         yield return string.Create(CultureInfo.InvariantCulture, $"{campaign}: {run.Found} lines in the change list: {run.Changed} changed in {run.Files} files, {run.Kept} kept");
         if (run.Backup is not null)
-            yield return $"backup before the run: {BackupFolder.FolderName}/{run.Backup}";
+            yield return $"backup before the run: {BackupFolder.Label(campaign)}{run.Backup}";
         if (run.Closing is not null)
-            yield return $"closed again: {BackupFolder.FolderName}/{run.Closing} and exports/{run.Closing}";
+            yield return $"closed again: {BackupFolder.Label(campaign)}{run.Closing}";
     }
 }

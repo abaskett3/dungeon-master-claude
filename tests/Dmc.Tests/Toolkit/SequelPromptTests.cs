@@ -61,7 +61,7 @@ public sealed partial class ToolkitTests
     {
         string section = SequelSection();
         StringAssert.Contains(section, "Every line of the brief, whichever part writes it, keeps its `sN` or `sN.M` and names the campaign it came from");
-        StringAssert.Contains(section, "dice bookkeeping in the logs, maps, `import/`, `exports/`, `backups/`, module text, or whatever the closing save named as not canon");
+        StringAssert.Contains(section, "dice bookkeeping in the logs, maps, `import/`, `exports/`, module text, or whatever the closing save named as not canon");
         StringAssert.Contains(section, "Without subagents, do one part per session yourself, as § 1b says");
         StringAssert.Contains(section, "Without subagents, answer them yourself in a new session (after `/clear`), reading only the digest");
         StringAssert.Contains(Read(SheetSkill), "Where they contradict a default (a trait lost or never had), the field says so in their words, with the reason");

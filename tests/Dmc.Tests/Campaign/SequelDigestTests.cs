@@ -388,7 +388,7 @@ public sealed class SequelDigestTests
         WriteDigest(root, "index.md", index.Replace($"sha256:{sha}", "sha256:" + new string('0', 64)).Replace("- **Carried**: none <!-- the characters this sequel carried over, as the closed campaign's sheets title them -->\n", ""));
         var result = Sequel("--check");
         Assert.AreEqual(1, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { "index: no Carried line", $"index: Closing backup's checksum differs from backups/{file}" }, result.StdoutLines);
+        CollectionAssert.AreEqual(new[] { "index: no Carried line", $"index: Closing backup's checksum differs from exports/backups/{ClosedName}/{file}" }, result.StdoutLines);
     }
 
     /// <summary>A file whose Read costs over 18,000 tokens, and a subject heading twice across a kind's parts, are named.</summary>

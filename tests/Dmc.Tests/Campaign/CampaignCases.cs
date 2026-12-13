@@ -74,13 +74,13 @@ public static class CampaignCases
         OnFile("import of a text file", NotAZip, "import", "<work>/not.zip"),
         OnFile("import of a zip with no manifest", Archive(p => p.OmitManifest = true), "import", "<work>/export.zip"),
         OnFile("import of a manifest that is not JSON", Archive(p => p.ManifestBytes = "{ nope"u8.ToArray()), "import", "<work>/export.zip"),
-        OnFile("import of a newer format", Archive(p => p.Manifest["formatVersion"] = 2), "import", "<work>/export.zip"),
+        OnFile("import of a newer format", Archive(p => p.Manifest["formatVersion"] = 3), "import", "<work>/export.zip"),
         OnFile("import of a manifest naming ../x", Archive(p => p.Manifest["campaign"] = "../x"), "import", "<work>/export.zip"),
         OnFile("import of an entry the manifest does not list", Archive(p => p.Entries.Add(("campaign/extra.md", [1]))), "import", "<work>/export.zip"),
         OnFile("import with --as and a file that does not exist", Nothing, "import", "<work>/missing.zip", "--as", "copy"),
         OnFile("show of a file that does not exist", Nothing, "show", "<work>/missing.zip"),
         OnFile("show of a text file", NotAZip, "show", "<work>/not.zip"),
-        OnFile("show of a newer format", Archive(p => p.Manifest["formatVersion"] = 2), "show", "<work>/export.zip"),
+        OnFile("show of a newer format", Archive(p => p.Manifest["formatVersion"] = 3), "show", "<work>/export.zip"),
         OnFile("show of an archive that disagrees with its manifest", Archive(p => p.DropEntry("game-state.md")), "show", "<work>/export.zip"),
     ];
 }

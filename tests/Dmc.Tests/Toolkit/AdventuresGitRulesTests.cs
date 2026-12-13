@@ -18,8 +18,8 @@ public sealed class AdventuresGitRulesTests
     const string C = "rorns-landing";
 
     /// <summary>
-    /// Paths relative to <c>adventures/</c> that must stay in git: every kind of campaign file, a closed campaign's closing
-    /// backup, and the rules files themselves.
+    /// Paths relative to <c>adventures/</c> that must stay in git: every kind of campaign file and the rules files
+    /// themselves. Backups are not here: since spec 062 they are in <c>exports/backups/</c>, outside <c>adventures/</c>.
     /// </summary>
     static readonly string[] Kept =
     [
@@ -31,12 +31,11 @@ public sealed class AdventuresGitRulesTests
         $"{C}/story/dm-notes-archive.md", $"{C}/story/sessions/session-001.md",
         $"{C}/maps/place.json", $"{C}/maps/place.md", $"{C}/maps/live.json",
         $"{C}/import/progress.md", $"{C}/digests/the-silver-egg/index.md",
-        $"{C}/backups/{C}_closed_20261113212205.zip",
     ];
 
     /// <summary>
     /// Paths relative to <c>adventures/</c> that git must leave out: one computer's state, staging folders, the leftovers
-    /// of a cut-off write of <c>.standard</c> or <c>.closed</c>, the map renders and a migration backup with its records.
+    /// of a cut-off write of <c>.standard</c> or <c>.closed</c>, and the map renders.
     /// </summary>
     static readonly string[] Ignored =
     [
@@ -44,9 +43,6 @@ public sealed class AdventuresGitRulesTests
         ".dmc-import-ab12/x", $".restore-{C}-ab12/x", $".replaced-{C}-ab12/x",
         $"{C}/.standard.partial-ab12cd34", $"{C}/.closed.partial-ab12cd34",
         $"{C}/maps/live.html", $"{C}/maps/live-data.js", $"{C}/maps/live.png", $"{C}/maps/live-source.txt",
-        $"{C}/backups/{C}_backup_20261115113646.zip", $"{C}/backups/{C}_backup_20261115113646.zip.migrating",
-        $"{C}/backups/{C}_backup_20261115113646.zip.accounting.tsv",
-        $"{C}/backups/{C}_backup_20261115113646.zip.verified.tsv",
     ];
 
     /// <summary>Every kept path is not ignored, and every left-out path is ignored.</summary>

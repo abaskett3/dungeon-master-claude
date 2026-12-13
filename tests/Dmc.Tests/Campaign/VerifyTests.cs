@@ -242,7 +242,7 @@ public sealed partial class VerifyTests
         CollectionAssert.AreEqual(before, CampaignFixtures.Snapshot(root.Campaign()), "list writes nothing");
         Assert.HasCount(2, Ids(list));
         CollectionAssert.Contains(list.StdoutLines, "skipped: game-state.md");
-        Assert.AreEqual($"2 to account in backups/{backup}.accounting.tsv", list.StdoutLines[^1]);
+        Assert.AreEqual($"2 to account in exports/backups/rorn/{backup}.accounting.tsv", list.StdoutLines[^1]);
 
         root.Account(backup, [.. Ids(list).Select(id => $"{id}\tdropped:mix-tracker\tnot needed")]);
         var pass = Verify();
@@ -365,7 +365,7 @@ public sealed partial class VerifyTests
         var (root, backup) = Start();
         using var __ = root;
         root.Account(backup, "# x", "not a line");
-        AssertCannot(Verify(), $"dmc campaign: backups/{backup}.accounting.tsv line 2: expected three fields separated by tabs: id, disposition, detail");
+        AssertCannot(Verify(), $"dmc campaign: exports/backups/rorn/{backup}.accounting.tsv line 2: expected three fields separated by tabs: id, disposition, detail");
     }
 
     /// <summary>Asserts a run that cannot verify: one line on standard error, nothing on standard output, exit 1.</summary>

@@ -81,7 +81,8 @@ To carry on a campaign you played somewhere else, say so and give DMC the chat e
 To go on with the characters of a campaign you have closed, type `/dmc-new-campaign` and say it continues that
 campaign. Before the first scene, DMC:
 
-1. checks the earlier campaign is closed (and offers to close it if not), and asks which characters carry over;
+1. checks the earlier campaign is closed (and offers to close it if not), and asks which characters carry over; if
+   its closing backup is not where `dmc` looks (`exports/backups/`), DMC asks you where the file is and copies it in;
 2. imports it part by part, each part read by a helper with a fresh context so the conversation stays small. Into the
    new campaign's own files go what play needs at once: open threads, house rules and your standing requests, rulings,
    prices, debts and promises, and a sheet for each character who carries over, built from their own history (an
@@ -317,11 +318,12 @@ dmc campaign import exports/the-silver-egg-202610220605.zip --as silver-egg-copy
 ```
 
 - **Back up.** `export` writes `exports/<campaign>-<date and time>.zip` in the DMC folder and changes nothing in `adventures/`. Keep a copy somewhere else too. A second export in the same minute is numbered `-2`.
-- **Backups are left out.** A campaign's own `backups/` folder (below) is never put in an export. An export made by an older `dmc` may hold one; `import` leaves it out and says so.
+- **Backups are left out.** A campaign's backups are kept in `exports/backups/<campaign>/` (below), and none is put in an export. An export made by an older `dmc` may hold the campaign's old `backups/` folder; `import` leaves it out and says so.
+- **Your play logs, in a backup.** Claude Code keeps every session you play in its own folder (`~/.claude/projects/`), all campaigns mixed, and deletes a session after `cleanupPeriodDays` (30 days unless you set it longer). `dmc campaign backup <campaign> --play-logs` puts the campaign's own sessions in the backup with the campaign, and a campaign's closing backup always holds them (see [Closing a campaign](#closing-a-campaign)). `dmc campaign restore` puts back any that are missing. Nothing else reads them: they are there for you.
 - **Restore, or make a copy.** `import` creates `adventures/<name>` from an export. It never replaces a campaign: if the name is taken, it says so, and you choose another with `--as`. It checks every file against the checksums in the file first, so a damaged export is refused and nothing is left half done. It never touches your general `adventures/player-options.md` (it writes one only if you have none) and never changes which campaign is active: start a session and ask DMC to resume the new name.
 - **Move to another computer.** Copy the `.zip` across (the file name does not matter), install `dmc` and a DMC folder there, and import it. If the export was made before an update, `import` says the campaign is behind and DMC offers to bring it up to date when you resume it; if it was made by a newer `dmc`, update `dmc` first. A published module is not in the export, because it is your own copy of a book: if the campaign runs one, `import` and `show` say so, and you ingest it again from your PDF with `/dmc-ingest-module`.
 - **Look first.** `show` says what a file holds (campaign, date, files, size, module) and writes nothing.
-- **Check a copy against the campaign.** `dmc campaign compare <campaign>` says whether every file still matches the latest backup in `backups/` (a closed campaign: its closing backup), or names each file changed, added or missing since. `--with <file>` names any export instead, such as the file a copy was imported from. A change of line endings alone, as git makes, is no change. It writes nothing.
+- **Check a copy against the campaign.** `dmc campaign compare <campaign>` says whether every file still matches the latest backup in `exports/backups/<campaign>/` (a closed campaign: its closing backup), or names each file changed, added or missing since. `--with <file>` names any export instead, such as the file a copy was imported from. A change of line endings alone, as git makes, is no change. It writes nothing.
 - **Run it inside your DMC folder.** `dmc campaign` finds `adventures/` in the DMC folder (the current folder if it is one, else the first recorded), and fails with `no DMC folder: run dmc install` when there is none.
 
 An export holds everything in the campaign, including `story/dm-notes.md`, so do not open it before you have played the story, and do not send it to anyone who will play it. To bring in a campaign played elsewhere (a chat export or transcript), use `/dmc-new-campaign` instead. Every message and option is in [dmc-reference.md](dmc-reference.md#campaign).
@@ -359,7 +361,7 @@ git add -A
 git commit -m "My campaigns"
 ```
 
-**What is left out, and why.** `.gitignore` keeps out what git does not need: the migration backups in each campaign's `backups/` (whole copies of the campaign, which git's own history replaces), the map page files `maps/live.html`, `live-data.js`, `live.png` and `live-source.txt` (DMC draws them again from `maps/live.json` after its first reply), `.active-campaign`, `.reviewed-sessions` and `.transcript-review/` (they describe this computer's play), and the folders a running `dmc campaign import` or `restore` leaves, and a `.standard.partial-` or `.closed.partial-` file a cut-off `dmc` command can leave. A closed campaign's closing backup is kept, because a sequel needs it. Nothing is deleted: the left-out files stay on disk. Do not add a campaign file to `.gitignore`, to `.git/info/exclude` or to a global excludes file: DMC's searches skip what git ignores, so it would stop finding that file in play.
+**What is left out, and why.** `.gitignore` keeps out what git does not need: the map page files `maps/live.html`, `live-data.js`, `live.png` and `live-source.txt` (DMC draws them again from `maps/live.json` after its first reply), `.active-campaign`, `.reviewed-sessions` and `.transcript-review/` (they describe this computer's play), and the folders a running `dmc campaign import` or `restore` leaves, and a `.standard.partial-` or `.closed.partial-` file a cut-off `dmc` command can leave. Backups are not in `adventures/` at all: they are in `exports/backups/`, outside the repository, so keep a copy of a closed campaign's closing backup somewhere else, because a sequel needs it. Nothing is deleted: the left-out files stay on disk. Do not add a campaign file to `.gitignore`, to `.git/info/exclude` or to a global excludes file: DMC's searches skip what git ignores, so it would stop finding that file in play.
 
 `.gitattributes` makes git store every text file with the same line endings on every computer. When you add a file, git may warn `CRLF will be replaced by LF the next time Git touches it`: that is expected and harmless, and `dmc` treats the two as the same file.
 
@@ -402,8 +404,9 @@ What happens, in order:
 
 1. **DMC tells you what will change**, including anything it may remove and why (a session-by-session log that one line
    replaces, say), and waits for your yes.
-2. **A backup is taken**: the whole campaign, checked, in `adventures/<campaign>/backups/`. When you already keep three,
-   DMC asks whether the oldest may go (or, with more, all but the latest two); a no keeps them all.
+2. **A backup is taken**: the whole campaign, checked, in `exports/backups/<campaign>/`. DMC asks whether it should hold
+   your play logs too. When you already keep three, DMC asks whether the oldest may go (or, with more, all but the
+   latest two); a no keeps them all.
 3. **DMC rewrites the files**, following the steps for each change in order, and asks you about anything it is unsure of
    (whether a fight is really over, say). A file it does not recognise, because you edited it by hand, is left as it is
    and named to you.
@@ -442,14 +445,16 @@ when the main story ends, and once more when the last open thread is resolved; i
    to its story is a sequel. Anything but a clear yes closes nothing.
 3. **A last full save** that keeps everything a sequel will need: how the story ended and where everyone is, what
    became of every secret (revealed, never revealed or abandoned), and every loose end written down as a fact.
-4. **`dmc` closes it**: it writes a checked closing backup in `adventures/<campaign>/backups/` (never removed when
-   old backups are cleared) and a copy of it in `exports/`, then marks the campaign closed last. If any step fails or
-   is cut short, the campaign is still open; ask again.
+4. **`dmc` closes it**: it writes one checked closing backup in `exports/backups/<campaign>/` (never removed when
+   old backups are cleared), with the campaign's play logs, then marks the campaign closed last. If any step fails or
+   is cut short, the campaign is still open; ask again. Once it is closed, `dmc` removes those play logs from Claude
+   Code's folder, since the closing backup now holds them; a session still running, or one that also played another
+   open campaign, is left there.
 
-Keep a further copy of the file in `exports/` somewhere outside the DMC folder. A closed campaign still opens for
+Keep a further copy of the closing backup somewhere outside the DMC folder. A closed campaign still opens for
 reading (`dmc recall`, `dmc lookup`, `dmc campaign show` and `export`), but nothing changes it; `dmc campaign verify
-<campaign>` (or `compare`) says whether any file differs from its closing backup, found in `backups/` or, for an
-imported copy, in `exports/`. To go on with its characters, start a sequel (see
+<campaign>` (or `compare`) says whether any file differs from its closing backup, found in `exports/backups/`, or in
+`exports/` for a campaign closed before this change. To go on with its characters, start a sequel (see
 [Starting a sequel](#starting-a-sequel)): DMC imports the closed campaign into the new one, and never writes to it.
 
 ### Linked campaigns

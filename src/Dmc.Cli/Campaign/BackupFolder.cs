@@ -17,19 +17,21 @@ internal enum PruneMode
 }
 
 /// <summary>One counted backup of a campaign.</summary>
-/// <param name="FileName">Its file name in <c>backups/</c>.</param>
+/// <param name="FileName">Its file name in the campaign's backups folder.</param>
 /// <param name="Stamp">The 14-digit local time in its name (ordering uses the manifest's UTC time; see <see cref="BackupFolder.List"/>).</param>
 /// <param name="Suffix">The clash suffix: 1 without one, else the <c>-N</c>.</param>
 internal sealed record Backup(string FileName, string Stamp, int Suffix);
 
 /// <summary>
-/// The backups of a campaign, <c>adventures/&lt;campaign&gt;/backups/</c> (data-model.md § Backup; research R8): their names,
-/// their order, their companion files and the retention rule. Every number of the retention rule lives here and nowhere
-/// else: <c>dmc campaign backups</c> prints the question this class words, and <c>backup --prune</c> applies the yes.
+/// The backups of a campaign, <c>exports/backups/&lt;campaign&gt;/</c> in the DMC folder (data-model.md § Backup; research
+/// R8; spec 062 moved them out of <c>adventures/&lt;campaign&gt;/backups/</c>, so <c>adventures/</c> holds only campaign
+/// files): their names, their order, their companion files and the retention rule. Every number of the retention rule lives
+/// here and nowhere else: <c>dmc campaign backups</c> prints the question this class words, and <c>backup --prune</c>
+/// applies the yes.
 /// </summary>
 internal static partial class BackupFolder
 {
-    /// <summary>The name of the backups folder in a campaign.</summary>
+    /// <summary>The name of the folder that held a campaign's backups inside the campaign before spec 062, and of the folder under <c>exports/</c> that holds them now.</summary>
     public const string FolderName = "backups";
 
     /// <summary>How many backups make the removal question due.</summary>
@@ -66,9 +68,74 @@ internal static partial class BackupFolder
     [GeneratedRegex(@"^_backup_(\d{14})(?:-(\d+))?\.zip$", RegexOptions.CultureInvariant)]
     private static partial Regex Tail { get; }
 
-    /// <summary>The backups folder of a campaign folder.</summary>
+    /// <summary>
+    /// The backups folder of a campaign folder, <c>&lt;DMC folder&gt;/exports/backups/&lt;campaign&gt;</c>: the campaign folder
+    /// is <c>&lt;DMC folder&gt;/adventures/&lt;campaign&gt;</c>, so the DMC folder is its grandparent.
+    /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    public static string Of(string campaignFolder) => Path.Combine(campaignFolder, FolderName);
+    public static string Of(string campaignFolder)
+    {
+        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(campaignFolder));
+        string root = Path.GetDirectoryName(Path.GetDirectoryName(full)!)!;
+        return Path.Combine(root, "exports", FolderName, Path.GetFileName(full));
+    }
+
+    /// <summary>The backups folder of a campaign as messages name it: <c>exports/backups/&lt;campaign&gt;/</c>.</summary>
+    /// <param name="campaign">The campaign's name.</param>
+    public static string Label(string campaign) => $"exports/{FolderName}/{campaign}/";
+
+    /// <summary>The backups folder inside a campaign folder, where backups lived before spec 062 and a restore stopped before then may have left them.</summary>
+    /// <param name="campaignFolder">A campaign folder, or a restore's staging folder.</param>
+    public static string LegacyOf(string campaignFolder) => Path.Combine(campaignFolder, FolderName);
+
+    /// <summary>
+    /// Moves every campaign's <c>backups/</c> folder from before spec 062 to <see cref="Of"/>, open and closed campaigns alike:
+    /// it is not a campaign file (<see cref="CampaignFiles.InBackups"/>), so moving it changes nothing a check reads. Each file
+    /// moves only when no file of its name is there already; one that is stays where it was and is named. The old folder is
+    /// removed once empty. <c>dmc campaign</c>, <c>dmc calendar</c> and <c>dmc records</c> run it first.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <returns>One line for each campaign whose backups moved, and one for each file that could not.</returns>
+    /// <exception cref="DmcException">A file could not be moved: the command stops, and nothing it would have read is half moved.</exception>
+    public static IReadOnlyList<string> MoveLegacy(string root)
+    {
+        var lines = new List<string>();
+        string adventures = Path.Combine(root, "adventures");
+        if (!Directory.Exists(adventures))
+            return lines;
+        foreach (var campaign in new DirectoryInfo(adventures).EnumerateDirectories().Where(d => !d.Name.StartsWith('.')))
+        {
+            string legacy = LegacyOf(campaign.FullName);
+            if (!Directory.Exists(legacy) || new DirectoryInfo(legacy).LinkTarget is not null)
+                continue;
+            string target = Of(campaign.FullName);
+            int moved = 0, first = lines.Count;
+            try
+            {
+                Directory.CreateDirectory(target);
+                foreach (var file in new DirectoryInfo(legacy).EnumerateFiles())
+                {
+                    string to = Path.Combine(target, file.Name);
+                    if (File.Exists(to))
+                    {
+                        lines.Add($"{FolderName}/{file.Name} stays in adventures/{campaign.Name}/: {Label(campaign.Name)} has a file of that name");
+                        continue;
+                    }
+                    file.MoveTo(to);
+                    moved++;
+                }
+                if (!Directory.EnumerateFileSystemEntries(legacy).Any())
+                    Directory.Delete(legacy);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new DmcException($"could not move adventures/{campaign.Name}/{FolderName}/ to {Label(campaign.Name)}: {e.Message.TrimEnd('.', '\r', '\n', ' ')}");
+            }
+            if (moved > 0)
+                lines.Insert(first, $"moved {campaign.Name}'s backups to {Label(campaign.Name)}");
+        }
+        return lines;
+    }
 
     /// <summary>The name of a backup taken at a moment, without <c>.zip</c> or a clash suffix: <c>&lt;campaign&gt;_backup_&lt;yyyyMMddHHmmss&gt;</c>, local time.</summary>
     /// <param name="campaign">The campaign's name.</param>
@@ -102,7 +169,7 @@ internal static partial class BackupFolder
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    /// <summary>The closing backups in a campaign's <c>backups/</c>, by file name in ordinal order: usually one for a closed campaign and none for an open one, more only when a close was stopped before its mark and run again.</summary>
+    /// <summary>The closing backups in a campaign's backups folder, by file name in ordinal order: usually one for a closed campaign and none for an open one, more only when a close was stopped before its mark and run again.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="campaign">The campaign's name.</param>
     public static IReadOnlyList<string> Closing(string campaignFolder, string campaign)
@@ -118,7 +185,7 @@ internal static partial class BackupFolder
 
     /// <summary>Reads a file name as a counted backup of a campaign.</summary>
     /// <param name="campaign">The campaign's name.</param>
-    /// <param name="fileName">A file name in <c>backups/</c>.</param>
+    /// <param name="fileName">A file name in the backups folder.</param>
     /// <returns>The backup, or null when the name is not one this rule counts (another campaign's, or any other file).</returns>
     public static Backup? Parse(string campaign, string fileName)
     {
@@ -171,7 +238,7 @@ internal static partial class BackupFolder
             : throw new DmcException($"{Path.GetFileName(backup)} is a backup of {summary.Manifest.Campaign}, not {campaign}");
     }
 
-    /// <summary>Removes every <c>.migrating</c> mark in a campaign's <c>backups/</c>: the migration is finished or undone.</summary>
+    /// <summary>Removes every <c>.migrating</c> mark in a campaign's backups folder: the migration is finished or undone.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static void ClearMarks(string campaignFolder)
     {
@@ -196,7 +263,7 @@ internal static partial class BackupFolder
             .FirstOrDefault(b => File.Exists(Companion(Path.Combine(Of(campaignFolder), b.FileName), MigratingSuffix)))?.FileName;
 
     /// <summary>
-    /// The backup <c>verify</c> and <c>restore</c> use: the one named (a file name in <c>backups/</c>, or a path), else the
+    /// The backup <c>verify</c> and <c>restore</c> use: the one named (a file name in the backups folder, or a path), else the
     /// marked backup of an unfinished migration, else the latest.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
@@ -224,21 +291,27 @@ internal static partial class BackupFolder
     }
 
     /// <summary>
-    /// Where the closing backup a closed campaign's mark names is (spec 033 research R3): in the campaign's <c>backups/</c>,
-    /// else the copy of the same name that <c>close</c> writes to <c>exports/</c> in the DMC folder. An import of that copy
-    /// has no <c>backups/</c> (exports leave it out), so the copy in <c>exports/</c> is the one it can be checked against.
+    /// Where the closing backup a closed campaign's mark names is (spec 033 research R3; spec 062): in the campaign's own
+    /// backups folder (<see cref="Of"/>); else in another campaign's there, since a closed campaign imported under another
+    /// name (<c>import --as</c>) keeps the mark of the campaign it was taken of; else the copy of the same name that
+    /// <c>close</c> wrote to <c>exports/</c> before spec 062.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="fileName">The closing backup's file name, as the mark records it.</param>
-    /// <returns>The full path of the first that exists, or null when neither does.</returns>
+    /// <returns>The full path of the first that exists, or null when none does.</returns>
     public static string? ClosingPath(string root, string campaignFolder, string fileName)
     {
         if (fileName.IndexOfAny(['/', '\\']) >= 0)
             return null;
-        string inBackups = Path.Combine(Of(campaignFolder), fileName);
-        if (File.Exists(inBackups))
-            return inBackups;
+        string own = Path.Combine(Of(campaignFolder), fileName);
+        if (File.Exists(own))
+            return own;
+        string all = Path.Combine(root, "exports", FolderName);
+        if (Directory.Exists(all)
+            && new DirectoryInfo(all).EnumerateDirectories().Select(d => Path.Combine(d.FullName, fileName)).Order(StringComparer.Ordinal)
+                .FirstOrDefault(File.Exists) is { } other)
+            return other;
         string inExports = Path.Combine(root, "exports", fileName);
         return File.Exists(inExports) ? inExports : null;
     }

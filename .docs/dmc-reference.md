@@ -134,7 +134,7 @@ Checks a place or scene file, draws it, and prints the distance between every pa
 | `--open` | Also open `live.html` in the default browser. Used once per session; afterwards the open page updates itself. |
 | `--measure FROM TO` | Print only the distance between two cells, such as `B2 H4`, and draw nothing. The map is still loaded and checked, except for its turn order, which a stale `initiative` therefore cannot block. |
 
-It writes next to the map file: `live.html` (the page the player keeps open), `live-data.js` (the current picture, rewritten on every run; the page polls it every two seconds), `live-source.txt` (the name of the map file just drawn and of its base place, which `dmc redraw` reads; from release 0.1.3) and, with `--png`, `live.png`.
+It writes next to the map file: `live.html` (the page the player keeps open), `live-data.js` (the current picture, rewritten on every run; the page polls it every two seconds), `live-source.txt` (the name of the map file just drawn and of its base place, which `dmc redraw` reads; from release 0.1.3) and, with `--png`, `live.png`. When the panel beside the grid is taller than the map, `live.html` shows it in a box of its own that scrolls, so it does not shrink the map, and keeps its scroll position across redraws (issue #379); `live.png` is the whole picture, as before.
 
 ```
 $ dmc map maps/live.json --png

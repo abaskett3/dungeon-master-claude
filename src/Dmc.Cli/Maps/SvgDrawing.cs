@@ -428,6 +428,10 @@ public static class SvgDrawing
     /// creatures outside it are named under the map; each creature's <see cref="Aura"/> is shaded under it (spec 016
     /// FR-025). A map with neither draws exactly as before. A hex map (<see cref="MapModel.Hex"/>, plan 070) draws
     /// each cell as a pointy-top hex in offset rows, through <see cref="CellBox"/>; a square map draws exactly as before.
+    /// The panel's elements sit in one <c>&lt;g data-panel="X TOP BOTTOM MAPBOTTOM"&gt;</c> (plan 379): X is the panel's left
+    /// edge, TOP and BOTTOM its top and bottom, MAPBOTTOM the bottom of the map block. The group draws nothing of its own,
+    /// so the PNG is unchanged; <see cref="MapPage"/> uses it to scroll a panel taller than the map in a box of its own.
+    /// An empty panel has no group.
     /// </summary>
     /// <param name="m">A map that passed <see cref="MapChecker.Check"/>.</param>
     public static string Render(MapModel m)
@@ -628,7 +632,9 @@ public static class SvgDrawing
         }
         int mapBottom = last + Pad;
 
-        // legend panel: creatures first, then terrain
+        // legend panel: creatures first, then terrain. Its elements are grouped under one <g data-panel> (plan 379), so the
+        // page can move them into a box of their own that scrolls when the panel is taller than the map.
+        int panelStart = @out.Count;
         int chars = (int)((Panel - 34) / 6.8);
         const int rowH = 17;
         int py = top + 14;
@@ -699,6 +705,13 @@ public static class SvgDrawing
                 @out.Add(Tile(entry.Terrain, symbol, panelX, py, 24, entry.Color, hex));
                 EntryText(Wrap(entry.Name, chars));
             }
+        }
+
+        if (@out.Count > panelStart) // an empty panel gets no group, so it draws exactly as before
+        {
+            // X: just right of the divider; TOP and BOTTOM: the panel's own extent; MAPBOTTOM: where the map block ends.
+            @out.Insert(panelStart, $"<g data-panel=\"{leftW + 5} {top} {py + Pad - 7} {mapBottom}\">");
+            @out.Add("</g>");
         }
 
         @out.Add($"<line x1=\"{leftW + 4}\" y1=\"{top}\" x2=\"{leftW + 4}\" y2=\"{Math.Max(py, mapBottom) - Pad}\" "

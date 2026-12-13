@@ -1,4 +1,6 @@
-# Plan 358: the map page's side column scrolls on its own (issue #379)
+# Plan 379: the map page's side column scrolls on its own (issue #379)
+
+Numbered by its issue, as ruled for plan 182 (`.docs/decisions.md:1560`).
 
 ## Goal and done line
 
@@ -22,7 +24,7 @@ The panel is in the one SVG, right of the map (`src/Dmc.Cli/Maps/SvgDrawing.cs:4
 
 - Find `#map svg > g[data-panel]`. If there is none (an old data file, or no panel), hide `#panel` and stop: the page is as today (done line 5).
 - If the panel already fits beside the map (`BOTTOM <= MAPBOTTOM`), leave the group where it is and hide `#panel`: the page is as today (done line 2).
-- Otherwise move the group into a new `<svg viewBox="X TOP W H">` (made with `createElementNS`) in `#panel` (W = SVG width − X, H = BOTTOM − TOP), and set the main SVG's `viewBox` and `height` to end at MAPBOTTOM. The map now fits the window on its own.
+- Otherwise move the group into a new `<svg viewBox="X TOP W H">` (made with `createElementNS`) in `#panel` (W = SVG width − X, H = BOTTOM − TOP), set the main SVG's `viewBox` and `height` to end at MAPBOTTOM, and align `#map` to the top so the panel gets the window's height (added in the build: centred, the panel began half way down). The map now fits the window on its own.
 - Place `#panel` from the main SVG's bounding box and its scale `s` (rendered width / viewBox width): left at `box.left + X·s`, top at `box.top + TOP·s`, width `W·s` with `scrollbar-gutter: stable` so the scrollbar sits inside the SVG's right `Pad` (`SvgDrawing.cs:462`) rather than past the window's edge, height down to the window's bottom less room for `#stamp` (fixed bottom-right, `MapPage.cs:60-62`), so the stamp never covers the last entry. The panel's SVG is `W·s` wide, so its text is the size the map's text is. Redo the placement on `resize`.
 - Keep `#panel.scrollTop` across redraws: read it before `innerHTML` is replaced, write it back once the new panel is shown and sized (a hidden box loses it) (done line 3).
 
@@ -32,7 +34,7 @@ The tooltips (`<title>` in each panel token, `DrawToken`, `SvgDrawing.cs:405`) m
 
 ## The simpler way considered (Development 8)
 
-- **CSS only.** The panel is inside the one SVG, so CSS can only scroll the whole picture, map included.
+- **CSS only.** CSS can only scroll the whole SVG, map included.
 - **Two SVGs from `Render` plus the full one for the PNG.** Doubles the data file, changes the payload keys and splits `Render`'s layout.
 - **The SVG twice in the page, cropped by two `viewBox`es.** No `Render` change, but every tooltip would be doubled (`MapPageTests.cs:81` counts them).
 
@@ -42,7 +44,7 @@ The tooltips (`<title>` in each panel token, `DrawToken`, `SvgDrawing.cs:405`) m
 
 ## Migration (Development 2)
 
-None. The page files are redrawn every time (`MapRedraw.cs:114-120`) and git-ignored (`kit/templates/adventures.gitignore`). An old page ignores the group; the new page given an old `live-data.js` finds none. Both draw as today.
+None. The page files are redrawn every time (`MapRedraw.cs:114-120`) and git-ignored. An old page ignores the group; the new page given an old `live-data.js` finds none. Both draw as today.
 
 ## Tests
 
@@ -55,9 +57,9 @@ None. The page files are redrawn every time (`MapRedraw.cs:114-120`) and git-ign
 
 - `.docs/user-guide.md` § the map (`:150`, the Turn order bullet): the panel scrolls on its own when it is longer than the window.
 - `.docs/dmc-reference.md:137`: `live.html` shows the panel in its own scrolling box when it is taller than the map; `live.png` is unchanged.
-- `.docs/decisions.md`: the layout (one group marked in the SVG, moved by the page) and why; the turn plate is not scrolled into view (below).
-- `.docs/roadmap.md`: a row for #379, "Done, to be released" (it changes the binary: `live.html` is built into `dmc`).
-- XML doc comments on `Render` and `Shell`; comments on the script's new steps.
+- `.docs/decisions.md`: the layout and why; the turn plate is not scrolled into view.
+- `.docs/roadmap.md`: a row for #379 (changes the binary only).
+- XML doc comments on `Render`, `Shell`; script comments.
 - `kit/skills/dmc-draw-map/SKILL.md` describes how to draw, not the page's layout, and `map-format.md:92-94` says the turn order is "beside the grid" in `live.html` and `live.png`, which stays true: no kit change.
 
 ## Decisions taken

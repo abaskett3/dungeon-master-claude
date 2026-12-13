@@ -148,6 +148,7 @@ When positions matter, DMC opens a map in your web browser: a grid with walls, t
 - In a fight DMC changes `maps/live.json` and finishes its reply, and the map redraws after the reply (the first map of a fight is opened in your browser the same way, after the text), so the picture normally changes only after the text that describes it. This is done by a hook in the play settings (`dmc redraw`), so it needs a session in your DMC folder (`dmc play`) and a `dmc` of release 0.1.4 or later, and it does not apply to text maps. If a move ever shows before you have read about it, or the map does not change, tell DMC.
 - Hovering over a token shows who it is.
 - In a fight, a "Turn order" list beside the grid shows who acts when, numbered, with whose turn it is highlighted, so you can plan ahead.
+- When the list beside the grid (turn order, who is on the map, the key) is longer than the window, it scrolls on its own, and the map stays full size. Your place in the list is kept when the map redraws.
 - Every map is to scale. Fights use 5 ft squares, or 30 ft squares for very large places; overland maps use 1, 6 or 60 miles a square.
 - Fights can use hexes instead of squares: tell DMC "use hexes for maps" and it sets `Map grid: hex` in your player options (for every campaign, or just this one). New places are then drawn in hexes, with the same cell names, and distances are counted in hexes. Places already drawn keep their grid. Squares are the default because most rooms and corridors are built on right angles.
 - The map shows only what your character has seen.

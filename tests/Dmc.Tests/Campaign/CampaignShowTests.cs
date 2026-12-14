@@ -175,9 +175,9 @@ public sealed class CampaignShowTests
     public void ANewerFormatIsRefused()
     {
         using var root = new TempRoot();
-        string zip = Archive(root, mutate: p => p.Manifest["formatVersion"] = 2);
+        string zip = Archive(root, mutate: p => p.Manifest["formatVersion"] = 3);
         var caught = Assert.ThrowsExactly<DmcException>(() => Show(root, zip));
-        Assert.AreEqual($"{zip} was made by a newer dmc (format 2): update dmc and try again", caught.Message);
+        Assert.AreEqual($"{zip} was made by a newer dmc (format 3): update dmc and try again", caught.Message);
     }
 
     [TestMethod]
@@ -199,7 +199,7 @@ public sealed class CampaignShowTests
         var close = MigrationRoot.Run("close", MigrationRoot.Name, "--yes");
         Assert.AreEqual(0, close.ExitCode, close.ToString());
         var mark = ClosedCampaign.Read(root.Campaign())!;
-        foreach (string zip in new[] { root.InBackups(mark.Backup), Path.Combine(root.Folder, "exports", mark.Backup) })
+        foreach (string zip in new[] { root.InBackups(mark.Backup) })
         {
             var result = MigrationRoot.Run("show", zip);
             Assert.AreEqual(0, result.ExitCode, result.ToString());

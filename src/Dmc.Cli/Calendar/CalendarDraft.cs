@@ -16,9 +16,9 @@ internal sealed record CalendarChange(string File, int Line, int Column, string 
 
 /// <summary>
 /// <c>dmc calendar draft</c> (spec 037 FR-004, plan § The draft): the change list of a campaign's old-calendar dates,
-/// written to <c>backups/&lt;campaign&gt;.calendar-draft.md</c> and nowhere else, for the player to review before
+/// written to <c>exports/backups/&lt;campaign&gt;/&lt;campaign&gt;.calendar-draft.md</c> and nowhere else, for the player to review before
 /// anything is rewritten. It reads every <c>.md</c> and <c>.json</c> file of the campaign except <c>import/</c>,
-/// <c>backups/</c>, <c>exports/</c> and <c>maps/</c>, finds each old date with no year after it, places it by the spans
+/// a legacy <c>backups/</c>, <c>exports/</c> and <c>maps/</c>, finds each old date with no year after it, places it by the spans
 /// of <c>calendar.json</c>, and lists the lines holding a holiday word for review (<c>keep</c> until the player rules
 /// otherwise). A date no span holds gets <c>?</c>: the run refuses a draft with one left. The prototype it follows is
 /// the read-only scan the player reviewed on 2026-11-28.

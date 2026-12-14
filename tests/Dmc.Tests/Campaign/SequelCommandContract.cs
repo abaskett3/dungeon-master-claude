@@ -168,7 +168,7 @@ public abstract partial class SequelCommandContract
     [DataRow("closed", "ember-gate is closed: start a sequel to continue its story")]
     [DataRow("none", "ember-gate continues nothing: its Continues line is none")]
     [DataRow("open", "ember-gate continues open-tale, which is not closed: close it first with dmc-close-campaign")]
-    [DataRow("missing", "grey-tarn's closing backup is missing: backups/<file> (it cannot be digested without it)")]
+    [DataRow("missing", "grey-tarn's closing backup is missing: exports/backups/grey-tarn/<file> (it cannot be digested without it)")]
     [DataRow("damaged", "grey-tarn's closing backup fails its check: ")]
     [DataRow("changed", "grey-tarn has changed since it closed: run dmc campaign verify grey-tarn")]
     public void EachRefusalIsOneLineAndExitOne(string refusal, string message)
@@ -202,6 +202,14 @@ public abstract partial class SequelCommandContract
         foreach (string form in new[] { "--start", "--list", "--check", "--sample" })
         {
             var result = Sequel(form);
+            if (form == "--start" && message.Contains("is missing", StringComparison.Ordinal))
+            {
+                // Spec 062: --start asks the player where the closing backup is, and writes nothing.
+                Assert.AreEqual(0, result.ExitCode, result.ToString());
+                string file = Path.GetFileName(backup);
+                CollectionAssert.AreEqual(new[] { $"ask: {message.Replace("<file>", file)}. Where is {file}? yes: --backup <its path>" }, result.StdoutLines);
+                continue;
+            }
             Assert.AreEqual(1, result.ExitCode, $"{form}: {result}");
             Assert.AreEqual("", result.Stdout, form);
             string line = result.Stderr.TrimEnd();

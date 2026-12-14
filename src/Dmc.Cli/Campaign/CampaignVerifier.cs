@@ -76,7 +76,7 @@ internal static partial class CampaignVerifier
                 $"no migration is pending: {backupName} is at standard {from} and the kit at {set.Kit}"));
 
         string accountingPath = options.Accounting ?? BackupFolder.Companion(backup, BackupFolder.AccountingSuffix);
-        string label = options.Accounting ?? $"{BackupFolder.FolderName}/{backupName}{BackupFolder.AccountingSuffix}";
+        string label = options.Accounting ?? $"{BackupFolder.Label(name)}{backupName}{BackupFolder.AccountingSuffix}";
         var accounting = AccountingFile.Read(accountingPath, label, AccountingFile.Reworded);
         var currentFiles = CampaignFiles.Read(campaign);
         var newText = currentFiles.ToDictionary(f => f.Key, f => Text(f.Value), StringComparer.Ordinal);
@@ -195,8 +195,8 @@ internal static partial class CampaignVerifier
     }
 
     /// <summary>
-    /// The closing backup a closed campaign's mark names, in <c>backups/</c> or else <c>exports/</c>
-    /// (<see cref="BackupFolder.ClosingPath"/>; spec 033 FR-003): the default file of <c>verify</c> and <c>compare</c> on a
+    /// The closing backup a closed campaign's mark names, in its backups folder, another campaign's under
+    /// <c>exports/backups/</c>, or <c>exports/</c> (<see cref="BackupFolder.ClosingPath"/>; spec 033 FR-003; spec 062): the default file of <c>verify</c> and <c>compare</c> on a
     /// closed campaign.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
@@ -204,19 +204,19 @@ internal static partial class CampaignVerifier
     /// <param name="name">The campaign's name.</param>
     /// <param name="option">The option that names a file instead, for the messages: <c>--backup</c> or <c>--with</c>.</param>
     /// <returns>The closing backup's full path.</returns>
-    /// <exception cref="DmcException">The mark cannot be read, or the file it names is in neither folder.</exception>
+    /// <exception cref="DmcException">The mark cannot be read, or the file it names is in none of those folders.</exception>
     internal static string ClosingBackup(string root, string campaign, string name, string option)
     {
         string marked = ClosedCampaign.Read(campaign)?.Backup
             ?? throw new DmcException($"adventures/{name}/{ClosedCampaign.FileName} is unreadable: name the closing backup with {option}");
         return BackupFolder.ClosingPath(root, campaign, marked)
-            ?? throw new DmcException($"no backup {marked} in {BackupFolder.FolderName}/ or exports/: name it with {option}");
+            ?? throw new DmcException($"no backup {marked} in exports/{BackupFolder.FolderName}/ or exports/: name it with {option}");
     }
 
     /// <summary>
-    /// The file a closed campaign's <c>--backup</c> or <c>--with</c> names: a bare file name in <c>backups/</c> or else
-    /// <c>exports/</c> (<see cref="BackupFolder.ClosingPath"/>), so the name the default would find works when given;
-    /// otherwise as <see cref="BackupFolder.Resolve"/> reads it, a name in <c>backups/</c> or a path.
+    /// The file a closed campaign's <c>--backup</c> or <c>--with</c> names: a bare file name where
+    /// <see cref="BackupFolder.ClosingPath"/> looks, so the name the default would find works when given; otherwise as
+    /// <see cref="BackupFolder.Resolve"/> reads it, a name in the backups folder or a path.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="campaign">The campaign folder.</param>

@@ -79,6 +79,9 @@ Who calls whom what, each person's limits, and the rest of their sheet, from the
         if (given.Count == 0 || given[0].StartsWith("--", StringComparison.Ordinal))
             throw new DmcException($"{sub} needs a campaign: dmc records {sub} <campaign>", 2);
         string folder = DmcFolder.FromOption(folderOption);
+        // Spec 062: backups from before it move to exports/backups/ first; said on standard error, so the output stays as it was.
+        foreach (string moved in BackupFolder.MoveLegacy(folder))
+            io.Err.WriteLine(moved);
         string adventures = Path.Combine(folder, "adventures");
         string campaign = CampaignExporter.FindCampaign(adventures, given[0]);
         string root = Path.Combine(adventures, campaign);

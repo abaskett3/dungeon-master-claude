@@ -12,7 +12,7 @@ internal sealed record CompareOutcome(IReadOnlyList<string> Lines, string? Failu
 /// it, a backup, a closing backup, the file it was imported from or any other copy, by path and content, and writes nothing,
 /// pass or fail. The comparison is <see cref="CampaignVerifier.ClosedDifferences"/>, the one the closed campaign's
 /// <c>verify</c> and the sequel use, so the three cannot disagree about whether two copies differ. (Which file they compare
-/// with is another matter: the sequel still looks for a closing backup only in <c>backups/</c>.) Unlike <c>verify</c> it never checks or records a
+/// with is the same since spec 062: all three look where <see cref="BackupFolder.ClosingPath"/> looks.) Unlike <c>verify</c> it never checks or records a
 /// migration.
 /// </summary>
 internal static class CampaignComparer
@@ -23,7 +23,7 @@ internal static class CampaignComparer
     /// <summary>Compares a campaign with an export of it.</summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="name">The campaign's folder name.</param>
-    /// <param name="with">What <c>--with</c> named (a file name in <c>backups/</c> or a path); null for the default.</param>
+    /// <param name="with">What <c>--with</c> named (a file name in the campaign's backups folder or a path); null for the default.</param>
     /// <param name="all">True for <c>--all</c>: print every difference, not the first 40.</param>
     /// <returns>The lines to print and, when any file differs, the failure.</returns>
     /// <exception cref="DmcException">No such campaign; no file to compare with; or the export is missing or damaged.</exception>
@@ -59,8 +59,8 @@ internal static class CampaignComparer
     }
 
     /// <summary>
-    /// The file compared with when <c>--with</c> names none (spec 033 FR-003): a closed campaign's closing backup, in
-    /// <c>backups/</c> or else <c>exports/</c>; an open campaign's latest counted backup, never the marked one of a
+    /// The file compared with when <c>--with</c> names none (spec 033 FR-003): a closed campaign's closing backup, where
+    /// <see cref="BackupFolder.ClosingPath"/> finds it; an open campaign's latest counted backup, never the marked one of a
     /// migration in progress unless it is the latest.
     /// </summary>
     /// <param name="root">The DMC folder.</param>

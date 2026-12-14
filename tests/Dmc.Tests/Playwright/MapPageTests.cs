@@ -79,6 +79,7 @@ public sealed class MapPageTests : PageTest
         CollectionAssert.Contains(titles, "Thorin (B2)");
         CollectionAssert.Contains(titles, "Goblin boss (E2)");
         Assert.HasCount(4, titles); // each creature twice: on the grid and in the panel
+        await Expect(Page.Locator("#panel")).ToBeHiddenAsync(); // a panel shorter than the map stays in the picture (plan 379)
         await Expect(Page.Locator("#map svg text", new() { HasText = "Goblin hall" })).ToBeVisibleAsync();
     }
 
@@ -113,8 +114,56 @@ public sealed class MapPageTests : PageTest
         await Expect(Page).ToHaveTitleAsync("Rewritten \u00b7 DMC map");
         await Expect(Page.Locator("#map svg text")).ToHaveTextAsync("Rewritten");
         CollectionAssert.Contains((await Page.Locator("#map svg title").AllTextContentsAsync()).ToArray(), "Dragon (A1)");
+        await Expect(Page.Locator("#panel")).ToBeHiddenAsync(); // a picture with no panel group, as an older live-data.js has
         Assert.IsTrue(await Page.EvaluateAsync<bool>("() => window.__fresh"), "#stamp never got the class \"fresh\"");
         await Expect(Page.Locator("#stamp")).Not.ToHaveClassAsync(new Regex("fresh")); // and it fades again
+    }
+
+    /// <summary>
+    /// A panel far taller than the map (plan 379) is moved into a box of its own that scrolls: the map is drawn at its
+    /// full size, as the window is big enough for it alone, and each creature's tooltip is still in the page three
+    /// times (on the grid, in the turn order, on the map list), not more.
+    /// </summary>
+    [TestMethod]
+    public async Task ALongPanelScrollsAndTheMapKeepsItsSize()
+    {
+        WriteFile(_folder, "live.json", CrowdedScene());
+        await Page.GotoAsync(Draw());
+        var panel = Page.Locator("#panel");
+        await Expect(panel).ToBeVisibleAsync();
+        await Expect(panel.Locator("svg > g[data-panel]")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#map svg g[data-panel]")).ToHaveCountAsync(0);
+
+        var svg = Page.Locator("#map svg");
+        var box = await svg.BoundingBoxAsync();
+        Assert.IsNotNull(box);
+        string mark = (await panel.Locator("g[data-panel]").GetAttributeAsync("data-panel"))!;
+        int mapBottom = int.Parse(mark.Split(' ')[3]);
+        Assert.AreEqual(int.Parse((await svg.GetAttributeAsync("width"))!), (int)Math.Round(box.Width), "the map is not shrunk");
+        Assert.AreEqual(mapBottom, (int)Math.Round(box.Height), "the picture ends at the map's bottom");
+
+        Assert.IsTrue(await panel.EvaluateAsync<bool>("p => p.scrollHeight > p.clientHeight"), "the panel scrolls");
+        var place = await panel.BoundingBoxAsync();
+        Assert.IsNotNull(place);
+        Assert.IsLessThanOrEqualTo(1200, place.Y + place.Height, "the panel ends inside the window");
+        Assert.HasCount(75, await Page.Locator("#map svg title, #panel svg title").AllTextContentsAsync());
+    }
+
+    /// <summary>A redraw keeps the player's place in a scrolling panel (plan 379).</summary>
+    [TestMethod]
+    public async Task ThePanelKeepsItsScrollPositionAcrossARedraw()
+    {
+        WriteFile(_folder, "live.json", CrowdedScene());
+        await Page.GotoAsync(Draw());
+        var panel = Page.Locator("#panel");
+        await Expect(panel).ToBeVisibleAsync();
+        await panel.EvaluateAsync("p => { p.scrollTop = 300; p.firstChild.__old = true; }");
+
+        WriteFile(_folder, "live.json", CrowdedScene(24));
+        Draw();
+        await Page.WaitForFunctionAsync("() => { const s = document.querySelector('#panel svg'); return s && !s.__old; }",
+            null, new() { Timeout = 4000 });
+        Assert.AreEqual(300, await panel.EvaluateAsync<int>("p => Math.round(p.scrollTop)"));
     }
 
     [TestMethod]

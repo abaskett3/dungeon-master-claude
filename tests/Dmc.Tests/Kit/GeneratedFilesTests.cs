@@ -136,10 +136,11 @@ public sealed class GeneratedFilesTests
             Directory.CreateDirectory(Path.Combine(adventures, "old"));
             Assert.AreEqual($"dmc refresh: {folder}: 1 campaign is behind the new rules: ask DMC to bring it up to date", Refresher.BehindLine("dmc refresh", folder));
 
-            Directory.CreateDirectory(Path.Combine(adventures, "halfway", "backups"));
+            Directory.CreateDirectory(Path.Combine(adventures, "halfway"));
+            Directory.CreateDirectory(Path.Combine(folder, "exports", "backups", "halfway"));
             File.WriteAllText(Path.Combine(adventures, "halfway", ".standard"), $"{kit}\n");
-            File.WriteAllText(Path.Combine(adventures, "halfway", "backups", "halfway_backup_20261110120000.zip"), "x");
-            File.WriteAllText(Path.Combine(adventures, "halfway", "backups", "halfway_backup_20261110120000.zip.migrating"), "");
+            File.WriteAllText(Path.Combine(folder, "exports", "backups", "halfway", "halfway_backup_20261110120000.zip"), "x");
+            File.WriteAllText(Path.Combine(folder, "exports", "backups", "halfway", "halfway_backup_20261110120000.zip.migrating"), "");
             Assert.AreEqual($"dmc refresh: {folder}: 2 campaigns are behind the new rules: ask DMC to bring them up to date", Refresher.BehindLine("dmc refresh", folder));
         }
         finally

@@ -47,6 +47,20 @@ public sealed partial class MapPngTests
         CollectionAssert.AreNotEqual(MapPng.Render(plain).Png, png);
     }
 
+    /// <summary>The <c>&lt;g data-panel&gt;</c> group the page uses (plan 379) draws nothing: the PNG is byte for byte the PNG of the same SVG without it.</summary>
+    [TestMethod]
+    public void ThePanelGroupDoesNotChangeThePng()
+    {
+        string svg = SvgDrawing.Render(Checked(("tokens", SceneTokens()), ("initiative", Arr("Goblin boss", "Thorin")), ("current", "Thorin")));
+        var opening = Regex.Match(svg, "<g data-panel=\"[^\"]*\">");
+        Assert.IsTrue(opening.Success, "the panel is grouped");
+        string bare = svg.Remove(opening.Index, opening.Length);
+        int closing = bare.IndexOf("</g><line x1=", StringComparison.Ordinal); // the group ends just before the divider line
+        Assert.IsGreaterThan(0, closing);
+        bare = bare.Remove(closing, "</g>".Length);
+        CollectionAssert.AreEqual(MapPng.Render(bare).Png, MapPng.Render(svg).Png);
+    }
+
     [TestMethod]
     public void TheTextIsDrawnWithTheEmbeddedFont()
     {

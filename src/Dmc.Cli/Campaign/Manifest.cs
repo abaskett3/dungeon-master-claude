@@ -26,15 +26,18 @@ internal sealed record ModuleInfo
 }
 
 /// <summary>
-/// <c>manifest.json</c>, the first entry of every export (data-model § Manifest). Every property is required, so a
+/// <c>manifest.json</c>, the first entry of every export (data-model § Manifest). Every property but <see cref="PlayLogs"/> is required, so a
 /// manifest with a field missing does not deserialise; a nullable one must still be written, as <c>null</c>.
 /// </summary>
 internal sealed record Manifest
 {
-    /// <summary>The format this build of dmc writes. A reader accepts every format up to its own.</summary>
-    public const int CurrentFormatVersion = 1;
+    /// <summary>The newest format this build of dmc writes, only for an archive with play logs (spec 062). A reader accepts every format up to its own.</summary>
+    public const int CurrentFormatVersion = 2;
 
-    /// <summary>The format of the archive: 1 for this feature.</summary>
+    /// <summary>The format of an archive without play logs, which every dmc since the first reads.</summary>
+    public const int PlainFormatVersion = 1;
+
+    /// <summary>The format of the archive: 1, or 2 for one that holds play logs (spec 062).</summary>
     public required int FormatVersion { get; init; }
 
     /// <summary>The campaign's folder name at export.</summary>
@@ -57,6 +60,14 @@ internal sealed record Manifest
 
     /// <summary>Every empty folder of the campaign, as a relative path, sorted (ordinal).</summary>
     public required List<string> Folders { get; init; }
+
+    /// <summary>
+    /// Spec 062: the campaign's Claude Code play logs a backup holds under <c>play-logs/</c>, each path relative to that
+    /// folder (<c>projects/&lt;session&gt;.jsonl</c>, <c>projects/&lt;session&gt;/...</c>, <c>file-history/&lt;session&gt;/...</c>).
+    /// Not written at all when there are none, so an archive without logs stays format 1 for an older dmc.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<FileEntry>? PlayLogs { get; init; }
 }
 
 /// <summary>

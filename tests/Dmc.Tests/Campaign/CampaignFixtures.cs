@@ -311,7 +311,7 @@ internal static class CampaignFixtures
     /// <summary>The sequel the fixture creates, whose Continues line names <see cref="ClosedName"/>.</summary>
     public const string SequelName = "ember-gate";
 
-    /// <summary>The sequel fixture: <c>campaign/</c>, the closed campaign's files, and <c>digest/</c>, its correct digest without the index and spine <c>--start</c> writes.</summary>
+    /// <summary>The sequel fixture: <c>campaign/</c>, the closed campaign's files; <c>digest/</c>, its correct digest without the index and spine <c>--start</c> writes; and <c>records/</c>, the sequel's rows for its people.</summary>
     public static string SequelFixture { get; } = Path.Combine(Dmc.Tests.Support.TestEnv.Root, "tests", "Dmc.Tests", "Fixtures", "sequel");
 
     /// <summary>The sequel's <c>player-options.md</c>: the template's shape, Continues naming the closed campaign.</summary>
@@ -322,7 +322,8 @@ internal static class CampaignFixtures
     /// <summary>
     /// Sets up the sequel fixture in a temporary DMC folder: the kit's migrations, so its standard is the kit's; the fixture
     /// campaign at that standard, closed with the built <c>dmc campaign close --yes</c>; and a sequel whose Continues line names
-    /// it. With <paramref name="digest"/>, also runs <c>sequel --start</c> and copies the fixture's digest into the sequel.
+    /// it. With <paramref name="digest"/>, also runs <c>sequel --start</c> and copies the fixture's digest into the sequel,
+    /// and its minor table, a row with pronouns for each of the closed campaign's sheet people (plan 384).
     /// </summary>
     /// <param name="root">The temporary DMC folder.</param>
     /// <param name="digest">Also start the digest and copy the fixture's digest files in.</param>
@@ -345,6 +346,7 @@ internal static class CampaignFixtures
         var started = MigrationRoot.Run("sequel", SequelName, "--start");
         Assert.AreEqual(0, started.ExitCode, started.ToString());
         CopyTree(Path.Combine(SequelFixture, "digest"), DigestFolder(root));
+        CopyTree(Path.Combine(SequelFixture, "records"), Path.Combine(root.Campaign(SequelName), "records"));
     }
 
     /// <summary>The digest's folder in the fixture's sequel.</summary>

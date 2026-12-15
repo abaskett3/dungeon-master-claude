@@ -282,6 +282,41 @@ public sealed class SequelDigestTests
         Assert.AreEqual($"checked digests/{ClosedName}/: 109 units (75 copied, 0 merged, 34 dropped), 9 files, largest 1.4k tokens", result.StdoutLines.Single());
     }
 
+    /// <summary>
+    /// Plan 384: a sheet person of the closed campaign who is not carried and has no record or row in the sequel is a
+    /// <c>no-row:</c> line, and a row or record without pronouns a <c>no-pronouns:</c> line; the Carried line, a record, or a
+    /// row whose name drops the sheet's nickname each answers <c>no-row</c>.
+    /// </summary>
+    [TestMethod]
+    public void EveryoneWhoHadASheetNeedsARowWithPronouns()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, digest: true);
+        string table = Path.Combine(root.Campaign(SequelName), "records", "minor-npcs.json");
+        File.WriteAllText(table, """
+            { "notes": [], "minor": [
+              { "name": "Rook", "pronouns": "they/them", "source": "grey-tarn s1" },
+              { "name": "The Ember Witch", "source": "grey-tarn s1" }
+            ] }
+            """);
+        var result = Sequel("--check");
+        Assert.AreEqual(1, result.ExitCode, result.ToString());
+        CollectionAssert.IsSubsetOf(new[]
+        {
+            $"no-row: Brannoc Ashby (give them a record, or a row of records/minor-npcs.json in {SequelName}, with their pronouns)",
+            $"no-row: Sela Frostborn (give them a record, or a row of records/minor-npcs.json in {SequelName}, with their pronouns)",
+            "no-pronouns: records/minor-npcs.json: The Ember Witch",
+        }, result.StdoutLines, result.Stdout);
+        Assert.IsFalse(result.StdoutLines.Any(l => l.StartsWith("no-row: Rook", StringComparison.Ordinal) || l.StartsWith("no-row: The Ember Witch", StringComparison.Ordinal)), result.Stdout);
+
+        WriteDigest(root, "index.md", Digest(root, "index.md").Replace("- **Carried**: none", "- **Carried**: Sela Frostborn"));
+        File.WriteAllText(Path.Combine(root.Campaign(SequelName), "records", "brannoc-ashby.json"),
+            """{ "person": "Brannoc Ashby", "rows": [ { "kind": "name", "from": "anyone", "word": "Brannoc", "source": "grey-tarn s1" } ], "limits": [] }""");
+        result = Sequel("--check");
+        Assert.IsFalse(result.StdoutLines.Any(l => l.StartsWith("no-row:", StringComparison.Ordinal)), result.Stdout);
+        CollectionAssert.Contains(result.StdoutLines, "no-pronouns: records/brannoc-ashby.json", result.Stdout);
+    }
+
     /// <summary>A line of 20 characters or more inside a longer digest line counts as copied.</summary>
     [TestMethod]
     public void ALineInsideALongerOneIsCopied()

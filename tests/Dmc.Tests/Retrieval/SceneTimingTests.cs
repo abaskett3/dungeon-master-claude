@@ -6,10 +6,11 @@ using static Dmc.Tests.Size.SizeFixtures;
 namespace Dmc.Tests.Retrieval;
 
 /// <summary>
-/// Spec 013 SC-007 and plan § Performance: the scene read and the hook's canon reminder each take under half a second on
-/// a canon about 2,000 tokens past the size read whole (about 84 KB against Rorn's Landing's 74 KB, since the canon
-/// rollback reads a canon under 19,000 tokens whole; the Rulings and Prices take 21 KB of it) with its archive, process start included, on the release build CI
-/// makes with Native AOT. A local default build starts slower, so the local bound is looser.
+/// Spec 013 SC-007 and plan § Performance: the hook's canon reminder takes under half a second on a canon at its archive
+/// limit (about 76 KB, the most a full save leaves, against Rorn's Landing's 74 KB; the Rulings and Prices take 21 KB of
+/// it), which it searches at any size since plan 381, with its archive, process start included, on the release build CI
+/// makes with Native AOT. A local default build starts slower, so the local bound is looser. The scene read this class
+/// also timed went with plan 381.
 /// </summary>
 [TestClass]
 public sealed class SceneTimingTests
@@ -45,7 +46,7 @@ public sealed class SceneTimingTests
         }
         Write(root, "story/canon.md", "# Canon\n\n## Rulings\n\n" + Lines(11_000) + "\n## People\n\n"
             + "- **Oswin Reed** (also: the ferryman): keeps the ferry (s3).\n- **Captain Emmajeen Kole** (also: Em): the captain (s1).\n"
-            + "\n## Prices, debts and promises\n\n" + Lines(10_000) + "\n## Timeline\n\n" + Lines(TokenSizes.Chars(global::Dmc.Size.Budgets.CanonWholeBelow) - 21_000 + 8_000));
+            + "\n## Prices, debts and promises\n\n" + Lines(10_000) + "\n## Timeline\n\n" + Lines(TokenSizes.Chars(global::Dmc.Size.Budgets.CanonLimit) - 21_000));
         Write(root, "story/canon-archive.md", "# Canon archive\n\n## Timeline\n\n" + Lines(140_000));
         Write(root, "game-state.md", GameState(["Kibil"], present: "Oswin, Kole and Bruni").Replace("a road", "the ferry at the ford"));
         return root;
@@ -65,26 +66,7 @@ public sealed class SceneTimingTests
         return best;
     }
 
-    [TestMethod]
-    public void TheSceneReadTakesUnderHalfASecond()
-    {
-        string root = NewFolder();
-        try
-        {
-            double best = Best(() =>
-            {
-                var result = DmcRunner.BlackBox(["recall", "--folder", root, Name, "--scene"]);
-                Assert.AreEqual(0, result.ExitCode, result.Stderr);
-                StringAssert.EndsWith(result.StdoutLines[^1], "more lines matched)");
-            });
-            Assert.IsLessThan(Limit, best, $"the scene read took {best:0.000} s");
-        }
-        finally
-        {
-            DmcFolders.Delete(root);
-        }
-    }
-
+    /// <summary>The hook's canon reminder, run as the hook runs it, takes under the bound.</summary>
     [TestMethod]
     public void TheHooksCanonReminderTakesUnderHalfASecond()
     {

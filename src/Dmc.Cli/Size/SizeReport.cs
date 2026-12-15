@@ -133,16 +133,12 @@ internal static class SizeReport
                 notes.Add("near the Read cap");
             string tokens = part.State == EntryState.Measured ? Fmt(part.Tokens) : "";
             lines.Add($"  {Shorten(part.Path, width).PadRight(width)} {tokens,6}   {limit,-11} {string.Join(", ", notes)}".TrimEnd());
-            if (part.Kind == PartKind.AlwaysReadSections)
-                lines.Add("    (the search for the scene's names is not counted)");
         }
         lines.Add($"  {"total".PadRight(width)} {Fmt(result.Total),6}   to read, with {result.Calls} Read call{(result.Calls == 1 ? "" : "s")}; DMC's own replies are not counted");
 
-        // Canon's sections are those of the whole file even when it is read in sections: that is where the archive step looks.
         var sectioned = result.Parts
-            .Where(p => p.State == EntryState.Measured && SectionedKinds.Contains(p.Budget)
-                        && (p.Kind is PartKind.Whole or PartKind.ToSecrets || p.Budget == BudgetKind.Canon))
-            .Select(p => (Part: p, Sections: p.Budget == BudgetKind.Canon ? Measurement.Sections(p.FileLines) : p.Sections.ToList()))
+            .Where(p => p.State == EntryState.Measured && SectionedKinds.Contains(p.Budget) && p.Kind is PartKind.Whole or PartKind.ToSecrets)
+            .Select(p => (Part: p, Sections: p.Sections.ToList()))
             .Where(x => x.Sections.Count > 1).ToList();
         if (sectioned.Count > 0)
         {

@@ -8,7 +8,7 @@
 
 ## Play card
 
-<!-- An ally's or companion's only; leave it out for anyone else. Resume reads such a sheet only to the end of this section, so it holds what a scene and a combat need, within the budget `dmc size` checks, and it is the only copy of each number on it. -->
+<!-- An ally's or companion's only; leave it out for anyone else. It holds what a scene and a combat need, within the budget `dmc size` checks, and it is the only copy of each number on it. -->
 
 - **Who**:
 - **Looks** (worn now):
@@ -65,4 +65,4 @@
 
 ## History
 
-<!-- Keep this the last section. Dated notes, oldest first: meetings, favors, slights, promises in either direction. Resume reads the sheet down to this heading; the full save moves old entries to the person's archive, records/<name>-history.json. -->
+<!-- Keep this the last section. Dated notes, oldest first: meetings, favors, slights, promises in either direction. The full save moves old entries to the person's archive, records/<name>-history.json. -->

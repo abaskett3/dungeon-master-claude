@@ -70,8 +70,8 @@ internal static class Recall
 
     /// <summary>
     /// The hit lines of some ranked units, best first, while they fit in a cap, then <c>(N more lines matched)</c> when
-    /// some did not. Room for the closing line is kept while hits are added. Shared by recall, the scene read and the
-    /// hook's canon reminder (spec 013), so all three print hits the same way.
+    /// some did not. Room for the closing line is kept while hits are added. Used by recall; spec 013's scene read, which
+    /// shared it, went with plan 381.
     /// </summary>
     /// <param name="ranked">The units, best first.</param>
     /// <param name="wanted">The stems the text is trimmed around.</param>

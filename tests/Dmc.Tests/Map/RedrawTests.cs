@@ -454,4 +454,29 @@ public sealed class RedrawTests
         foreach (string input in new[] { "{\"stop_hook_active\": false}", "{}", "", "  ", "[]", "[true]", "\"stop_hook_active\"", "{\"stop_hook_active\": 1}", "{" })
             Assert.IsFalse(RedrawCommand.StopHookActive(input), input);
     }
+
+    /// <summary>
+    /// The fight map checked against the Combat tracker when the reply ends (plan 383, issue #381): a disagreement is one
+    /// line and exit 2, after the map is drawn, whether or not the map changed; not again in a turn the hook already
+    /// continued; and nothing with no fight, or once the files agree.
+    /// </summary>
+    [TestMethod]
+    public void AFightMapThatDisagreesWithTheTrackerIsReported()
+    {
+        string campaign = Path.Combine(_root, "adventures", "test");
+        FightFixtures.Write(campaign, FightFixtures.GameState(), FightFixtures.BarnMap(("initiative", null), ("current", null)));
+        var reported = Redraw();
+        Assert.AreEqual(2, reported.ExitCode, reported.ToString());
+        Assert.AreEqual("", reported.Stdout);
+        CollectionAssert.AreEqual(new[] { "dmc redraw: the map and the Combat tracker disagree: the map has no turn order (\"initiative\") while the tracker's 7 combatants on it have one. Fix whichever is wrong now; if that moves someone you narrated, say so in a line." }, reported.StderrLines);
+        StringAssert.Contains(Data(), "The gable barn", "the map is drawn all the same");
+
+        AssertSilent("{\"stop_hook_active\": true}", "the hook already continued this turn");
+        Assert.AreEqual(2, Redraw().ExitCode, "a map that has not changed is checked too: the tracker may have moved on");
+
+        File.WriteAllText(Path.Combine(campaign, "game-state.md"), FightFixtures.NoFight);
+        AssertSilent(because: "no fight");
+        FightFixtures.Write(campaign, FightFixtures.GameState(), FightFixtures.BarnMap());
+        AssertSilent(because: "the files agree");
+    }
 }

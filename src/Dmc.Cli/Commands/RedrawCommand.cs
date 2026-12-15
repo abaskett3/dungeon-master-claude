@@ -19,6 +19,12 @@ namespace Dmc.Commands;
 /// on, so DMC corrects the file and the reply that follows draws it.
 /// </para>
 /// <para>
+/// So is a fight map that disagrees with the Combat tracker (<see cref="FightCheck"/>, plan 383, issue #381): while
+/// <c>game-state.md</c>'s tracker shows a fight, after any drawing, <c>live.json</c> is compared with it, changed or
+/// not, and a disagreement is one line and exit 2 the same way. It is checked here, when the reply is finished, because
+/// only then are both files done.
+/// </para>
+/// <para>
 /// So is a slip in the reply itself (plan 384, issue #382): the hook's <c>last_assistant_message</c> is read by
 /// <see cref="ReplyCheck"/> against the active campaign's records, and a quote that misnames someone or a he or she of
 /// the wrong set is one line and exit 2 the same way, asking DMC to give the player the corrected line, or to end its
@@ -51,22 +57,23 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     public string Name => "redraw";
 
     /// <inheritdoc />
-    public string Summary => "Stop hook: redraw the player's map if its file changed, and check the reply's names and pronouns (exit 2 with a line if the file is refused or the reply slips)";
+    public string Summary => "Stop hook: redraw the player's map if its file changed, check it against the Combat tracker, and check the reply's names and pronouns (exit 2 with a line for each problem)";
 
-    /// <summary>True: this runs in a hook, so any failure but a refused map file or a slip in the reply prints nothing and exits 0.</summary>
+    /// <summary>True: this runs in a hook, so any failure but a refused map file, a disagreement with the Combat tracker or a slip in the reply prints nothing and exits 0.</summary>
     public bool NeverFails => true;
 
     /// <summary>
     /// Reads the hook's JSON from standard input (not when that is a terminal), finds the map file to draw again
     /// (<see cref="MapRedraw.Pending"/>) and draws it, with <c>live.png</c> too when one already sits beside the page;
-    /// then checks the reply the hook passes (<see cref="ReplyCheck.Findings"/>).
+    /// then, when the map was not refused, checks the fight map against the Combat tracker
+    /// (<see cref="FightCheck.Disagreement"/>); then checks the reply the hook passes (<see cref="ReplyCheck.Findings"/>).
     /// </summary>
     /// <param name="args">Ignored: the hook passes everything on standard input.</param>
-    /// <param name="io">Standard input is the hook's JSON; standard error gets the line for a refused file and the line for a slip in the reply.</param>
-    /// <returns>0, or 2 when the map file was refused or the reply slipped and no Stop hook was already active this turn.</returns>
-    // A refused map file and a slip in the reply are the failures reported here. Any other failure of the drawing is
-    // swallowed here, so it costs the drawing and never the reply's check; anything else is swallowed by CommandLine
-    // (see NeverFails).
+    /// <param name="io">Standard input is the hook's JSON; standard error gets one line for a refused file or a disagreement with the tracker, and one for a slip in the reply.</param>
+    /// <returns>0, or 2 when the map file was refused or disagrees with the tracker, or the reply slipped, and no Stop hook was already active this turn.</returns>
+    // A refused map file, a fight map that disagrees with the tracker and a slip in the reply are the failures reported
+    // here. Any other failure of the drawing is swallowed here, so it costs the drawing and never the checks; anything
+    // else is swallowed by CommandLine (see NeverFails).
     public int Run(string[] args, Io io)
     {
         string input = io.InIsTerminal ? "" : io.In.ReadToEnd();
@@ -96,11 +103,26 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
         }
         if (active)
             return 0;
+        if (lines.Count == 0 && FightDisagreement() is { } fight)
+            lines.Add($"dmc redraw: the map and the Combat tracker disagree: {fight}. Fix whichever is wrong now; if that moves someone you narrated, say so in a line.");
         if (ReplySlips(input) is { Count: > 0 } slips)
             lines.Add($"dmc redraw: check your last reply: {string.Join("; ", slips)}. If a line is wrong, give the player the corrected line now; if it is right, end your turn without a word.");
         foreach (string line in lines)
             io.Err.WriteLine(line);
         return lines.Count > 0 ? 2 : 0;
+    }
+
+    /// <summary>What the active campaign's fight map and Combat tracker disagree on (<see cref="FightCheck.Disagreement"/>); null when they agree, when there is no fight or no campaign, or when the check fails.</summary>
+    string? FightDisagreement()
+    {
+        try
+        {
+            return MapRedraw.CampaignFolder(Root) is { } campaign ? FightCheck.Disagreement(campaign) : null;
+        }
+        catch (Exception)
+        {
+            return null; // a failure of the check costs the check, never the reply
+        }
     }
 
     /// <summary>

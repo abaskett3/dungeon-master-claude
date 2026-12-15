@@ -120,9 +120,10 @@ internal static partial class SheetReminder
     /// <summary>
     /// The sheets of the people a Present text names, in the order it names them: every <c>character-sheets/*.md</c>
     /// except <c>minor-npcs.md</c>, the <c>*-history.md</c> files and a PC's, matched by <see cref="ReadSet.MentionAt"/>
-    /// as the resume matches them; then each row of the minor table (<c>records/minor-npcs.json</c>) whose name it
-    /// names and who has no sheet, as one line of their role, trait and attitude (spec 055: a minor NPC's row was never
-    /// in front of DMC when they spoke). A crowd or a name with neither matches nothing.
+    /// as <c>dmc size</c> matches a companion's sheet; then each row of the minor table (<c>records/minor-npcs.json</c>)
+    /// whose name it names and who has no sheet, as one line of their role, trait and attitude (spec 055: a minor NPC's
+    /// row was not in front of DMC when they spoke; since plan 381 the resume reads the table, and the line keeps the
+    /// row near the reply, as the sheet lines keep a sheet's). A crowd or a name with neither matches nothing.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="presentText">The Present line and Combat tracker (<see cref="ReadSet.PresentText"/>).</param>

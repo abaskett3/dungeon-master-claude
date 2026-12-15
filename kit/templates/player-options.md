@@ -5,6 +5,7 @@ How this player likes to play, whatever the adventure. DMC reads this at the sta
 ## Dice
 
 - **Player's character and party checks**: the player rolls and reports the result <!-- or: DMC rolls and shows the result -->
+- **The player also rolls for**: none <!-- companions whose dice the player rolls, by name -->
 - **NPCs, monsters and the world**: DMC rolls
 - **How DMC asks for a roll**: in dice notation with all modifiers included and the DC or AC stated, for example "Roll 1d20+5 for Athletics, DC 13" <!-- or: the same without the DC or AC -->
 - **Rolls that go together**: asked for in one message, for example "Roll 1d20+6 to hit (AC 13), then roll 1d4+1 for damage" <!-- or: one roll at a time -->
@@ -21,6 +22,7 @@ How this player likes to play, whatever the adventure. DMC reads this at the sta
 - **Suggested actions**: only when I ask <!-- or: offer two or three each reply -->
 - **Rules explanations**: explain a rule the first time it comes up <!-- or: only when asked / always -->
 - **Recap at session start**: short <!-- or: detailed / none -->
+- **Break offer**: once the conversation has grown 150k past where the resume left it <!-- or: another size, such as 100k or 300k, or off -->
 
 ## Style
 

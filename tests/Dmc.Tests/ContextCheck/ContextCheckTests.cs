@@ -93,7 +93,8 @@ public sealed class ContextCheckEdgeTests
     {
         Assert.AreEqual("", BreakReminder.For(149999));
         Assert.AreEqual("Context 150k is large, break due since 150k: at the next break point, offer a full save (`/dmc-campaign-full-save`) and a fresh "
-                        + "session, unless the player has declined since 150k. Set it with the player options' Break offer line: a size such as 150k, or off.",
+                        + "session, unless the player has declined since 150k. If the player asks to change these offers, set the player options' Break "
+                        + "offer line: a size such as 150k, or off.",
                         BreakReminder.For(150000));
     }
 
@@ -176,7 +177,11 @@ public sealed class ContextCheckEdgeTests
     {
         string template = File.ReadAllText(Path.Combine(TestEnv.Root, "kit", "templates", "player-options.md"));
         StringAssert.Contains(template, "- **Break offer**:");
+        Assert.AreEqual("once the conversation has grown 150k past where the resume left it",
+            BreakReminder.OptionValue(template.Split('\n').Select(t => new Dmc.Size.Line(t, 0, 0)).ToList()), "the line is found, its comment left out");
         Assert.AreEqual(150000, GrowthIn(OptionsFolder(template)));
+        Assert.AreEqual(250000, GrowthIn(OptionsFolder(template.Replace("grown 150k past", "grown 250k past", StringComparison.Ordinal))),
+            "the template's sentence with another size reads that size");
     }
 
     /// <summary>The campaign's own line wins over the general file's.</summary>
@@ -189,6 +194,10 @@ public sealed class ContextCheckEdgeTests
         Assert.AreEqual(100000, GrowthIn(folder));
         File.WriteAllText(Path.Combine(folder, "adventures", "rorn", "player-options.md"), "- **Recap at session start**: short\n");
         Assert.AreEqual(300000, GrowthIn(folder), "a campaign file with no line leaves the general one");
+        File.WriteAllText(Path.Combine(folder, "adventures", "rorn", "player-options.md"), "- **Break offer**: as in the general file\n");
+        Assert.AreEqual(300000, GrowthIn(folder), "a campaign line that says neither a size nor off leaves the general one");
+        File.WriteAllText(Path.Combine(folder, "adventures", "rorn", "player-options.md"), "- **Break offer**: <!-- or off -->\n");
+        Assert.AreEqual(300000, GrowthIn(folder), "so does an empty one");
     }
 
     /// <summary>Off, never and none turn the offer off, as the value's first word, in any case.</summary>
@@ -197,11 +206,19 @@ public sealed class ContextCheckEdgeTests
     [DataRow("Never")]
     [DataRow("NONE, I'll ask")]
     [DataRow("off <!-- was 150k -->")]
+    [DataRow("never, I'll take breaks myself")]
     public void OffNeverAndNoneTurnTheOfferOff(string value) =>
         Assert.IsNull(GrowthIn(OptionsFolder($"- **Break offer**: {value}\n")));
 
-    /// <summary>A size in thousands sets the growth; zero, junk and a size with no k give the default, so a mistyped value never silences the offer.</summary>
+    /// <summary>
+    /// A size in thousands sets the growth, and a size wins over an off word ("never before 300k"); zero, junk, a size with
+    /// no k and one over 10,000k give the default, so a mistyped value never silences the offer.
+    /// </summary>
     [TestMethod]
+    [DataRow("never before 300k", 300000L)]
+    [DataRow("none until 200k", 200000L)]
+    [DataRow("10000k", 10000000L)]
+    [DataRow("10001k", 150000L)]
     [DataRow("300k", 300000L)]
     [DataRow("after 100K of play", 100000L)]
     [DataRow("once the conversation has grown 150k past where the resume left it", 150000L)]
@@ -237,12 +254,13 @@ public sealed class ContextCheckEdgeTests
 
     /// <summary>
     /// End to end, the hook's break line follows the player's setting: off prints no line while the hook's other parts
-    /// still print (the out-of-character line), and a size moves the band.
+    /// still print (the out-of-character line), and a size moves the band: at 240k over a 131k resume, 100k prints the
+    /// 231k band and the default and 200k print nothing.
     /// </summary>
     [TestMethod]
     public void TheHookFollowsTheSetting()
     {
-        string log = Write(Command("resume-campaign"), Assistant(131000), User(), Assistant(290000));
+        string log = Write(Command("resume-campaign"), Assistant(131000), User(), Assistant(240000));
         string Run(string folder, string prompt = "go on") => DmcRunner.InProcess(["context-check"],
             new JsonObject { ["transcript_path"] = log, ["cwd"] = folder, ["prompt"] = prompt }.ToJsonString()).Stdout;
 
@@ -254,9 +272,9 @@ public sealed class ContextCheckEdgeTests
         Assert.AreEqual(ooc, off.Trim(), "the out-of-character line still prints, alone");
 
         File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 100k\n");
-        StringAssert.StartsWith(Run(folder), "Context 290k is large, break due since 281k:");
+        StringAssert.StartsWith(Run(folder), "Context 240k is large, break due since 231k:");
         File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 150k\n");
-        StringAssert.StartsWith(Run(folder), "Context 290k is large, break due since 281k:");
+        Assert.AreEqual("", Run(folder).Trim(), "the default's first band is 281k");
         File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 200k\n");
         Assert.AreEqual("", Run(folder).Trim());
     }

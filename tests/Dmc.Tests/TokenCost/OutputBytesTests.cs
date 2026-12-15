@@ -64,8 +64,8 @@ public sealed class OutputBytesTests
             var result = DmcRunner.BlackBox(["context-check"], new JsonObject { ["transcript_path"] = log }.ToJsonString());
             AssertNoBom(result.StdoutBytes, "context-check stdout");
             Assert.AreEqual("Context 181k is large, break due since 181k: at the next break point, offer a full save (`/dmc-campaign-full-save`) and a fresh "
-                            + "session, unless the player has declined since 181k. Set it with the player options' Break offer line: a size such as 150k, "
-                            + "or off.\n", Encoding.UTF8.GetString(result.StdoutBytes!));
+                            + "session, unless the player has declined since 181k. If the player asks to change these offers, set the player options' "
+                            + "Break offer line: a size such as 150k, or off.\n", Encoding.UTF8.GetString(result.StdoutBytes!));
             Assert.AreEqual(0, result.StderrBytes!.Length);
         }
         finally

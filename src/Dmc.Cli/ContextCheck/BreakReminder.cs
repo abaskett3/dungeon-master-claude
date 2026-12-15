@@ -52,8 +52,9 @@ public static partial class BreakReminder
     /// <summary>
     /// The reminder for a context of <paramref name="size"/> tokens; empty below the first band, or always when the player
     /// turned the offer off. The band named is the latest one reached, counted from the first band, so a declined offer
-    /// is made again only when the context has grown by another <see cref="Band"/>. The line names the setting, so DMC
-    /// can change it when the player asks.
+    /// is made again only when the context has grown by another <see cref="Band"/>. The line names the setting, as a step
+    /// for when the player asks to change the offers, so DMC can write it then and is not told to change it unasked
+    /// (code review of PR #388).
     /// </summary>
     /// <param name="size">The latest context size, in tokens.</param>
     /// <param name="baseline">The context after loading, in tokens; the default 0 starts the first band at the growth.</param>
@@ -68,16 +69,16 @@ public static partial class BreakReminder
             return "";
         return $"Context {size / 1000}k is large, break due since {band / 1000}k: at the next break point, offer a full save (`/dmc-campaign-full-save`) " +
                $"and a fresh session, unless the player has declined since {band / 1000}k. " +
-               $"Set it with the player options' {OptionLabel} line: a size such as 150k, or off.";
+               $"If the player asks to change these offers, set the player options' {OptionLabel} line: a size such as 150k, or off.";
     }
 
     /// <summary>
     /// The growth the player set (plan 380): the Break offer line of the active campaign's <c>player-options.md</c>, then of
     /// <c>adventures/player-options.md</c> (the general file alone when no campaign is active), the first line outside
-    /// comments whose trimmed text starts <c>- **Break offer**:</c>, ignoring case. Its value, comments left out, is off
-    /// when its first word is off, never or none (null); otherwise its first <c>&lt;n&gt;k</c> with n of 1 or more is n
-    /// thousand tokens. Anything else, and a missing folder, file or line, gives <see cref="DefaultGrowth"/>, so a mistyped
-    /// value never silences the offer.
+    /// comments whose trimmed text starts <c>- **Break offer**:</c>, ignoring case. Its value, comments left out, is read
+    /// by <see cref="Setting"/>: a size, or off. A campaign line that says neither leaves the general file's; anything
+    /// else, and a missing folder, file or line, gives <see cref="DefaultGrowth"/>, so a mistyped value never silences the
+    /// offer.
     /// </summary>
     /// <param name="input">The hook's JSON (<c>cwd</c>).</param>
     /// <param name="projectFolder">The <c>CLAUDE_PROJECT_DIR</c> the hook runs with, used when <c>cwd</c> is not a DMC folder; null for none.</param>
@@ -96,8 +97,8 @@ public static partial class BreakReminder
         files.Add(Path.Combine(adventures, "player-options.md"));
         foreach (string file in files)
         {
-            if (File.Exists(file) && OptionValue(Measurement.ReadLines(file)) is { } value)
-                return Growth(value);
+            if (File.Exists(file) && OptionValue(Measurement.ReadLines(file)) is { } value && Setting(value) is { Set: true } setting)
+                return setting.Growth;
         }
         return DefaultGrowth;
     }
@@ -107,15 +108,23 @@ public static partial class BreakReminder
     internal static string? OptionValue(IReadOnlyList<Line> lines) =>
         ReadSet.OutsideComments(lines).Select(l => OptionLine().Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value.Trim();
 
-    /// <summary>The growth a Break offer value means: null for off, never or none as its first word; n thousand for its first <c>&lt;n&gt;k</c> with n of 1 or more; <see cref="DefaultGrowth"/> otherwise.</summary>
+    /// <summary>The largest size a Break offer value may give, in thousands: ten times a 1M context window.</summary>
+    internal const long MostThousands = 10_000;
+
+    /// <summary>
+    /// What a Break offer value says. A size comes first: its first <c>&lt;n&gt;k</c> with n from 1 to
+    /// <see cref="MostThousands"/> is n thousand tokens, so "never before 300k" is 300k, not off (code review of PR #388).
+    /// With no such size, off, never or none as its first word is off (a null growth). Anything else says nothing.
+    /// </summary>
     /// <param name="value">The line's value, comments left out.</param>
-    internal static long? Growth(string value)
+    /// <returns>Whether the value sets the growth, and the growth: null for off; <see cref="DefaultGrowth"/> when it sets nothing.</returns>
+    internal static (bool Set, long? Growth) Setting(string value)
     {
-        string first = FirstWord().Match(value) is { Success: true } word ? word.Value : "";
-        if (OffWords.Contains(first, StringComparer.OrdinalIgnoreCase))
-            return null;
         var size = Size().Match(value);
-        return size.Success && long.TryParse(size.Groups[1].Value, out long n) && n >= 1 && n <= 10_000 ? n * 1000 : DefaultGrowth;
+        if (size.Success && long.TryParse(size.Groups[1].Value, out long n) && n >= 1 && n <= MostThousands)
+            return (true, n * 1000);
+        string first = FirstWord().Match(value) is { Success: true } word ? word.Value : "";
+        return OffWords.Contains(first, StringComparer.OrdinalIgnoreCase) ? (true, null) : (false, DefaultGrowth);
     }
 
     /// <summary>A Break offer line, trimmed or not; group 1 is its value.</summary>

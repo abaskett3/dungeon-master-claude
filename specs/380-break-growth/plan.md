@@ -15,16 +15,16 @@ The break line measures only what play added since the resume, by an amount the 
   - `Threshold` (`:12`) and `Margin` (`:15`) go, and `DefaultGrowth = 150000` replaces them. `Band` (`:21`) stays.
   - `FirstBand(baseline)` (`:26`) becomes `FirstBand(baseline, growth) => Math.Max(0, baseline) + growth`. An unknown baseline (0) gives 150,000 at the default, today's floor.
   - `BandOf` (`:32`) takes `long growth`. `For` (`:46`) takes `long? growth`, where null (off) returns "". The command already skips `BandOf` when the line is empty (`ContextCheckCommand.cs:73`).
-  - `For`'s line gains a sentence: " Set it with the player options' Break offer line: a size such as 150k, or off." (79 bytes).
+  - `For`'s line gains a sentence: " If the player asks to change these offers, set the player options' Break offer line: a size such as 150k, or off." (114 bytes; PR #388's review made it conditional).
   - New `GrowthOf(string input, string? projectFolder)`, shaped like the other reminders' entry points (`CanonReminder.For`, `CanonReminder.cs:44-50`). It finds the folder the same way and the active campaign with `CanonReminder.ActiveCampaign` (`:138`). It reads that campaign's `player-options.md`, then `adventures/player-options.md`, and takes the first line that, trimmed, starts `- **Break offer**:` (case-insensitive, as `CampaignLinks.cs:657-658` reads its lines). On the value, the text before `<!--`:
-    - `off`, `never` or `none` mean null.
-    - The first `<n>k` with n of 1 or more means n × 1,000.
-    - Anything else means the default, and so does a missing folder, file or line.
+    - The first `<n>k` (n from 1 to 10,000) means n × 1,000.
+    - Else `off`, `never` or `none` mean null.
+    - A campaign line saying neither leaves the general file's. Anything else means the default, as does a missing folder, file or line.
 - `src/Dmc.Cli/Commands/ContextCheckCommand.cs:70-74`: `long? growth = Quietly(() => BreakReminder.GrowthOf(input, project), (long?)BreakReminder.DefaultGrowth)`, passed to `For` and `BandOf`. A bad file never costs the line (`Quietly`, `:119`). The class summary (`:9-12`) is updated.
 - `src/Dmc.Cli/ContextCheck/TranscriptReader.cs:61-64`: doc comment only (a skipped record leaves the baseline at 0, so the first band is the growth alone). The rule doesn't change.
 - `kit/templates/player-options.md`, § Talking with DMC (`:16`), after "Recap at session start" (`:23`): `- **Break offer**: once the conversation has grown 150k past where the resume left it <!-- or: another size, such as 100k or 300k, or off -->`.
 
-The folder lookup is a sixth copy of `new[] { cwd, projectFolder }.FirstOrDefault(...)` (`RowsReminder.cs:50`, `PlaceReminder.cs:38`, `SheetReminder.cs:97`, `RecordEdit.cs:42`). A shared helper is a refactor this change doesn't need.
+The folder lookup copies `RowsReminder.cs:50` (also `PlaceReminder.cs:38`, `SheetReminder.cs:97`, `RecordEdit.cs:42`); a shared helper is a refactor this change doesn't need.
 
 ## The simpler way considered
 
@@ -37,8 +37,8 @@ The folder lookup is a sixth copy of `new[] { cwd, projectFolder }.FirstOrDefaul
 - `kit/dm-rules.md`: 0 bytes; § Breaks (`:201`) already says "grown well past what the resume loaded".
 - Skills: 0 bytes.
 - `kit/templates/player-options.md`: +142 bytes with the line end, 56 tokens (`Measurement.Tokens`, `src/Dmc.Cli/Size/Measurement.cs:148`). It's read whole at each resume (`src/Dmc.Cli/Size/ReadSet.cs:157`). Existing folders keep their own file and pay nothing.
-- Hook output: +79 bytes on the break line. The line prints before every player message from the band's start until a reply offers the break (`ContextCheckCommand.cs:71-75`), and it counts first against the 9,500-byte cap (`:83`). Canon and the sheet lines get 79 bytes less then.
-- Play: the default fires later than today for any baseline above 0 (s16: 281k, not 171k), so calls in between re-read up to about 110k more cached tokens, about $0.02 a call at Opus 5.5's cache-read price of $0.20 per million (`claude-api` skill's table; unverified live).
+- Hook output: +114 bytes on the break line. The line prints before every player message from the band's start until a reply offers the break (`ContextCheckCommand.cs:71-75`), and it counts first against the 9,500-byte cap (`:83`). Canon and the sheet lines get 114 bytes less then.
+- Play: the default fires later than today for any baseline above 0 (s16: 281k, not 171k), so calls in between re-read up to about 110k more cached tokens, about $0.02 a call at Opus 5.5's $0.20 per million cache reads (unverified live).
 
 ## Migration (Development 2), install (Development 3), one home (Development 6)
 

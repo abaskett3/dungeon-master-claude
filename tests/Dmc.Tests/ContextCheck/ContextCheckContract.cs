@@ -102,7 +102,7 @@ public abstract class ContextCheckContract
         string line = Check(Log(Assistant(90000), User("go on"), Assistant(253400), User("I attack")));
         Assert.AreEqual("Context 253k is large, break due since 240k: at the next break point, offer a full save (`/dmc-campaign-full-save`) "
                         + "and a fresh session, unless the player has declined since 240k. "
-                        + "Set it with the player options' Break offer line: a size such as 150k, or off.", line);
+                        + "If the player asks to change these offers, set the player options' Break offer line: a size such as 150k, or off.", line);
     }
 
     /// <summary>The band named rises every 50,000 tokens: 285k is still the 240k band, 295k the 290k band.</summary>
@@ -152,7 +152,7 @@ public abstract class ContextCheckContract
     /// <summary>Only the latest call's context counts, not a larger one before it.</summary>
     [TestMethod]
     public void OnlyTheLastCallCounts() =>
-        Assert.AreEqual("", Check(Log(Assistant(200000), Assistant(80000), User("go on"))));
+        Assert.AreEqual("", Check(Log(Assistant(300000), Assistant(80000), User("go on"))));
 
     /// <summary>A sub-agent's call and a record with empty usage are skipped: the latest main call, 260k past a 90k baseline, sets the line.</summary>
     [TestMethod]

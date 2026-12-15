@@ -187,7 +187,13 @@ In a DMC folder, DMC is told before each of your messages how large the conversa
 
 "Large" is measured from where the conversation settled after DMC loaded your campaign. The first offer comes when the conversation has grown by 150,000 tokens beyond that point. So a campaign that loads a lot is not offered a break one round in, and only what you played counts.
 
-To change that, edit the **Break offer** line in your player options (`adventures/player-options.md`, or a campaign's own `player-options.md`, which wins for that campaign): a size such as `100k` or `300k` moves the first offer, and `off` turns the offers off. Or just tell DMC, and it changes the line for you. Any other value, or no line, means 150k.
+To change that, set this line under `## Talking with DMC` in `adventures/player-options.md`, or in a campaign's own `player-options.md`, which wins for that campaign:
+
+```
+- **Break offer**: 100k
+```
+
+A size such as `100k` or `300k` moves the first offer, and `off` turns the offers off. Any other value, or no line, means 150k. A folder made before this setting has no such line: add it. When DMC offers a break, you can also just tell it, and it changes the line for you. On a model with a 200k context window, use a smaller size, such as `50k`, or Claude Code compacts the conversation before the first offer.
 
 - Say **yes**: DMC runs a full save and checks it, then tells you it is safe. Type `/clear` and then `/dmc-resume-campaign`. DMC restates where you are without a full recap; a fight resumes on the same round with everyone where they stood.
 - Say **no**, or simply play on: DMC asks again when the conversation has grown by another 50,000 tokens.

@@ -1088,11 +1088,12 @@ The play settings' `UserPromptSubmit` hook runs this before each player message.
 
 **The growth** is set by the player options' `Break offer` line (plan 380), in § Talking with DMC: the active campaign's `player-options.md` first, then `adventures/player-options.md` (the general file alone when no campaign is active). `dmc` reads the hook's `cwd` (the DMC folder; `CLAUDE_PROJECT_DIR` when `cwd` is not one) and takes the first line outside comments whose trimmed text starts `- **Break offer**:`, ignoring case. Of its value, with comments left out:
 
-- `off`, `never` or `none` as its first word turns the offer off: no break line prints, and the hook's other parts print as before.
-- Otherwise its first `<n>k` (`100k`, `300K`), with n of 1 or more, is a growth of n × 1,000 tokens.
-- Anything else, `0k` included, and a missing folder, file or line, give the default, **150,000**, so a mistyped value never silences the offer. A file that cannot be read also gives the default.
+- Its first `<n>k` (`100k`, `300K`), with n from 1 to 10,000, is a growth of n × 1,000 tokens. A size comes first, so `never before 300k` is 300k.
+- With no such size, `off`, `never` or `none` as its first word turns the offer off: no break line prints, and the hook's other parts print as before.
+- A campaign's line that says neither leaves the general file's.
+- Anything else, `0k` and sizes over 10,000k included, and a missing folder, file or line, give the default, **150,000**, so a mistyped value never silences the offer. A file that cannot be read also gives the default.
 
-The later bands stay 50,000 apart whatever the growth. The template's line, `- **Break offer**: once the conversation has grown 150k past where the resume left it`, reads as the default. This list is the one home of the values; the template's comment and the break line only show examples.
+The later bands stay 50,000 apart whatever the growth. There is no floor and no ceiling, so on a model with a smaller context window, such as 200k, the default can lie past where Claude Code compacts: set a smaller size there, such as 50k. The template's line, `- **Break offer**: once the conversation has grown 150k past where the resume left it`, reads as the default. This list is the one home of the values; the template's comment and the break line only show examples.
 
 **The baseline** is where the context settled after the session loaded its files. `dmc` finds it from the log alone, in the part after the latest compaction boundary (`/clear` starts a new log, so it needs no rule). It is the context of the last assistant call before the first player message in that part: after `/clear` and `/resume-campaign`, the end of the recap; after a compaction, the end of the reload that follows it, if that comes before the player's next message. If no call comes before that message, it is the context of the first reply to it. If no player message has come yet, it is the latest context. One case comes before all of these: when the player types the resume instead of running the slash command, DMC calls the resume skill in the turn of a player message. So when the part's first resume is a main `Skill` call of `dmc-resume-campaign` (or `resume-campaign`) in the turn of one of the first three player messages, the baseline is the last call of that turn (spec 019). A later resume never moves it, so a second resume early in play cannot hide the growth either. A resume before the first player message, or a slash resume in the first three turns, is the first resume and leaves the rules above.
 
@@ -1104,10 +1105,10 @@ A resume that settles at 142,000 tokens therefore puts the first band at 292,000
 
 ```
 $ echo '{"transcript_path":"<folder>/session.jsonl","cwd":"<folder>"}' | dmc context-check
-Context 293k is large, break due since 281k: at the next break point, offer a full save (`/dmc-campaign-full-save`) and a fresh session, unless the player has declined since 281k. Set it with the player options' Break offer line: a size such as 150k, or off.
+Context 293k is large, break due since 281k: at the next break point, offer a full save (`/dmc-campaign-full-save`) and a fresh session, unless the player has declined since 281k. If the player asks to change these offers, set the player options' Break offer line: a size such as 150k, or off.
 ```
 
-Here the resume settled at 131,000 tokens and the growth is the default. The line's last sentence names the setting, so DMC can write it when the player asks to move the offer or turn it off. The bands are counted from the first band, so a break the player declined is offered again after another 50,000 tokens. A compaction, which restarts the search for the baseline, starts the count again.
+Here the resume settled at 131,000 tokens and the growth is the default. The line's last sentence names the setting as a step for when the player asks, so DMC can write it then and is not told to change it unasked. The bands are counted from the first band, so a break the player declined is offered again after another 50,000 tokens. A compaction, which restarts the search for the baseline, starts the count again.
 
 **One offer per band** (spec 016, after its headless run, where DMC offered twice in one band). Once the text of a reply at or above the band's start names `dmc-campaign-full-save` (the break line asks for the offer by that name), the line is not printed again until the next band, whether the player declined or played on. Only a reply's text counts, not its thinking or a tool call. The log is read back from the end to the first call below the band, or to a compaction boundary. If that read fails, the line prints as before.
 

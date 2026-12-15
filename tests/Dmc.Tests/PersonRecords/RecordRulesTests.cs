@@ -45,7 +45,21 @@ public sealed class RecordRulesTests
     {
         var outcome = With("pim-kettering.json", RecordFixtures.Records["pim-kettering.json"]);
         Assert.HasCount(0, outcome.Errors, string.Join("\n", outcome.Errors));
-        CollectionAssert.AreEqual(new[] { "to Benno Kettering, \"Da\" now means Grumbald and Ilvane Vell; the hook prints both." }, outcome.Notes);
+        CollectionAssert.AreEqual(new[] { "to Benno Kettering, \"Da\" now means Grumbald and Ilvane Vell; the hook prints both." },
+            outcome.Notes.Where(n => !n.Contains(": no pronouns:", StringComparison.Ordinal)).ToList());
+    }
+
+    /// <summary>A record with no pronouns gets a note (plan 384), never a refusal; one with them, or with a bad value refused, gets none.</summary>
+    [TestMethod]
+    public void ARecordWithNoPronounsIsANote()
+    {
+        var outcome = PimRow("""{ "kind": "name", "from": "anyone", "word": "Pim", "source": "setup" }""");
+        CollectionAssert.Contains(outcome.Notes, "records/pim-kettering.json: no pronouns: add \"pronouns\" (she/her, he/him, they/them, or what the person uses), which the check of your replies reads.");
+        Assert.HasCount(0, outcome.Errors.Where(e => e.StartsWith("records/pim-kettering.json", StringComparison.Ordinal)).ToList());
+        var given = With("pim-kettering.json", """{ "person": "Pim Kettering", "pronouns": "she/her", "rows": [], "limits": [] }""");
+        Assert.IsFalse(given.Notes.Any(n => n.StartsWith("records/pim-kettering.json: no pronouns", StringComparison.Ordinal)), string.Join("\n", given.Notes));
+        var bad = With("pim-kettering.json", """{ "person": "Pim Kettering", "pronouns": ["she"], "rows": [], "limits": [] }""");
+        CollectionAssert.Contains(bad.Errors, "records/pim-kettering.json: \"pronouns\" must be the person's pronouns as text, such as she/her");
     }
 
     [TestMethod]
@@ -194,9 +208,9 @@ public sealed class RecordRulesTests
     public void APronounRowIsANoteAndNeverMeansTwoPersons()
     {
         var hessa = new PersonRecord(RecordFixtures.Campaign, "hessa-kettering.json", "Hessa Kettering", null,
-            [new Row("usage", "Pim Kettering", "She", null, null, "s5.1", [])], [], []);
+            [new Row("usage", "Pim Kettering", "She", null, null, "s5.1", [])], [], []) { Pronouns = "she/her" };
         var nettle = new PersonRecord(RecordFixtures.Campaign, "nettlebone.json", "Nettlebone", null,
-            [new Row("usage", "Pim Kettering", "she", null, null, "s5.1", [])], [], []);
+            [new Row("usage", "Pim Kettering", "she", null, null, "s5.1", [])], [], []) { Pronouns = "she/her" };
         var notes = RecordRules.Notes([hessa, nettle]);
         CollectionAssert.AreEqual(new[]
         {

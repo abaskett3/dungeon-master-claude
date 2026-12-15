@@ -362,6 +362,7 @@ public sealed class SequelPlacementTests
             .Select(p => $"{p}:1-{SequelDigest.Text(files[p]).TrimEnd('\n').Split('\n').Length}\tworld\t{p}").ToArray();
         var result = Place(root, lines);
         Assert.AreEqual(0, result.ExitCode, result.ToString());
+        CopyTree(Path.Combine(SequelFixture, "records"), Path.Combine(root.Campaign(SequelName), "records"));
         var check = Sequel("--check");
         Assert.AreEqual(0, check.ExitCode, check.ToString());
         StringAssert.Contains(check.Stdout, "(109 copied, 0 merged, 0 dropped)");

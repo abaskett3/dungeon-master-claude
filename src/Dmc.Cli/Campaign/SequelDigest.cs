@@ -384,8 +384,9 @@ internal static partial class SequelDigest
 
     /// <summary>
     /// <c>--check</c>: the accounting is complete and valid, each chain copy is byte-identical to the closing backup's, the
-    /// index's lines are there and its checksum is the backup's, no file is over the near-cap margin, and no subject heading
-    /// is twice in its kind.
+    /// index's lines are there and its checksum is the backup's, no file is over the near-cap margin, no subject heading
+    /// is twice in its kind, and everyone who had a sheet and was not carried has a record or a minor row, each with
+    /// pronouns (<see cref="RowProblems"/>).
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -417,6 +418,7 @@ internal static partial class SequelDigest
                 problems.Add($"too large: {label}{file.Name} {Measurement.FormatTokens(tokens)} tokens (split it by subject)");
         }
         problems.AddRange(HeadingProblems(source, files));
+        problems.AddRange(RowProblems(source));
 
         if (problems.Count > 0)
         {
@@ -534,6 +536,62 @@ internal static partial class SequelDigest
     public static bool Holds(string line, string unit) =>
         line == unit
         || (unit.Length >= CampaignVerifier.ContainedFloor && line.Length > unit.Length && line.Contains(unit, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Plan 384 (issue #382): the <c>no-row:</c> lines, one for each person of the closed campaign who had a sheet (a
+    /// <c>character-sheets/</c> file other than the minor table and the archives, or a record that holds a sheet), is not
+    /// on the index's Carried line, and has no record or minor row in the sequel; and the <c>no-pronouns:</c> lines, one
+    /// for each record and minor row of the sequel that gives no pronouns. So the hook and the check of DMC's replies know
+    /// how to speak of everyone who comes back. A person with no sheet is the import's to judge: <c>dmc</c> cannot tell a
+    /// person's digest heading from a group's.
+    /// </summary>
+    /// <param name="source">The closed campaign and the sequel.</param>
+    static IEnumerable<string> RowProblems(ClosedSource source)
+    {
+        var loaded = PersonRecords.RecordFiles.Read(source.SequelFolder);
+        var minor = loaded.Minor?.Rows.Where(r => !string.IsNullOrWhiteSpace(r.Name)).ToList() ?? [];
+        var known = loaded.Records.SelectMany(r => new[] { r.Person, r.SheetTitle }).Concat(minor.Select(r => r.Name!))
+            .Select(PlainTitle).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        known.UnionWith(Carried(source.DigestFolder).Select(PlainTitle));
+        foreach (string title in SheetPeople(source.Files).Where(t => !known.Contains(PlainTitle(t))))
+            yield return $"no-row: {title} (give them a record, or a row of {MinorPath} in {source.Sequel}, with their pronouns)";
+        foreach (var record in loaded.Records.Where(r => string.IsNullOrWhiteSpace(r.Pronouns)))
+            yield return $"no-pronouns: {record.Label}";
+        foreach (var row in minor.Where(r => string.IsNullOrWhiteSpace(r.Pronouns)))
+            yield return $"no-pronouns: {MinorPath}: {row.Name!.Trim()}";
+    }
+
+    /// <summary>
+    /// The titles of the people of a campaign who had a sheet, in path order: the <c># </c> line of each
+    /// <c>character-sheets/</c> file a person's (not the minor table or an archive), and the sheet title of each record that
+    /// holds a sheet.
+    /// </summary>
+    /// <param name="files">The campaign's files, from its closing backup.</param>
+    static List<string> SheetPeople(IReadOnlyDictionary<string, byte[]> files)
+    {
+        var titles = new List<string>();
+        foreach (var (path, bytes) in files.OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            if (IsSheet(path) && path.IndexOf('/', "character-sheets/".Length) < 0 && PersonRecords.RecordFiles.IsPersonSheet(path["character-sheets/".Length..]))
+            {
+                if (Text(bytes).Split('\n').FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal)) is { } heading)
+                    titles.Add(heading[2..].Trim());
+            }
+            else if (IsRecord(path) && HoldsASheet(path, bytes)
+                     && PersonRecords.RecordFiles.Parse("", path[(PersonRecords.RecordFiles.Folder.Length + 1)..], Text(bytes), out var record) is null)
+                titles.Add(record!.SheetTitle);
+        }
+        return titles.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>A title or name as two files may each give it: without a quoted nickname or a bracket, its spaces single.</summary>
+    /// <param name="title">The title, such as <c>Shalefire "Shale" Stoutheart</c>.</param>
+    static string PlainTitle(string title) =>
+        string.Join(' ', NicknameOrBracket().Replace(title, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>A quoted nickname or a bracketed part of a title.</summary>
+    [GeneratedRegex(@"""[^""]*""|“[^”]*”|\([^()]*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex NicknameOrBracket();
 
     /// <summary>The names on the index's Carried line, or none when it says <c>none</c> or is missing.</summary>
     /// <param name="digestFolder">The digest's folder.</param>

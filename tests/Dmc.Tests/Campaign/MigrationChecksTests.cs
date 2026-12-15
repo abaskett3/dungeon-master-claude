@@ -693,4 +693,40 @@ public sealed class MigrationChecksTests
                 ["character-sheets/pc-wren.md"] = Dressed("Wren", null),
                 ["character-sheets/npc-mara.md"] = Dressed("Mara Quill", null),
             }));
+
+    /// <summary>A person record in the shape a migrated campaign keeps: the person, the pronouns if any, one name row.</summary>
+    /// <param name="person">The person's name.</param>
+    /// <param name="pronouns">The pronouns line, or null for none.</param>
+    static string PersonRecord(string person, string? pronouns) =>
+        $"{{\n  \"person\": \"{person}\",\n" + (pronouns is null ? "" : $"  \"pronouns\": \"{pronouns}\",\n")
+        + $"  \"rows\": [ {{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"{person}\", \"source\": \"setup\" }} ]\n}}\n";
+
+    /// <summary>Records and minor rows that all give pronouns pass, and an archive, a nested file or no records at all need none.</summary>
+    [TestMethod]
+    public void RecordsAndRowsWithPronounsPass()
+    {
+        Assert.IsEmpty(Run("pronouns-filled", now: new()
+        {
+            ["records/wren.json"] = PersonRecord("Wren", "she/her"),
+            ["records/mara-quill.json"] = PersonRecord("Mara Quill", "they/them"),
+            ["records/mara-quill-history.json"] = "{ \"person\": \"Mara Quill\", \"archive\": \"npc-mara-history.md\", \"lists\": [] }\n",
+            ["records/minor-npcs.json"] = "{ \"notes\": [], \"minor\": [ { \"name\": \"Old Tob\", \"pronouns\": \"he/him\", \"role\": \"Ferryman\" } ] }\n",
+            ["records/old/tob.json"] = PersonRecord("Tob", null),
+        }));
+        Assert.IsEmpty(Run("pronouns-filled", now: new() { ["game-state.md"] = "# Game state\n" }));
+    }
+
+    /// <summary>A record or a named row without pronouns fails, naming the file and the person.</summary>
+    [TestMethod]
+    public void ARecordOrRowWithoutPronounsFailsNamingIt() =>
+        CollectionAssert.AreEqual(new[]
+        {
+            "pronouns-filled: records/mara-quill.json has no pronouns",
+            "pronouns-filled: records/minor-npcs.json: Old Tob has no pronouns",
+        }, Run("pronouns-filled", now: new()
+        {
+            ["records/wren.json"] = PersonRecord("Wren", "she/her"),
+            ["records/mara-quill.json"] = PersonRecord("Mara Quill", null),
+            ["records/minor-npcs.json"] = "{ \"notes\": [], \"minor\": [ { \"name\": \"Old Tob\", \"role\": \"Ferryman\" }, { \"name\": \"Nell\", \"pronouns\": \"she/her\" } ] }\n",
+        }));
 }

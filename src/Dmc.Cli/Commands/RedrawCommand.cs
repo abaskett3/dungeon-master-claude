@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dmc.Maps;
+using Dmc.PersonRecords;
 
 namespace Dmc.Commands;
 
@@ -24,10 +25,17 @@ namespace Dmc.Commands;
 /// only then are both files done.
 /// </para>
 /// <para>
+/// So is a slip in the reply itself (plan 384, issue #382): the hook's <c>last_assistant_message</c> is read by
+/// <see cref="ReplyCheck"/> against the active campaign's records, and a quote that misnames someone or a he or she of
+/// the wrong set is one line and exit 2 the same way, asking DMC to give the player the corrected line, or to end its
+/// turn without a word when the line was right. A failure of the check costs the check, never the reply.
+/// </para>
+/// <para>
 /// <c>stop_hook_active</c> is true when Claude Code is already continuing because a Stop hook asked it to. The map is
-/// still drawn then (it may be the corrected file), but a refusal is not reported a second time in the same turn, so a
-/// file DMC cannot fix never makes it loop. Nothing is lost by that: a file that is still refused stays newer than the
-/// picture, so the next reply, which starts a new turn, is reported again. The message says so. When the command is
+/// still drawn then (it may be the corrected file), but neither a refusal nor the reply's check is reported a second
+/// time in the same turn, so a file DMC cannot fix, or a line it rightly keeps, never makes it loop. Nothing is lost by
+/// that: a file that is still refused stays newer than the picture, so the next reply, which starts a new turn, is
+/// reported again. The message says so. When the command is
 /// run by hand at a terminal it does not wait for input, and acts as if <c>stop_hook_active</c> were false. Which file
 /// is drawn, and when, is decided by <see cref="MapRedraw"/>. When it draws <c>live.json</c> and the page did not show it
 /// (no page yet, or the page showed another map), it also opens <c>live.html</c> in the browser, as <c>dmc map --open</c>
@@ -49,27 +57,33 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     public string Name => "redraw";
 
     /// <inheritdoc />
-    public string Summary => "Stop hook: redraw the player's map if its file changed (exit 2 with one line if the file is refused or disagrees with the Combat tracker)";
+    public string Summary => "Stop hook: redraw the player's map if its file changed, check it against the Combat tracker, and check the reply's names and pronouns (exit 2 with a line for each problem)";
 
-    /// <summary>True: this runs in a hook, so any failure but a refused map file prints nothing and exits 0.</summary>
+    /// <summary>True: this runs in a hook, so any failure but a refused map file, a disagreement with the Combat tracker or a slip in the reply prints nothing and exits 0.</summary>
     public bool NeverFails => true;
 
     /// <summary>
     /// Reads the hook's JSON from standard input (not when that is a terminal), finds the map file to draw again
     /// (<see cref="MapRedraw.Pending"/>) and draws it, with <c>live.png</c> too when one already sits beside the page;
-    /// then checks the fight map against the Combat tracker (<see cref="FightCheck.Disagreement"/>).
+    /// then, when the map was not refused, checks the fight map against the Combat tracker
+    /// (<see cref="FightCheck.Disagreement"/>); then checks the reply the hook passes (<see cref="ReplyCheck.Findings"/>).
     /// </summary>
     /// <param name="args">Ignored: the hook passes everything on standard input.</param>
-    /// <param name="io">Standard input is the hook's JSON; standard error gets the line for a refused file or a disagreement.</param>
-    /// <returns>0, or 2 when the map file was refused or disagrees with the tracker and no Stop hook was already active this turn.</returns>
-    // The refusal is the only failure handled here; anything else is swallowed by CommandLine (see NeverFails).
+    /// <param name="io">Standard input is the hook's JSON; standard error gets one line for a refused file or a disagreement with the tracker, and one for a slip in the reply.</param>
+    /// <returns>0, or 2 when the map file was refused or disagrees with the tracker, or the reply slipped, and no Stop hook was already active this turn.</returns>
+    // A refused map file, a fight map that disagrees with the tracker and a slip in the reply are the failures reported
+    // here. Any other failure of the drawing is swallowed here, so it costs the drawing and never the checks; anything
+    // else is swallowed by CommandLine (see NeverFails).
     public int Run(string[] args, Io io)
     {
-        bool active = !io.InIsTerminal && StopHookActive(io.In.ReadToEnd());
-        string? path = MapRedraw.Pending(Root);
-        if (path is not null)
+        string input = io.InIsTerminal ? "" : io.In.ReadToEnd();
+        bool active = StopHookActive(input);
+        var lines = new List<string>();
+        string? path = null;
+        try
         {
-            try
+            path = MapRedraw.Pending(Root);
+            if (path is not null)
             {
                 bool png = File.Exists(Path.Combine(Path.GetDirectoryName(path) ?? "", MapRedraw.PictureFile));
                 bool open = MapRedraw.NeedsOpening(path);
@@ -77,19 +91,25 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
                 if (open)
                     _open("file:///" + page.Replace(Path.DirectorySeparatorChar, '/').TrimStart('/'));
             }
-            catch (DmcException e)
-            {
-                if (active)
-                    return 0;
-                io.Err.WriteLine($"dmc redraw: {Path.GetFileName(path)} was not drawn, so the player's map is out of date: "
-                                 + $"{e.Message.ReplaceLineEndings(" ").Trim()} Fix it now; if it is still refused it will be reported again when your next reply ends.");
-                return 2;
-            }
         }
-        if (active || FightDisagreement() is not { } fight)
+        catch (DmcException e) when (path is not null)
+        {
+            lines.Add($"dmc redraw: {Path.GetFileName(path)} was not drawn, so the player's map is out of date: "
+                      + $"{e.Message.ReplaceLineEndings(" ").Trim()} Fix it now; if it is still refused it will be reported again when your next reply ends.");
+        }
+        catch (Exception)
+        {
+            // Not drawn for another reason (no DMC folder, a file that cannot be read or written): silent, as before.
+        }
+        if (active)
             return 0;
-        io.Err.WriteLine($"dmc redraw: the map and the Combat tracker disagree: {fight}. Fix whichever is wrong now; if that moves someone you narrated, say so in a line.");
-        return 2;
+        if (lines.Count == 0 && FightDisagreement() is { } fight)
+            lines.Add($"dmc redraw: the map and the Combat tracker disagree: {fight}. Fix whichever is wrong now; if that moves someone you narrated, say so in a line.");
+        if (ReplySlips(input) is { Count: > 0 } slips)
+            lines.Add($"dmc redraw: check your last reply: {string.Join("; ", slips)}. If a line is wrong, give the player the corrected line now; if it is right, end your turn without a word.");
+        foreach (string line in lines)
+            io.Err.WriteLine(line);
+        return lines.Count > 0 ? 2 : 0;
     }
 
     /// <summary>What the active campaign's fight map and Combat tracker disagree on (<see cref="FightCheck.Disagreement"/>); null when they agree, when there is no fight or no campaign, or when the check fails.</summary>
@@ -102,6 +122,25 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
         catch (Exception)
         {
             return null; // a failure of the check costs the check, never the reply
+        }
+    }
+
+    /// <summary>
+    /// What the reply in the hook's input gets wrong (<see cref="ReplyCheck.Findings"/>), against the active campaign;
+    /// empty when the input has no <c>last_assistant_message</c>, there is no open active campaign, or the check fails.
+    /// </summary>
+    /// <param name="input">The hook's JSON.</param>
+    List<string> ReplySlips(string input)
+    {
+        try
+        {
+            if (HookInput.Field(input, "last_assistant_message").Text is not { Length: > 0 } reply || MapRedraw.CampaignFolder(Root) is not { } campaign)
+                return [];
+            return ReplyCheck.Findings(campaign, reply);
+        }
+        catch (Exception)
+        {
+            return []; // a failure of the check costs the check, never the reply
         }
     }
 

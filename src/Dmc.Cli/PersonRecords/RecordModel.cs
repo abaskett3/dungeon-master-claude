@@ -77,6 +77,12 @@ internal sealed record PersonRecord(string Campaign, string FileName, string Per
     /// </summary>
     public string? Title { get; init; }
 
+    /// <summary>
+    /// The person's pronouns as the record gives them (<c>she/her</c>, <c>he/him</c>, <c>they/them</c>, plan 384); null
+    /// when it gives none. A top-level key, not a fact, so a record of rows alone does not become a sheet.
+    /// </summary>
+    public string? Pronouns { get; init; }
+
     /// <summary>The title the record prints as a sheet: <see cref="Title"/>, or the person.</summary>
     public string SheetTitle => Title ?? Person;
 

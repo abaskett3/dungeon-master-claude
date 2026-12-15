@@ -7,9 +7,10 @@ namespace Dmc.Tests.Map;
 
 /// <summary>
 /// <c>dmc redraw</c>, the Stop hook's command, against a temporary toolkit folder with one active campaign: it redraws
-/// the map the player's page shows only when it changed, says nothing otherwise, reports a refused file with exit code
-/// 2, and never loops (<c>stop_hook_active</c>). The hook as Claude Code runs it, with the published binary, is tested
-/// in <c>ToolkitTests</c>.
+/// the map the player's page shows only when it changed, says nothing otherwise, reports a refused file, and a slip in the
+/// reply the hook passes (plan 384), with exit code 2, and never loops (<c>stop_hook_active</c>). What the reply check
+/// reports is tested in <c>ReplyCheckTests</c>; the hook as Claude Code runs it, with the published binary, in
+/// <c>ToolkitTests</c>.
 /// </summary>
 [TestClass]
 public sealed class RedrawTests
@@ -382,6 +383,68 @@ public sealed class RedrawTests
         foreach (string input in new[] { "", "not json", "[]", "{\"stop_hook_active\": \"yes\"}" })
             AssertSilent(input, input);
         StringAssert.Contains(Data(), "Any input");
+    }
+
+    /// <summary>
+    /// Gives the active campaign a record of Watchman Hess (she/her) and Pip on the Present line, so the reply check
+    /// (plan 384) has someone to check a reply against.
+    /// </summary>
+    void HessRecords()
+    {
+        string records = Path.Combine(_root, "adventures", "test", "records");
+        Directory.CreateDirectory(records);
+        File.WriteAllText(Path.Combine(records, "minor-npcs.json"),
+            """{ "notes": [], "minor": [ { "name": "Watchman Hess", "pronouns": "she/her", "role": "militia watchman", "source": "setup" } ] }""");
+        File.WriteAllText(Path.Combine(_root, "adventures", "test", "game-state.md"), "# Game state\n\n## Scene\n\n- **Present**: Pip, Watchman Hess\n");
+    }
+
+    /// <summary>The hook's input with this reply as <c>last_assistant_message</c>.</summary>
+    /// <param name="reply">The reply.</param>
+    /// <param name="active">The value of <c>stop_hook_active</c>.</param>
+    static string Reply(string reply, bool active = false) =>
+        System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object> { ["stop_hook_active"] = active, ["last_assistant_message"] = reply });
+
+    /// <summary>A line of Pip's with "he" for Hess (s4).</summary>
+    const string Slip = "Pip is out of breath. \"And Hess was up there with me, and he says he saw something go into the breath-hole.\"";
+
+    /// <summary>A slip in the hook's <c>last_assistant_message</c> is one line on standard error, with exit code 2.</summary>
+    [TestMethod]
+    public void ASlipInTheReplyIsOneLineAndExitCodeTwo()
+    {
+        HessRecords();
+        var result = Redraw(Reply(Slip));
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        Assert.AreEqual("", result.Stdout);
+        Assert.HasCount(1, result.StderrLines, result.Stderr);
+        StringAssert.StartsWith(result.Stderr, "dmc redraw: check your last reply: \"he\" for Watchman Hess, who is she/her: ");
+        StringAssert.EndsWith(result.Stderr.Trim(), "If a line is wrong, give the player the corrected line now; if it is right, end your turn without a word.");
+    }
+
+    /// <summary>A right reply, a hook input with no reply, and a slip while <c>stop_hook_active</c> is true all exit 0 with nothing printed.</summary>
+    [TestMethod]
+    public void TheReplyCheckIsQuietWhenNothingIsWrongOrTheHookIsActive()
+    {
+        HessRecords();
+        AssertSilent(Reply(Slip.Replace(" he ", " she ")), "a right pronoun");
+        AssertSilent(Reply(Slip, active: true), "the reply after a report is not checked again");
+        AssertSilent("{\"stop_hook_active\": false}", "no reply in the input");
+        AssertSilent(Reply(Slip.Replace("Hess", "Hesk")), "no one the files know");
+        File.Delete(Path.Combine(_root, "adventures", ".active-campaign"));
+        AssertSilent(Reply(Slip), "no active campaign");
+    }
+
+    /// <summary>A refused map file and a slip in the same reply are two lines, with exit code 2.</summary>
+    [TestMethod]
+    public void ARefusedMapAndASlipAreTwoLines()
+    {
+        HessRecords();
+        Draw("live.json");
+        Edit("live.json", Refused());
+        var result = Redraw(Reply(Slip));
+        Assert.AreEqual(2, result.ExitCode, result.ToString());
+        Assert.HasCount(2, result.StderrLines, result.Stderr);
+        StringAssert.StartsWith(result.StderrLines[0], "dmc redraw: live.json was not drawn");
+        StringAssert.StartsWith(result.StderrLines[1], "dmc redraw: check your last reply:");
     }
 
     [TestMethod]

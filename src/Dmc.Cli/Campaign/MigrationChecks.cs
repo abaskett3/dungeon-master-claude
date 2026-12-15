@@ -53,6 +53,7 @@ internal static partial class MigrationChecks
         ["calendar-named"] = CalendarNamed,
         ["secrets-ledger-in-place"] = SecretsLedgerInPlace,
         ["places-in-place"] = PlacesInPlace,
+        ["pronouns-filled"] = PronounsFilled,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -696,6 +697,31 @@ internal static partial class MigrationChecks
             yield return $"{Canon}'s Places has an older template comment";
         foreach (string line in Retrieval.PlaceRecords.CanonLinesToMove(places, canon))
             yield return line;
+    }
+
+    /// <summary>
+    /// <c>pronouns-filled</c> (migration 018, plan 384): every person record in <c>records/</c> that reads has
+    /// <c>pronouns</c>, and so does every named row of <c>records/minor-npcs.json</c>, which the check of DMC's replies
+    /// reads. A record or table that does not read is left to <c>dmc records check</c>; a campaign with neither passes.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> PronounsFilled(CheckInput input)
+    {
+        string folder = PersonRecords.RecordFiles.Folder + "/";
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(folder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)
+                                                          && !f.Key[folder.Length..].Contains('/')).OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            string file = path[folder.Length..];
+            if (file == PersonRecords.RecordArchives.MinorFile)
+            {
+                if (PersonRecords.RecordArchives.ParseMinor(text, out var table) is null)
+                    foreach (var row in table!.Rows.Where(r => !string.IsNullOrWhiteSpace(r.Name) && string.IsNullOrWhiteSpace(r.Pronouns)))
+                        yield return $"{path}: {row.Name!.Trim()} has no pronouns";
+            }
+            else if (!PersonRecords.RecordArchives.IsOther(file) && PersonRecords.RecordFiles.Parse("", file, text, out var record) is null
+                     && string.IsNullOrWhiteSpace(record!.Pronouns))
+                yield return $"{path} has no pronouns";
+        }
     }
 
     /// <summary>

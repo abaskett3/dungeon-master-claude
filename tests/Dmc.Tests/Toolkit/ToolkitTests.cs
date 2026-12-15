@@ -1195,8 +1195,9 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// Sheets end with their history, so that resume can read a sheet down to it (the read itself is pinned by
-    /// <see cref="ThePresentLineReadsASheetAsTheResumeDoes"/>), and the full save reads by target, never whole files again.
+    /// Sheets end with their history, where a sheet's budget stops counting (the resume reads the whole sheet since plan
+    /// 381, <see cref="TheResumeReadsEveryPersonWholeSoThePresentLineReadsNothing"/>), and the full save reads by target,
+    /// never whole files again.
     /// </summary>
     [TestMethod]
     public void SheetsEndWithTheirHistoryAndTheFullSaveReadsByTarget()
@@ -1446,8 +1447,10 @@ public sealed partial class ToolkitTests
     /// tokens per turn).
     /// Plan 182 (issue #182) raises it by 42: a new fact about a place with a record goes to its record in
     /// <c>places/</c> (+56), and the time-and-distance line no longer names canon (-14), leaving the file at 32,037.
+    /// Plan 381 (issue #383) lowers it by 292: the resume reads every sheet whole, so the Present-line read of a sheet and
+    /// "read the rest of the sheet" go, leaving the file at 31,745 (about 73 fewer tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 32_037;
+    const int DmRulesBytesAllowed = 31_745;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1463,22 +1466,22 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// Spec 022 (issue #247): the rule for adding someone to the Scene's Present line reads their sheet as far as resume
-    /// step 2.5 does: a companion's through its play card, anyone else's down to its history. Both texts carry the
-    /// extent, so this test holds them together: the rule's sentence, the old extent gone, and resume step 2.5 (item 5 of
-    /// the resume skill's § 2) still the sheets step with the same two reads.
+    /// Plan 381 (issue #383): resume step 2.5 (item 5 of the resume skill's § 2) reads every sheet and record whole, the
+    /// <c>-history</c> archives excepted, so spec 022's rule for the Present line (read a sheet through its play card before
+    /// adding its person) and the rule to read the rest of a sheet later are gone from <c>kit/dm-rules.md</c>.
     /// </summary>
     [TestMethod]
-    public void ThePresentLineReadsASheetAsTheResumeDoes()
+    public void TheResumeReadsEveryPersonWholeSoThePresentLineReadsNothing()
     {
         string rules = Read("kit/dm-rules.md");
-        StringAssert.Contains(rules, "Before you add someone to the Scene's Present line, read their sheet through its play card (if none, down to its History), once per session part.", "spec 022 FR-001");
-        Assert.IsFalse(rules.Contains("read their sheet down to its History", StringComparison.Ordinal), "spec 022 FR-002: the Present-line rule reads a companion past its play card again");
+        Assert.DoesNotContain("Before you add someone to the Scene's Present line", rules, "plan 381: the resume has read every sheet");
+        Assert.DoesNotContain("read the rest of the sheet", rules, "plan 381: the resume has read the whole sheet");
         string read = SectionOf(Read("kit/skills/dmc-resume-campaign/SKILL.md"), "2. Read, in this order");
         string step = read.Split('\n').Single(l => l.StartsWith("5. ", StringComparison.Ordinal));
-        StringAssert.StartsWith(step, "5. Sheets", "spec 022 FR-003: resume step 2.5 is no longer the sheets");
-        StringAssert.Contains(step, "A party member's sheet with a `## Play card` section: Read from the top to the line before the next `## ` heading after the card", "spec 022 FR-003");
-        StringAssert.Contains(step, "Read any other sheet down to its history, not through it", "spec 022 FR-003");
+        StringAssert.StartsWith(step, "5. Every person: Read each file in `character-sheets/` and `records/` whole", "plan 381");
+        StringAssert.Contains(step, "except the `-history` archives", "plan 381: archives are searched, not read");
+        Assert.DoesNotContain("Play card", step, "plan 381: no sheet is read only to its card");
+        Assert.DoesNotContain("Present line", step, "plan 381: no choice by who is in the scene");
     }
 
     /// <summary>
@@ -1676,22 +1679,24 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// Spec 009 FR-020a, as spec 012 FR-016 and spec 013 FR-007 amend it: the resume and the full save use lookup only in
-    /// the resume's module item (step 9, Phase C), and recall only in the resume's canon item (step 7), as
-    /// <c>dmc recall &lt;campaign&gt; --scene</c> (Phase D).
+    /// Spec 009 FR-020a, as spec 012 FR-016 and plan 381 amend it: the resume and the full save use lookup only in the
+    /// resume's module item (step 9, Phase C), and recall nowhere: the resume reads canon whole and then each place record
+    /// (step 7), where from spec 013 to plan 381 it ran <c>dmc recall &lt;campaign&gt; --scene</c>, which no kit prompt names now.
     /// </summary>
     [TestMethod]
-    public void TheResumeAndTheFullSaveUseRecallOnlyForCanonsSceneAndLookupOnlyForTheModule()
+    public void TheResumeAndTheFullSaveUseNoRecallAndLookupOnlyForTheModule()
     {
         foreach (string skill in new[] { "kit/skills/dmc-resume-campaign/SKILL.md", "kit/skills/dmc-campaign-full-save/SKILL.md" })
         {
             string text = string.Join('\n', Read(skill).Split('\n').Where(l => !l.StartsWith("9. If `module-progress.md` exists", StringComparison.Ordinal)));
             Assert.DoesNotContain("dmc lookup", text, $"{skill}: only the module read uses lookup (spec 012 FR-016)");
-            Assert.DoesNotContain("dmc recall", text.Replace("dmc recall <campaign> --scene", ""), $"{skill}: the one recall is canon's scene read (spec 013 FR-007)");
+            Assert.DoesNotContain("dmc recall", text, $"{skill}: canon is read whole (plan 381)");
         }
         string canon = Read("kit/skills/dmc-resume-campaign/SKILL.md").Split('\n').Single(l => l.StartsWith("7. `story/canon.md`", StringComparison.Ordinal));
-        StringAssert.Contains(canon, "run `dmc recall <campaign> --scene`", "spec 013 FR-007");
-        StringAssert.Contains(canon, "story/canon.md is small: read it whole", "the line SceneRead prints");
+        StringAssert.StartsWith(canon, "7. `story/canon.md` whole (in two reads by line range if the Read tool says it is too large)", "plan 381");
+        StringAssert.Contains(canon, "then each file in `places/` whole", "plan 381, the maintainer's Q4");
+        foreach (string file in KitPrompts())
+            Assert.DoesNotContain("--scene", Read(file), $"{file} names dmc recall's --scene, gone since plan 381");
     }
 
     [TestMethod]
@@ -1804,8 +1809,6 @@ public sealed partial class ToolkitTests
             ("a PC's sheet, down to its history", Budgets.PcSheet),
             ("any other sheet, down to its history", Budgets.OtherSheet),
             ("a companion's sheet, through its play card", Budgets.PlayCard),
-            ("`story/canon.md`: read whole below", Budgets.CanonWholeBelow),
-            ("`story/canon.md`: the scene's matches, at most (bytes)", Budgets.SceneReadBytes),
             ("`story/canon.md`: a full save archives above", Budgets.CanonLimit),
             ("`story/canon.md`: a full save archives down to", Budgets.CanonArchiveMark),
             ("`legacy.md`", Budgets.Legacy),

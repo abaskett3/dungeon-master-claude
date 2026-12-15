@@ -14,7 +14,7 @@ internal enum FlagKind
     /// <summary>A file the full save trims is over its budget.</summary>
     OverBudget,
 
-    /// <summary>A companion's sheet has no play card, so the resume reads it down to its history (spec 013 FR-004).</summary>
+    /// <summary>A companion's sheet has no play card, so its budget counts it down to its history and <c>dmc sheet</c> has no card to print (spec 013 FR-004; the resume reads the whole file since plan 381).</summary>
     NoPlayCard,
 
     /// <summary>A section of <c>dm-notes.md</c> with a budget of its own is over it.</summary>
@@ -108,10 +108,10 @@ internal static partial class Flags
                 flags.AddRange(CanonFlags(part));
 
             // Only the files the full save trims (a session log or a digest is prose nobody splits, so a flag there could never
-            // be fixed), in the part the resume reads whatever its kind (a sheet to its history or its card), and only their
-            // content: the templates' own guidance, in the preamble and in comments, is not counted. Canon read by scene is
-            // counted whole, since the scene read may print any of its lines, and so is dm-notes.md read to its secrets (spec 051).
-            var counted = part.Kind is PartKind.ByScene or PartKind.ToSecrets ? part.FileLines : part.Lines;
+            // be fixed), in the span their budget counts (a sheet to its history or its card), and only their content: the
+            // templates' own guidance, in the preamble and in comments, is not counted. dm-notes.md read to its secrets is
+            // counted whole (spec 051).
+            var counted = part.Kind is PartKind.ToSecrets ? part.FileLines : part.Lines;
             if (trimmed && Measurement.ContentLines(counted).Count(l => l.Text.Length > Budgets.LongLineCharacters) is var longLines and > 0)
                 flags.Add(new Flag(FlagKind.LongLines, part.Path,
                     $"{part.Path}: {Count(longLines, "line")} over {Budgets.LongLineCharacters} characters", true));

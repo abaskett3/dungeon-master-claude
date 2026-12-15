@@ -21,7 +21,7 @@ Add an entry to `records/minor-npcs.json` for any named bit-part character met (
 
 For each place the session went to or fixed something about, follow the `dmc-update-place` skill: give a place that now earns a record its record, and move into it its lines from `story/canon.md` § Places and from its parent's `here`.
 
-Resume reads an ally's or companion's sheet only through its play card, so keep each card current and within its budget, write one where `dmc size` says a sheet has none, and keep each of its numbers on the card only. Resume reads any other sheet down to its history, so keep every sheet's history (`## History`, or the older `## Notes` / `## History with the PC`) as its last section. Split any line that has grown into a paragraph, and keep the part resume reads within the budget `dmc size` checks in step 7. Move dated history older than the current stretch of the story into the person's archive, `records/<name>-history.json` (create it if missing, as `records-format.md` says; resume does not read it): each entry keeps its text and source, its list the section it came from; remove it from the record. Leave the sheet with what is true now.
+Keep each ally's or companion's play card current and within its budget, write one where `dmc size` says a sheet has none, and keep each of its numbers on the card only. Keep every sheet's history (`## History`, or the older `## Notes` / `## History with the PC`) as its last section. Split any line that has grown into a paragraph, and keep each sheet within the budget `dmc size` checks in step 7. Move dated history older than the current stretch of the story into the person's archive, `records/<name>-history.json` (create it if missing, as `records-format.md` says; resume does not read it): each entry keeps its text and source, its list the section it came from; remove it from the record. Leave the sheet with what is true now.
 
 ## 3. Session log
 
@@ -29,7 +29,7 @@ Append any scenes not yet written to the current `story/sessions/session-NNN.md`
 
 ## 4. Canon
 
-Go back over the session for facts you established and did not log: names, places, distances, prices, dates, lore, promises made by or to the PC, rulings. Add each to `story/canon.md` under the right heading. One line per fact, with the session number; a new person's People line starts with their bold name, then `(also: …)` with any other names and role words the player may use for them alone. Resume reads only Rulings and the lines that match the scene, so a fact that must hold in every scene (a standing ruling, an immunity, a house rule) goes under Rulings, on a play card or under Pending, not only in a searched section; do not move existing lines to do it.
+Go back over the session for facts you established and did not log: names, places, distances, prices, dates, lore, promises made by or to the PC, rulings. Add each to `story/canon.md` under the right heading. One line per fact, with the session number; a new person's People line starts with their bold name, then `(also: …)` with any other names and role words the player may use for them alone. A fact that must hold in every scene (a standing ruling, an immunity, a house rule) goes under Rulings, on a play card or under Pending; do not move existing lines to do it.
 
 Then prune. Merge lines that say the same thing, replace a superseded fact instead of keeping both versions, and delete anything struck through or marked void. Every line left should be true now.
 

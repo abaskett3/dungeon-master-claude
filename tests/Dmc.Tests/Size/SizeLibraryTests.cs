@@ -140,8 +140,8 @@ public sealed class SizeLibraryTests
         CollectionAssert.AreEqual(new[]
         {
             "adventures/player-options.md", "player-options.md", "game-state.md", "story/summary.md", "story/dm-notes.md",
-            "story/sessions/", "story/canon.md",
-        }, Paths());
+            "records/minor-npcs.json", "story/sessions/", "story/canon.md",
+        }, Paths(), "the template's minor table is read too since plan 381");
         Assert.AreEqual(EntryState.Missing, PartOf("story/sessions/").State, "a new campaign has no session log yet");
         Assert.IsEmpty(Measure().Flags, "a new campaign has nothing to flag: " + string.Join("; ", Measure().Flags.Select(f => f.Line)));
     }
@@ -170,8 +170,9 @@ public sealed class SizeLibraryTests
         Assert.AreEqual(0, notes.Tokens);
     }
 
+    /// <summary>Archives, older logs, moved history and maps are never read; the minor table is, whole and with no budget (plan 381).</summary>
     [TestMethod]
-    public void ArchivesOlderLogsMinorNpcsMovedHistoryAndMapsAreNeverListed()
+    public void ArchivesOlderLogsMovedHistoryAndMapsAreNeverListedAndTheMinorTableIs()
     {
         Write(_root, "story/canon-archive.md", "# Archive\n");
         Write(_root, "story/dm-notes-archive.md", "# Archive\n");
@@ -187,14 +188,18 @@ public sealed class SizeLibraryTests
         CollectionAssert.DoesNotContain(paths, "story/dm-notes-archive.md");
         CollectionAssert.DoesNotContain(paths, "story/sessions/session-001.md");
         CollectionAssert.Contains(paths, "story/sessions/session-002.md");
-        Assert.IsFalse(paths.Any(p => p.Contains("minor-npcs") || p.Contains("-history.md") || p.StartsWith("maps/", StringComparison.Ordinal)));
+        Assert.IsFalse(paths.Any(p => p.Contains("-history.md") || p.StartsWith("maps/", StringComparison.Ordinal)));
         CollectionAssert.Contains(paths, "character-sheets/npc-kibil-rornson.md");
+        var minor = PartOf("character-sheets/minor-npcs.md");
+        Assert.AreEqual(PartKind.Whole, minor.Kind);
+        Assert.AreEqual(BudgetKind.None, minor.Budget);
     }
 
     // ---------- the sheets ----------
 
+    /// <summary>Every sheet is read, the PCs' first, whoever is a companion or present (plan 381; before it, only the party's and the scene's).</summary>
     [TestMethod]
-    public void EveryPcAndEachCompanionAndEachNpcPresentIsReadAndNoOtherSheet()
+    public void EverySheetIsReadThePcsFirst()
     {
         Write(_root, "character-sheets/pc-shale.md", Sheet("Shalefire Stoutheart"));
         Write(_root, "character-sheets/npc-kibil-rornson.md", Sheet("Kibil Rornson"));
@@ -209,9 +214,10 @@ public sealed class SizeLibraryTests
         string[] sheets = [.. Paths().Where(p => p.StartsWith("character-sheets/", StringComparison.Ordinal))];
         CollectionAssert.AreEqual(new[]
         {
-            "character-sheets/pc-shale.md", "character-sheets/npc-kibil-rornson.md",
-            "character-sheets/npc-dessa-birch.md", "character-sheets/npc-goblin-boss.md",
-        }, sheets, "PCs, then companions, then those present; Tisk (not a companion, not present), the Troll (only in a comment) and Mira (absent) are not read");
+            "character-sheets/pc-shale.md", "character-sheets/npc-dessa-birch.md", "character-sheets/npc-faraway.md",
+            "character-sheets/npc-goblin-boss.md", "character-sheets/npc-kibil-rornson.md", "character-sheets/npc-tisk.md",
+            "character-sheets/npc-troll.md",
+        }, sheets, "the PC, then every other sheet by its file's name: Tisk, the Troll and Mira too");
     }
 
     [TestMethod]
@@ -226,14 +232,15 @@ public sealed class SizeLibraryTests
         Assert.IsTrue(ReadSet.Mentions("the Grey Lady waits", "The Grey Lady"), "the whole title still matches");
     }
 
+    /// <summary>A companion's sheet is the one their block names, not another through a title they share: only that one's budget is its play card.</summary>
     [TestMethod]
     public void ACompanionIsNotMatchedToAnotherSheetThroughATitleTheyShare()
     {
-        Write(_root, "character-sheets/npc-ivy.md", Sheet("Sister Ivy"));
-        Write(_root, "character-sheets/npc-maren.md", Sheet("Maren, cleric of Lathander"));
+        Write(_root, "character-sheets/npc-ivy.md", CardSheet("Sister Ivy"));
+        Write(_root, "character-sheets/npc-maren.md", CardSheet("Maren, cleric of Lathander"));
         Write(_root, "game-state.md", GameState(["Sister Maren"]));
-        string[] sheets = [.. Paths().Where(p => p.StartsWith("character-sheets/", StringComparison.Ordinal))];
-        CollectionAssert.AreEqual(new[] { "character-sheets/npc-maren.md" }, sheets);
+        Assert.AreEqual(PartKind.ToPlayCard, PartOf("character-sheets/npc-maren.md").Kind);
+        Assert.AreEqual(PartKind.ToHistory, PartOf("character-sheets/npc-ivy.md").Kind);
     }
 
     /// <summary>A lone word matches only at the block name's edge, so a treasure named after a family names no one (seen on Rorn's Landing, 2026-11-15).</summary>
@@ -247,6 +254,7 @@ public sealed class SizeLibraryTests
         Assert.AreEqual(0, ReadSet.MatchCompanion("Brunna the warden of Kelderak", titles), "the first word");
     }
 
+    /// <summary>A sheet is one part, however many ways the game state names its character.</summary>
     [TestMethod]
     public void ASheetThatIsBothCompanionAndPresentIsListedOnce()
     {
@@ -255,15 +263,20 @@ public sealed class SizeLibraryTests
         Assert.AreEqual(1, Paths().Count(p => p == "character-sheets/npc-pip.md"));
     }
 
+    /// <summary>A sheet's budget counts it down to its history when the history is last, and the resume pays for the whole file (plan 381).</summary>
     [TestMethod]
-    public void ASheetIsReadDownToItsHistoryWhenTheHistoryIsLast()
+    public void ASheetsBudgetCountsItDownToItsHistoryWhenTheHistoryIsLastAndItsCostIsTheWholeFile()
     {
         foreach (string heading in new[] { "## History", "## Notes", "## History with the PC" })
         {
-            Write(_root, "character-sheets/pc-a.md", Sheet("Ada", bodyBytes: 1000, history: heading));
+            string sheet = Sheet("Ada", bodyBytes: 1000, history: heading);
+            Write(_root, "character-sheets/pc-a.md", sheet);
             var part = PartOf("character-sheets/pc-a.md");
             Assert.AreEqual(PartKind.ToHistory, part.Kind, heading);
             Assert.AreEqual(1000, part.Bytes, heading);
+            Assert.AreEqual(sheet.Length, part.Characters, heading + ": the whole file is read");
+            Assert.AreEqual(Measurement.Tokens(1000), part.BudgetTokens, heading);
+            Assert.AreEqual("whole; budget to its history", part.Note, heading);
         }
     }
 
@@ -283,16 +296,17 @@ public sealed class SizeLibraryTests
         Assert.AreEqual(EntryState.NotFound, PartOf("character-sheets: Nobody Here").State);
     }
 
+    /// <summary>A game state with no Party status or Present line changes nothing: every sheet is read, and no "could not be told" line is left (plan 381).</summary>
     [TestMethod]
-    public void AGameStateWithoutPartyStatusOrPresentSaysTheSheetsCouldNotBeTold()
+    public void AGameStateWithoutPartyStatusOrPresentStillCountsEverySheet()
     {
         Write(_root, "character-sheets/pc-a.md", Sheet("Ada"));
+        Write(_root, "character-sheets/npc-b.md", Sheet("Bram"));
         Write(_root, "game-state.md", "# Game state\n\n- **Last full save**: never\n\n## Pending\n\n- none\n");
         string[] paths = Paths();
-        CollectionAssert.Contains(paths, "character-sheets/pc-a.md", "the PC sheets are still counted");
-        var note = PartOf("character-sheets: companions and NPCs present");
-        Assert.AreEqual(EntryState.NotFound, note.State);
-        StringAssert.Contains(note.Note, "no Party status or Present line");
+        CollectionAssert.Contains(paths, "character-sheets/pc-a.md");
+        CollectionAssert.Contains(paths, "character-sheets/npc-b.md");
+        Assert.IsFalse(Measure().Parts.Any(p => p.State == EntryState.NotFound), string.Join(", ", paths));
     }
 
     // ---------- the session log ----------
@@ -348,73 +362,73 @@ public sealed class SizeLibraryTests
         return fixedPart + Filler(bytes - Encoding.UTF8.GetByteCount(fixedPart), lineLength);
     }
 
-    /// <summary>Canon under the whole mark is read whole; at it, its always-read sections and what the scene read prints, which is what the resume reads (spec 013 FR-007, FR-009, SC-004). Since spec 051 the mark is what the scene read can print, and Prices is searched, not read.</summary>
+    /// <summary>
+    /// Canon is read whole at any size (plan 381): one Read under the near-cap mark, then one more for each
+    /// <see cref="Budgets.NearCapTokens"/> it holds, read by line range. Before it, canon past a mark was read as its
+    /// always-read sections and <c>dmc recall --scene</c>.
+    /// </summary>
     [TestMethod]
-    public void CanonUnderTheWholeMarkIsReadWholeAndAtItByItsAlwaysReadSectionsAndTheScene()
+    public void CanonIsReadWholeAtAnySizeInOneReadForEachEighteenThousandTokens()
     {
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow) - 5));
-        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind);
-
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow)));
-        var canon = PartOf("story/canon.md");
-        Assert.AreEqual(PartKind.ByScene, canon.Kind);
-        CollectionAssert.AreEqual(new[] { "Rulings", "Cast" }, canon.Sections.Select(s => s.Heading).ToArray(),
-            "Rulings and the section whose comment says Always read; Prices and the Timeline are read by scene (spec 051)");
-        long scene = global::Dmc.Retrieval.SceneRead.Run(_root, Name).Sum(l => (long)global::Dmc.Retrieval.Recall.Characters(l));
-        Assert.IsGreaterThan(0L, scene);
-        Assert.AreEqual(canon.Lines.Sum(l => (long)l.Characters) + scene, canon.Characters, "the sections plus the characters the scene read prints");
-        Assert.AreEqual(2, canon.Calls, "the sections and the scene read's command");
-        Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit), "the mark is below the archive limit since spec 051");
-    }
-
-    /// <summary>The scene read's bytes are its real output: a scene that matches Timeline lines adds them (spec 013 SC-004).</summary>
-    [TestMethod]
-    public void CanonReadByScenePaysForTheLinesTheSceneMatches()
-    {
-        string canon = CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow)) + "- The ferryman Oswin charges three silver a head at the Marrow ford (s3.2).\n";
-        Write(_root, "story/canon.md", canon);
-        long before = PartOf("story/canon.md").Characters;
-        Write(_root, "game-state.md", GameState([]).Replace("- **Location**: a road", "- **Location**: the Marrow ford, Oswin's hut"));
-        Assert.IsGreaterThan(before, PartOf("story/canon.md").Characters, "the matching line is read and counted");
-    }
-
-    /// <summary>Two canons of about the same line count are read by their size, not their lines: short lines whole, long lines past the mark by scene.</summary>
-    [TestMethod]
-    public void TwoCanonsOfTheSameLineCountAreTreatedByTheirSize()
-    {
-        Write(_root, "story/canon.md", CanonOf(10000, lineLength: 160));
-        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind, "4k of short lines");
-        Write(_root, "story/canon.md", CanonOf(80000, lineLength: 640));
-        Assert.AreEqual(PartKind.ByScene, PartOf("story/canon.md").Kind, "20k of long lines");
-    }
-
-    /// <summary>A canon under the archive limit (15.5k, 17k), read whole from the canon rollback (FR-026) to spec 051, is read by scene since spec 051.</summary>
-    [TestMethod]
-    public void ACanonUnderItsLimitIsReadBySceneSinceSpec051()
-    {
-        foreach (int tokens in new[] { 15500, 17000 })
+        foreach (var (tokens, calls) in new[] { (4_000, 1), (Budgets.NearCapTokens - 10, 1), (Budgets.NearCapTokens, 2), (Budgets.CanonLimit + 2_000, 2), (2 * Budgets.NearCapTokens, 3) })
         {
-            Write(_root, "story/canon.md", CanonOf(tokens * 4));
-            Assert.AreEqual(PartKind.ByScene, PartOf("story/canon.md").Kind, $"{tokens} tokens");
-            Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit), $"{tokens} tokens is under the archive limit");
+            Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(tokens)));
+            var canon = PartOf("story/canon.md");
+            Assert.AreEqual(PartKind.Whole, canon.Kind, $"{tokens} tokens");
+            Assert.AreEqual(canon.FileLines.Sum(l => (long)l.Characters), canon.Characters, $"{tokens} tokens: every line is read");
+            CollectionAssert.AreEqual(new[] { "(top)", "Rulings", "Prices, debts and promises", "Cast", "Timeline" },
+                canon.Sections.Select(s => s.Heading).ToArray(), $"{tokens} tokens");
+            Assert.AreEqual(calls, canon.Calls, $"{tokens} tokens");
+            Assert.AreEqual(calls == 1 ? "read whole" : $"read whole, in {calls} parts", canon.Note, $"{tokens} tokens");
         }
     }
 
-    /// <summary>Canon over the archive limit is still flagged for the full save, read by scene as below it.</summary>
+    /// <summary>The scene in the game state no longer changes what canon costs, since no scene read picks its lines (plan 381).</summary>
     [TestMethod]
-    public void CanonOverItsLimitIsFlaggedForTheArchiveAndStillReadByScene()
+    public void CanonCostsTheSameWhateverTheSceneIs()
+    {
+        string canon = CanonOf(TokenSizes.Chars(20_000)) + "- The ferryman Oswin charges three silver a head at the Marrow ford (s3.2).\n";
+        Write(_root, "story/canon.md", canon);
+        long before = PartOf("story/canon.md").Characters;
+        Write(_root, "game-state.md", GameState([]).Replace("- **Location**: a road", "- **Location**: the Marrow ford, Oswin's hut"));
+        Assert.AreEqual(before, PartOf("story/canon.md").Characters);
+    }
+
+    /// <summary>Canon over the archive limit is still flagged for the full save, and read whole as below it.</summary>
+    [TestMethod]
+    public void CanonOverItsLimitIsFlaggedForTheArchiveAndStillReadWhole()
     {
         Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit)));
-        Assert.AreEqual(PartKind.ByScene, PartOf("story/canon.md").Kind);
+        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind);
         Assert.HasCount(1, FlagsOf(FlagKind.CanonOverLimit));
     }
 
-    /// <summary>Canon read by scene counts its long lines across the whole file, since the scene read may print any of them.</summary>
+    /// <summary>Canon counts its long lines across the whole file, which the resume reads.</summary>
     [TestMethod]
-    public void CanonReadBySceneCountsLongLinesInTheWholeFile()
+    public void CanonCountsLongLinesInTheWholeFile()
     {
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow)) + new string('b', 500) + "\n");
+        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(20_000)) + new string('b', 500) + "\n");
         StringAssert.Contains(FlagsOf(FlagKind.LongLines).Single().Line, "story/canon.md: 1 line over 400 characters");
+    }
+
+    // ---------- the place records (plan 381) ----------
+
+    /// <summary>Each place record is read whole after canon, with no budget; an archive-named file is not.</summary>
+    [TestMethod]
+    public void EachPlaceRecordIsReadWholeAfterCanon()
+    {
+        string tower = "{\n  \"name\": \"The Tower\",\n  \"kind\": \"site\"\n}\n";
+        Write(_root, "places/the-tower.json", tower);
+        Write(_root, "places/anvil.json", "{\n  \"name\": \"Anvil\",\n  \"kind\": \"town\"\n}\n");
+        Write(_root, "places/old-history.json", "{}\n");
+        string[] paths = Paths();
+        int canon = Array.IndexOf(paths, "story/canon.md");
+        CollectionAssert.AreEqual(new[] { "places/anvil.json", "places/the-tower.json" }, paths.Skip(canon + 1).Take(2).ToArray());
+        CollectionAssert.DoesNotContain(paths, "places/old-history.json");
+        var part = PartOf("places/the-tower.json");
+        Assert.AreEqual(PartKind.Whole, part.Kind);
+        Assert.AreEqual(BudgetKind.None, part.Budget);
+        Assert.AreEqual(tower.Length, part.Characters);
     }
 
     // ---------- play cards (spec 013) ----------
@@ -426,8 +440,9 @@ public sealed class SizeLibraryTests
         $"# {title}\n\n- **Role in the story**: a friend\n\n## Play card\n\n" + Filler(cardBytes)
         + "## Playing them\n\n" + Filler(1000) + "## History\n\n" + Filler(400);
 
+    /// <summary>A companion's sheet with a play card is read whole, and its budget counts it through the card (spec 013 FR-004, plan 381).</summary>
     [TestMethod]
-    public void ACompanionWithAPlayCardIsReadThroughItAgainstItsBudget()
+    public void ACompanionWithAPlayCardIsBudgetedThroughItAndReadWhole()
     {
         Write(_root, "game-state.md", GameState(["Kibil Rornson"]));
         string sheet = CardSheet("Kibil Rornson");
@@ -435,8 +450,9 @@ public sealed class SizeLibraryTests
         var part = PartOf("character-sheets/npc-kibil-rornson.md");
         Assert.AreEqual(PartKind.ToPlayCard, part.Kind);
         Assert.AreEqual(BudgetKind.PlayCard, part.Budget);
-        Assert.AreEqual("to its play card", part.Note);
+        Assert.AreEqual("whole; budget to its play card", part.Note);
         Assert.AreEqual(sheet.IndexOf("## Playing them", StringComparison.Ordinal), part.Bytes, "from the top to the heading after the card");
+        Assert.AreEqual(sheet.Length, part.Characters, "the resume reads the whole sheet");
         Assert.IsEmpty(FlagsOf(FlagKind.NoPlayCard));
         Assert.IsEmpty(FlagsOf(FlagKind.OverBudget));
 
@@ -444,6 +460,7 @@ public sealed class SizeLibraryTests
         StringAssert.Contains(FlagsOf(FlagKind.OverBudget).Single().Line, "is over its 1.6k budget");
     }
 
+    /// <summary>A companion's sheet with no play card is budgeted to its history and flagged, so the full save writes one.</summary>
     [TestMethod]
     public void ACompanionWithNoPlayCardIsReadToItsHistoryAndFlaggedForTheFullSave()
     {
@@ -455,13 +472,14 @@ public sealed class SizeLibraryTests
         Assert.IsTrue(flag.HoldsTheSave);
     }
 
+    /// <summary>The PC's sheet and an NPC's that is not a companion are budgeted to their history even with a play card.</summary>
     [TestMethod]
-    public void ThePcAndAnNpcPresentAreReadToTheirHistoryEvenWithAPlayCard()
+    public void ThePcAndAnNpcPresentAreBudgetedToTheirHistoryEvenWithAPlayCard()
     {
         Write(_root, "game-state.md", GameState(["Ada Stone"], present: "Dessa Birch"));
         Write(_root, "character-sheets/pc-ada-stone.md", CardSheet("Ada Stone"));
         Write(_root, "character-sheets/npc-dessa-birch.md", CardSheet("Dessa Birch"));
-        Assert.AreEqual(PartKind.ToHistory, PartOf("character-sheets/pc-ada-stone.md").Kind, "the PC's sheet is read as before (FR-006a)");
+        Assert.AreEqual(PartKind.ToHistory, PartOf("character-sheets/pc-ada-stone.md").Kind, "the PC's sheet as before (FR-006a)");
         Assert.AreEqual(PartKind.ToHistory, PartOf("character-sheets/npc-dessa-birch.md").Kind, "cards are for companions only (FR-006a)");
         Assert.IsEmpty(FlagsOf(FlagKind.NoPlayCard), "neither is a companion");
     }
@@ -527,18 +545,6 @@ public sealed class SizeLibraryTests
         Assert.HasCount(1, FlagsOf(FlagKind.DoneLines), "the DONE line is under Open threads, after Secrets");
     }
 
-    /// <summary>The scene read searches Prices since spec 051, even where its comment still says Always read.</summary>
-    [TestMethod]
-    public void TheSceneReadSearchesPricesSinceSpec051()
-    {
-        string canon = CanonOf(TokenSizes.Chars(Budgets.CanonWholeBelow))
-            .Replace("## Prices, debts and promises\n\n", "## Prices, debts and promises\n\n<!-- Always read, never archived. -->\n- Oswin the ferryman owes the PC ten silver (s3.2).\n");
-        Write(_root, "story/canon.md", canon);
-        Write(_root, "game-state.md", GameState([]).Replace("- **Location**: a road", "- **Location**: Oswin's ferry"));
-        var printed = global::Dmc.Retrieval.SceneRead.Run(_root, Name);
-        Assert.IsTrue(printed.Any(l => l.Contains("owes the PC ten silver", StringComparison.Ordinal)), string.Join("\n", printed));
-    }
-
     // ---------- the flags ----------
 
     /// <summary>A <c>dm-notes.md</c> with the template's section names and the given text in each.</summary>
@@ -598,7 +604,7 @@ public sealed class SizeLibraryTests
     {
         Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit) - 5));
         var canon = PartOf("story/canon.md");
-        Assert.AreEqual(PartKind.ByScene, canon.Kind, "past the whole mark since spec 051");
+        Assert.AreEqual(PartKind.Whole, canon.Kind, "read whole at any size since plan 381");
         Assert.IsGreaterThan(Budgets.NearCapTokens, canon.FileTokens, "the file is past the near-cap mark");
         Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
         Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit));

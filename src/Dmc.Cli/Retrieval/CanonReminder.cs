@@ -6,8 +6,9 @@ namespace Dmc.Retrieval;
 
 /// <summary>
 /// The hook's canon reminder (spec 013 FR-015 to FR-017, research R5, contracts/context-check-canon.md): for the people
-/// of the register a player's message names, and not yet reminded in this session part, the best few canon lines that the
-/// resume did not read whole, so DMC has them before it answers. <c>dmc context-check</c> prints it after its break line.
+/// of the register a player's message names, and not yet reminded in this session part, the best few lines of canon
+/// outside its always-read sections and of its archive, so DMC has them before it answers. Since plan 381 the resume
+/// reads canon whole, and the reminder still searches it at any size (the maintainer's Q3 on #383). <c>dmc context-check</c> prints it after its break line.
 /// Reads only, stores nothing: what was already reminded is read back from the session's log.
 /// </summary>
 internal static class CanonReminder
@@ -70,9 +71,10 @@ internal static class CanonReminder
         if (named.Count == 0)
             return [];
 
-        // A canon under CanonWholeBelow is read whole at resume (FR-015: only lines the resume did not read whole), so only its archive is left.
-        bool small = Size.Measurement.TokensOf(canon) < Budgets.CanonWholeBelow;
-        List<LineUnit> units = small ? [] : SceneRead.Units(root, campaign, canonPath, canon);
+        // Canon outside its always-read sections at any size, then the archive (plan 381, the maintainer's Q3): the resume
+        // reads canon whole, but a line read a hundred turns ago is the one a slip forgets, so FR-015's "only lines the
+        // resume did not read whole" no longer leaves canon out.
+        List<LineUnit> units = Units(root, campaign, canonPath, canon);
         units.AddRange(ArchiveUnits(root, campaign));
         units = Recall.Merge(units);
         return Lines(named, units, cap);
@@ -116,6 +118,33 @@ internal static class CanonReminder
         var output = new List<string> { HeaderStart + string.Join(NameSeparator, shown.Select(s => s.Person.Key)) + HeaderEnd };
         output.AddRange(shown.SelectMany(s => s.Lines));
         return output;
+    }
+
+    /// <summary>
+    /// Canon's line units outside its always-read sections (<see cref="ReadSet.AlwaysReadMask"/>), labelled with the
+    /// campaign as recall labels them. Moved here from the scene read, removed by plan 381, whose lines these were.
+    /// </summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <param name="campaign">The campaign's folder name, the hits' label.</param>
+    /// <param name="canonPath">The path of <c>story/canon.md</c>.</param>
+    /// <param name="lines">Canon's lines, as <see cref="Measurement.ReadLines"/> split them.</param>
+    /// <exception cref="DmcException">Canon cannot be read.</exception>
+    internal static List<LineUnit> Units(string root, string campaign, string canonPath, IReadOnlyList<Line> lines)
+    {
+        MarkdownFile markdown;
+        try
+        {
+            markdown = MarkdownFile.Read(canonPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DmcException($"cannot read {canonPath}: {e.Message.TrimEnd('.', '\r', '\n')}");
+        }
+        var always = ReadSet.AlwaysReadMask(lines);
+        var file = new ScopeFile(new Place(campaign, root, false, 0), "story/canon.md", Tier.Canon, RecallScope.WeightOf(Tier.Canon));
+        // Both split after each "\n", so a unit's line number indexes the mask (a file rewritten between the two reads is
+        // the only way they could differ, and then a line past the mask's end counts as searched).
+        return LineUnits.Of(file, markdown).Where(u => u.Line > always.Length || !always[u.Line - 1]).ToList();
     }
 
     /// <summary>The line units of <c>story/canon-archive.md</c>, labelled as recall labels them; none when there is no archive.</summary>

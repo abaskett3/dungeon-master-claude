@@ -20,8 +20,8 @@ public abstract class CanonReminderContract
     /// <summary>Run <c>dmc context-check</c> with this on stdin.</summary>
     protected abstract ProcessResult ContextCheck(string stdin);
 
-    /// <summary>A canon whose People hold Oswin and Kole; <paramref name="padded"/> adds a Places section naming neither, to take it past <see cref="Budgets.CanonWholeBelow"/>.</summary>
-    /// <param name="padded">Whether canon is large enough that the resume does not read it whole.</param>
+    /// <summary>A canon whose People hold Oswin and Kole; <paramref name="padded"/> adds a Places section naming neither, which takes it to its archive limit.</summary>
+    /// <param name="padded">Whether canon is as large as a full save leaves it, so the reminder ranks among many lines.</param>
     static string CanonText(bool padded) =>
         "# Canon\n\n## Rulings\n\n- Oswin's toll is waived for the militia (s2).\n\n## People\n\n"
         + "- **Oswin Reed** (also: the ferryman): keeps the Marrow ferry and owes Ada a crossing (s3).\n"
@@ -29,11 +29,11 @@ public abstract class CanonReminderContract
         + "- Oswin rowed the party over in the fog and asked after his brother (s4.2).\n- Kole posted Pip on the north wall (s5.1).\n"
         + (padded ? Places : "");
 
-    /// <summary>A Places section naming no one, about 83k bytes, that takes a canon past <see cref="Budgets.CanonWholeBelow"/> (30,400 tokens, 76,000 characters, since spec 021).</summary>
+    /// <summary>A Places section naming no one, about 83k bytes, that takes a canon past <see cref="Budgets.CanonLimit"/> (30,400 tokens, 76,000 characters, since spec 021).</summary>
     static readonly string Places =
         "\n## Places\n\n" + string.Concat(Enumerable.Range(1, 1100).Select(i => $"- The mill at Hollow Ford number {i} grinds barley for the lower farms (s9).\n"));
 
-    /// <summary>Makes the DMC folder with a canon, past the size read whole, whose People hold Oswin and Kole.</summary>
+    /// <summary>Makes the DMC folder with a canon at its archive limit whose People hold Oswin and Kole.</summary>
     [TestInitialize]
     public void MakeFolder()
     {
@@ -83,14 +83,18 @@ public abstract class CanonReminderContract
         Assert.IsFalse(lines.Any(l => l.Contains("toll is waived", StringComparison.Ordinal)), "Rulings were read at resume");
     }
 
-    /// <summary>A canon under the size read whole was read whole at resume, so only the archive is left to remind of (FR-015).</summary>
+    /// <summary>
+    /// A small canon is reminded from too (plan 381, the maintainer's Q3 on #383): the resume reads canon whole at any
+    /// size, and the reminder no longer leaves canon under 4,800 tokens out, as FR-015 had it. Rulings still never print.
+    /// </summary>
     [TestMethod]
-    public void ASmallCanonWasReadWholeSoOnlyTheArchiveIsReminded()
+    public void ASmallCanonIsRemindedFromAsWellAsTheArchive()
     {
         Write(_root, "story/canon.md", CanonText(padded: false));
         var lines = ContextCheck(Input("Let's ask Oswin about the fog")).StdoutLines;
-        Assert.HasCount(2, lines, "the header and the archive's one line");
-        Assert.Contains("story/canon-archive.md", lines[1]);
+        Assert.HasCount(4, lines, "the header and three lines");
+        Assert.IsTrue(lines.Skip(1).Any(l => l.StartsWith($"{Name} story/canon.md", StringComparison.Ordinal)), string.Join("\n", lines));
+        Assert.IsFalse(lines.Any(l => l.Contains("toll is waived", StringComparison.Ordinal)), "Rulings were read at resume");
     }
 
     /// <summary>The active campaign is the first line of <c>.active-campaign</c>, as <c>dmc size</c> reads it.</summary>

@@ -10,7 +10,7 @@ namespace Dmc.Size;
 /// </summary>
 internal static partial class ReadSet
 {
-    /// <summary>A sheet whose last section is this heading is read down to it.</summary>
+    /// <summary>A sheet whose last section is this heading has its budget counted down to it (the resume reads it whole, plan 381).</summary>
     internal const string HistoryHeading = "## History";
 
     /// <summary>The older name of a sheet's history section.</summary>
@@ -37,24 +37,26 @@ internal static partial class ReadSet
     /// <summary>A real scene heading of a session log; the template's commented <c>### Scene N:</c> does not match.</summary>
     internal const string ScenePattern = "^### Scene [0-9]+:";
 
-    /// <summary>Canon's always-read section of rulings.</summary>
+    /// <summary>Canon's section of rulings, which the hook's canon reminder never prints (DMC keeps the rulings in mind from the resume's read).</summary>
     internal const string Rulings = "Rulings";
 
     /// <summary>
-    /// Canon's section of prices, debts and promises. Never archived, but not read at resume since spec 051: the scene
-    /// read and the hook search it like the other sections, and its comment's "Always read" in campaigns made before spec
-    /// 051 is ignored.
+    /// Canon's section of prices, debts and promises. Never archived; the hook's canon reminder searches it like the other
+    /// sections, and its comment's "Always read" in campaigns made before spec 051 is ignored.
     /// </summary>
     internal const string Prices = "Prices, debts and promises";
 
-    /// <summary>The words in a canon section's comment that make it always read (<see cref="Prices"/> excepted).</summary>
+    /// <summary>The words in a canon section's comment that keep the hook's canon reminder out of it, as <see cref="Rulings"/> (<see cref="Prices"/> excepted).</summary>
     internal const string AlwaysRead = "Always read";
 
-    /// <summary>The heading of a companion's play card, the first <c>## </c> section of the sheet (spec 013 research R1).</summary>
+    /// <summary>The heading of a companion's play card, the first <c>## </c> section of the sheet (spec 013 research R1): its budget counts the sheet to the card's end.</summary>
     internal const string PlayCardHeading = "## Play card";
 
-    /// <summary>The option of <c>dmc recall</c> the resume runs for canon's scene matches (spec 013 research R3).</summary>
-    internal const string SceneOption = "--scene";
+    /// <summary>The end of an archive's name (<c>&lt;sheet&gt;-history.md</c>, <c>&lt;record&gt;-history.json</c>): the only files of <c>character-sheets/</c> and <c>records/</c> the resume does not read (plan 381).</summary>
+    internal const string HistoryFileSuffix = "-history";
+
+    /// <summary>The folder of place records (<see cref="Retrieval.PlaceRecords.Folder"/>, plan 182) with its slash, each of which the resume reads whole after canon (plan 381).</summary>
+    internal const string PlacesFolder = Retrieval.PlaceRecords.Folder + "/";
 
     /// <summary>The heading (a prefix, so <c>## Secrets and clues</c> matches) where the resume stops reading <c>dm-notes.md</c> (spec 051 FR-001).</summary>
     internal const string SecretsHeading = "## Secrets";
@@ -76,8 +78,7 @@ internal static partial class ReadSet
 
     /// <summary>Every marker above, which <c>dmc-resume-campaign</c> § 2 must contain (checked by <c>ToolkitTests</c>).</summary>
     internal static readonly string[] Markers =
-        [HistoryHeading, NotesHeading, HistoryWithThePcHeading, NotInParty, ThroughScene, ScenePattern, Rulings, Prices, AlwaysRead,
-         PlayCardHeading, SceneOption, SecretsHeading, AboutThisPlayerHeading, ForeshadowingHeading];
+        [ThroughScene, ScenePattern, SecretsHeading, AboutThisPlayerHeading, ForeshadowingHeading, HistoryFileSuffix, PlacesFolder];
 
     /// <summary>The history headings, without their <c>## </c>.</summary>
     static readonly string[] HistoryHeadings = [HistoryHeading[3..], NotesHeading[3..], HistoryWithThePcHeading[3..]];
@@ -120,8 +121,9 @@ internal static partial class ReadSet
     /// <param name="Pc">True for a <c>pc-*.md</c> sheet.</param>
     /// <param name="Lines">The sheet's lines, read once for both its title and its measurement.</param>
     /// <param name="Shown">The path the report names: <c>character-sheets/&lt;file&gt;</c>, or for a sheet a record prints (spec 036) the record's.</param>
+    /// <param name="ReadCharacters">The characters the resume reads for it (plan 381): the Markdown file, or the record's JSON.</param>
     /// <param name="Unmarked">For a sheet a record prints, the print without sources, line for line with <paramref name="Lines"/> (the print with them); null for a Markdown sheet.</param>
-    sealed record Sheet(string File, string Title, bool Pc, List<Line> Lines, string Shown, List<Line>? Unmarked = null);
+    sealed record Sheet(string File, string Title, bool Pc, List<Line> Lines, string Shown, long ReadCharacters, List<Line>? Unmarked = null);
 
     /// <summary>
     /// Words never matched on their own when a sheet's first or last word is tried: articles, prepositions and titles,
@@ -142,8 +144,9 @@ internal static partial class ReadSet
 
     /// <summary>
     /// The read set of a campaign, in the resume's order: item 1 (both player-options files), 2 (<c>game-state.md</c>),
-    /// 3 (<c>summary.md</c>), 4 (<c>dm-notes.md</c>, to its secrets), 5 (the sheets), 6 (the latest session log), 7 (canon) and 9 (the
-    /// module files). Item 8, the maps, is never read into context, so it is not counted.
+    /// 3 (<c>summary.md</c>), 4 (<c>dm-notes.md</c>, to its secrets), 5 (every file of <c>character-sheets/</c> and
+    /// <c>records/</c>), 6 (the latest session log), 7 (canon and the place records) and 9 (the module files). Item 8, the
+    /// maps, is never read into context, so it is not counted.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder, which holds <c>adventures/</c> and <c>modules/</c>.</param>
     /// <param name="campaign">The campaign's folder name in <c>adventures/</c>.</param>
@@ -167,7 +170,8 @@ internal static partial class ReadSet
         parts.Add(DmNotes(Path.Combine(root, "story", "dm-notes.md")));
         parts.AddRange(Sheets(root, gameState));
         parts.Add(SessionLog(root, gameState));
-        parts.Add(Canon(dmcFolder, campaign, root));
+        parts.Add(Canon(root));
+        parts.AddRange(Places(root));
         parts.AddRange(ModuleFiles(dmcFolder, root));
         return parts;
     }
@@ -253,74 +257,88 @@ internal static partial class ReadSet
         return -1;
     }
 
-    // ---------- item 5: the sheets ----------
+    // ---------- item 5: every person ----------
 
     /// <summary>
-    /// The sheets the resume reads (step 2.5): every PC's; each companion's, a <c>### </c> block under Party status other
-    /// than <see cref="NotInParty"/>; and each NPC's whose name is in the Scene block's Present line or the Combat
-    /// tracker. Each is read down to its history, and listed once. A companion block with no sheet is
-    /// <see cref="EntryState.NotFound"/>. <c>minor-npcs.md</c> and the <c>&lt;sheet&gt;-history.md</c> files the full save
-    /// moves old history to are never read.
+    /// The person files the resume reads (step 2.5, plan 381): every file of <c>character-sheets/</c> and of <c>records/</c>
+    /// except the <see cref="HistoryFileSuffix"/> archives, each read whole, one part a file, the PC's first. A sheet's part
+    /// keeps the span its budget counts (<see cref="SheetPart"/>) and costs the whole file: the Markdown, or for a sheet a
+    /// record holds (spec 036) the record's JSON. A record of rows alone (a campaign at standard 10, whose Markdown sheets
+    /// remain), a record that does not read, and the minor tables are read whole with no budget. A companion block under
+    /// Party status with no sheet is <see cref="EntryState.NotFound"/>.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="gameState">The lines of <c>game-state.md</c> (empty when it is missing).</param>
     static List<Part> Sheets(string root, IReadOnlyList<Line> gameState)
     {
         string folder = Path.Combine(root, "character-sheets");
+        string recordsFolder = Path.Combine(root, PersonRecords.RecordFiles.Folder);
         var sheets = new List<Sheet>();
-        if (Directory.Exists(folder))
+        var others = new List<Part>();
+        foreach (string file in ReadFiles(folder, "*.md"))
         {
-            foreach (string file in Directory.EnumerateFiles(folder, "*.md").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal))
+            var lines = Measurement.ReadLines(Path.Combine(folder, file));
+            string shown = "character-sheets/" + file;
+            // The bit parts of a campaign before records (an archive is never read, so ReadFiles leaves it out).
+            if (!PersonRecords.RecordFiles.IsPersonSheet(file))
             {
-                // Not a sheet: the bit parts, and the history a full save moves out of a sheet (resume reads neither).
-                if (!PersonRecords.RecordFiles.IsPersonSheet(file))
-                    continue;
-                var lines = Measurement.ReadLines(Path.Combine(folder, file));
-                var first = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal));
-                string title = first.Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
-                sheets.Add(new Sheet(file, title, file.StartsWith("pc-", StringComparison.Ordinal), lines, "character-sheets/" + file));
+                others.Add(new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines));
+                continue;
             }
+            var first = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal));
+            string title = first.Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
+            sheets.Add(new Sheet(file, title, file.StartsWith("pc-", StringComparison.Ordinal), lines, shown, lines.Sum(l => (long)l.Characters)));
         }
-        // A sheet a record prints where its Markdown file is gone (spec 036 FR-010), measured with its source marks, which
-        // the resume reads (dmc records show --card), and without them for the budget (#262).
-        foreach (var printed in PersonRecords.RecordSheet.Printed(root))
-            sheets.Add(new Sheet(printed.File, printed.Record!.SheetTitle, PersonRecords.RecordSheet.IsPc(printed.File),
-                PersonRecords.RecordSheet.Measured(PersonRecords.RecordSheet.Print(printed.Record, sources: true)), printed.Record.Label,
-                PersonRecords.RecordSheet.Measured(printed.Lines)));
-        sheets.Sort((a, b) => string.CompareOrdinal(a.File, b.File));
+        // A sheet a record prints where its Markdown file is gone (spec 036 FR-010): its budget is the print's without the
+        // source marks (#262), and the resume reads its JSON.
+        var printed = PersonRecords.RecordSheet.Printed(root);
+        var printedFiles = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var sheet in printed)
+        {
+            var record = sheet.Record!;
+            printedFiles.Add(record.FileName);
+            long json = Measurement.ReadLines(Path.Combine(recordsFolder, record.FileName)).Sum(l => (long)l.Characters);
+            sheets.Add(new Sheet(sheet.File, record.SheetTitle, PersonRecords.RecordSheet.IsPc(sheet.File),
+                PersonRecords.RecordSheet.Measured(PersonRecords.RecordSheet.Print(record, sources: true)), record.Label, json,
+                PersonRecords.RecordSheet.Measured(sheet.Lines)));
+        }
+        foreach (string file in ReadFiles(recordsFolder, "*.json").Where(f => !printedFiles.Contains(f)))
+        {
+            var lines = Measurement.ReadLines(Path.Combine(recordsFolder, file));
+            others.Add(new Part($"{PersonRecords.RecordFiles.Folder}/{file}", PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines));
+        }
+        sheets.Sort((a, b) => a.Pc != b.Pc ? (a.Pc ? -1 : 1) : string.CompareOrdinal(a.File, b.File));
 
-        var chosen = new List<Sheet>();
+        // Who is a companion: their sheet's budget is its play card, and one with no card is flagged for the full save.
         var companions = new HashSet<Sheet>();
-        var parts = new List<Part>();
-        foreach (var pc in sheets.Where(s => s.Pc))
-            chosen.Add(pc);
-
-        bool hasParty = Measurement.SectionLines(gameState, "Party status").Count > 0;
+        var notFound = new List<Part>();
         var titles = sheets.Select(s => s.Title).ToList();
         foreach (string block in CompanionBlocks(gameState))
         {
             int index = MatchCompanion(block, titles);
-            var match = index >= 0 ? sheets[index] : null;
-            if (match is null)
-                parts.Add(Part.Absent($"character-sheets: {block}", EntryState.NotFound, BudgetKind.OtherSheet, "not found"));
-            else if (!chosen.Contains(match))
-            {
-                chosen.Add(match);
-                companions.Add(match);
-            }
+            if (index < 0)
+                notFound.Add(Part.Absent($"character-sheets: {block}", EntryState.NotFound, BudgetKind.OtherSheet, "not found"));
+            else if (!sheets[index].Pc)
+                companions.Add(sheets[index]);
         }
 
-        string scene = PresentText(gameState);
-        foreach (var npc in sheets.Where(s => !s.Pc && !chosen.Contains(s) && Mentions(scene, s.Title)))
-            chosen.Add(npc);
-
-        var result = chosen.Select(s => SheetPart(s, companions.Contains(s))).ToList();
-        result.AddRange(parts);
-        if (gameState.Count > 0 && (!hasParty || !gameState.Any(l => l.Text.Contains("**Present**", StringComparison.Ordinal))))
-            result.Add(Part.Absent("character-sheets: companions and NPCs present", EntryState.NotFound, BudgetKind.None,
-                "could not be told: game-state.md has no Party status or Present line"));
+        var result = sheets.Select(s => SheetPart(s, companions.Contains(s))).ToList();
+        result.AddRange(notFound);
+        result.AddRange(others);
         return result;
     }
+
+    /// <summary>
+    /// The files of a folder the resume reads, in name order: those matching a pattern, except the
+    /// <see cref="HistoryFileSuffix"/> archives; none when the folder does not exist.
+    /// </summary>
+    /// <param name="folder">The folder.</param>
+    /// <param name="pattern">The file pattern, such as <c>*.md</c>.</param>
+    static List<string> ReadFiles(string folder, string pattern) =>
+        !Directory.Exists(folder) ? []
+            : [.. Directory.EnumerateFiles(folder, pattern).Select(Path.GetFileName).OfType<string>()
+                .Where(f => !Path.GetFileNameWithoutExtension(f).EndsWith(HistoryFileSuffix, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// The sheet a Party status block names, by its title: the same name, then the whole title within the block, then a
@@ -365,8 +383,8 @@ internal static partial class ReadSet
 
     /// <summary>
     /// The text that names who is in the scene: the Scene block's Present line and the Combat tracker section, comments
-    /// left out. Shared by the resume's read set (<see cref="Sheets"/>) and the hook's sheet lines
-    /// (<see cref="Retrieval.SheetReminder"/>, spec 016 FR-008), so the two agree on who is present.
+    /// left out. The hook's sheet lines (<see cref="Retrieval.SheetReminder"/>, spec 016 FR-008) read who is present from
+    /// it; the resume read it too until it read every person (plan 381).
     /// </summary>
     /// <param name="gameState">The lines of <c>game-state.md</c>.</param>
     internal static string PresentText(IReadOnlyList<Line> gameState)
@@ -405,9 +423,8 @@ internal static partial class ReadSet
 
     /// <summary>
     /// Whether a text names a sheet's character: its whole title, its first word or its last word (a surname), each as a
-    /// whole word and ignoring case. Words shorter than three letters and <see cref="CommonWords"/> are not tried alone. A
-    /// text that names someone off scene also matches, which counts a sheet the resume may not read: the measurement errs
-    /// toward a flag, not away from one.
+    /// whole word and ignoring case. Words shorter than three letters and <see cref="CommonWords"/> are not tried alone.
+    /// A companion block's match (<see cref="MatchCompanion"/>) and the hook's sheet lines use it.
     /// </summary>
     /// <param name="text">The text to search.</param>
     /// <param name="title">The sheet's title.</param>
@@ -457,21 +474,23 @@ internal static partial class ReadSet
     }
 
     /// <summary>
-    /// A sheet as the resume reads it. A companion's with a <see cref="PlayCardHeading"/> section: from the top through
-    /// the card, against <see cref="Budgets.PlayCard"/> (spec 013 FR-004). Any other sheet, and a companion's with no
-    /// card (marked so the full save writes one): down to its history, the lines before its last <c>## </c> heading when
-    /// that is a history heading; the whole sheet otherwise (history in the middle is read whole).
+    /// A sheet, which the resume reads whole (plan 381), with the span its budget counts as its lines. A companion's with a
+    /// <see cref="PlayCardHeading"/> section: from the top through the card, against <see cref="Budgets.PlayCard"/> (spec
+    /// 013 FR-004). Any other sheet, and a companion's with no card (marked so the full save writes one): down to its
+    /// history, the lines before its last <c>## </c> heading when that is a history heading; the whole sheet otherwise
+    /// (history in the middle counts). Its cost is the whole file (<see cref="Sheet.ReadCharacters"/>).
     /// </summary>
     /// <param name="sheet">The sheet, with its lines.</param>
     /// <param name="companion">True when the sheet is a companion's (a block under Party status).</param>
     static Part SheetPart(Sheet sheet, bool companion)
     {
         var lines = sheet.Lines;
+        long read = sheet.ReadCharacters;
         // The source marks among the first n lines: the print with sources and without them match line for line.
         long Marks(int n) => sheet.Unmarked is { } bare ? lines.Take(n).Sum(l => (long)l.Characters) - bare.Take(n).Sum(l => (long)l.Characters) : 0;
         if (companion && PlayCardEnd(lines) is { } cardEnd)
             return new Part(sheet.Shown, PartKind.ToPlayCard, EntryState.Measured, BudgetKind.PlayCard,
-                lines.GetRange(0, cardEnd), "to its play card", lines, MarkCharacters: Marks(cardEnd));
+                lines.GetRange(0, cardEnd), "whole; budget to its play card", lines, ReadCharacters: read, MarkCharacters: Marks(cardEnd));
         int last = -1;
         for (int i = 0; i < lines.Count; i++)
             if (Measurement.IsSectionHeading(lines[i].Text))
@@ -479,14 +498,14 @@ internal static partial class ReadSet
         string shown = sheet.Shown;
         var budget = sheet.Pc ? BudgetKind.PcSheet : BudgetKind.OtherSheet;
         if (last >= 0 && HistoryHeadings.Contains(lines[last].Text[3..].Trim(), StringComparer.OrdinalIgnoreCase))
-            return new Part(shown, PartKind.ToHistory, EntryState.Measured, budget, lines.GetRange(0, last), "to its history", lines,
-                NoPlayCard: companion, MarkCharacters: Marks(last));
-        return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, "whole (no history last)", lines,
-            NoPlayCard: companion, MarkCharacters: Marks(lines.Count));
+            return new Part(shown, PartKind.ToHistory, EntryState.Measured, budget, lines.GetRange(0, last), "whole; budget to its history", lines,
+                ReadCharacters: read, NoPlayCard: companion, MarkCharacters: Marks(last));
+        return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, "whole", lines,
+            ReadCharacters: read, NoPlayCard: companion, MarkCharacters: Marks(lines.Count));
     }
 
     /// <summary>
-    /// Where the resume stops reading a sheet with a play card: the line of the next <c>## </c> heading after
+    /// Where the budget of a companion's sheet with a play card stops counting: the line of the next <c>## </c> heading after
     /// <see cref="PlayCardHeading"/>, or the end of the sheet; null when the sheet has no card. The heading is matched
     /// ignoring case and trailing spaces.
     /// </summary>
@@ -557,42 +576,38 @@ internal static partial class ReadSet
         return savedSession > session || (savedSession == session && savedScene >= lastScene);
     }
 
-    // ---------- item 7: canon ----------
+    // ---------- item 7: canon and the place records ----------
 
     /// <summary>
-    /// Canon (spec 013 FR-007 to FR-009, spec 051 FR-002): whole while it is under <see cref="Budgets.CanonWholeBelow"/>;
-    /// at or over it, its always-read sections (<see cref="Rulings"/>, and any section other than <see cref="Prices"/>
-    /// whose first comment says <see cref="AlwaysRead"/>) and the characters <c>dmc recall --scene</c> prints, which
-    /// <see cref="Retrieval.SceneRead"/> builds, so the measure is what the resume reads.
+    /// Canon, read whole (plan 381): in one Read, or by line range in parts when it is near the Read cap, one more call for
+    /// each <see cref="Budgets.NearCapTokens"/> it holds. Its limit (<see cref="Budgets.CanonLimit"/>) sends the full save
+    /// to archive it.
     /// </summary>
-    /// <param name="dmcFolder">The DMC folder.</param>
-    /// <param name="campaign">The campaign's folder name.</param>
     /// <param name="root">The campaign folder.</param>
-    static Part Canon(string dmcFolder, string campaign, string root)
+    static Part Canon(string root)
     {
         string path = Path.Combine(root, "story", "canon.md");
         const string shown = "story/canon.md";
         if (!File.Exists(path))
             return Part.Absent(shown, EntryState.Missing, BudgetKind.Canon, "missing");
         var lines = Measurement.ReadLines(path);
-        if (Measurement.TokensOf(lines) < Budgets.CanonWholeBelow)
-            return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.Canon, lines, "read whole", lines);
-        long scene = Retrieval.SceneRead.Run(dmcFolder, campaign).Sum(l => (long)Retrieval.Recall.Characters(l));
-        return new Part(shown, PartKind.ByScene, EntryState.Measured, BudgetKind.Canon, AlwaysReadSections(lines),
-            "read in sections and by scene", lines, ExtraCharacters: scene);
+        int extra = (int)(Measurement.TokensOf(lines) / Budgets.NearCapTokens);
+        return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.Canon, lines,
+            extra == 0 ? "read whole" : $"read whole, in {extra + 1} parts", lines, ExtraCalls: extra);
     }
 
-    /// <summary>The lines of canon's always-read sections, in file order.</summary>
-    /// <param name="lines">Every line of canon.</param>
-    internal static List<Line> AlwaysReadSections(IReadOnlyList<Line> lines)
-    {
-        var always = AlwaysReadMask(lines);
-        return lines.Where((_, i) => always[i]).ToList();
-    }
+    /// <summary>The place records, <c>places/*.json</c> (plan 182), each read whole after canon with no budget (plan 381); none without the folder.</summary>
+    /// <param name="root">The campaign folder.</param>
+    static List<Part> Places(string root) =>
+        [.. ReadFiles(Path.Combine(root, Retrieval.PlaceRecords.Folder), "*.json").Select(file =>
+        {
+            var lines = Measurement.ReadLines(Path.Combine(root, Retrieval.PlaceRecords.Folder, file));
+            return new Part(PlacesFolder + file, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines);
+        })];
 
     /// <summary>
-    /// For each line of canon (0-based), whether it is in an always-read section, its heading included. The scene read
-    /// and the hook's reminder search the other lines, which the resume does not read whole.
+    /// For each line of canon (0-based), whether it is in <see cref="Rulings"/> or a section whose comment says
+    /// <see cref="AlwaysRead"/>, its heading included. The hook's reminder searches the other lines (plan 381: at any size).
     /// </summary>
     /// <param name="lines">Every line of canon.</param>
     internal static bool[] AlwaysReadMask(IReadOnlyList<Line> lines)

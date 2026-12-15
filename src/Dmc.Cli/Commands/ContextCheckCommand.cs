@@ -87,7 +87,7 @@ public sealed class ContextCheckCommand : ICommand
         int canonCap = Math.Max(0, Math.Min(CanonReminder.CapBytes, left));
         var reminder = Quietly(() => CanonReminder.For(input, project, sheets.WithoutFields, canonCap), new List<string>());
         left -= Bytes(reminder);
-        // The places named (plan 182), in a fresh log too: the resume reads no place record.
+        // The places named (plan 182), in a fresh log too, as before plan 381 made the resume read each place record.
         var places = Quietly(() => PlaceReminder.For(input, project, Math.Max(0, Math.Min(PlaceReminder.CapBytes, left))), new List<string>());
         left -= Bytes(places);
         if (Bytes(sheets.Lines) > left)

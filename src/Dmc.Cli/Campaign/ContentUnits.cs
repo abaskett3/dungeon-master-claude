@@ -94,6 +94,10 @@ internal static partial class ContentUnits
         return text.Length == 0 || BareMarker.IsMatch(text) ? null : text;
     }
 
+    /// <summary>True when a line is a heading as <see cref="Normalise"/> reads one: one to six <c>#</c> and a space, after its whitespace is trimmed.</summary>
+    /// <param name="line">A line, without its line break.</param>
+    public static bool IsHeading(string line) => Heading.IsMatch(Whitespace.Replace(line, " ").Trim());
+
     /// <summary>A unit's id: the first 12 hex digits of the SHA-256 of its UTF-8 text.</summary>
     /// <param name="unit">A normalised unit.</param>
     public static string Id(string unit) =>

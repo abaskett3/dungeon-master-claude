@@ -160,8 +160,9 @@ internal static partial class SheetReminder
     }
 
     /// <summary>
-    /// The minor table's people who have a name, each with one line of what the hook prints for them: their role, trait
-    /// and attitude, each left out when empty (spec 055). A missing or unreadable table has none.
+    /// The minor table's people who have a name, each with one line of what the hook prints for them: their pronouns
+    /// in brackets after the name (plan 384), then their role, trait and attitude, each left out when empty (spec 055). A
+    /// missing or unreadable table has none.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     internal static List<(string Name, string Line)> MinorRows(string root)
@@ -176,7 +177,8 @@ internal static partial class SheetReminder
                 continue;
             var parts = new[] { row.Role, row.Trait, row.Attitude is { Length: > 0 } a ? "attitude: " + a : null }
                 .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
-            rows.Add((row.Name.Trim(), $"- **{row.Name.Trim()}**: {string.Join("; ", parts)}"));
+            string pronouns = string.IsNullOrWhiteSpace(row.Pronouns) ? "" : $" ({row.Pronouns.Trim()})";
+            rows.Add((row.Name.Trim(), $"- **{row.Name.Trim()}**{pronouns}: {string.Join("; ", parts)}"));
         }
         return rows;
     }

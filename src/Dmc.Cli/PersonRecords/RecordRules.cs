@@ -251,13 +251,16 @@ internal static partial class RecordRules
     }
 
     /// <summary>
-    /// One note per person speaker whose usage rows give one word for two persons or more, not a pronoun; and one per
-    /// pronoun row, which no check or reminder reads (spec 047): a note, not a refusal, so a record written before it can
-    /// still be edited.
+    /// One note per person speaker whose usage rows give one word for two persons or more, not a pronoun; one per
+    /// pronoun row, which no check or reminder reads (spec 047); and one per record with no <c>pronouns</c>, which the
+    /// reply check needs (plan 384): notes, not refusals, so a record written before them can still be edited. The edit
+    /// hook gives only the notes an edit brings, so a record gets the last when it is made without pronouns.
     /// </summary>
     /// <param name="records">The records.</param>
     internal static List<string> Notes(IReadOnlyList<PersonRecord> records) =>
-        [.. records.SelectMany(r => r.Rows.Select((row, i) => (Record: r, Row: row, At: i)))
+        [.. records.Where(r => string.IsNullOrWhiteSpace(r.Pronouns))
+            .Select(r => $"{r.Label}: no pronouns: add \"pronouns\" (she/her, he/him, they/them, or what the person uses), which the check of your replies reads."),
+         .. records.SelectMany(r => r.Rows.Select((row, i) => (Record: r, Row: row, At: i)))
             .Where(x => Pronouns.Is(x.Row.Word))
             .Select(x => $"{x.Record.Label} row {x.At + 1}: \"{x.Row.Word!.Trim()}\" is a pronoun, not a name, and nothing reads it: remove the row"),
          .. records.SelectMany(r => r.Rows.Where(row => row.Kind == RowKind.Usage && row.From is { } f && f != Speaker.Anyone && !Speaker.IsGroup(f) && row.Word is not null && !Pronouns.Is(row.Word))

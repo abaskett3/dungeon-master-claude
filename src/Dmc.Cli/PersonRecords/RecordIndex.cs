@@ -113,6 +113,31 @@ internal sealed class RecordIndex
     }
 
     /// <summary>
+    /// Every place a text holds a row word, as <see cref="WordsIn"/> matches them (whole, ignoring case, longest first, a
+    /// part of the text matched once), but each occurrence of a word, not only its first, in the order the text holds
+    /// them; <see cref="Found.Word"/> is the text's own spelling. The check of DMC's replies reads a quote with it
+    /// (plan 384), where a word may be right in one place and wrong in the next.
+    /// </summary>
+    /// <param name="text">The text, such as one quote of a reply.</param>
+    public List<Found> Occurrences(string text)
+    {
+        var taken = new bool[text.Length];
+        var found = new List<Found>();
+        foreach (string key in _byWord.Keys.OrderByDescending(k => k.Length).ThenBy(k => k, StringComparer.Ordinal))
+        {
+            foreach (Match m in Regex.Matches(text, $@"(?<!\w){Regex.Escape(key)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            {
+                if (Enumerable.Range(m.Index, m.Length).Any(i => taken[i]))
+                    continue;
+                for (int i = m.Index; i < m.Index + m.Length; i++)
+                    taken[i] = true;
+                found.Add(new Found(m.Value, m.Index, _byWord[key]));
+            }
+        }
+        return found.OrderBy(f => f.At).ToList();
+    }
+
+    /// <summary>
     /// The persons a text names, in the order it names them: by their full name, or by a row word whose rows all mean
     /// that one person. A word that means several persons names none of them (the hook prints every candidate instead).
     /// </summary>

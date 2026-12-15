@@ -114,6 +114,8 @@ A campaign you have closed (see [Closing a campaign](#closing-a-campaign)) is no
 
 DMC will not act or speak for your character, end your turn, or spend a limited resource without asking. Talking in character, to companions or to a pet costs no action by default.
 
+Each person's record in your campaign gives their pronouns. When DMC finishes a reply, `dmc` checks the reply's he and she, and the names its characters use for each other, against the records; if a line plainly gets one wrong (an NPC called "he" who is she/her), DMC is told at once and gives you the corrected line straight after its reply. A right line gets no word. When DMC brings an older campaign's files up to date, it may ask you once for the pronouns of anyone the files do not settle.
+
 When you try something bold, DMC lets it happen and often adds something you can use. When the world rules an idea out, DMC turns it aside inside the story and offers a way toward what you wanted; it never tells you the story does not allow it. If your idea rests on something DMC knows is wrong (where something is, or what you carry), it tells you out of character first. The first time your party attacks someone the main story needs, that person stops the attack and no one dies; after that, the fight is real. When your character says what they want, DMC works it into the main story. These rules are in `CLAUDE.md` § Fun first.
 
 When a scene has done what it was for and nothing is left hanging, DMC may offer to skip ahead in one line ("Skip to the morning?"). Say no and play goes on where it is; DMC asks again only after the next scene. Behind the scenes, DMC plans each original campaign's story in stages with a beginning, a turning point, a hard choice for you, a climax and an ending, and changes the plan when your choices overtake it.
@@ -125,6 +127,12 @@ By default you roll for your own character and for party checks, and DMC rolls f
 > Roll 1d20+6 to hit (AC 13), then roll 1d4+1 for damage.
 
 Answer with the totals ("18 and 4"), or show your working ("12+6=18 and 3+1=4"). DMC reads natural 20s and 1s from your working, or from a total that equals 20 or 1 plus the modifier. Say "roll it for me" when you would rather DMC rolled one.
+
+DMC's dice roller refuses a roll of your character's dice that you did not ask for, so DMC cannot slip one into a batch of its own rolls; it asks you instead. If you roll for a companion too, add them to your player options (`adventures/player-options.md`, under `## Dice`), for example:
+
+```
+- **The player also rolls for**: Kibil
+```
 
 DMC's own rolls come from `dmc roll`. With the default options, each is shown on its own line, exactly as `dmc` printed it, with a label, the dice, the total, the target and the result:
 
@@ -146,7 +154,7 @@ Against an armor class, a natural 20 hits and a natural 1 misses whatever the to
 When positions matter, DMC opens a map in your web browser: a grid with walls, terrain and a token for everyone in the scene. Keep the tab beside the terminal; it checks for changes every two seconds and redraws itself, with no reloading.
 
 - Squares are named by column letter and row number, as printed along the edges: `E4` is the fifth column of the fourth row, counting rows from the top. You can answer the same way: "I move to F4".
-- In a fight DMC changes `maps/live.json` and finishes its reply, and the map redraws after the reply (the first map of a fight is opened in your browser the same way, after the text), so the picture normally changes only after the text that describes it. This is done by a hook in the play settings (`dmc redraw`), so it needs a session in your DMC folder (`dmc play`) and a `dmc` of release 0.1.4 or later, and it does not apply to text maps. If a move ever shows before you have read about it, or the map does not change, tell DMC.
+- In a fight DMC changes `maps/live.json` and finishes its reply, and the map redraws after the reply (the first map of a fight is opened in your browser the same way, after the text), so the picture normally changes only after the text that describes it. This is done by a hook in the play settings (`dmc redraw`), so it needs a session in your DMC folder (`dmc play`) and a `dmc` of release 0.1.4 or later, and it does not apply to text maps. The same hook checks the map against the combat tracker in `game-state.md` (the turn order, a Large creature's size, where each creature stands) and has DMC fix whichever is wrong straight away, with a line to you if that moves someone it described. If a move ever shows before you have read about it, or the map does not change, tell DMC.
 - Hovering over a token shows who it is.
 - In a fight, a "Turn order" list beside the grid shows who acts when, numbered, with whose turn it is highlighted, so you can plan ahead.
 - When the list beside the grid (turn order, who is on the map, the key) is longer than the window, it scrolls on its own, and the map stays full size. Your place in the list is kept when the map redraws.
@@ -185,7 +193,15 @@ Every message you send re-reads the whole conversation, so a long conversation u
 
 In a DMC folder, DMC is told before each of your messages how large the conversation is. When it is large, DMC offers a break at the next natural pause: the end of a scene, the end of a fight, or the top of a combat round with nothing waiting on you. Never while a roll or decision is pending.
 
-"Large" is measured from where the conversation settled after DMC loaded your campaign. The first offer comes when the conversation has grown by 40,000 tokens beyond that point, and never before 150,000 tokens in all. So a campaign that loads a lot is not offered a break one round in.
+"Large" is measured from where the conversation settled after DMC loaded your campaign. The first offer comes when the conversation has grown by 150,000 tokens beyond that point. So a campaign that loads a lot is not offered a break one round in, and only what you played counts.
+
+To change that, set this line under `## Talking with DMC` in `adventures/player-options.md`, or in a campaign's own `player-options.md`, which wins for that campaign:
+
+```
+- **Break offer**: 100k
+```
+
+A size such as `100k` or `300k` moves the first offer, and `off` turns the offers off. Any other value, or no line, means 150k. A folder made before this setting has no such line: add it. When DMC offers a break, you can also just tell it, and it changes the line for you. On a model with a 200k context window, use a smaller size, such as `50k`, or Claude Code compacts the conversation before the first offer.
 
 - Say **yes**: DMC runs a full save and checks it, then tells you it is safe. Type `/clear` and then `/dmc-resume-campaign`. DMC restates where you are without a full recap; a fight resumes on the same round with everyone where they stood.
 - Say **no**, or simply play on: DMC asks again when the conversation has grown by another 50,000 tokens.

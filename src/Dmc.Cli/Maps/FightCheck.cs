@@ -1,17 +1,15 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
-using Dmc.ContextCheck;
 using Dmc.Size;
 
 namespace Dmc.Maps;
 
 /// <summary>
-/// The fight map checked against the Combat tracker (plan 383, issue #381). The edit hook, <c>dmc records edited</c>,
-/// runs it on each Edit or Write of the active campaign's <c>maps/live.json</c> while <c>game-state.md</c>'s Combat
-/// tracker shows a fight and the tracker was written earlier in the same turn, so a map that tells the fight differently
-/// from the tracker is fixed in the same turn, before the reply's text. It checks the turn order, the size of a Large or
-/// bigger creature, and each creature's cell, only on tracker rows that match exactly one token: a check that cries wolf
-/// teaches DMC to ignore it.
+/// The fight map checked against the Combat tracker (plan 383, issue #381). The Stop hook, <c>dmc redraw</c>, runs it
+/// when DMC has finished a reply while <c>game-state.md</c>'s Combat tracker shows a fight, so a map that tells the fight
+/// differently from the tracker is fixed before the next reply. It runs there, when both files are finished, because DMC
+/// writes the map before the tracker in about half its turns and the map in several edits in about half of the rest.
+/// It checks the turn order, the size of a Large or bigger creature, and each creature's cell, only on tracker rows
+/// that match exactly one token: a check that cries wolf teaches DMC to ignore it.
 /// </summary>
 internal static partial class FightCheck
 {
@@ -19,7 +17,7 @@ internal static partial class FightCheck
     public const int MostItems = 3;
 
     /// <summary>The words in a row that mark a creature the map may not show: it is skipped.</summary>
-    static readonly string[] HiddenWords = ["hidden", "unseen", "invisible"];
+    static readonly string[] HiddenWords = ["hidden", "unseen", "invisible", "out of sight", "concealed", "obscured", "last seen"];
 
     /// <summary>The sizes a Combatant cell may end with, and the token size each needs at the least.</summary>
     static readonly (string Word, int Size)[] Sizes = [("Large", 2), ("Huge", 3), ("Gargantuan", 4)];
@@ -38,32 +36,13 @@ internal static partial class FightCheck
     internal sealed record Tracker(IReadOnlyList<Row> Rows, string? CurrentTurn);
 
     /// <summary>
-    /// The check at an edit of the map: what <see cref="Disagreement"/> finds, when the session's log shows that the
-    /// Combat tracker was written since the player's last message. A map edited before the tracker in a turn (111 of
-    /// Highharvestide's 233 turns that edited both) is compared with the tracker as the reply before left it, so it is
-    /// not checked; nor is a map with no log to tell.
-    /// </summary>
-    /// <param name="campaignFolder">The campaign folder.</param>
-    /// <param name="dmcFolder">The DMC folder, against which a relative path in the log is read.</param>
-    /// <param name="log">The session's log, or null for none.</param>
-    /// <param name="mapBefore">The map's text before the edit (the whole file, or an Edit's old text), or null when not known.</param>
-    /// <returns>The disagreement, or null.</returns>
-    /// <exception cref="DmcException">A file exists and cannot be read; the hook lets the edit stand.</exception>
-    public static string? AtMapEdit(string campaignFolder, string dmcFolder, string? log, string? mapBefore) =>
-        log is not null && File.Exists(log) && TrackerEditedThisTurn(log, Path.Combine(campaignFolder, "game-state.md"), dmcFolder)
-            ? Disagreement(campaignFolder, mapBefore)
-            : null;
-
-    /// <summary>
     /// What the map and the tracker disagree on in a campaign, at most <see cref="MostItems"/> things joined by "; ";
-    /// null when they agree, when no fight is running, when the map is missing or does not read (<c>dmc redraw</c>
-    /// reports a map that does not read), or when the edit took the map's turn order away: the fight is ending, and
-    /// the tracker is cleared after it.
+    /// null when they agree, when no fight is running, or when the map is missing or does not read (<c>dmc redraw</c>
+    /// reports a map that does not read).
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    /// <param name="mapBefore">The map's text before the edit, or null when not known.</param>
-    /// <exception cref="DmcException">A file exists and cannot be read; the hook lets the edit stand.</exception>
-    public static string? Disagreement(string campaignFolder, string? mapBefore = null)
+    /// <exception cref="DmcException">A file exists and cannot be read; the hook stays silent.</exception>
+    public static string? Disagreement(string campaignFolder)
     {
         string gameState = Path.Combine(campaignFolder, "game-state.md");
         string mapPath = Path.Combine(campaignFolder, "maps", "live.json");
@@ -78,69 +57,8 @@ internal static partial class FightCheck
         {
             return null;
         }
-        if ((map.Initiative ?? []).Count == 0 && mapBefore is not null && TurnOrderText().IsMatch(mapBefore))
-            return null;
         var items = Compare(tracker, map);
         return items.Count == 0 ? null : string.Join("; ", items.Take(MostItems));
-    }
-
-    /// <summary>
-    /// True when the session's log shows an Edit, MultiEdit or Write of <c>game-state.md</c> since the player's last
-    /// message whose new text holds a line of the Combat tracker: its Round or Current turn line, or a table row. Reads
-    /// the log from its end, so only the turn is read.
-    /// </summary>
-    /// <param name="log">The session's log.</param>
-    /// <param name="gameState">The full path of the campaign's <c>game-state.md</c>.</param>
-    /// <param name="dmcFolder">The DMC folder, against which a relative path is read.</param>
-    internal static bool TrackerEditedThisTurn(string log, string gameState, string dmcFolder)
-    {
-        bool edited = false;
-        TranscriptReader.ScanBackwards(log, line =>
-        {
-            JsonDocument document;
-            try
-            {
-                document = JsonDocument.Parse(line);
-            }
-            catch (JsonException)
-            {
-                return false; // a cut last line, or junk
-            }
-            using (document)
-            {
-                var record = document.RootElement;
-                if (record.ValueKind != JsonValueKind.Object || !record.TryGetProperty("type", out var type))
-                    return false;
-                if (type.ValueEquals("user"))
-                    return TranscriptReader.Classify(line).Kind == RecordKind.Player;
-                if (!type.ValueEquals("assistant") || !record.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object
-                    || !message.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
-                    return false;
-                edited = content.EnumerateArray().Any(block => EditsTracker(block, gameState, dmcFolder));
-                return edited;
-            }
-        });
-        return edited;
-    }
-
-    /// <summary>True when a content block is an Edit, MultiEdit or Write of this <c>game-state.md</c> whose new text holds a line of the Combat tracker.</summary>
-    /// <param name="block">A block of an assistant message.</param>
-    /// <param name="gameState">The full path of the campaign's <c>game-state.md</c>.</param>
-    /// <param name="dmcFolder">The DMC folder, against which a relative path is read.</param>
-    static bool EditsTracker(JsonElement block, string gameState, string dmcFolder)
-    {
-        if (block.ValueKind != JsonValueKind.Object || PersonRecords.RecordFiles.String(block, "type") != "tool_use"
-            || PersonRecords.RecordFiles.String(block, "name") is not ("Edit" or "MultiEdit" or "Write")
-            || !block.TryGetProperty("input", out var input) || input.ValueKind != JsonValueKind.Object
-            || PersonRecords.RecordFiles.String(input, "file_path") is not { } file)
-            return false;
-        string path = Path.GetFullPath(Path.IsPathRooted(file) ? file : Path.Combine(dmcFolder, file));
-        if (!string.Equals(path, Path.GetFullPath(gameState), StringComparison.OrdinalIgnoreCase))
-            return false;
-        var texts = new List<string?> { PersonRecords.RecordFiles.String(input, "new_string"), PersonRecords.RecordFiles.String(input, "content") };
-        if (input.TryGetProperty("edits", out var edits) && edits.ValueKind == JsonValueKind.Array)
-            texts.AddRange(edits.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Select(e => PersonRecords.RecordFiles.String(e, "new_string")));
-        return texts.Any(t => t is not null && TrackerLine().IsMatch(t));
     }
 
     /// <summary>
@@ -157,7 +75,8 @@ internal static partial class FightCheck
         if (!lines.Any(l => RoundLine().IsMatch(l)))
             return null;
         string? current = lines.Select(l => CurrentLine().Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value.Trim();
-        var table = lines.Select(l => l.Trim()).Where(l => l.StartsWith('|')).ToList();
+        // The first table only: a second one (effects, concentration) has other columns.
+        var table = lines.Select(l => l.Trim()).SkipWhile(l => !l.StartsWith('|')).TakeWhile(l => l.StartsWith('|')).ToList();
         if (table.Count == 0)
             return new Tracker([], current);
         var header = TableCells(table[0]);
@@ -223,7 +142,8 @@ internal static partial class FightCheck
 
     /// <summary>
     /// The disagreements, in the order the issue lists its checks: the turn order (none while two or more rows are on the
-    /// map, another order than the tracker's, another current turn), then each row's size and cell. The tracker's order
+    /// map, another order than the tracker's, a creature on the map and not down left out of it, another current turn),
+    /// then each row's size and cell. The tracker's order
     /// is its Init numbers, highest first, when every matched row has one, ties and the rest in the table's order; an
     /// order that starts at another creature on the map is the same order.
     /// </summary>
@@ -248,6 +168,9 @@ internal static partial class FightCheck
             var mapOrder = order.Select(t => t.Id).Where(inBoth.Contains).ToList();
             if (!SameCycle(inBoth, mapOrder))
                 items.Add($"the turn order is {Names(inBoth, map)} on the tracker but {Names(mapOrder, map)} on the map");
+            var left = ordered.Where(m => !m.Token.Down && order.All(t => t.Id != m.Token.Id)).Select(m => m.Token.Id).ToList();
+            if (left.Count > 0)
+                items.Add($"the map's turn order leaves out {Names(left, map)}");
             if (tracker.CurrentTurn is { } turn && CurrentName(turn) is var name && CurrentToken(tracker, matched, name) is { } now && map.Current?.Id != now.Id)
                 items.Add($"the tracker's current turn is {name}, the map's {(map.Current is null ? "no one" : Label(map.Current, map))}");
         }
@@ -294,20 +217,27 @@ internal static partial class FightCheck
     static string Label(Token token, MapModel map) =>
         map.Tokens.Count(t => string.Equals(t.Name, token.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? $"{token.Name} {token.Id}" : token.Name;
 
-    /// <summary>The name a Current turn value starts with: the value with a trailing bracket removed ("(name)" stays as is).</summary>
+    /// <summary>The name a Current turn value starts with: the value without its bold marks and trailing brackets ("(name)" stays as is).</summary>
     /// <param name="turn">The value of the Current turn line up to its next colon.</param>
-    static string CurrentName(string turn) => Unmarked(TrailingBracket().Replace(turn, "")) is { Length: > 0 } name ? name : turn;
+    static string CurrentName(string turn)
+    {
+        string name = Unmarked(turn);
+        while (TrailingBracket().Match(name) is { Success: true } bracket)
+            name = Unmarked(name[..bracket.Index]);
+        return name.Length > 0 ? name : turn;
+    }
 
     /// <summary>
-    /// The cells a Position cell names that are on the map, in order (<c>K11</c> in "K11 (behind Hala)", ignoring case;
-    /// <c>D6</c> and <c>E7</c> in "D6 → E7"). A creature is where the map has it when any of them is in its footprint.
+    /// The cells a Position cell names that are on the map, in order, outside brackets, where it names another's cell
+    /// (<c>K11</c> in "K11 (behind Hala, J11)", ignoring case; <c>D6</c> and <c>E7</c> in "D6 → E7"; none in "adjacent
+    /// to Hala (J11)"). A creature is where the map has it when any of them is in its footprint.
     /// </summary>
     /// <param name="position">The Position cell.</param>
     /// <param name="map">The map.</param>
     static List<(int Col, int Row)> CellsIn(string position, MapModel map)
     {
         var cells = new List<(int Col, int Row)>();
-        foreach (Match match in CellText().Matches(position))
+        foreach (Match match in CellText().Matches(Bracketed().Replace(position, " ")))
         {
             try
             {
@@ -329,13 +259,9 @@ internal static partial class FightCheck
     [GeneratedRegex(@"^\s*-?\s*\*\*Round(?:\*\*:|:\*\*)", RegexOptions.IgnoreCase)]
     private static partial Regex RoundLine();
 
-    /// <summary>A line of the Combat tracker in an edit's new text: its Round or Current turn line, or a table row.</summary>
-    [GeneratedRegex(@"\*\*(?:Round|Current turn)\b|^\s*\|", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
-    private static partial Regex TrackerLine();
-
-    /// <summary>A map's text with a turn order in it: an <c>"initiative"</c> list that starts with a name or id.</summary>
-    [GeneratedRegex(@"""initiative""\s*:\s*\[\s*""")]
-    private static partial Regex TurnOrderText();
+    /// <summary>A bracket and what is in it, with no bracket inside: "(J11)".</summary>
+    [GeneratedRegex(@"\([^()]*\)")]
+    private static partial Regex Bracketed();
 
     /// <summary>The whole number a cell starts with: <c>18</c> in "18 (Dex 14)".</summary>
     [GeneratedRegex(@"^\s*\d{1,3}\b")]

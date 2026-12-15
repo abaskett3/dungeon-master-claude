@@ -200,43 +200,47 @@ public sealed class FightCheckTests
             Check(GameState().Replace("- **Current turn**: Kibil:", "- **Current turn:** **Hala**:"), BarnMap()));
         Assert.AreEqual("Spear-carrier a is Large on the tracker but size 1 on the map",
             Check(GameState(rows: RowsWith("Spear-carrier a (Large)", "Spear-carrier a (Large) (prone)")), BarnMap(("tokens", BarnTokens(("a", "size", null))))));
+        Assert.AreEqual("the tracker's current turn is Spear-carrier a, the map's Kibil 44/44",
+            Check(GameState("Spear-carrier a (Large) (prone): stands up"), BarnMap()));
         Assert.IsNull(Check(GameState().Replace("- **Round**: 2", "- **Round:** 2"), BarnMap()));
         Assert.IsNotNull(Check(GameState().Replace("- **Round**: 2", "- **Round:** 2"), BarnMap(("initiative", null), ("current", null))));
     }
 
-    /// <summary>
-    /// The hook's entry: the map is checked only when the session's log shows the tracker written since the player's
-    /// last message, so a map edited before the tracker in a turn is not compared with the tracker of the reply before.
-    /// </summary>
+    /// <summary>A creature on the map, not down, that the map's turn order leaves out, as when a new wave joins the tracker but not the order.</summary>
     [TestMethod]
-    public void TheMapIsCheckedOnlyOnceTheTrackerIsWrittenThisTurn()
+    public void ACreatureLeftOutOfTheMapsTurnOrderIsNamed()
     {
-        Write(_campaign, GameState(), BarnMap(("initiative", null), ("current", null)));
-        string dmcFolder = Path.GetDirectoryName(_campaign)!;
-        string gameState = Path.Combine(_campaign, "game-state.md");
-        string map = Path.Combine(_campaign, "maps", "live.json");
-        string? AtEdit(params object[] log) => FightCheck.AtMapEdit(_campaign, dmcFolder, Log(_campaign, log), null);
-        const string expected = "the map has no turn order (\"initiative\") while the tracker's 7 combatants on it have one";
-
-        Assert.AreEqual(expected, AtEdit("I charge the spear-carrier", (gameState, TrackerEdit), (map, "{}")));
-        Assert.AreEqual(expected, AtEdit("I charge", (Path.Combine(Path.GetFileName(_campaign), "game-state.md"), TrackerEdit)), "a relative path, from the DMC folder");
-        Assert.IsNull(AtEdit("I charge the spear-carrier", (map, "{}")), "the map came first; the tracker may follow");
-        Assert.IsNull(AtEdit("I charge", (gameState, TrackerEdit), "and then I shout", (map, "{}")), "the tracker was written in the turn before");
-        Assert.IsNull(AtEdit("I charge", (gameState, "- **Present**: the party, Tam")), "an edit of the Scene is not the tracker");
-        Assert.IsNull(AtEdit("I charge", (Path.Combine(_campaign, "story", "canon.md"), TrackerEdit)), "another file");
-        Assert.IsNull(FightCheck.AtMapEdit(_campaign, dmcFolder, null, null), "no log");
-        Assert.IsNull(FightCheck.AtMapEdit(_campaign, dmcFolder, Path.Combine(_campaign, "no-such.jsonl"), null), "no log");
+        var wolf = Obj(("id", "w"), ("name", "Wolf"), ("kind", "enemy"), ("at", "F6"));
+        string[] rows = [.. Rows, "| 8 | Wolf | 13 | 11/11 | | F6 | no |"];
+        Assert.AreEqual("the map's turn order leaves out Wolf", Check(GameState(rows: rows), BarnMap(("tokens", BarnTokens().Append(wolf).ToList()))));
+        wolf["down"] = true;
+        Assert.IsNull(Check(GameState(rows: rows), BarnMap(("tokens", BarnTokens().Append(wolf).ToList()))), "a creature that is down may leave the order");
     }
 
-    /// <summary>An edit that takes the map's turn order away ends the fight on the map, and the tracker is cleared after it; a map that never had one is named.</summary>
+    /// <summary>Only the tracker's first table is its rows: a second table after it (effects, concentration) has other columns.</summary>
     [TestMethod]
-    public void AnEditThatTakesTheTurnOrderAwayEndsTheFight()
+    public void ASecondTableIsNotRows()
     {
-        Write(_campaign, GameState(), BarnMap(("initiative", null), ("current", null)));
-        Assert.IsNull(FightCheck.Disagreement(_campaign, Json(BarnMap())), "the file as it was");
-        Assert.IsNull(FightCheck.Disagreement(_campaign, "\"initiative\": [\"a\", \"b\"],\n  \"current\": \"K\""), "an Edit's old text");
-        Assert.IsNotNull(FightCheck.Disagreement(_campaign, "{ \"title\": \"The gable barn\" }"));
-        Assert.IsNotNull(FightCheck.Disagreement(_campaign, null));
+        string gameState = GameState().Replace("\n\n## Plan and standing orders", "\n\n| Caster | Target | Spell |\n|---|---|---|\n| Hala | Kibil | Bless |\n\n## Plan and standing orders");
+        Assert.IsNull(Check(gameState, BarnMap()));
+        Assert.AreEqual("Kibil is at D6 on the tracker but at H2 on the map", Check(gameState, BarnMap(("tokens", BarnTokens(("K", "at", "H2"))))));
+    }
+
+    /// <summary>A cell in a bracket names another creature or a landmark, not where the creature is; a Position cell with no other cell is not checked.</summary>
+    [TestMethod]
+    public void ACellInABracketIsSomeoneElses()
+    {
+        Assert.IsNull(Check(GameState(rows: RowsWith("K11 (behind Hala)", "adjacent to Hala (J11)")), BarnMap()));
+        Assert.IsNull(Check(GameState(rows: RowsWith("K11 (behind Hala)", "K11 (behind Hala, J11)")), BarnMap()));
+        Assert.AreEqual("Tam is at K12 on the tracker but at K11 on the map", Check(GameState(rows: RowsWith("K11 (behind Hala)", "K12 (behind Hala, J11)")), BarnMap()));
+    }
+
+    /// <summary>A creature out of sight in other words than hidden is left alone too: the map shows only what the PC has seen.</summary>
+    [TestMethod]
+    public void ACreatureOutOfSightIsLeftAlone()
+    {
+        foreach (string words in new[] { "out of sight", "concealed", "obscured", "last seen at K11" })
+            Assert.IsNull(Check(GameState(rows: RowsWith("| 9/9 | |", $"| 9/9 | {words} |").Select(r => r.Replace("K11 (behind Hala)", "G2", StringComparison.Ordinal)).ToArray()), BarnMap()), words);
     }
 
     /// <summary>The token a name means: by id, by name, by name and id, or by the start of its name; none for a name two tokens share.</summary>

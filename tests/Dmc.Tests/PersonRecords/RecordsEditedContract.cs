@@ -309,60 +309,6 @@ public abstract class RecordsEditedContract
         Assert.AreEqual(0, plain.ExitCode, plain.ToString());
     }
 
-    /// <summary>
-    /// The fight map (plan 383, issue #381): a write of <c>maps/live.json</c>, after the tracker was written in the same
-    /// turn, that leaves the map telling a running fight differently from the Combat tracker is refused with one line;
-    /// once the map agrees, its edit passes silently.
-    /// </summary>
-    [TestMethod]
-    public void AFightMapThatDisagreesWithTheTrackerIsRefused()
-    {
-        string path = Map.FightFixtures.Write(Root, Map.FightFixtures.GameState(), Map.FightFixtures.BarnMap(("initiative", null), ("current", null)));
-        string log = Map.FightFixtures.Log(_folder, "I charge the spear-carrier", (Path.Combine(Root, "game-state.md"), Map.FightFixtures.TrackerEdit), (path, "{}"));
-        var refused = Edited(RecordFixtures.Edited(_folder, "Write", path, null, File.ReadAllText(path), log));
-        Assert.AreEqual(2, refused.ExitCode, refused.ToString());
-        Assert.AreEqual("", refused.Stdout);
-        CollectionAssert.AreEqual(new[] { "dmc records: the map and the Combat tracker disagree: the map has no turn order (\"initiative\") while the tracker's 7 combatants on it have one. Fix whichever is wrong now." }, refused.StderrLines);
-
-        Map.FightFixtures.Write(Root, Map.FightFixtures.GameState(), Map.FightFixtures.BarnMap());
-        var agreed = Edited(RecordFixtures.Edited(_folder, "Edit", path, "\"initiative\": null", "\"initiative\": [\"a\", \"b\", \"c\", \"T\", \"S\", \"K\", \"H\"]", log));
-        Assert.AreEqual(0, agreed.ExitCode, agreed.ToString());
-        Assert.AreEqual("", agreed.Stdout + agreed.Stderr);
-    }
-
-    /// <summary>
-    /// The fight map is checked only at an edit of the map, after the tracker was written in the same turn, while a
-    /// fight runs, on a map that reads, and not at the edit that takes its turn order away as the fight ends.
-    /// </summary>
-    [TestMethod]
-    public void TheFightMapIsCheckedOnlyAtItsEditDuringAFight()
-    {
-        var wrong = Map.FightFixtures.BarnMap(("initiative", null), ("current", null));
-        string path = Map.FightFixtures.Write(Root, Map.FightFixtures.GameState(), wrong);
-        string gameState = Path.Combine(Root, "game-state.md");
-        string log = Map.FightFixtures.Log(_folder, "I charge", (gameState, Map.FightFixtures.TrackerEdit), (path, "{}"));
-        string place = Path.Combine(Root, "maps", "gable-barn.json");
-        File.WriteAllText(place, "{}");
-        var results = new List<(string Case, ProcessResult Result)>
-        {
-            ("another file", Edited(RecordFixtures.Edited(_folder, "Edit", gameState, "- **Round**: 2", "- **Round**: 2", log))),
-            ("another map", Edited(RecordFixtures.Edited(_folder, "Write", place, null, "{}", log))),
-            ("the map before the tracker", Edited(RecordFixtures.Edited(_folder, "Write", path, null, File.ReadAllText(path),
-                Map.FightFixtures.Log(_folder, "I charge", (path, "{}"))))),
-            ("no log", Edited(RecordFixtures.Edited(_folder, "Write", path, null, File.ReadAllText(path)))),
-            ("the fight ends on the map", Edited(RecordFixtures.Edited(_folder, "Edit", path, "\"initiative\": [\"a\", \"b\"],\n  \"current\": \"K\"", "", log))),
-        };
-        Map.FightFixtures.Write(Root, Map.FightFixtures.NoFight, wrong);
-        results.Add(("no fight", Edited(RecordFixtures.Edited(_folder, "Write", path, null, File.ReadAllText(path), log))));
-        Map.FightFixtures.Write(Root, Map.FightFixtures.GameState(), "{ \"title\": ");
-        results.Add(("a bad map", Edited(RecordFixtures.Edited(_folder, "Write", path, null, File.ReadAllText(path), log))));
-        foreach (var (name, result) in results)
-        {
-            Assert.AreEqual(0, result.ExitCode, $"{name}: {result}");
-            Assert.AreEqual("", result.Stdout + result.Stderr, name);
-        }
-    }
-
     [TestMethod]
     public void AnythingElsePassesSilently()
     {

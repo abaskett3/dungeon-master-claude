@@ -97,6 +97,24 @@ public abstract class CanonReminderContract
         Assert.IsFalse(lines.Any(l => l.Contains("toll is waived", StringComparison.Ordinal)), "Rulings were read at resume");
     }
 
+    /// <summary>
+    /// The reminder searches Prices, debts and promises even where its comment still says "Always read" (spec 051), and
+    /// leaves out any other section whose comment says so, as it leaves out Rulings. These were the scene read's tests
+    /// until plan 381 removed it (the code review of PR #386).
+    /// </summary>
+    [TestMethod]
+    public void PricesIsSearchedAndAnotherAlwaysReadSectionIsNot()
+    {
+        Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- Oswin's toll is waived for the militia (s2).\n\n## People\n\n"
+            + "- **Oswin Reed** (also: the ferryman): keeps the Marrow ferry (s3).\n\n"
+            + "## Prices, debts and promises\n\n<!-- Always read, never archived. -->\n- Oswin owes the PC ten silver for the lost raft (s3.2).\n\n"
+            + "## Standing orders\n\n<!-- Always read. -->\n- Oswin keeps the ferry chained at night on the reeve's order (s4).\n");
+        var lines = ContextCheck(Input("Let's ask Oswin about the fog")).StdoutLines;
+        Assert.IsTrue(lines.Any(l => l.Contains("owes the PC ten silver", StringComparison.Ordinal)), "Prices is searched: " + string.Join("\n", lines));
+        Assert.IsFalse(lines.Any(l => l.Contains("chained at night", StringComparison.Ordinal)), "an Always read section was read at resume");
+        Assert.IsFalse(lines.Any(l => l.Contains("toll is waived", StringComparison.Ordinal)), "Rulings were read at resume");
+    }
+
     /// <summary>The active campaign is the first line of <c>.active-campaign</c>, as <c>dmc size</c> reads it.</summary>
     [TestMethod]
     public void TheActiveCampaignIsTheMarksFirstLine()

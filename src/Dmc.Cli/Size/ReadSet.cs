@@ -121,9 +121,9 @@ internal static partial class ReadSet
     /// <param name="Pc">True for a <c>pc-*.md</c> sheet.</param>
     /// <param name="Lines">The sheet's lines, read once for both its title and its measurement.</param>
     /// <param name="Shown">The path the report names: <c>character-sheets/&lt;file&gt;</c>, or for a sheet a record prints (spec 036) the record's.</param>
-    /// <param name="ReadCharacters">The characters the resume reads for it (plan 381): the Markdown file, or the record's JSON.</param>
+    /// <param name="ReadFile">The lines the resume reads for it (plan 381): the Markdown file's, or the record's JSON.</param>
     /// <param name="Unmarked">For a sheet a record prints, the print without sources, line for line with <paramref name="Lines"/> (the print with them); null for a Markdown sheet.</param>
-    sealed record Sheet(string File, string Title, bool Pc, List<Line> Lines, string Shown, long ReadCharacters, List<Line>? Unmarked = null);
+    sealed record Sheet(string File, string Title, bool Pc, List<Line> Lines, string Shown, IReadOnlyList<Line> ReadFile, List<Line>? Unmarked = null);
 
     /// <summary>
     /// Words never matched on their own when a sheet's first or last word is tried: articles, prepositions and titles,
@@ -287,7 +287,7 @@ internal static partial class ReadSet
             }
             var first = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal));
             string title = first.Text is { } t ? t[2..].Trim() : Path.GetFileNameWithoutExtension(file);
-            sheets.Add(new Sheet(file, title, file.StartsWith("pc-", StringComparison.Ordinal), lines, shown, lines.Sum(l => (long)l.Characters)));
+            sheets.Add(new Sheet(file, title, file.StartsWith("pc-", StringComparison.Ordinal), lines, shown, lines));
         }
         // A sheet a record prints where its Markdown file is gone (spec 036 FR-010): its budget is the print's without the
         // source marks (#262), and the resume reads its JSON.
@@ -297,7 +297,7 @@ internal static partial class ReadSet
         {
             var record = sheet.Record!;
             printedFiles.Add(record.FileName);
-            long json = Measurement.ReadLines(Path.Combine(recordsFolder, record.FileName)).Sum(l => (long)l.Characters);
+            var json = Measurement.ReadLines(Path.Combine(recordsFolder, record.FileName));
             sheets.Add(new Sheet(sheet.File, record.SheetTitle, PersonRecords.RecordSheet.IsPc(sheet.File),
                 PersonRecords.RecordSheet.Measured(PersonRecords.RecordSheet.Print(record, sources: true)), record.Label, json,
                 PersonRecords.RecordSheet.Measured(sheet.Lines)));
@@ -307,9 +307,10 @@ internal static partial class ReadSet
             var lines = Measurement.ReadLines(Path.Combine(recordsFolder, file));
             others.Add(new Part($"{PersonRecords.RecordFiles.Folder}/{file}", PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines));
         }
-        sheets.Sort((a, b) => a.Pc != b.Pc ? (a.Pc ? -1 : 1) : string.CompareOrdinal(a.File, b.File));
-
-        // Who is a companion: their sheet's budget is its play card, and one with no card is flagged for the full save.
+        // Who is a companion: their sheet's budget is its play card, and one with no card is flagged for the full save. The
+        // titles are matched in file-name order, as MatchCompanion and the migration checks take them, so an npc- sheet that
+        // shares a word with the PC's is still found first (the code review of PR #386); the PCs are put first only after.
+        sheets.Sort((a, b) => string.CompareOrdinal(a.File, b.File));
         var companions = new HashSet<Sheet>();
         var notFound = new List<Part>();
         var titles = sheets.Select(s => s.Title).ToList();
@@ -322,7 +323,7 @@ internal static partial class ReadSet
                 companions.Add(sheets[index]);
         }
 
-        var result = sheets.Select(s => SheetPart(s, companions.Contains(s))).ToList();
+        var result = sheets.OrderBy(s => s.Pc ? 0 : 1).Select(s => SheetPart(s, companions.Contains(s))).ToList();
         result.AddRange(notFound);
         result.AddRange(others);
         return result;
@@ -478,19 +479,19 @@ internal static partial class ReadSet
     /// <see cref="PlayCardHeading"/> section: from the top through the card, against <see cref="Budgets.PlayCard"/> (spec
     /// 013 FR-004). Any other sheet, and a companion's with no card (marked so the full save writes one): down to its
     /// history, the lines before its last <c>## </c> heading when that is a history heading; the whole sheet otherwise
-    /// (history in the middle counts). Its cost is the whole file (<see cref="Sheet.ReadCharacters"/>).
+    /// (history in the middle counts). Its cost and its near-cap line count are the whole file's (<see cref="Sheet.ReadFile"/>).
     /// </summary>
     /// <param name="sheet">The sheet, with its lines.</param>
     /// <param name="companion">True when the sheet is a companion's (a block under Party status).</param>
     static Part SheetPart(Sheet sheet, bool companion)
     {
         var lines = sheet.Lines;
-        long read = sheet.ReadCharacters;
+        var read = sheet.ReadFile;
         // The source marks among the first n lines: the print with sources and without them match line for line.
         long Marks(int n) => sheet.Unmarked is { } bare ? lines.Take(n).Sum(l => (long)l.Characters) - bare.Take(n).Sum(l => (long)l.Characters) : 0;
         if (companion && PlayCardEnd(lines) is { } cardEnd)
             return new Part(sheet.Shown, PartKind.ToPlayCard, EntryState.Measured, BudgetKind.PlayCard,
-                lines.GetRange(0, cardEnd), "whole; budget to its play card", lines, ReadCharacters: read, MarkCharacters: Marks(cardEnd));
+                lines.GetRange(0, cardEnd), "whole; budget to its play card", lines, ReadFile: read, MarkCharacters: Marks(cardEnd));
         int last = -1;
         for (int i = 0; i < lines.Count; i++)
             if (Measurement.IsSectionHeading(lines[i].Text))
@@ -499,9 +500,9 @@ internal static partial class ReadSet
         var budget = sheet.Pc ? BudgetKind.PcSheet : BudgetKind.OtherSheet;
         if (last >= 0 && HistoryHeadings.Contains(lines[last].Text[3..].Trim(), StringComparer.OrdinalIgnoreCase))
             return new Part(shown, PartKind.ToHistory, EntryState.Measured, budget, lines.GetRange(0, last), "whole; budget to its history", lines,
-                ReadCharacters: read, NoPlayCard: companion, MarkCharacters: Marks(last));
+                ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(last));
         return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, "whole", lines,
-            ReadCharacters: read, NoPlayCard: companion, MarkCharacters: Marks(lines.Count));
+            ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(lines.Count));
     }
 
     /// <summary>
@@ -596,14 +597,23 @@ internal static partial class ReadSet
             extra == 0 ? "read whole" : $"read whole, in {extra + 1} parts", lines, ExtraCalls: extra);
     }
 
-    /// <summary>The place records, <c>places/*.json</c> (plan 182), each read whole after canon with no budget (plan 381); none without the folder.</summary>
+    /// <summary>
+    /// The place records, every <c>places/*.json</c> in name order (plan 182), each read whole after canon with no budget
+    /// (plan 381); none without the folder. Places have no archives, so a name ending <see cref="HistoryFileSuffix"/> is a
+    /// place like any other (a "Hall of History").
+    /// </summary>
     /// <param name="root">The campaign folder.</param>
-    static List<Part> Places(string root) =>
-        [.. ReadFiles(Path.Combine(root, Retrieval.PlaceRecords.Folder), "*.json").Select(file =>
+    static List<Part> Places(string root)
+    {
+        string folder = Path.Combine(root, Retrieval.PlaceRecords.Folder);
+        if (!Directory.Exists(folder))
+            return [];
+        return [.. Directory.EnumerateFiles(folder, "*.json").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal).Select(file =>
         {
-            var lines = Measurement.ReadLines(Path.Combine(root, Retrieval.PlaceRecords.Folder, file));
+            var lines = Measurement.ReadLines(Path.Combine(folder, file));
             return new Part(PlacesFolder + file, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines);
         })];
+    }
 
     /// <summary>
     /// For each line of canon (0-based), whether it is in <see cref="Rulings"/> or a section whose comment says

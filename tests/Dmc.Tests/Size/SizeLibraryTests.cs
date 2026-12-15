@@ -134,6 +134,7 @@ public sealed class SizeLibraryTests
 
     // ---------- which files, in which order ----------
 
+    /// <summary>A new campaign's read set is the resume's files in its order, the template's minor table among them (plan 381), and nothing to flag.</summary>
     [TestMethod]
     public void ANewCampaignListsTheResumeFilesInItsOrderAndNothingElse()
     {
@@ -252,6 +253,33 @@ public sealed class SizeLibraryTests
         Assert.AreEqual(1, ReadSet.MatchCompanion("Captain Kole", titles), "the last word");
         Assert.AreEqual(2, ReadSet.MatchCompanion("Kibil (s12)", titles), "the trailing bracket is left out");
         Assert.AreEqual(0, ReadSet.MatchCompanion("Brunna the warden of Kelderak", titles), "the first word");
+    }
+
+    /// <summary>
+    /// A companion who shares a word with the PC's title is still matched to their own sheet: the titles are matched in
+    /// file-name order, where <c>npc-</c> comes before <c>pc-</c>, and the PCs are listed first only after (the code review
+    /// of PR #386).
+    /// </summary>
+    [TestMethod]
+    public void ACompanionWhoSharesASurnameWithThePcIsStillTheirOwnSheet()
+    {
+        Write(_root, "character-sheets/pc-ada-stone.md", Sheet("Ada Stone"));
+        Write(_root, "character-sheets/npc-mara.md", Sheet("Mara Stone, ranger"));
+        Write(_root, "game-state.md", GameState(["Ada Stone", "Mara Stone"]));
+        Assert.AreEqual("character-sheets/pc-ada-stone.md", Paths().First(p => p.StartsWith("character-sheets/", StringComparison.Ordinal)));
+        Assert.AreEqual("character-sheets/npc-mara.md", FlagsOf(FlagKind.NoPlayCard).Single().Path, "Mara is a companion with no play card");
+    }
+
+    /// <summary>A sheet whose whole file reaches the line mark is flagged near the Read cap, though the span its budget counts is short (plan 381, the code review of PR #386).</summary>
+    [TestMethod]
+    public void ASheetIsFlaggedNearTheCapByTheLinesOfItsWholeFile()
+    {
+        string sheet = Sheet("Ada Stone", history: null) + "## History\n\n" + string.Concat(Enumerable.Range(1, Budgets.NearCapLines).Select(i => $"- s{i}\n"));
+        Write(_root, "character-sheets/pc-ada-stone.md", sheet);
+        var part = PartOf("character-sheets/pc-ada-stone.md");
+        Assert.AreEqual(PartKind.ToHistory, part.Kind);
+        Assert.IsLessThan(Budgets.NearCapLines, part.Lines.Count, "the budget's span is short");
+        Assert.AreEqual("character-sheets/pc-ada-stone.md", FlagsOf(FlagKind.NearCap).Single().Path);
     }
 
     /// <summary>A sheet is one part, however many ways the game state names its character.</summary>
@@ -413,18 +441,18 @@ public sealed class SizeLibraryTests
 
     // ---------- the place records (plan 381) ----------
 
-    /// <summary>Each place record is read whole after canon, with no budget; an archive-named file is not.</summary>
+    /// <summary>Each place record is read whole after canon, with no budget, whatever its name.</summary>
     [TestMethod]
     public void EachPlaceRecordIsReadWholeAfterCanon()
     {
         string tower = "{\n  \"name\": \"The Tower\",\n  \"kind\": \"site\"\n}\n";
         Write(_root, "places/the-tower.json", tower);
         Write(_root, "places/anvil.json", "{\n  \"name\": \"Anvil\",\n  \"kind\": \"town\"\n}\n");
-        Write(_root, "places/old-history.json", "{}\n");
+        Write(_root, "places/hall-of-history.json", "{}\n");
         string[] paths = Paths();
         int canon = Array.IndexOf(paths, "story/canon.md");
-        CollectionAssert.AreEqual(new[] { "places/anvil.json", "places/the-tower.json" }, paths.Skip(canon + 1).Take(2).ToArray());
-        CollectionAssert.DoesNotContain(paths, "places/old-history.json");
+        CollectionAssert.AreEqual(new[] { "places/anvil.json", "places/hall-of-history.json", "places/the-tower.json" }, paths.Skip(canon + 1).Take(3).ToArray(),
+            "places have no archives, so a name ending -history is a place like any other");
         var part = PartOf("places/the-tower.json");
         Assert.AreEqual(PartKind.Whole, part.Kind);
         Assert.AreEqual(BudgetKind.None, part.Budget);

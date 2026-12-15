@@ -120,6 +120,7 @@ public sealed class RecordSheetTests
             "sheet-and-record: character-sheets/npc-hessa-kettering.md: Hessa Kettering's record prints this sheet; remove the Markdown sheet once its lines are in the record");
     }
 
+    /// <summary>A printed sheet's budget leaves out its source marks (#262), counted over the print's span, while the resume pays for the record's JSON (plan 381).</summary>
     [TestMethod]
     public void TheReadSetCountsTheSourceMarksButNotAgainstTheBudget()
     {

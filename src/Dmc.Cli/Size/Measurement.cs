@@ -72,20 +72,20 @@ internal enum EntryState
 /// <param name="FileLines">Every line of the file, for a check that looks past the part read (<c>dm-notes.md</c> read to its secrets); the same as <paramref name="Lines"/> otherwise.</param>
 /// <param name="InTotal">False for a file measured and flagged that the resume does not read (a campaign's own <c>legacy.md</c>, which other campaigns read), so the total leaves it out.</param>
 /// <param name="PointerMiss">For a module digest named by <c>module-progress.md</c>: the line saying a heading it names was not found, or found more than once, so the save fixes the pointer (spec 012 research R8); null otherwise.</param>
-/// <param name="ReadCharacters">
-/// The characters the resume reads for this file when that is not <paramref name="Lines"/>: a sheet's whole file, Markdown
-/// or a record's JSON, where <paramref name="Lines"/> is the span its budget counts (plan 381); null when the resume reads
-/// <paramref name="Lines"/>.
+/// <param name="ReadFile">
+/// The lines of the file the resume reads when that is not <paramref name="Lines"/>: a sheet's whole file, Markdown or a
+/// record's JSON, where <paramref name="Lines"/> is the span its budget counts (plan 381); null when the resume reads
+/// <paramref name="Lines"/>. The cost and the near-cap line count use it.
 /// </param>
-/// <param name="ExtraCalls">Read calls the part takes beyond its first: 1 for <c>dm-notes.md</c> read to its secrets and then its About this player section (spec 051), and for canon read in two parts by line range; 0 otherwise.</param>
+/// <param name="ExtraCalls">Read calls the part takes beyond its first: for <c>dm-notes.md</c> read to its secrets, one for each section read after them (spec 051); for canon, one for each <see cref="Budgets.NearCapTokens"/> it holds, read by line range (plan 381); 0 otherwise.</param>
 /// <param name="NoPlayCard">True for a companion's sheet that has no play card, which the full save writes (spec 013 FR-004).</param>
 /// <param name="MarkCharacters">
 /// For a sheet a record prints (spec 036), the characters of its source marks within <paramref name="Lines"/>, the print
 /// with sources: not against the budget (#262), so <see cref="BudgetTokens"/> leaves them out; 0 otherwise. The resume reads
-/// the record's JSON, which <paramref name="ReadCharacters"/> counts (plan 381).
+/// the record's JSON, which <paramref name="ReadFile"/> holds (plan 381).
 /// </param>
 internal sealed record Part(string Path, PartKind Kind, EntryState State, BudgetKind Budget, IReadOnlyList<Line> Lines,
-    string? Note, IReadOnlyList<Line> FileLines, bool InTotal = true, string? PointerMiss = null, long? ReadCharacters = null,
+    string? Note, IReadOnlyList<Line> FileLines, bool InTotal = true, string? PointerMiss = null, IReadOnlyList<Line>? ReadFile = null,
     bool NoPlayCard = false, long MarkCharacters = 0, int ExtraCalls = 0)
 {
     /// <summary>The bytes on disk of <see cref="Lines"/>.</summary>
@@ -94,8 +94,11 @@ internal sealed record Part(string Path, PartKind Kind, EntryState State, Budget
     /// <summary>The characters of <see cref="Lines"/>, the span a budget counts.</summary>
     public long LineCharacters { get; } = Lines.Sum(l => (long)l.Characters);
 
-    /// <summary>The characters the resume reads: <see cref="ReadCharacters"/> when it is set, otherwise those of <see cref="Lines"/>.</summary>
-    public long Characters => ReadCharacters ?? LineCharacters;
+    /// <summary>The characters the resume reads: those of <see cref="ReadFile"/> when it is set, otherwise those of <see cref="Lines"/>.</summary>
+    public long Characters { get; } = (ReadFile ?? Lines).Sum(l => (long)l.Characters);
+
+    /// <summary>The lines the resume reads: those of <see cref="ReadFile"/> when it is set, otherwise of <see cref="Lines"/>; the near-cap flag compares them with <see cref="Budgets.NearCapLines"/>.</summary>
+    public int ReadLineCount => (ReadFile ?? Lines).Count;
 
     /// <summary>The tokens of the text the resume reads (<see cref="Measurement.Tokens"/>).</summary>
     public long Tokens => Measurement.Tokens(Characters);

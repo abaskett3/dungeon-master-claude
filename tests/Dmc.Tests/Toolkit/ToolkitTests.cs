@@ -1447,10 +1447,11 @@ public sealed partial class ToolkitTests
     /// tokens per turn).
     /// Plan 182 (issue #182) raises it by 42: a new fact about a place with a record goes to its record in
     /// <c>places/</c> (+56), and the time-and-distance line no longer names canon (-14), leaving the file at 32,037.
-    /// Plan 381 (issue #383) lowers it by 292: the resume reads every sheet whole, so the Present-line read of a sheet and
-    /// "read the rest of the sheet" go, leaving the file at 31,745 (about 73 fewer tokens per turn).
+    /// Plan 381 (issue #383) lowers it by 303: the resume reads every sheet whole, so the Present-line read of a sheet and
+    /// "read the rest of the sheet" go, and the recall line no longer says resume does not load the sheets, leaving the
+    /// file at 31,734 (about 76 fewer tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_745;
+    const int DmRulesBytesAllowed = 31_734;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.
@@ -1693,8 +1694,8 @@ public sealed partial class ToolkitTests
             Assert.DoesNotContain("dmc recall", text, $"{skill}: canon is read whole (plan 381)");
         }
         string canon = Read("kit/skills/dmc-resume-campaign/SKILL.md").Split('\n').Single(l => l.StartsWith("7. `story/canon.md`", StringComparison.Ordinal));
-        StringAssert.StartsWith(canon, "7. `story/canon.md` whole (in two reads by line range if the Read tool says it is too large)", "plan 381");
-        StringAssert.Contains(canon, "then each file in `places/` whole", "plan 381, the maintainer's Q4");
+        StringAssert.StartsWith(canon, "7. `story/canon.md` whole (in parts by line range if the Read tool says it is too large)", "plan 381");
+        StringAssert.Contains(canon, "then each `places/*.json` whole", "plan 381, the maintainer's Q4");
         foreach (string file in KitPrompts())
             Assert.DoesNotContain("--scene", Read(file), $"{file} names dmc recall's --scene, gone since plan 381");
     }

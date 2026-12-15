@@ -157,15 +157,16 @@ internal static partial class Flags
 
     /// <summary>
     /// Whether a part read is near the Read tool's cap: its Read cost (<see cref="Part.ReadCost"/>) at or over
-    /// <see cref="Budgets.NearCapTokens"/>, or its lines at or over <see cref="Budgets.NearCapLines"/>. Canon is left
-    /// out: within its limit it is read whole, in two reads by line range when the Read tool says it is too large
+    /// <see cref="Budgets.NearCapTokens"/>, or the lines the resume reads (<see cref="Part.ReadLineCount"/>: a sheet's whole
+    /// file since plan 381, a record's JSON) at or over <see cref="Budgets.NearCapLines"/>. Canon is left
+    /// out: within its limit it is read whole, in parts by line range when the Read tool says it is too large
     /// (<c>dmc-resume-campaign</c> step 7), and a flag would send the full save to trim it below its limit; over its limit
     /// it has the archive flag (spec 021 research R5). The flag and the full report's note both use this.
     /// </summary>
     /// <param name="part">A measured part.</param>
     internal static bool IsNearCap(Part part) =>
         part.Budget != BudgetKind.Canon
-        && (part.ReadCost >= Budgets.NearCapTokens || part.Lines.Count >= Budgets.NearCapLines);
+        && (part.ReadCost >= Budgets.NearCapTokens || part.ReadLineCount >= Budgets.NearCapLines);
 
     /// <summary>
     /// The tokens of the Arc plan's own content: its lines outside HTML comments, heading left out (spec 015,

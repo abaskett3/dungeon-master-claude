@@ -87,27 +87,32 @@ public abstract class ContextCheckContract
         return result.Stdout.Trim();
     }
 
+    /// <summary>Nothing before the context has grown 150,000 past the 90,000 it settled at after loading (plan 380).</summary>
     [TestMethod]
     public void NothingBelowTheThreshold() =>
-        Assert.AreEqual("", Check(Log(User("hi"), Assistant(149999), User("go on"))));
+        Assert.AreEqual("", Check(Log(Assistant(90000), User("hi"), Assistant(239999), User("go on"))));
 
-    /// <summary>A context past 150,000 gets the break line for the first band, word for word, with the command to offer.</summary>
+    /// <summary>
+    /// A context 150,000 past the baseline gets the break line for the first band, word for word, with the command to offer
+    /// and the setting that moves it (plan 380).
+    /// </summary>
     [TestMethod]
-    public void TheFirstBandFrom150k()
+    public void TheFirstBandFromTheBaselinePlus150k()
     {
-        string line = Check(Log(Assistant(90000), User("go on"), Assistant(163400), User("I attack")));
-        Assert.AreEqual("Context 163k is large, break due since 150k: at the next break point, offer a full save (`/dmc-campaign-full-save`) "
-                        + "and a fresh session, unless the player has declined since 150k.", line);
+        string line = Check(Log(Assistant(90000), User("go on"), Assistant(253400), User("I attack")));
+        Assert.AreEqual("Context 253k is large, break due since 240k: at the next break point, offer a full save (`/dmc-campaign-full-save`) "
+                        + "and a fresh session, unless the player has declined since 240k. "
+                        + "If the player asks to change these offers, set the player options' Break offer line: a size such as 150k, or off.", line);
     }
 
-    /// <summary>The band named rises every 50,000 tokens: 195k is still the 150k band, 205k the 200k band.</summary>
+    /// <summary>The band named rises every 50,000 tokens: 285k is still the 240k band, 295k the 290k band.</summary>
     [TestMethod]
     public void TheBandRisesEvery50k()
     {
-        StringAssert.StartsWith(Check(Log(Assistant(90000), User("go on"), Assistant(195000))), "Context 195k is large, break due since 150k:");
-        string line = Check(Log(Assistant(90000), User("go on"), Assistant(205000)));
-        StringAssert.StartsWith(line, "Context 205k is large, break due since 200k:");
-        StringAssert.EndsWith(line, "declined since 200k.");
+        StringAssert.StartsWith(Check(Log(Assistant(90000), User("go on"), Assistant(285000))), "Context 285k is large, break due since 240k:");
+        string line = Check(Log(Assistant(90000), User("go on"), Assistant(295000)));
+        StringAssert.StartsWith(line, "Context 295k is large, break due since 290k:");
+        StringAssert.Contains(line, "declined since 290k.");
     }
 
     /// <summary>An assistant record whose one content block, of <paramref name="type"/>, holds <paramref name="text"/>.</summary>
@@ -128,27 +133,28 @@ public abstract class ContextCheckContract
     /// <summary>A reply in the band that offered the break spends its line: no line again until the next band.</summary>
     [TestMethod]
     public void AnOfferInTheBandSpendsItsLine() =>
-        Assert.AreEqual("", Check(Log(Assistant(90000), User("go on"), Saying(212000, Offer), User("I look around"),
-            Assistant(222000))));
+        Assert.AreEqual("", Check(Log(Assistant(90000), User("go on"), Saying(262000, Offer), User("I look around"),
+            Assistant(272000))));
 
     /// <summary>An offer in an earlier band does not silence the next band's line.</summary>
     [TestMethod]
     public void AnOfferInAnEarlierBandDoesNotSpendTheNext() =>
-        StringAssert.StartsWith(Check(Log(Assistant(90000), User("go on"), Saying(205000, Offer), User("on"),
-            Assistant(255000))), "Context 255k is large, break due since 250k:");
+        StringAssert.StartsWith(Check(Log(Assistant(90000), User("go on"), Saying(255000, Offer), User("on"),
+            Assistant(305000))), "Context 305k is large, break due since 290k:");
 
     /// <summary>Thinking that names the full save is not an offer: the line still prints.</summary>
     [TestMethod]
     public void OnlyTheReplysTextIsAnOffer() =>
         StringAssert.StartsWith(Check(Log(Assistant(90000), User("go on"),
-            Saying(212000, "I should offer /dmc-campaign-full-save soon.", "thinking"), User("on"), Assistant(222000))),
-            "Context 222k is large, break due since 200k:");
+            Saying(262000, "I should offer /dmc-campaign-full-save soon.", "thinking"), User("on"), Assistant(272000))),
+            "Context 272k is large, break due since 240k:");
 
     /// <summary>Only the latest call's context counts, not a larger one before it.</summary>
     [TestMethod]
     public void OnlyTheLastCallCounts() =>
-        Assert.AreEqual("", Check(Log(Assistant(200000), Assistant(80000), User("go on"))));
+        Assert.AreEqual("", Check(Log(Assistant(300000), Assistant(80000), User("go on"))));
 
+    /// <summary>A sub-agent's call and a record with empty usage are skipped: the latest main call, 260k past a 90k baseline, sets the line.</summary>
     [TestMethod]
     public void SubagentsAndEmptyUsageAreSkipped()
     {
@@ -157,8 +163,8 @@ public abstract class ContextCheckContract
             ["type"] = "assistant",
             ["message"] = new JsonObject { ["id"] = "x", ["model"] = "<synthetic>", ["usage"] = new JsonObject(), ["content"] = new JsonArray() },
         };
-        string line = Check(Log(Assistant(90000), User("go on"), Assistant(160000), Assistant(20000, sidechain: true), empty));
-        StringAssert.StartsWith(line, "Context 160k");
+        string line = Check(Log(Assistant(90000), User("go on"), Assistant(260000), Assistant(20000, sidechain: true), empty));
+        StringAssert.StartsWith(line, "Context 260k");
     }
 
     [TestMethod]
@@ -168,17 +174,19 @@ public abstract class ContextCheckContract
         Assert.AreEqual("", Check(Log(Assistant(240000), compacted, User("summary"))));
     }
 
+    /// <summary>A last line cut short and junk are ignored: the call before them, 270k, sets the line.</summary>
     [TestMethod]
     public void ACutLastLineAndJunkAreIgnored() =>
-        StringAssert.StartsWith(Check(LogWithTail("{\"type\": \"assistant\", \"mess", Assistant(90000), User("go on"), Assistant(170000))), "Context 170k");
+        StringAssert.StartsWith(Check(LogWithTail("{\"type\": \"assistant\", \"mess", Assistant(90000), User("go on"), Assistant(270000))), "Context 270k");
 
+    /// <summary>A log longer than two reading chunks is read back to its latest call, 275k.</summary>
     [TestMethod]
     public void ALogLongerThanOneChunk()
     {
         var filler = User(new string('x', TranscriptReader.ChunkSize / 2)); // each line crosses a chunk boundary
-        string path = Log(Assistant(90000), User("go on"), Assistant(175000), filler, filler, filler, filler, filler, User("go on"));
+        string path = Log(Assistant(90000), User("go on"), Assistant(275000), filler, filler, filler, filler, filler, User("go on"));
         Assert.IsGreaterThan(2L * TranscriptReader.ChunkSize, new FileInfo(path).Length);
-        StringAssert.StartsWith(Check(path), "Context 175k");
+        StringAssert.StartsWith(Check(path), "Context 275k");
     }
 
     [TestMethod]

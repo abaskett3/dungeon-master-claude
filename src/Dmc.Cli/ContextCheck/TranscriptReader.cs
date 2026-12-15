@@ -61,7 +61,7 @@ public static class TranscriptReader
     /// everything up to the part's first resume (to the end of its turn, when it is a <c>Skill</c> call in the first three
     /// turns), or else up to the fourth player message after the latest compaction boundary, and, for the rest of the log, only the lines that could be a boundary (the words <c>compact_boundary</c> or a <c>\u</c> escape). A
     /// record of an unexpected shape in that pass is skipped, never an error, because it can at most leave the
-    /// baseline at the 150,000 floor.
+    /// baseline at 0, where the first band is the player's growth alone (<see cref="BreakReminder.FirstBand"/>, plan 380).
     /// </para>
     /// </summary>
     /// <param name="path">The session log, a file of one JSON record per line. It may be growing while it is read.</param>

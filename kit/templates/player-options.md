@@ -21,6 +21,7 @@ How this player likes to play, whatever the adventure. DMC reads this at the sta
 - **Suggested actions**: only when I ask <!-- or: offer two or three each reply -->
 - **Rules explanations**: explain a rule the first time it comes up <!-- or: only when asked / always -->
 - **Recap at session start**: short <!-- or: detailed / none -->
+- **Break offer**: once the conversation has grown 150k past where the resume left it <!-- or: another size, such as 100k or 300k, or off -->
 
 ## Style
 

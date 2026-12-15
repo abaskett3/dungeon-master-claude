@@ -30,36 +30,20 @@ internal static class Budgets
     /// <summary><c>story/summary.md</c>, a briefing for a new DM (it replaced "about 600 words"; the review chose 4.8k against a summary of 8k).</summary>
     public const int Summary = 4800;
 
-    /// <summary>The part of a PC's sheet the resume reads (down to its history). Higher than other sheets: a PC's features, spells and kit measured 8.6k on the long campaign.</summary>
+    /// <summary>A PC's sheet down to its history, the span this budget counts (the resume reads the whole file since plan 381). Higher than other sheets: a PC's features, spells and kit measured 8.6k on the long campaign.</summary>
     public const int PcSheet = 9600;
 
-    /// <summary>The part of any other sheet the resume reads (down to its history); companions measured 2.9k to 5.6k.</summary>
+    /// <summary>Any other sheet down to its history, the span this budget counts (the resume reads the whole file since plan 381); companions measured 2.9k to 5.6k.</summary>
     public const int OtherSheet = 6400;
 
     /// <summary>
-    /// The part of a companion's sheet the resume reads when the sheet has a play card: from the top through the card
-    /// (spec 013 FR-003, research R1). A card holds what a scene and a fight need; a hand estimate of one measured 800 to
+    /// A companion's sheet from the top through its play card, the span this budget counts when the sheet has a card
+    /// (spec 013 FR-003, research R1; the resume reads the whole file since plan 381, and <c>dmc sheet</c> prints the card). A card holds what a scene and a fight need; a hand estimate of one measured 800 to
     /// 960, so 1.6k leaves room and saves about 17.6k on four companions measured at 24.8k down to their histories.
     /// </summary>
     public const int PlayCard = 1600;
 
-    /// <summary>
-    /// Canon under this size is read whole at resume; at or over it, the resume reads its always-read sections and the
-    /// scene's best matches (<c>dmc recall --scene</c>, spec 013 FR-007, research R3). Spec 013 set it at 6,000 (9,600
-    /// now); its gate found canon slips rise (2 in Rorn's Landing's sessions 55 and 56 against a baseline of 0.04 a
-    /// session), so FR-026's rollback put it back at <see cref="CanonLimit"/>. Spec 051 sets it at what the scene read
-    /// can print (<see cref="SceneReadBytes"/>, 4,800 tokens), so only a canon no larger than that is read whole.
-    /// </summary>
-    public const int CanonWholeBelow = SceneReadBytes * 2 / 5;
-
-    /// <summary>
-    /// The most bytes <c>dmc recall --scene</c> prints: about 4,800 tokens of canon lines ranked for the scene, the cut the
-    /// user chose in spec 013's clarification (about 16k saved on Rorn's Landing's 20.8k outside the always-read
-    /// sections). In bytes, so the unit of tokens does not move it.
-    /// </summary>
-    public const int SceneReadBytes = 12000;
-
-    /// <summary>A full save archives canon over this size (it replaced "about 230 lines"). From spec 013's canon rollback to spec 051 it was also <see cref="CanonWholeBelow"/>.</summary>
+    /// <summary>A full save archives canon over this size (it replaced "about 230 lines"). From spec 013's canon rollback to spec 051 it was also the size under which the resume read canon whole; since plan 381 the resume reads canon whole at any size.</summary>
     public const int CanonLimit = 30400;
 
     /// <summary>A full save that finds canon over <see cref="CanonLimit"/> archives it down below this, so the next session's additions do not push it straight back over (it replaced "about 200 lines").</summary>
@@ -141,6 +125,6 @@ internal enum BudgetKind
     /// <summary><see cref="Budgets.Legacy"/>: a file other campaigns read, outside this campaign's resume total.</summary>
     Legacy,
 
-    /// <summary>Canon, which has a limit (<see cref="Budgets.CanonLimit"/>) that decides how it is read, not a budget.</summary>
+    /// <summary>Canon, which has a limit (<see cref="Budgets.CanonLimit"/>) a full save archives it under, not a budget; the resume reads it whole at any size (plan 381).</summary>
     Canon,
 }

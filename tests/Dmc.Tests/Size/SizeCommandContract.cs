@@ -313,14 +313,14 @@ public abstract class SizeCommandContract
         }, result.StdoutLines);
     }
 
-    /// <summary>The full report shows canon read by scene (spec 013), with no note that a search is left uncounted, and still lists canon's own sections.</summary>
+    /// <summary>The full report shows canon read whole, in parts past the near-cap mark (plan 381), with no note that a search is left uncounted, and still lists canon's own sections.</summary>
     [TestMethod]
-    public void TheFullReportShowsCanonReadBySceneAndListsItsSections()
+    public void TheFullReportShowsCanonReadWholeInPartsAndListsItsSections()
     {
         Arrange(() => Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- one\n\n## Timeline\n\n" + Filler(TokenSizes.Chars(Budgets.CanonLimit) + 400)));
         string[] lines = Size().StdoutLines;
         int canon = Array.FindIndex(lines, l => l.TrimStart().StartsWith("story/canon.md", StringComparison.Ordinal));
-        StringAssert.Contains(lines[canon], "read in sections and by scene");
+        StringAssert.Contains(lines[canon], "read whole, in 2 parts", "plan 381: canon is read whole at any size");
         Assert.DoesNotContain("is not counted", string.Join("\n", lines));
         string sections = lines.Single(l => l.StartsWith("  story/canon.md: ", StringComparison.Ordinal));
         StringAssert.StartsWith(sections, "  story/canon.md: Timeline 30.6k", "canon's own sections are listed when it is over its limit, the archive step's guide");

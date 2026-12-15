@@ -4,8 +4,8 @@ namespace Dmc.Campaign;
 
 /// <summary>
 /// The shared reader of a player option (plan 382): a <c>- **Label**: value</c> line of a <c>player-options.md</c>, outside
-/// comments. (<c>CampaignLinks</c> keeps its own reader for the Continuity lines, and plan 380's Break offer reader is to
-/// move here.) A campaign's own file overrides the general <c>adventures/player-options.md</c> line by line
+/// comments. (<c>CampaignLinks</c> keeps its own reader for the Continuity lines; <c>BreakReminder</c> reads the Break
+/// offer line through it, file by file.) A campaign's own file overrides the general <c>adventures/player-options.md</c> line by line
 /// (<c>kit/dm-rules.md</c> § Player options), so a value is looked for in the campaign's file first.
 /// </summary>
 internal static class PlayerOptions

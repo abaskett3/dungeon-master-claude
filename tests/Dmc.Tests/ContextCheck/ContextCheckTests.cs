@@ -178,7 +178,8 @@ public sealed class ContextCheckEdgeTests
         string template = File.ReadAllText(Path.Combine(TestEnv.Root, "kit", "templates", "player-options.md"));
         StringAssert.Contains(template, "- **Break offer**:");
         Assert.AreEqual("once the conversation has grown 150k past where the resume left it",
-            BreakReminder.OptionValue(template.Split('\n').Select(t => new Dmc.Size.Line(t, 0, 0)).ToList()), "the line is found, its comment left out");
+            Dmc.Campaign.PlayerOptions.ValueIn(template.Split('\n').Select(t => new Dmc.Size.Line(t, 0, 0)).ToList(), BreakReminder.OptionLabel),
+            "the line is found, its comment left out");
         Assert.AreEqual(150000, GrowthIn(OptionsFolder(template)));
         Assert.AreEqual(250000, GrowthIn(OptionsFolder(template.Replace("grown 150k past", "grown 250k past", StringComparison.Ordinal))),
             "the template's sentence with another size reads that size");

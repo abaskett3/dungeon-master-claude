@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dmc.Campaign;
 using Dmc.Retrieval;
 using Dmc.Size;
 
@@ -74,8 +75,9 @@ public static partial class BreakReminder
 
     /// <summary>
     /// The growth the player set (plan 380): the Break offer line of the active campaign's <c>player-options.md</c>, then of
-    /// <c>adventures/player-options.md</c> (the general file alone when no campaign is active), the first line outside
-    /// comments whose trimmed text starts <c>- **Break offer**:</c>, ignoring case. Its value, comments left out, is read
+    /// <c>adventures/player-options.md</c> (the general file alone when no campaign is active), as the shared reader
+    /// <see cref="PlayerOptions.ValueIn(string, string)"/> finds it: the first line outside comments whose trimmed text
+    /// starts <c>- **Break offer**:</c>, ignoring case. Its value, comments left out, is read
     /// by <see cref="Setting"/>: a size, or off. A campaign line that says neither leaves the general file's; anything
     /// else, and a missing folder, file or line, gives <see cref="DefaultGrowth"/>, so a mistyped value never silences the
     /// offer.
@@ -90,23 +92,14 @@ public static partial class BreakReminder
         string? folder = new[] { cwd, projectFolder }.FirstOrDefault(f => !string.IsNullOrEmpty(f) && DmcFolder.IsDmcFolder(f));
         if (folder is null)
             return DefaultGrowth;
-        string adventures = Path.Combine(folder, "adventures");
-        var files = new List<string>();
-        if (CanonReminder.ActiveCampaign(folder) is { } campaign)
-            files.Add(Path.Combine(adventures, campaign, "player-options.md"));
-        files.Add(Path.Combine(adventures, "player-options.md"));
-        foreach (string file in files)
+        // Each file in turn, not PlayerOptions.Value: a campaign line that sets nothing leaves the general file's.
+        foreach (string file in PlayerOptions.Files(folder, CanonReminder.ActiveCampaign(folder)))
         {
-            if (File.Exists(file) && OptionValue(Measurement.ReadLines(file)) is { } value && Setting(value) is { Set: true } setting)
+            if (PlayerOptions.ValueIn(file, OptionLabel) is { } value && Setting(value) is { Set: true } setting)
                 return setting.Growth;
         }
         return DefaultGrowth;
     }
-
-    /// <summary>The value of the first Break offer line outside comments, trimmed, with any inline comment left out; null when there is none.</summary>
-    /// <param name="lines">The lines of a player options file.</param>
-    internal static string? OptionValue(IReadOnlyList<Line> lines) =>
-        ReadSet.OutsideComments(lines).Select(l => OptionLine().Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value.Trim();
 
     /// <summary>The largest size a Break offer value may give, in thousands: ten times a 1M context window.</summary>
     internal const long MostThousands = 10_000;
@@ -126,10 +119,6 @@ public static partial class BreakReminder
         string first = FirstWord().Match(value) is { Success: true } word ? word.Value : "";
         return OffWords.Contains(first, StringComparer.OrdinalIgnoreCase) ? (true, null) : (false, DefaultGrowth);
     }
-
-    /// <summary>A Break offer line, trimmed or not; group 1 is its value.</summary>
-    [GeneratedRegex(@"^\s*-\s*\*\*Break offer\*\*:(.*)$", RegexOptions.IgnoreCase)]
-    private static partial Regex OptionLine();
 
     /// <summary>The first word of a value: its first run of letters.</summary>
     [GeneratedRegex(@"[A-Za-z]+")]

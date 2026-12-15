@@ -8,7 +8,8 @@ namespace Dmc.PersonRecords;
 /// <c>dmc records edited</c> decides for one <c>PostToolUse</c> hook input. A record edit is refused when any record of
 /// the campaign breaks a rule, or when it adds a quotation of the player that is not in the player's typed messages; an
 /// Edit of a campaign Markdown file is refused when it changes the text and credits the player in the same edit. A new
-/// usage that gives one speaker one word for two persons stands, with a note. Anything else is let through.
+/// usage that gives one speaker one word for two persons stands, with a note. An edit of the fight map that leaves it
+/// disagreeing with the Combat tracker is refused (<see cref="Maps.FightCheck"/>, plan 383). Anything else is let through.
 /// </summary>
 internal static partial class RecordEdit
 {
@@ -76,6 +77,11 @@ internal static partial class RecordEdit
         if (string.Equals(path, Retrieval.Secrets.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
             && Retrieval.Secrets.CheckEdit(File.ReadAllText(path), OriginalFile(root.TryGetProperty("tool_response", out var asItWas) ? asItWas : null)) is { } refusal)
             return new Outcome($"dmc records: {refusal}. Fix it now, or put it back as it was.", null);
+        // The fight map (plan 383): an edit of maps/live.json while a fight runs is checked against the Combat tracker.
+        // A failure inside the check lets the edit stand.
+        if (string.Equals(path, Path.Combine(campaignFolder, "maps", "live.json"), StringComparison.OrdinalIgnoreCase)
+            && FightDisagreement(campaignFolder) is { } fight)
+            return new Outcome($"dmc records: the map and the Combat tracker disagree: {fight}. Fix whichever is wrong now.", null);
         // A place record (plan 182) must read.
         if (Retrieval.PlaceRecords.IsRecordPath(Relative(campaignFolder, path)) && File.Exists(path)
             && Retrieval.PlaceRecords.Parse(Path.GetFileName(path), File.ReadAllText(path), out _) is { } badPlace)
@@ -85,6 +91,20 @@ internal static partial class RecordEdit
             && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))
             return new Outcome($"dmc records: {Relative(campaignFolder, path)}: this edit changes the text and credits the player in the same edit; credit only words the player wrote, quoted.", null);
         return Outcome.Pass;
+    }
+
+    /// <summary>What the fight map and the Combat tracker disagree on (<see cref="Maps.FightCheck.Disagreement"/>); null when they agree or the check fails.</summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    static string? FightDisagreement(string campaignFolder)
+    {
+        try
+        {
+            return Maps.FightCheck.Disagreement(campaignFolder);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>A record edit: the campaign's records checked, the new quotations of the player looked for, and any new note.</summary>

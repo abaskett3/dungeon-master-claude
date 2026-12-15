@@ -1613,3 +1613,20 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. The digest's format, `--check`, `--list`, `--sample` and the accounting are unchanged, so a hand-built digest still passes, and an import in progress goes on: `--place` adds to hand-written files, keeping what is above their first heading. `import/part-<N>.tsv` is a record nothing reads.
 - **Limits:** The live proof run is pending (above). The log parts (about 53 minutes live) and the accounting and sample (about an hour) are unchanged; they are issue #377.
 - **Source:** Issue #198 and its comments; `specs/357-sequel-place/plan.md`.
+
+## The fight map is checked against the Combat tracker at its edit (issue #381, plan 383)
+
+- **Date:** 2026-12-14
+- **Decision:** While `game-state.md`'s Combat tracker shows a fight (a `**Round**` line outside comments), the edit hook, `dmc records edited`, compares each Edit or Write of the active campaign's `maps/live.json` with the tracker (`Maps/FightCheck`). A disagreement is refused with one line and exit 2: `dmc records: the map and the Combat tracker disagree: <at most three things>. Fix whichever is wrong now.` Three checks, the issue's 1 to 3: the turn order (no `initiative` while two or more tracker rows are on the map, another order, another current turn), a Large or bigger creature's size, and each creature's cell. The template's tracker comment asks for a Large or bigger creature's size at the end of its Combatant cell, "Spear-carrier a (Large)".
+- **The maintainer's rulings (#381, 2026-12-14):** "381 accept reco": the plan as written, with line of sight in `dmc map --measure` split off as its own issue (#385).
+- **Decisions taken (plan 383):**
+  - **Checks 1 to 3 are built; 4 (carried HP) and line of sight are not.** The link between an Opposition row and a tracker row is prose, so an HP check would guess; line of sight is #385.
+  - **The check runs at the map edit, not at Stop,** with no new hook: at that edit the tracker is current (`dmc-draw-map` has DMC write the tracker first), and a refusal there comes before the reply's text and costs no extra call over the whole context, where the Stop hook would run after the reply was on screen.
+  - **Anything unclear is skipped:** a row that fits no token or several, a token two rows fit, a group row (`Spearmen ×3`), a row that says hidden, unseen or invisible, a current turn that names no token, a cell the map does not have. A check that cries wolf teaches DMC to ignore it.
+  - **A name with its id counts as the token's name** (`Spear-carrier a`), added in the build: tokens that share a name are told apart that way in the template's own example.
+  - **The size is not checked on a coarse map,** where every creature fills one cell.
+- **Reason:** In Highharvestide's session 13 the tracker held the turn order while `live.json` had no `initiative` or `current`, and the Large spear-carriers were drawn Medium (feedback `2026-12-13-combat-map-drawn-without-turn-order`; `session-013.md:36-37`). The rule was already in two skills (`dmc-update-game-state`, `dmc-draw-map`) and failed. The recorded Highharvestide tracker and its map raise no false alarm in the tests.
+- **Rejected:** another sentence in the prompt (the rule exists and failed); the Stop hook (after the reply, and each report one more call over the whole context); checking the tracker's edit too (the map is edited after it, so the check would always see a half-done update).
+- **Cost:** `kit/dm-rules.md` and the skills 0 bytes. The game-state template +92 bytes in the tracker comment, ≈ +37 tokens a resume for a campaign made after this (the plan said ~40 bytes; corrected). One line on a map edit that disagrees.
+- **Migration:** none. No file changes shape; an older campaign's tracker comment lacks the size line, so the size check reaches it only where DMC writes the size anyway, and the turn order and cell checks work at once.
+- **Source:** Issue #381 and its comments; `specs/383-fight-check/plan.md`.

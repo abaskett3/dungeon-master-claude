@@ -15,15 +15,15 @@ Evidence: the player's feedback `2026-12-13-combat-map-drawn-without-turn-order`
 ## Changes
 
 1. New `src/Dmc.Cli/Maps/FightCheck.cs`: `string? Disagreement(string campaignFolder)`.
-   - The tracker: `Measurement.SectionLines(gameState, "Combat tracker")` (`Measurement.cs:279`) outside comments (`ReadSet.OutsideComments`, `ReadSet.cs:382`). A fight is running when it has a `**Round**` line. Columns are found by header prefix (`Init`, `Combatant`, `Position`). `**Current turn**`'s value is the text after the label up to its next colon.
+   - The tracker: `Measurement.SectionLines(gameState, "Combat tracker")` (`Measurement.cs:279`) outside comments (`ReadSet.OutsideComments`, `ReadSet.cs:382`). A fight is running when it has a `**Round**` line. Columns are found by header prefix (`Combatant`, `Position`); the turn order is the table's row order. `**Current turn**`'s value is the text after the label up to its next colon.
    - The map: `MapChecker.LoadMap` and `Check` (`MapChecker.cs:111,253`) give tokens, footprints (`:325-341`), `initiative`, `current`, `cell_ft`. A map `Check` refuses is reported as `dmc redraw` does today, not here.
-   - A row matches a token when the token's id or name is the combatant's name (a trailing `(Large)` and the like removed), or the name starts with it and a space (`Shale 61/108`). A row matching no token or several, a hidden creature, a group row ("3 cultists") is skipped.
+   - A row matches a token when the token's id or name is the combatant's name (a trailing `(Large)` and the like removed), or its name and id are (`Spear-carrier a`, added in the build: the template's example), or the name starts with it and a space (`Shale 61/108`). A row matching no token or several, a hidden creature, a group row ("3 cultists") is skipped.
 2. The checks (the issue's 1 to 3), each only on rows and tokens that match:
    1. **Turn order:** `initiative` empty while two or more rows match; matched combatants in a different order from the table's row order; `current` not the tracker's current turn (skipped when that one is not on the map).
    2. **Size:** a Combatant cell ending `(Large)`, `(Huge)` or `(Gargantuan)` whose token's `size` is below 2, 3 or 4. Skipped on a coarse map (`MapRules.IsCoarse`, `MapModel.cs:174`), where size counts as 1. The tracker carries the size because the stat block names the real creature and the token the name the PC knows (`dm-rules.md:179`; Highharvestide: "Salamander spearman" in `dm-notes.md`, "spear-carrier" in play).
    3. **Position:** a Position cell with cell-like text (`[A-Z]+\d+`, the first of a span) outside the token's footprint (case ignored).
 3. `RecordEdit.Decide` (`RecordEdit.cs:39-80`): an Edit or Write of the active campaign's `maps/live.json` runs the check; a disagreement returns `dmc records: the map and the Combat tracker disagree: <up to 3 items>. Fix whichever is wrong now.` (exit 2). The campaign is the one `Decide` already finds (`:58`). A failure inside the check passes the edit.
-4. `kit/templates/campaign/game-state.md:50` (the tracker comment's table): the Combatant cell names the size of a Large or bigger creature, "Spear-carrier a (Large)" (+~40 bytes).
+4. `kit/templates/campaign/game-state.md:50` (the tracker comment's table): the Combatant cell names the size of a Large or bigger creature, "Spear-carrier a (Large)" (+92 bytes: one line and its blank line).
 
 ## Left out, and why
 
@@ -40,7 +40,7 @@ Evidence: the player's feedback `2026-12-13-combat-map-drawn-without-turn-order`
 ## Cost (Development 1)
 
 - `kit/dm-rules.md` 0 bytes; skills 0 bytes.
-- Template +~40 bytes in the tracker comment, which a new campaign's `game-state.md` keeps and resume reads whole (`ReadSet.cs:161-164`): ≈ +16 tokens a resume for campaigns made after this.
+- Template +92 bytes in the tracker comment (the plan said ~40; corrected in the build), which a new campaign's `game-state.md` keeps and resume reads whole (`ReadSet.cs:161-164`): ≈ +37 tokens a resume for campaigns made after this.
 - One line (about 60 tokens) on a map edit that leaves the files disagreeing, then DMC's fix. `kit/settings.json` unchanged; install and update unchanged (Development 3).
 
 ## Migration (Development 2)

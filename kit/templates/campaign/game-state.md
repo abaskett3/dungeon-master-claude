@@ -50,6 +50,8 @@ While combat is running, replace "No combat in progress." with this block. Whene
 | Init | Combatant | AC | HP | Conditions | Position (map cell) | Acted this round | Readied (trigger → action) |
 |---|---|---|---|---|---|---|---|
 
+A Large or bigger creature's Combatant cell ends with its size: "Spear-carrier a (Large)".
+
 Enemy stat blocks in use: AC, HP, speed, save DCs, traits, then every attack with its bonus, damage, reach or range, and anything it needs:
 
 - Troll (an example): AC 15, HP 84, speed 30 ft, regains 10 HP a turn unless hit by fire or acid

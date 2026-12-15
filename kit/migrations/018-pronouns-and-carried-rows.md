@@ -11,7 +11,7 @@ checks: [pronouns-filled]
 
 ## What changes
 
-Each person's record and each row of the minor table gains `pronouns` (`she/her`, `he/him`, `they/them`, or what the person uses). When a reply ends, `dmc` checks DMC's he and she against them, so "Hess and whoever's with him" is caught before the player has to say it. In a sequel, each person the closed campaign gave a digest heading who was not carried over and has no record or row gets a short row in the minor table, so the hook shows their role and pronouns when they come back. Nothing already written is removed.
+Each person's record and each row of the minor table gains `pronouns` (`she/her`, `he/him`, `they/them`, or what the person uses). When a reply ends, `dmc` checks DMC's he and she against them, so "Hess was up there, and he says he saw" is caught before the player has to say it. In a sequel, each person the closed campaign gave a digest heading who was not carried over and has no record or row gets a short row in the minor table, so the hook shows their role and pronouns when they come back. Nothing already written is removed.
 
 ## Steps
 

@@ -7,7 +7,7 @@ namespace Dmc.PersonRecords;
 /// <summary>
 /// The check of DMC's reply when it ends (plan 384, issue #382), which <c>dmc redraw</c>, the Stop hook, runs on the
 /// hook's <c>last_assistant_message</c>: a quote by a known speaker that the rows say misnames someone (Kibil's "Not
-/// Nytha Tam"), and a pronoun of the other set for the one person a sentence names ("Hess and whoever's with him"). It
+/// Nytha Tam"), and a he or she of the other set for the one person a sentence names ("Hess… and he says he saw"). It
 /// reads only the active campaign's own records and minor table, and reports only on positive evidence: anything unsure
 /// is skipped, since a false report costs a call over the whole context and teaches DMC to ignore the check.
 /// </summary>
@@ -77,6 +77,14 @@ internal static partial class ReplyCheck
     [GeneratedRegex(@"(?<!\p{L})the\s+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AfterThe();
 
+    /// <summary>The start of a text that is a space and a subject pronoun, whole: what follows "Will" in "Will she hold?".</summary>
+    [GeneratedRegex(@"^\s+(?:he|she|they|it|i|you|we)(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PronounNext();
+
+    /// <summary>The end of a text that is a word whose next word is someone else's: an article or a possessive, then a space.</summary>
+    [GeneratedRegex(@"(?<!\p{L})(?:the|a|an|my|his|her|your|our|their|its|that|this)\s+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AfterDeterminer();
+
     /// <summary>A bracketed part of a name, such as "(unnamed to the party)".</summary>
     [GeneratedRegex(@"\([^()]*\)", RegexOptions.CultureInvariant)]
     private static partial Regex Bracketed();
@@ -105,7 +113,8 @@ internal static partial class ReplyCheck
 
     /// <summary>
     /// The people of a campaign: each record, then each minor row whose name no record has. A record is the PC's when
-    /// the sheet it prints as is a <c>pc-</c> file, or a <c>pc-*.md</c> sheet's title names it.
+    /// the sheet it prints as is a <c>pc-</c> file, or a <c>pc-*.md</c> sheet's title is its person's name, a quoted
+    /// nickname and brackets aside (a cousin who shares the PC's surname is not the PC).
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="loaded">Its records and minor table.</param>
@@ -118,7 +127,8 @@ internal static partial class ReplyCheck
                 if (Measurement.ReadLines(file).FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal)).Text is { } t)
                     pcTitles.Add(t[2..].Trim());
         var people = loaded.Records
-            .Select(r => new Person(r.Person, r.Pronouns, r.Sheet is { } s && RecordSheet.IsPc(s) || pcTitles.Any(t => ReadSet.Mentions(t, r.Person))))
+            .Select(r => new Person(r.Person, r.Pronouns, r.Sheet is { } s && RecordSheet.IsPc(s)
+                                                          || pcTitles.Any(t => PlainTitle(t).Equals(PlainTitle(r.Person), StringComparison.OrdinalIgnoreCase))))
             .ToList();
         foreach (var row in loaded.Minor?.Rows ?? [])
             if (!string.IsNullOrWhiteSpace(row.Name) && !people.Any(p => p.Name.Equals(row.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
@@ -178,9 +188,18 @@ internal static partial class ReplyCheck
     /// <param name="name">The name as a file gives it.</param>
     static string Plain(string name) => string.Join(' ', Bracketed().Replace(name, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>A title or name without a quoted nickname, bracketed parts or extra spaces: <c>Shalefire "Shale" Stoutheart</c> is "Shalefire Stoutheart".</summary>
+    /// <param name="title">The title, such as a sheet's <c># </c> line.</param>
+    static string PlainTitle(string title) => Plain(QuotedNickname().Replace(title, " "));
+
+    /// <summary>A quoted nickname in a title, straight or curly quotes.</summary>
+    [GeneratedRegex(@"""[^""]*""|“[^”]*”", RegexOptions.CultureInvariant)]
+    private static partial Regex QuotedNickname();
+
     /// <summary>
     /// The people a text names, in its order: each place it holds one of the <see cref="Names"/>, with case and whole,
-    /// longest first so "Watchman Hess" is one name, not a "Hess" inside it.
+    /// longest first so "Watchman Hess" is one name, not a "Hess" inside it. A word followed at once by a subject
+    /// pronoun is not a name: "Will she hold?" names no Will Tanner.
     /// </summary>
     /// <param name="text">The text, one sentence.</param>
     /// <param name="names">The words that name each person.</param>
@@ -195,7 +214,7 @@ internal static partial class ReplyCheck
                 int end = at + word.Length;
                 if (at > 0 && char.IsLetterOrDigit(text[at - 1]) || end < text.Length && char.IsLetterOrDigit(text[end]))
                     continue;
-                if (Enumerable.Range(at, word.Length).Any(i => taken[i]))
+                if (Enumerable.Range(at, word.Length).Any(i => taken[i]) || PronounNext().IsMatch(text[end..]))
                     continue;
                 for (int i = at; i < end; i++)
                     taken[i] = true;
@@ -256,8 +275,10 @@ internal static partial class ReplyCheck
     /// <summary>
     /// Who speaks a quote, or null when that is not plain: the name beside a speech verb just after it ("…," Kibil says;
     /// "…," says Kibil); else the person whose name starts the narration's last sentence just before it ("Kibil stares at
-    /// the ceiling. "…""); else, when the narration between names no one, the speaker of the quote before it in the
-    /// same paragraph ("He takes a breath. "…"").
+    /// the ceiling. "…""), not in the possessive ("Kibil's sister tugs…" is not Kibil); else, when the narration between
+    /// names no one and has no he or she of another set, the speaker of the quote before it in the same paragraph ("He
+    /// takes a breath. "…""). The last two give way when the narration just after the quote starts with someone else's
+    /// name or a he or she of another set (""…?" she asks."), since then someone else may be speaking.
     /// </summary>
     /// <param name="paragraph">The paragraph.</param>
     /// <param name="index">The quote's place in it.</param>
@@ -265,29 +286,54 @@ internal static partial class ReplyCheck
     internal static Person? SpeakerOf(Paragraph paragraph, int index, IReadOnlyDictionary<string, Person> names)
     {
         var segments = paragraph.Segments;
-        if (index + 1 < segments.Count && !segments[index + 1].Quote && segments[index + 1].Sentences.FirstOrDefault() is { } after
-            && Attributed(after, names) is { } named)
+        string? after = index + 1 < segments.Count && !segments[index + 1].Quote ? segments[index + 1].Sentences.FirstOrDefault() : null;
+        if (after is not null && Attributed(after, names) is { } named)
             return named;
         if (index == 0 || segments[index - 1].Quote)
             return null;
         var narration = segments[index - 1];
+        Person? speaker;
         if (narration.Sentences.LastOrDefault() is { } before && Starter(before, names) is { } starter)
-            return starter;
-        if (narration.Sentences.Any(s => Mentions(s, names).Count > 0) || index < 2 || !segments[index - 2].Quote)
+            speaker = starter;
+        else if (narration.Sentences.Any(s => Mentions(s, names).Count > 0) || index < 2 || !segments[index - 2].Quote)
             return null;
-        return SpeakerOf(paragraph, index - 2, names);
+        else if ((speaker = SpeakerOf(paragraph, index - 2, names)) is null
+                 || PronounWord().Matches(narration.Text).Any(m => SubjectOnly(m.Value) && SetOf(m.Value) != Set(speaker.Pronouns)))
+            return null;
+        return after is not null && Contradicts(after, speaker, names) ? null : speaker;
     }
 
-    /// <summary>The person whose name starts a sentence, after any leading marks ("**Kibil**:", ", Kibil says"); null when none does.</summary>
+    /// <summary>
+    /// Whether the narration just after a quote starts with someone other than the speaker found before it: another
+    /// person's name, or a he or she of a set that is not the speaker's (or the speaker has none).
+    /// </summary>
+    /// <param name="after">The narration's first sentence.</param>
+    /// <param name="speaker">The speaker found from the narration before the quote.</param>
+    /// <param name="names">The words that name each person.</param>
+    static bool Contradicts(string after, Person speaker, IReadOnlyDictionary<string, Person> names)
+    {
+        string text = after.TrimStart(' ', ',', ';', ':', '*', '_', '—', '–', '-', '(');
+        if (Mentions(text, names) is [{ At: 0 } first, ..] && first.Person != speaker)
+            return true;
+        return PronounWord().Match(text) is { Success: true, Index: 0 } pronoun && SubjectOnly(pronoun.Value) && SetOf(pronoun.Value) != Set(speaker.Pronouns);
+    }
+
+    /// <summary>
+    /// The person whose name starts a sentence, after any leading marks ("**Kibil**:", ", Kibil says"); null when none
+    /// does, or the name is in the possessive ("Kibil's sister").
+    /// </summary>
     /// <param name="sentence">The sentence.</param>
     /// <param name="names">The words that name each person.</param>
     static Person? Starter(string sentence, IReadOnlyDictionary<string, Person> names)
     {
         string text = sentence.TrimStart(' ', ',', ';', ':', '*', '_', '—', '–', '-', '(');
-        return Mentions(text, names) is [{ At: 0 } first, ..] ? first.Person : null;
+        return Mentions(text, names) is [{ At: 0 } first, ..] && !Possessive(text, first) ? first.Person : null;
     }
 
-    /// <summary>The person a narration that follows a quote names as its speaker: "Kibil says…" or "says Kibil…", after any leading comma.</summary>
+    /// <summary>
+    /// The person a narration that follows a quote names as its speaker: "Kibil says…" or "says Kibil…", after any leading
+    /// comma; not "says Kibil's sister".
+    /// </summary>
     /// <param name="sentence">The narration's first sentence.</param>
     /// <param name="names">The words that name each person.</param>
     static Person? Attributed(string sentence, IReadOnlyDictionary<string, Person> names)
@@ -296,9 +342,19 @@ internal static partial class ReplyCheck
         var mentions = Mentions(text, names);
         if (mentions is [{ At: 0 } first, ..] && FirstWord(text[first.Length..]) is { } verb && SpeechVerbs.Contains(verb))
             return first.Person;
-        if (FirstWord(text) is { } said && SpeechVerbs.Contains(said) && mentions.FirstOrDefault(m => text[..m.At].Trim().Equals(said, StringComparison.Ordinal)) is { Length: > 0 } named)
+        if (FirstWord(text) is { } said && SpeechVerbs.Contains(said)
+            && mentions.FirstOrDefault(m => text[..m.At].Trim().Equals(said, StringComparison.Ordinal)) is { Length: > 0 } named && !Possessive(text, named))
             return named.Person;
         return null;
+    }
+
+    /// <summary>Whether a name is in the possessive: "'s" or "’s" right after it.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="mention">The name in it.</param>
+    static bool Possessive(string text, Mention mention)
+    {
+        string rest = text[(mention.At + mention.Length)..];
+        return rest.StartsWith("'s", StringComparison.Ordinal) || rest.StartsWith("’s", StringComparison.Ordinal);
     }
 
     /// <summary>The first word of a text, letters only; null when it starts with none.</summary>
@@ -313,9 +369,10 @@ internal static partial class ReplyCheck
     /// <summary>
     /// The name forms a quote gets wrong, on positive evidence only (as <see cref="RecordCheck.Samples"/> reads the
     /// sheets' sample lines), for each quote whose speaker is known and is not the PC: a word a row says the speaker
-    /// never uses for its person, when the speaker has no usage row of it; and a capitalised word just before a word
-    /// that names one person P, when the speaker's own usage rows give it for someone else and none for P ("Not Nytha
-    /// Tam": Kibil's "Nytha" is Shale).
+    /// never uses for its person, written as the row writes it, not after an article or a possessive ("the captain of
+    /// the barge" is someone else), when the speaker has no usage row of it; and a capitalised word just before a word
+    /// that names one person P, not a title or kin word such as "Auntie" or "Captain" that goes before many names, when
+    /// the speaker's own usage rows give it for someone else and none for P ("Not Nytha Tam": Kibil's "Nytha" is Shale).
     /// </summary>
     /// <param name="paragraphs">The reply's paragraphs.</param>
     /// <param name="names">The words that name each person.</param>
@@ -331,14 +388,14 @@ internal static partial class ReplyCheck
                     continue;
                 string who = speaker.Name;
                 var found = index.Occurrences(quote.Text);
-                foreach (var word in found.Where(f => !f.Rows.Any(r => r.Row.From == who && r.Row.Kind == RowKind.Usage)))
-                    foreach (var entry in word.Rows.Where(r => (r.Row.Never ?? []).Contains(who)))
+                foreach (var word in found.Where(f => !f.Rows.Any(r => r.Row.From == who && r.Row.Kind == RowKind.Usage) && !AfterDeterminer().IsMatch(quote.Text[..f.At])))
+                    foreach (var entry in word.Rows.Where(r => (r.Row.Never ?? []).Contains(who) && string.Equals(r.Row.Word, word.Word, StringComparison.Ordinal)))
                         yield return $"\"{word.Word}\" in {who}'s line: {who} never says it for {entry.Person} ({entry.Row.Source})";
                 for (int i = 0; i + 1 < found.Count; i++)
                 {
                     var (first, next) = (found[i], found[i + 1]);
                     int end = first.At + first.Word.Length;
-                    if (!char.IsUpper(first.Word[0]) || quote.Text[end..next.At].Trim().Length > 0)
+                    if (!char.IsUpper(first.Word[0]) || ReadSet.IsCommonNameWord(first.Word) || quote.Text[end..next.At].Trim().Length > 0)
                         continue;
                     if (next.Rows.Select(r => r.Person).Distinct(StringComparer.Ordinal).ToList() is not [var to])
                         continue;
@@ -351,11 +408,12 @@ internal static partial class ReplyCheck
     }
 
     /// <summary>
-    /// The pronouns a reply gets wrong: in a sentence naming exactly one person whose pronouns start "she", "he" or
-    /// "they" (with the next sentence of the same stretch when it names no one), a he or she word of another set.
-    /// Skipped when the sentence before names a person of that set, when the window holds a capitalised word that is
-    /// not a known name, not at a sentence's start and not after "the" (someone the files do not know), or a word of
-    /// <see cref="RoleNoun"/>. One finding a window.
+    /// The pronouns a reply gets wrong: in a sentence naming exactly one person with pronouns (a name a quote is said to
+    /// aside), the first he or she after the name, as a subject, of another set. Skipped when anyone else the pronoun may
+    /// stand for is near: a pronoun of that set before the name, or one of the person's own set in the sentence; a person
+    /// named before it (<see cref="Lookback"/>) whose pronouns are of that set or not known; a capitalised word in the
+    /// sentence that is not a known name, not at its start and not after "the" (someone the files do not know), or a
+    /// word of <see cref="RoleNoun"/>; or either of those last two in the sentence just before it. One finding a sentence.
     /// </summary>
     /// <param name="paragraphs">The reply's paragraphs.</param>
     /// <param name="names">The words that name each person.</param>
@@ -381,9 +439,13 @@ internal static partial class ReplyCheck
             string set = SetOf(wrong.Value);
             if (words.Any(m => m.Index < mentions[0].At && SetOf(m.Value) == set || own != "they" && SetOf(m.Value) == own))
                 continue;
-            if (Lookback(sentences, i).Any(b => Mentions(b, names).Any(m => Set(m.Person.Pronouns) == set)))
+            var back = Lookback(paragraphs, sentences, i, names);
+            if (back.Any(b => b.People.Any(m => Set(m.Pronouns) is not { } theirs || theirs == set)))
                 continue;
             if (UnknownCapital(text, mentions) || RoleNoun().IsMatch(text))
+                continue;
+            if (back.FirstOrDefault() is { } near && (UnknownCapital(near.Text, Mentions(near.Text, names))
+                                                      || RoleNoun().Matches(near.Text).Any(m => !m.Value.Equals("sir", StringComparison.OrdinalIgnoreCase))))
                 continue;
             yield return $"\"{wrong.Value}\" for {person.Name}, who is {person.Pronouns!.Trim()}: \"{Excerpt(text, wrong.Index)}\"";
         }
@@ -408,32 +470,55 @@ internal static partial class ReplyCheck
     static bool SubjectOnly(string word) => Bare(word) is "he" or "she";
 
     /// <summary>
-    /// The sentences before one that may hold whom its pronouns stand for. For a sentence in a quote, the quote's earlier
-    /// sentences and the paragraph's earlier quotes: a speaker's "he" stands for someone the speaker has named. For one
-    /// in narration, everything earlier in its paragraph and the whole paragraph before it.
+    /// The sentences before one that may hold whom its pronouns stand for, nearest first, each with the people it names
+    /// who may be meant. For a sentence in narration, everything earlier in its paragraph and the whole paragraph before
+    /// it. For one in a quote, the paragraph's earlier quoted sentences, the quotes of the paragraph before, and the last
+    /// sentence of the narration just before the quote, less whoever is speaking there (the name that starts it, a name
+    /// before a speech verb, or the quote's speaker): a speaker's "he" is never the speaker, and the narration that
+    /// leads into a quote names the speaker more often than anyone the quote speaks of ("From the doorway Dray says").
     /// </summary>
+    /// <param name="paragraphs">The reply's paragraphs.</param>
     /// <param name="sentences">The reply's sentences in order.</param>
     /// <param name="i">The sentence's place.</param>
-    static IEnumerable<string> Lookback(IReadOnlyList<Placed> sentences, int i)
+    /// <param name="names">The words that name each person.</param>
+    static List<(string Text, List<Person> People)> Lookback(IReadOnlyList<Paragraph> paragraphs, IReadOnlyList<Placed> sentences, int i, IReadOnlyDictionary<string, Person> names)
     {
         var here = sentences[i];
-        for (int j = i - 1; j >= 0; j--)
+        var back = new List<(string Text, List<Person> People)>();
+        for (int j = i - 1; j >= 0 && sentences[j].Paragraph >= here.Paragraph - 1; j--)
         {
             var before = sentences[j];
-            if (here.Quote ? before.Paragraph == here.Paragraph && before.Quote : before.Paragraph >= here.Paragraph - 1)
-                yield return before.Text;
-            if (before.Paragraph < here.Paragraph - 1)
-                yield break;
+            bool leadIn = here.Quote && before.Paragraph == here.Paragraph && !before.Quote && before.Segment == here.Segment - 1
+                          && (j + 1 == sentences.Count || sentences[j + 1].Segment != before.Segment || sentences[j + 1].Paragraph != before.Paragraph);
+            if (here.Quote && !before.Quote && !leadIn)
+                continue;
+            var people = Mentions(before.Text, names).Select(m => m.Person).ToList();
+            if (leadIn)
+            {
+                var paragraph = paragraphs[here.Paragraph];
+                var speaking = Mentions(before.Text, names).Where(m => m.At == 0 || SpeechVerbs.Contains(FirstWord(before.Text[(m.At + m.Length)..]) ?? ""))
+                    .Select(m => m.Person).Append(Starter(before.Text, names)).Append(SpeakerOf(paragraph, here.Segment, names)).ToHashSet();
+                people = people.Where(p => !speaking.Contains(p)).ToList();
+            }
+            back.Add((before.Text, people));
         }
+        return back;
     }
 
-    /// <summary>The set a person's pronouns start with: "she", "they" or "he"; null for anything else.</summary>
+    /// <summary>
+    /// The set of a person's pronouns, from their first word exactly: she, her, hers or herself is "she"; he, him, his or
+    /// himself is "he"; they, them, their, theirs or themselves is "they"; anything else (xe, hen, any) is null, so it is
+    /// never checked. "her/hers" is "she", not "he".
+    /// </summary>
     /// <param name="pronouns">The pronouns as the file gives them.</param>
-    internal static string? Set(string? pronouns)
-    {
-        string p = (pronouns ?? "").Trim().ToLowerInvariant();
-        return p.StartsWith("she", StringComparison.Ordinal) ? "she" : p.StartsWith("they", StringComparison.Ordinal) ? "they" : p.StartsWith("he", StringComparison.Ordinal) ? "he" : null;
-    }
+    internal static string? Set(string? pronouns) =>
+        (pronouns ?? "").Trim().ToLowerInvariant().Split('/', ',', ' ', ';')[0] switch
+        {
+            "she" or "her" or "hers" or "herself" => "she",
+            "he" or "him" or "his" or "himself" => "he",
+            "they" or "them" or "their" or "theirs" or "themselves" or "themself" => "they",
+            _ => null,
+        };
 
     /// <summary>The set of a he or she word.</summary>
     /// <param name="word">The word.</param>

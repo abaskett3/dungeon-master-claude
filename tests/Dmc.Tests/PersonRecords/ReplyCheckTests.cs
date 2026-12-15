@@ -48,7 +48,7 @@ public sealed class ReplyCheckTests
             """);
         Record("captain-emmajeen-kole", "Captain Emmajeen Kole", "she/her", """
             { "kind": "name", "from": "anyone", "word": "Kole", "source": "setup" },
-            { "kind": "usage", "from": "group: the militia", "word": "Captain", "source": "s1" },
+            { "kind": "usage", "from": "group: the militia", "word": "Captain", "never": ["Kibil Rornson"], "source": "s1" },
             { "kind": "usage", "from": "Kibil Rornson", "word": "Auntie", "source": "s1" }
             """);
         Record("pip-vance", "Pip Vance", "he/him", """
@@ -61,7 +61,10 @@ public sealed class ReplyCheckTests
                 { "name": "Watchman Hess", "pronouns": "she/her", "role": "militia watchman", "source": "setup" },
                 { "name": "Young Hess", "pronouns": "he/him", "role": "her younger brother", "source": "setup" },
                 { "name": "Elder Thessaly Rowan", "pronouns": "she/her", "role": "chair of the council", "source": "setup" },
-                { "name": "Healer Orla", "pronouns": "she/her", "role": "the healer", "source": "setup" }
+                { "name": "Healer Orla", "pronouns": "she/her", "role": "the healer", "source": "setup" },
+                { "name": "Bram", "pronouns": "he/him", "role": "carter", "source": "setup" },
+                { "name": "Wick", "role": "stable boy", "source": "setup" },
+                { "name": "Will Tanner", "pronouns": "he/him", "role": "boatwright", "source": "setup" }
               ]
             }
             """);
@@ -98,6 +101,7 @@ public sealed class ReplyCheckTests
         Assert.HasCount(0, found, string.Join("\n", found));
     }
 
+    /// <summary>Kibil's "Not Nytha Tam" (s9): his "Nytha" is Shale, so before Tam's name it is reported, with the speaker found from the narration before the quote.</summary>
     [TestMethod]
     public void KibilsNythaBeforeTamIsReported()
     {
@@ -106,6 +110,7 @@ public sealed class ReplyCheckTests
         Assert.AreEqual("\"Nytha Tam\" in Kibil Rornson's line: Kibil Rornson's \"Nytha\" is Shalefire Stoutheart, not Tam Birch", found[0]);
     }
 
+    /// <summary>The speaker is found from a speech verb after the quote, or carried over a line whose he is his; a line that names someone else between is not carried.</summary>
     [TestMethod]
     public void TheSpeakerIsFoundAfterTheQuoteOrCarriedOverAPronounLine()
     {
@@ -115,6 +120,7 @@ public sealed class ReplyCheckTests
         Clean("Kibil stares at the ceiling. \"Auntie saw Kibil.\" Hala nudges him. \"Not Nytha Tam.\"");
     }
 
+    /// <summary>A speaker's own word for the person, another speaker's, and a word for a place or a thing are not reported.</summary>
     [TestMethod]
     public void ARightNameFormIsNotReported()
     {
@@ -124,6 +130,7 @@ public sealed class ReplyCheckTests
         Clean("Tam laughs. \"The Captain's festival, sir.\"");
     }
 
+    /// <summary>A word a row says the speaker never uses for its person is reported, with the row's source.</summary>
     [TestMethod]
     public void ANeverWordIsReported()
     {
@@ -132,6 +139,7 @@ public sealed class ReplyCheckTests
         Assert.AreEqual("\"Private Rornsdottir\" in Kibil Rornson's line: Kibil Rornson never says it for Hala Rornsdottir (s9)", found[0]);
     }
 
+    /// <summary>The PC's lines are the player's, and a quote with no plain speaker is not checked.</summary>
     [TestMethod]
     public void ThePcsLinesAndLinesWithNoKnownSpeakerAreNotChecked()
     {
@@ -140,6 +148,7 @@ public sealed class ReplyCheckTests
         Clean("\"Not Nytha Tam.\"");
     }
 
+    /// <summary>Watchman Hess, she/her, as "he" in s4 and as "he's" in s1 is reported, with the sentence around the word.</summary>
     [TestMethod]
     public void HessAsHeIsReported()
     {
@@ -155,6 +164,7 @@ public sealed class ReplyCheckTests
         StringAssert.StartsWith(found[0], "\"he's\" for Watchman Hess, who is she/her");
     }
 
+    /// <summary>A right pronoun, or a sentence that names two people, is not reported.</summary>
     [TestMethod]
     public void ARightPronounOrTwoPeopleAreNotReported()
     {
@@ -162,6 +172,7 @@ public sealed class ReplyCheckTests
         Clean("Pip frowns. \"Hess and Kibil were up there, and he says he saw something.\"");
     }
 
+    /// <summary>A he or she that may stand for someone else is not reported: someone of that set named before, a role, an unknown name, a pronoun before the name, the person's own set beside it, or a name the line is said to.</summary>
     [TestMethod]
     public void SomeoneElseThePronounMayMeanIsNotReported()
     {
@@ -176,6 +187,7 @@ public sealed class ReplyCheckTests
         Clean("Orla huffs. \"You've had one on a cot since breakfast, Shale, and she's told me nothing.\"");
     }
 
+    /// <summary>Object and possessive pronouns are not checked: s2's "whoever's with him" and Rowan's "his" are left, as the gate found they could not be checked without false reports.</summary>
     [TestMethod]
     public void OnlyHeAndSheAreChecked()
     {
@@ -184,6 +196,7 @@ public sealed class ReplyCheckTests
         Clean("Then she says something quiet to Rowan, leaves the torch in his hand, and walks back.");
     }
 
+    /// <summary>"Hess", shared by Watchman Hess and Young Hess, is Watchman Hess while the Present line names her by her full name, and no one once it says only "Hess".</summary>
     [TestMethod]
     public void AShortNameSharedByTwoGoesToTheOneOnThePresentLine()
     {
@@ -193,6 +206,7 @@ public sealed class ReplyCheckTests
         Clean(line);
     }
 
+    /// <summary>A reply with four slips gets three findings.</summary>
     [TestMethod]
     public void AtMostThreeFindingsAreReported()
     {
@@ -201,11 +215,94 @@ public sealed class ReplyCheckTests
         Assert.HasCount(ReplyCheck.MostItems, Check(reply));
     }
 
+    /// <summary>A line whose quotation marks do not pair up, and a campaign with no records, are not checked.</summary>
     [TestMethod]
     public void UnpairedQuotesAndACampaignWithNoRecordsAreSkipped()
     {
         Clean("Kibil stares. \"Not Nytha Tam.\" And then \"Hawa");
         Directory.Delete(Path.Combine(_root, "records"), recursive: true);
         Clean("Kibil stares. \"Not Nytha Tam.\"");
+    }
+
+    /// <summary>Pronouns are read by their first word, so "her/hers" is she/her, not he, and a set the check does not know is never checked.</summary>
+    [TestMethod]
+    public void PronounsAreReadByTheirFirstWord()
+    {
+        Assert.AreEqual("she", ReplyCheck.Set("her/hers"));
+        Assert.AreEqual("she", ReplyCheck.Set("She/Her"));
+        Assert.AreEqual("he", ReplyCheck.Set("he/him"));
+        Assert.AreEqual("they", ReplyCheck.Set("they/them"));
+        Assert.IsNull(ReplyCheck.Set("hen"));
+        Assert.IsNull(ReplyCheck.Set("xe/xem"));
+        Assert.IsNull(ReplyCheck.Set(null));
+        string table = File.ReadAllText(Path.Combine(_root, "records", RecordArchives.MinorFile));
+        File.WriteAllText(Path.Combine(_root, "records", RecordArchives.MinorFile), table.Replace("\"name\": \"Watchman Hess\", \"pronouns\": \"she/her\"", "\"name\": \"Watchman Hess\", \"pronouns\": \"her/hers\""));
+        Clean("Pip frowns. \"And Hess was up there, and she says she saw something.\"");
+        Assert.HasCount(1, Check("Pip frowns. \"And Hess was up there, and he says he saw something.\""));
+    }
+
+    /// <summary>
+    /// A name in the possessive, a he or she of another set after the quote, or someone else named there, leaves the
+    /// speaker unknown; a he of the speaker's own set after it does not.
+    /// </summary>
+    [TestMethod]
+    public void APossessiveOrSomeoneElseAfterTheQuoteIsNotTheSpeaker()
+    {
+        Clean("Kibil's little sister tugs Shale's sleeve. \"Nytha Tam come too?\"");
+        Clean("\"Nytha Tam is here,\" says Kibil's sister.");
+        Clean("Kibil looks over at Hala. \"Nytha Tam come too?\" she asks.");
+        Clean("Kibil looks over. \"Nytha Tam come too?\" Hala grins.");
+        Clean("Kibil stares. \"Auntie saw Kibil.\" She giggles. \"Nytha Tam!\"");
+        Assert.HasCount(1, Check("Kibil stares at the ceiling. \"Not Nytha Tam.\" He takes a breath."));
+    }
+
+    /// <summary>
+    /// A never word is reported only as the row writes it and not after an article or a possessive, and a title or kin
+    /// word before another person's name ("Auntie Hala") is not a misnaming.
+    /// </summary>
+    [TestMethod]
+    public void ANeverWordMustBeTheRowsWordAndATitleBeforeANameIsNotReported()
+    {
+        var found = Check("Kibil grins. \"Captain says no.\"");
+        Assert.HasCount(1, found, string.Join("\n", found));
+        Assert.AreEqual("\"Captain\" in Kibil Rornson's line: Kibil Rornson never says it for Captain Emmajeen Kole (s1)", found[0]);
+        Clean("Kibil grins. \"The captain of the barge gave me a fish!\"");
+        Clean("Kibil grins. \"A Captain gave me a fish!\"");
+        Clean("Kibil grins. \"Auntie Hala says no.\"");
+    }
+
+    /// <summary>
+    /// In a quote, a man named in the narration that leads into it (not its speaker) or in the paragraph before may be
+    /// whom "he" means; so may someone whose pronouns the files do not give, a role, or an unknown name in the sentence
+    /// before.
+    /// </summary>
+    [TestMethod]
+    public void SomeoneNamedBeforeAQuoteOrWithNoPronounsMayBeMeant()
+    {
+        Clean("Pip glances at Bram's empty cot. \"Hess waited at the gate all night, but he never showed.\"");
+        Clean("\"Has Bram come back?\" Shale asks.\n\nPip shakes his head. \"Hess waited at the gate all night, but he never showed.\"");
+        Clean("Wick steps in from the rain. Hess looks up, and he shakes the water from his cloak.");
+        Clean("A man in a grey cloak steps through the door. Hess looks up as he sits.");
+        Clean("The stranger nods to Corwin by the gate. Hess looks up, and he nods back.");
+        // The narration that leads in names the speaker, who is never the quote's "he".
+        Assert.HasCount(1, Check("Pip shakes his head. \"Hess waited at the gate all night, but he never showed.\""));
+    }
+
+    /// <summary>A word that is someone's name but is followed at once by a subject pronoun names no one: "Will she hold?".</summary>
+    [TestMethod]
+    public void ANameWordBeforeAPronounIsNotAName() =>
+        Clean("The Gull groans against the dock. \"Will she hold?\" Kibil asks.");
+
+    /// <summary>A record is the PC's by the PC sheet's whole title, so a cousin who shares the PC's surname is not the PC.</summary>
+    [TestMethod]
+    public void OnlyThePcsWholeTitleMakesARecordThePcs()
+    {
+        Record("shalefire-stoutheart", "Shalefire Stoutheart", "he/him", "{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Shale\", \"source\": \"setup\" }");
+        Record("brannoc-stoutheart", "Brannoc Stoutheart", "he/him", "{ \"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Brannoc\", \"source\": \"setup\" }");
+        Directory.CreateDirectory(Path.Combine(_root, "character-sheets"));
+        File.WriteAllText(Path.Combine(_root, "character-sheets", "pc-shalefire-stoutheart.md"), "# Shalefire \"Shale\" Stoutheart\n");
+        var people = ReplyCheck.People(_root, RecordFiles.Read(_root));
+        Assert.IsTrue(people.Single(p => p.Name == "Shalefire Stoutheart").Pc);
+        Assert.IsFalse(people.Single(p => p.Name == "Brannoc Stoutheart").Pc);
     }
 }

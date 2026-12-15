@@ -53,7 +53,7 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     /// <inheritdoc />
     public string Summary => "Stop hook: redraw the player's map if its file changed, and check the reply's names and pronouns (exit 2 with a line if the file is refused or the reply slips)";
 
-    /// <summary>True: this runs in a hook, so any failure but a refused map file prints nothing and exits 0.</summary>
+    /// <summary>True: this runs in a hook, so any failure but a refused map file or a slip in the reply prints nothing and exits 0.</summary>
     public bool NeverFails => true;
 
     /// <summary>
@@ -64,16 +64,19 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     /// <param name="args">Ignored: the hook passes everything on standard input.</param>
     /// <param name="io">Standard input is the hook's JSON; standard error gets the line for a refused file and the line for a slip in the reply.</param>
     /// <returns>0, or 2 when the map file was refused or the reply slipped and no Stop hook was already active this turn.</returns>
-    // The refusal is the only failure handled here; anything else is swallowed by CommandLine (see NeverFails).
+    // A refused map file and a slip in the reply are the failures reported here. Any other failure of the drawing is
+    // swallowed here, so it costs the drawing and never the reply's check; anything else is swallowed by CommandLine
+    // (see NeverFails).
     public int Run(string[] args, Io io)
     {
         string input = io.InIsTerminal ? "" : io.In.ReadToEnd();
         bool active = StopHookActive(input);
         var lines = new List<string>();
-        string? path = MapRedraw.Pending(Root);
-        if (path is not null)
+        string? path = null;
+        try
         {
-            try
+            path = MapRedraw.Pending(Root);
+            if (path is not null)
             {
                 bool png = File.Exists(Path.Combine(Path.GetDirectoryName(path) ?? "", MapRedraw.PictureFile));
                 bool open = MapRedraw.NeedsOpening(path);
@@ -81,11 +84,15 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
                 if (open)
                     _open("file:///" + page.Replace(Path.DirectorySeparatorChar, '/').TrimStart('/'));
             }
-            catch (DmcException e)
-            {
-                lines.Add($"dmc redraw: {Path.GetFileName(path)} was not drawn, so the player's map is out of date: "
-                          + $"{e.Message.ReplaceLineEndings(" ").Trim()} Fix it now; if it is still refused it will be reported again when your next reply ends.");
-            }
+        }
+        catch (DmcException e) when (path is not null)
+        {
+            lines.Add($"dmc redraw: {Path.GetFileName(path)} was not drawn, so the player's map is out of date: "
+                      + $"{e.Message.ReplaceLineEndings(" ").Trim()} Fix it now; if it is still refused it will be reported again when your next reply ends.");
+        }
+        catch (Exception)
+        {
+            // Not drawn for another reason (no DMC folder, a file that cannot be read or written): silent, as before.
         }
         if (active)
             return 0;

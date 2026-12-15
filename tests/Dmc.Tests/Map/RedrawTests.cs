@@ -407,6 +407,7 @@ public sealed class RedrawTests
     /// <summary>A line of Pip's with "he" for Hess (s4).</summary>
     const string Slip = "Pip is out of breath. \"And Hess was up there with me, and he says he saw something go into the breath-hole.\"";
 
+    /// <summary>A slip in the hook's <c>last_assistant_message</c> is one line on standard error, with exit code 2.</summary>
     [TestMethod]
     public void ASlipInTheReplyIsOneLineAndExitCodeTwo()
     {
@@ -419,6 +420,7 @@ public sealed class RedrawTests
         StringAssert.EndsWith(result.Stderr.Trim(), "If a line is wrong, give the player the corrected line now; if it is right, end your turn without a word.");
     }
 
+    /// <summary>A right reply, a hook input with no reply, and a slip while <c>stop_hook_active</c> is true all exit 0 with nothing printed.</summary>
     [TestMethod]
     public void TheReplyCheckIsQuietWhenNothingIsWrongOrTheHookIsActive()
     {
@@ -431,6 +433,7 @@ public sealed class RedrawTests
         AssertSilent(Reply(Slip), "no active campaign");
     }
 
+    /// <summary>A refused map file and a slip in the same reply are two lines, with exit code 2.</summary>
     [TestMethod]
     public void ARefusedMapAndASlipAreTwoLines()
     {

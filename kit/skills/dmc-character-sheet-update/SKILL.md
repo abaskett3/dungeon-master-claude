@@ -16,7 +16,7 @@ A person whose record names a `"sheet"` has no Markdown sheet: their sheet is th
 - **PC or party member**: full sheet from `templates/pc-sheet.md`.
 - **An ally's or companion's sheet** starts with the template's `## Play card`, the only part resume reads: fill it from the rest of the sheet when the character joins the party. Anyone else's sheet leaves it out.
 - **Recurring NPC, antagonist, patron, rival, anyone with a stat block the party may face in combat or travel with**: sheet from `templates/npc-sheet.md`.
-- **Shopkeeper, guard, passer-by with a name**: one entry in `records/minor-npcs.json` (name, role, place, one distinguishing trait, attitude to the PC, when first met, and a source). Promote to a full sheet on their second meaningful appearance.
+- **Shopkeeper, guard, passer-by with a name**: one entry in `records/minor-npcs.json` (name, pronouns, role, place, one distinguishing trait, attitude to the PC, when first met, and a source). Promote to a full sheet on their second meaningful appearance.
 
 ## Updating
 

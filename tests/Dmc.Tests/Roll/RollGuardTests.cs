@@ -129,9 +129,12 @@ public sealed class RollGuardTests
         StringAssert.StartsWith(lines[2], "Ogre, damage: 2d10+4: [");
     }
 
-    /// <summary>--asked turns the guard off for the call, wherever it stands; alone, it prints the usage line.</summary>
+    /// <summary>
+    /// --asked rolls the one roll it comes with, wherever it stands; alone, it prints the usage line; with two rolls it
+    /// rolls nothing, so a refused batch rerun with it cannot roll DMC's own rolls again (code review of PR #389).
+    /// </summary>
     [TestMethod]
-    public void AskedRollsTheRoll()
+    public void AskedRollsTheOneRoll()
     {
         var result = Roll("--asked", "Shale, Dex save:1d20+4@DC13");
         Assert.AreEqual(0, result.ExitCode);
@@ -141,6 +144,51 @@ public sealed class RollGuardTests
         var alone = Roll("--asked");
         Assert.AreEqual(1, alone.ExitCode);
         Assert.AreEqual(DiceRoller.Usage, alone.Stdout.Trim());
+
+        var batch = Roll("--asked", "Ogre, rock:1d20+6@AC17", "Shale, Dex save:1d20+4@DC13");
+        Assert.AreEqual(1, batch.ExitCode);
+        Assert.AreEqual(RollCommand.AskedAlone, batch.Stdout.Trim());
+    }
+
+    /// <summary>
+    /// The longest name of anyone decides (code review of PR #389): a full name in the possessive is someone else's roll
+    /// though a shorter name row is followed by a space, and another person whose name starts with the PC's name row rolls.
+    /// </summary>
+    [TestMethod]
+    public void TheLongestNameOfAnyoneDecides()
+    {
+        General("- **The player also rolls for**: Kibil\n");
+        Record(Campaign, "shale-ironhand.json", "Shale Ironhand", "npc-shale-ironhand.md");
+        var result = Roll("Kibil Rornson's breath, fire snake Con save:1d20+1", "Shale Ironhand, attack:1d20+4", "Kibil Rornson, bite:1d20+6");
+        var lines = Lines(result);
+        Rolled(lines[0], "Kibil Rornson's breath, fire snake Con save");
+        Rolled(lines[1], "Shale Ironhand, attack");
+        Refused(lines[2], "Kibil Rornson, bite", "Kibil Rornson");
+    }
+
+    /// <summary>
+    /// A label with no comma that starts with a guarded person's possessive is their roll ("Shale's Dex save"); with a comma
+    /// the possessive is the effect and the roller follows it (code review of PR #389).
+    /// </summary>
+    [TestMethod]
+    public void APossessiveWithNoCommaIsThePersonsRoll()
+    {
+        General("- **The player also rolls for**: Kibil\n");
+        Refused(Roll("Shale's Dex save:1d20+4@DC13").Stdout.Trim(), "Shale's Dex save", "Shalefire Stoutheart");
+        Refused(Roll("Kibil's breath damage:4d6").Stdout.Trim(), "Kibil's breath damage", "Kibil Rornson");
+        Rolled(Roll("Kibil's breath, spear-carrier Dex save:1d20+1").Stdout, "Kibil's breath, spear-carrier Dex save");
+    }
+
+    /// <summary>A records-only campaign (standard 10) names no sheet in its records, so the PC's Markdown sheet's title finds the record.</summary>
+    [TestMethod]
+    public void ARowsOnlyCampaignFindsThePcBySheetTitle()
+    {
+        File.WriteAllText(Path.Combine(Campaign, "records", "shalefire-stoutheart.json"),
+            "{\"person\": \"Shalefire Stoutheart\", \"rows\": [{\"kind\": \"name\", \"from\": \"anyone\", \"word\": \"Shale\", \"source\": \"s1\"}]}");
+        Rolled(Roll("Shale, Dex save:1d20+4").Stdout, "Shale, Dex save");
+        Directory.CreateDirectory(Path.Combine(Campaign, "character-sheets"));
+        File.WriteAllText(Path.Combine(Campaign, "character-sheets", "pc-shalefire-stoutheart.md"), "# Shalefire Stoutheart\n\n- **Player character**\n");
+        Refused(Roll("Shale, Dex save:1d20+4").Stdout.Trim(), "Shale, Dex save", "Shalefire Stoutheart");
     }
 
     /// <summary>A companion on the "also rolls for" line is refused by a name row; off the line, they roll.</summary>
@@ -153,7 +201,9 @@ public sealed class RollGuardTests
         Refused(Roll("Kibil Rornson, Dex save:1d20+3").Stdout.Trim(), "Kibil Rornson, Dex save", "Kibil Rornson");
         Rolled(Roll("Kibil's breath, fire snake Con save:1d20+1").Stdout, "Kibil's breath, fire snake Con save");
 
-        // Several names, and a campaign's own line, which wins.
+        // The player's own line in any case, several names, and a campaign's own line, which wins.
+        General("- **The player also rolls for**: kibil\n");
+        Refused(Roll("Kibil, bite:1d20+6@AC13").Stdout.Trim(), "Kibil, bite", "Kibil Rornson");
         General("- **The player also rolls for**: Kole and Kibil.\n");
         Refused(Roll("Kole, Dex save:1d20+3").Stdout.Trim(), "Kole, Dex save", "Captain Emmajeen Kole");
         CampaignOptions("## Overrides for this campaign\n\n- **The player also rolls for**: none\n");
@@ -170,15 +220,18 @@ public sealed class RollGuardTests
     }
 
     /// <summary>
-    /// A campaign's overrides that say DMC rolls turn the guard off. Overrides that only mention rolls, as Highharvestide's
-    /// and Candles under Riverhold's do ("Shale's attack rolls: no AC stated"), leave it on (plan 382 corrected).
+    /// A campaign's overrides that give DMC every roll turn the guard off. Overrides that only mention rolls, as
+    /// Highharvestide's and Candles under Riverhold's do ("Shale's attack rolls: no AC stated"; plan 382 corrected), or
+    /// that give DMC one option's or one person's rolls (code review of PR #389), leave it on.
     /// </summary>
     [TestMethod]
-    public void OverridesThatSayDmcRollsTurnTheGuardOff()
+    public void OverridesThatGiveDmcEveryRollTurnTheGuardOff()
     {
         CampaignOptions("## Overrides for this campaign\n\n<!-- for example \"DMC rolls everything in this one\" -->\n\n"
                         + "- **Shale's attack rolls: no AC stated** (2026-11-11): ask for his attack rolls without the target AC.\n"
-                        + "- **Kibil's scout report is eyes and nose**: ask for both of Kibil's rolls at once.\n");
+                        + "- **Kibil's scout report is eyes and nose**: ask for both of Kibil's rolls at once.\n"
+                        + "- **NPCs, monsters and the world**: DMC rolls, all hidden\n"
+                        + "- DMC rolls Kibil's initiative\n");
         Refused(Roll("Shale, Dex save:1d20+4").Stdout.Trim(), "Shale, Dex save", "Shalefire Stoutheart");
 
         CampaignOptions("## Overrides for this campaign\n\n- DMC rolls everything in this one\n");

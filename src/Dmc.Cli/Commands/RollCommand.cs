@@ -17,6 +17,9 @@ public sealed class RollCommand(string? folder = null) : ICommand
     /// <summary>The option that turns the guard off for one call: the player asked DMC to make the roll (plan 382).</summary>
     public const string AskedOption = "--asked";
 
+    /// <summary>The line printed, with exit code 1 and nothing rolled, when <c>--asked</c> comes with more than one roll.</summary>
+    public const string AskedAlone = "dmc roll: --asked takes one roll, the one the player asked for: roll it alone, and the others without --asked";
+
     /// <inheritdoc />
     public string Name => "roll";
 
@@ -35,8 +38,8 @@ public sealed class RollCommand(string? folder = null) : ICommand
 
     /// <summary>
     /// The command with its random source and guard passed in, so a test can roll known bytes in a folder of its own: the
-    /// usage line when there are no dice, the help when <c>--help</c> or <c>-h</c> is among the arguments, otherwise one
-    /// line per argument. The guard is read only when an argument has a label and <c>--asked</c> is not given, so a bare
+    /// usage line when there are no dice, the help when <c>--help</c> or <c>-h</c> is among the arguments,
+    /// <see cref="AskedAlone"/> when <c>--asked</c> comes with more than one roll, otherwise one line per argument. The guard is read only when an argument has a label and <c>--asked</c> is not given, so a bare
     /// expression never reads a file.
     /// </summary>
     /// <param name="args">Dice expressions, each with an optional label and target, and <c>--asked</c> anywhere.</param>
@@ -61,6 +64,12 @@ public sealed class RollCommand(string? folder = null) : ICommand
         if (dice.Length == 0)
         {
             io.Out.WriteLine(DiceRoller.Usage);
+            return 1;
+        }
+        // --asked takes one roll, so a refused batch rerun with it cannot roll DMC's own rolls a second time (code review of PR #389).
+        if (asked && dice.Length > 1)
+        {
+            io.Out.WriteLine(AskedAlone);
             return 1;
         }
 

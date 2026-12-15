@@ -48,7 +48,7 @@ exactly as it always was.
 In a DMC folder's active campaign, a roll whose roller is someone the player rolls for (their PC, and anyone on the
 player options' "The player also rolls for" line) is not rolled: its line says so, the other arguments still roll,
 and the exit code is 1. The roller is the label's text before its first comma, so "Ogre, rock at Shale" is the ogre's.
---asked turns this off for the call: use it for a roll the player asked DMC to make, alone.
+--asked turns this off for one roll the player asked DMC to make, given alone; with more than one, nothing is rolled.
 """.Replace("\r\n", "\n");
 
     /// <summary>The target after the last "@": AC or DC in any case, and a whole number (group 1 is the kind, group 2 the number).</summary>

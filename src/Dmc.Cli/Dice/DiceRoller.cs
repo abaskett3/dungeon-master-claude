@@ -23,11 +23,11 @@ public readonly record struct RollOutcome(string Line, bool Rolled, long Total =
 public sealed partial class DiceRoller(IRandomBytes random)
 {
     /// <summary>The line printed, with exit code 1, when <c>dmc roll</c> is given nothing to roll.</summary>
-    public const string Usage = "usage: dmc roll [label:]<dice>[@AC<n>|@DC<n>] ...   e.g. 1d20+5 2d20kh1+5 \"Pip, shot:1d20+5@AC14\"";
+    public const string Usage = "usage: dmc roll [--asked] [label:]<dice>[@AC<n>|@DC<n>] ...   e.g. 1d20+5 2d20kh1+5 \"Pip, shot:1d20+5@AC14\"";
 
     /// <summary>What <c>dmc roll --help</c> prints, with "\n" line endings whatever the checkout's.</summary>
     public static readonly string Help = """
-usage: dmc roll [label:]<dice>[@AC<n>|@DC<n>] [...]
+usage: dmc roll [--asked] [label:]<dice>[@AC<n>|@DC<n>] [...]
 
 Rolls each argument and prints one line for it. The dice are NdS, with khK (keep the highest K) or klK (keep the
 lowest K) and a flat +M or -M: 1d20+5, 2d20kh1+5 (advantage), 2d20kl1+5 (disadvantage), 4d6kh3.
@@ -44,6 +44,11 @@ AC says hit or miss; DC says success or fail. Against an AC, a natural 20 on the
 kept one under advantage or disadvantage) hits and a natural 1 misses whatever the total, and the line says so:
 "hit (natural 20)". A check or a save has no automatic success or failure. Without a label or a target the line is
 exactly as it always was.
+
+In a DMC folder's active campaign, a roll whose roller is someone the player rolls for (their PC, and anyone on the
+player options' "The player also rolls for" line) is not rolled: its line says so, the other arguments still roll,
+and the exit code is 1. The roller is the label's text before its first comma, so "Ogre, rock at Shale" is the ogre's.
+--asked turns this off for the call: use it for a roll the player asked DMC to make, alone.
 """.Replace("\r\n", "\n");
 
     /// <summary>The target after the last "@": AC or DC in any case, and a whole number (group 1 is the kind, group 2 the number).</summary>
@@ -132,6 +137,18 @@ exactly as it always was.
     }
 
     /// <summary>
+    /// The label of a command-line argument: everything before its first colon, trimmed of spaces and tabs; null when it
+    /// has no colon. <see cref="RollArgument"/> and the roll guard (<see cref="RollGuard"/>, plan 382) both split it here, so
+    /// the guard reads the label the line prints.
+    /// </summary>
+    /// <param name="argument">One argument of <c>dmc roll</c>.</param>
+    public static string? LabelOf(string argument)
+    {
+        int colon = argument.IndexOf(':');
+        return colon < 0 ? null : argument[..colon].Trim(' ', '\t');
+    }
+
+    /// <summary>
     /// Roll one command-line argument: <c>[label:]dice[@AC&lt;n&gt;|@DC&lt;n&gt;]</c>. The label is everything before the
     /// first colon (so it may have spaces and commas but no colon), the target everything after the last <c>@</c>.
     /// An argument with neither is rolled by <see cref="Roll"/> exactly as it always was.
@@ -147,13 +164,11 @@ exactly as it always was.
         if (!argument.Contains(':') && !argument.Contains('@'))
             return Roll(argument);
 
-        string? label = null;
+        string? label = LabelOf(argument);
         string rest = argument;
-        int colon = argument.IndexOf(':');
-        if (colon >= 0)
+        if (label is not null)
         {
-            label = argument[..colon].Trim(' ', '\t');
-            rest = argument[(colon + 1)..];
+            rest = argument[(argument.IndexOf(':') + 1)..];
             if (label.Length == 0)
                 return Failed($"{Printable(argument)}: the label before ':' is empty (write label:dice, or just the dice)");
             if (label.AsSpan().IndexOfAny(LineBreaks) >= 0)
@@ -215,7 +230,7 @@ exactly as it always was.
     }
 
     /// <summary>The characters <see cref="string.ReplaceLineEndings()"/> treats as line breaks: LF, CR, FF, NEL, LS and PS.</summary>
-    static readonly char[] LineBreaks = ['\n', '\r', (char)0x0C, (char)0x85, (char)0x2028, (char)0x2029];
+    internal static readonly char[] LineBreaks = ['\n', '\r', (char)0x0C, (char)0x85, (char)0x2028, (char)0x2029];
 
     /// <summary>
     /// The expression as it is echoed in an error line: line breaks are written out (as a backslash and a letter),

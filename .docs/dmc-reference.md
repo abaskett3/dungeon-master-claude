@@ -64,7 +64,7 @@ dmc: unknown command "foo" (try roll, context-check, map, redraw, pdf, digest, c
 ## roll
 
 ```
-dmc roll [label:]<dice>[@AC<n>|@DC<n>] [...]
+dmc roll [--asked] [label:]<dice>[@AC<n>|@DC<n>] [...]
 dmc roll --help
 ```
 
@@ -98,7 +98,7 @@ xyz: not a dice expression (try 1d20+5, 2d20kh1, 4d6kh3)
 2d6kh3: cannot keep 3 of 2 dice
 ```
 
-With no argument, it prints `usage: dmc roll [label:]<dice>[@AC<n>|@DC<n>] ...   e.g. 1d20+5 2d20kh1+5 "Pip, shot:1d20+5@AC14"` on stdout and exits 1. `--help` (or `-h`) prints the longer help and exits 0. If the random source cannot be read, it prints `dmc roll: cannot read /dev/urandom, no dice rolled` and exits 2.
+With no argument, or `--asked` alone, it prints `usage: dmc roll [--asked] [label:]<dice>[@AC<n>|@DC<n>] ...   e.g. 1d20+5 2d20kh1+5 "Pip, shot:1d20+5@AC14"` on stdout and exits 1. `--help` (or `-h`) prints the longer help and exits 0. If the random source cannot be read, it prints `dmc roll: cannot read /dev/urandom, no dice rolled` and exits 2.
 
 ### Label and target
 
@@ -118,6 +118,27 @@ Krag, damage: 2d6+4: [3, 5] +4 = 12
 - The bare syntax is untouched: an argument with no colon and no `@` prints exactly the line it always did.
 
 CLAUDE.md § Dice has DMC call `dmc roll` with a label and target on every roll it makes and paste the line unchanged. If a campaign's house rule changes a verdict, DMC pastes the line unchanged and states the ruling after it, because `dmc` follows strict 5e.
+
+### The player's dice
+
+`dmc roll` refuses a roll of the player's dice (plan 382, issue #265). In a DMC folder (found as other commands find it), with an active campaign that is not closed and has records, it guards:
+
+- **The PC**: the record of the campaign's own `records/` whose `sheet` is `pc-*`, unless the player options' `Player's character and party checks` value starts `DMC rolls`.
+- **Each person on the player options' `The player also rolls for` line** (names separated by commas or `and`; `none` by default), found among the same records as a label is.
+
+The options are read from the campaign's `player-options.md`, then `adventures/player-options.md`, a `- **Label**: value` line outside comments, ignoring case (`PlayerOptions`, the one reader of a player option). If the campaign's `## Overrides for this campaign` says `DMC rolls` anywhere outside comments, nothing is guarded. The records of a campaign it continues do not count.
+
+**Whose roll it is**: the label's text before its first comma. It is a guarded person's roll when that text starts with their full name or one of their `name` rows, as whole words, case kept, and not followed by `'s`. Usage and relationship rows ("Sir", "Private", "son") never count. So `Shale, Dex save` is the PC's roll, and `Ogre, rock at Shale`, `Kibil's breath, fire snake Con save` and `Shalebreaker, attack` are not.
+
+A refused roll draws no dice. Its line takes the roll's place, the other arguments still roll, and the exit code is 1:
+
+```
+$ dmc roll "Ogre, rock:1d20+6@AC17" "Shale, Dex save:1d20+4@DC13"
+Ogre, rock: 1d20+6: [11] +6 = 17 vs AC 17, hit
+Shale, Dex save: not rolled: Shalefire Stoutheart's dice are the player's. Ask them; if they asked you, roll that one alone with --asked. A roll of someone else's that names Shalefire Stoutheart starts its label with its roller.
+```
+
+`--asked`, anywhere among the arguments, turns the guard off for that call: DMC uses it for a roll the player asked it to make ("roll it for me"), alone. Anything the guard cannot tell rolls as before: no DMC folder, no active campaign, a closed one, no records, a file that cannot be read, a label over more than one line, or a bare expression (which reads no file).
 
 ## map
 

@@ -126,6 +126,12 @@ By default you roll for your own character and for party checks, and DMC rolls f
 
 Answer with the totals ("18 and 4"), or show your working ("12+6=18 and 3+1=4"). DMC reads natural 20s and 1s from your working, or from a total that equals 20 or 1 plus the modifier. Say "roll it for me" when you would rather DMC rolled one.
 
+DMC's dice roller refuses a roll of your character's dice that you did not ask for, so DMC cannot slip one into a batch of its own rolls; it asks you instead. If you roll for a companion too, add them to your player options (`adventures/player-options.md`, under `## Dice`), for example:
+
+```
+- **The player also rolls for**: Kibil
+```
+
 DMC's own rolls come from `dmc roll`. With the default options, each is shown on its own line, exactly as `dmc` printed it, with a label, the dice, the total, the target and the result:
 
 ```

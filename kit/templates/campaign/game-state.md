@@ -42,7 +42,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 ## Combat tracker
 
 <!--
-While combat is running, replace "No combat in progress." with this block. Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
+While combat is running, replace "No combat in progress." with this block. A Large or bigger creature's Combatant cell ends with its size: "Spear-carrier a (Large)". Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
 
 - **Round**: 1
 - **Current turn**: (name): movement 0 ft used, 30 ft left; action, bonus action, reaction and object interaction unused

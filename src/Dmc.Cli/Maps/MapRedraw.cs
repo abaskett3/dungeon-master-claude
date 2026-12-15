@@ -54,10 +54,9 @@ public static class MapRedraw
     /// <returns>The full path of the map file, or null.</returns>
     public static string? Pending(string root)
     {
-        string? campaign = PlainName(ReadLines(Path.Combine(root, "adventures", ".active-campaign")).FirstOrDefault());
-        if (campaign is null || Campaign.ClosedCampaign.IsClosed(Path.Combine(root, "adventures", campaign)))
+        if (CampaignFolder(root) is not { } campaign)
             return null;
-        string maps = Path.Combine(root, "adventures", campaign, "maps");
+        string maps = Path.Combine(campaign, "maps");
         string data = Path.Combine(maps, DataFile);
         string live = Path.Combine(maps, LiveFile);
         if (!File.Exists(data))
@@ -80,6 +79,16 @@ public static class MapRedraw
                 return source;
         }
         return null;
+    }
+
+    /// <summary>The active campaign's folder, or null when there is no active campaign or it is closed (nothing is drawn or checked in it).</summary>
+    /// <param name="root">The DMC folder, the folder that holds <c>adventures/</c>.</param>
+    public static string? CampaignFolder(string root)
+    {
+        string? campaign = PlainName(ReadLines(Path.Combine(root, "adventures", ".active-campaign")).FirstOrDefault());
+        if (campaign is null || Campaign.ClosedCampaign.IsClosed(Path.Combine(root, "adventures", campaign)))
+            return null;
+        return Path.Combine(root, "adventures", campaign);
     }
 
     /// <summary>

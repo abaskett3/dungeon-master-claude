@@ -489,6 +489,18 @@ public sealed partial class ToolkitTests
         var again = RunHook(hook, BinDmc.Published, _ => StopInput(true), Edited("Broken", refused: true));
         Assert.AreEqual(0, again.ExitCode, again.ToString());
         Assert.AreEqual("", again.Stdout + again.Stderr);
+
+        // A fight map that disagrees with the Combat tracker (plan 383): one line and exit 2 the same way.
+        Action<string> fight = project =>
+        {
+            Campaign("fight")(project);
+            Map.FightFixtures.Write(Path.Combine(project, "adventures", "test"), Map.FightFixtures.GameState(),
+                Map.FightFixtures.BarnMap(("initiative", null), ("current", null)));
+        };
+        var disagrees = RunHook(hook, BinDmc.Published, _ => StopInput(false), fight);
+        Assert.AreEqual(2, disagrees.ExitCode, disagrees.ToString());
+        Assert.HasCount(1, disagrees.StderrLines, disagrees.ToString());
+        StringAssert.StartsWith(disagrees.Stderr, "dmc redraw: the map and the Combat tracker disagree: the map has no turn order");
     }
 
     [TestMethod]

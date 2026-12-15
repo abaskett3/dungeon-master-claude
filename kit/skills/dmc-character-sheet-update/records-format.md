@@ -4,11 +4,13 @@ Each person has one record, `records/<name>.json` in the campaign folder: the na
 characters a hyphen (`records/hessa-kettering.json`). It holds the words people use for them, the relationships that
 name them, and what they cannot do. Read it before you change it; change it with Edit, and create a new one with
 Write. `dmc` checks every record right after each edit and refuses a bad one in one line: fix it, or put it back as it
-was, before you reply. `dmc records show <campaign> <name>` prints a record as text.
+was, before you reply. `dmc records show <campaign> <name>` prints a record as text. `pronouns` are the person's own; `dmc` checks your
+replies against them.
 
 ```json
 {
   "person": "Hessa Kettering",
+  "pronouns": "she/her",
   "rows": [
     { "kind": "name", "from": "anyone", "word": "Hessa", "source": "setup" },
     { "kind": "usage", "from": "Pim Kettering", "word": "Mam", "when": "when she is frightened", "source": "s5.1" },
@@ -133,7 +135,7 @@ Minor NPCs are one entry each in `records/minor-npcs.json`, which `dmc records s
 {
   "notes": [],
   "minor": [
-    { "name": "Old Tob", "role": "ferryman", "where": "the south landing", "trait": "hums sea songs", "attitude": "wary", "met": "s1.1", "source": "s1.1" }
+    { "name": "Old Tob", "pronouns": "he/him", "role": "ferryman", "where": "the south landing", "trait": "hums sea songs", "attitude": "wary", "met": "s1.1", "source": "s1.1" }
   ]
 }
 ```

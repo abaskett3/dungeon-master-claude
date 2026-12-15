@@ -30,7 +30,11 @@ internal sealed record ArchiveRecord(string FileName, string? Person, string? Ar
 /// <param name="Met">When they were first met.</param>
 /// <param name="Source">The scene, the player's words, <c>setup</c> or <c>inference</c>.</param>
 /// <param name="Problems">What is wrong with the entry's shape.</param>
-internal sealed record MinorRow(string? Name, string? Role, string? Where, string? Trait, string? Attitude, string? Met, string? Source, IReadOnlyList<string> Problems);
+internal sealed record MinorRow(string? Name, string? Role, string? Where, string? Trait, string? Attitude, string? Met, string? Source, IReadOnlyList<string> Problems)
+{
+    /// <summary>Their pronouns (<c>she/her</c>, plan 384); null when the entry gives none.</summary>
+    public string? Pronouns { get; init; }
+}
 
 /// <summary>
 /// The minor table, <c>records/minor-npcs.json</c> (spec 036 T042, the player's ruling of 2026-11-28): one entry a person
@@ -76,7 +80,7 @@ internal static partial class RecordArchives
     static readonly string[] TableKeys = ["notes", "minor"];
 
     /// <summary>The keys of a minor table's entry.</summary>
-    static readonly string[] RowKeys = ["name", "role", "where", "trait", "attitude", "met", "source"];
+    static readonly string[] RowKeys = ["name", "pronouns", "role", "where", "trait", "attitude", "met", "source"];
 
     /// <summary>An archive's file name: a sheet's name with <c>-history</c> before <c>.md</c>.</summary>
     [GeneratedRegex(@"^(?:pc|npc)-[^/\\]+-history\.md$", RegexOptions.CultureInvariant)]
@@ -145,10 +149,10 @@ internal static partial class RecordArchives
     {
         if (element.ValueKind != JsonValueKind.Object)
             return new MinorRow(null, null, null, null, null, null, null, ["must be an object"]);
-        var problems = RecordFiles.UnknownKeys(element, RowKeys, "an entry has name, role, where, trait, attitude, met, source");
+        var problems = RecordFiles.UnknownKeys(element, RowKeys, "an entry has name, pronouns, role, where, trait, attitude, met, source");
         RecordFiles.TextFields(element, RowKeys, problems);
         string? S(string key) => RecordFiles.String(element, key);
-        return new MinorRow(S("name"), S("role"), S("where"), S("trait"), S("attitude"), S("met"), S("source"), problems);
+        return new MinorRow(S("name"), S("role"), S("where"), S("trait"), S("attitude"), S("met"), S("source"), problems) { Pronouns = S("pronouns") };
     }
 
     /// <summary>
@@ -267,14 +271,19 @@ internal static partial class RecordArchives
             lines.Add("");
             lines.Add(note);
         }
-        var columns = sources ? [.. Columns, "Source"] : Columns;
+        // The Pronouns column (plan 384) is printed once any entry has pronouns, so a table from before it prints as it did.
+        bool pronouns = table.Rows.Any(r => !string.IsNullOrWhiteSpace(r.Pronouns));
+        string[] columns = pronouns ? [Columns[0], "Pronouns", .. Columns[1..]] : Columns;
+        if (sources)
+            columns = [.. columns, "Source"];
         lines.Add("");
         lines.Add("| " + string.Join(" | ", columns) + " |");
         lines.Add("|" + string.Concat(columns.Select(_ => "---|")));
         static string Cell(string? text) => (text ?? "").Replace("|", "\\|", StringComparison.Ordinal).Replace('\n', ' ').Trim();
         foreach (var row in table.Rows)
         {
-            string?[] cells = [row.Name, row.Role, row.Where, row.Trait, row.Attitude, row.Met];
+            string?[] cells = pronouns ? [row.Name, row.Pronouns, row.Role, row.Where, row.Trait, row.Attitude, row.Met]
+                                       : [row.Name, row.Role, row.Where, row.Trait, row.Attitude, row.Met];
             if (sources)
                 cells = [.. cells, row.Source];
             lines.Add("| " + string.Join(" | ", cells.Select(Cell)) + " |");

@@ -99,6 +99,21 @@ public sealed class RecordArchivesTests
         CollectionAssert.Contains(lines, "| Old Tob | ferryman | the south landing | hums sea songs | wary | s1.1 |");
     }
 
+    /// <summary>
+    /// An entry's pronouns (plan 384) add a Pronouns column after the name, once any entry has them; the prompt hook's
+    /// line gives them in brackets after the name.
+    /// </summary>
+    [TestMethod]
+    public void PronounsPrintAfterTheName()
+    {
+        SheetFixtures.Put(_folder, RecordArchives.MinorFile, Minor.Replace("\"name\": \"Old Tob\",", "\"name\": \"Old Tob\", \"pronouns\": \"he/him\","));
+        var lines = RecordArchives.Print(RecordFiles.Read(Root).Minor!, sources: false);
+        CollectionAssert.Contains(lines, "| Name | Pronouns | Role | Where | Distinguishing trait or voice | Attitude to the PC | First met |");
+        CollectionAssert.Contains(lines, "| Old Tob | he/him | ferryman | the south landing | hums sea songs | wary | s1.1 |");
+        var hook = global::Dmc.Retrieval.SheetReminder.MinorRows(Root);
+        StringAssert.StartsWith(hook.Single(r => r.Name == "Old Tob").Line, "- **Old Tob** (he/him): ferryman");
+    }
+
     [TestMethod]
     public void TheirBreaksAreRefused()
     {

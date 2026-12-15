@@ -21,7 +21,7 @@ public sealed class ContextCheckBlackBoxTests : ContextCheckContract
     protected override ProcessResult ContextCheck(string stdin) => DmcRunner.BlackBox(["context-check"], stdin);
 }
 
-/// <summary>Cases the script's tests do not cover: where the thresholds fall, and odd shapes in a real log.</summary>
+/// <summary>Cases the script's tests do not cover: where the bands fall, the player's Break offer line (plan 380), and odd shapes in a real log.</summary>
 [TestClass]
 public sealed class ContextCheckEdgeTests
 {
@@ -84,13 +84,17 @@ public sealed class ContextCheckEdgeTests
     /// <summary>The player's words that ask for a resume instead of the slash command.</summary>
     static string TypedResume => User("Resume campaign.");
 
-    /// <summary>The line starts at exactly 150,000 tokens and not one token before.</summary>
+    /// <summary>
+    /// With no baseline known, the line starts at exactly the default growth, 150,000 tokens, and not one token before; it
+    /// names the Break offer setting (plan 380).
+    /// </summary>
     [TestMethod]
-    public void TheReminderStartsExactlyAtTheThreshold()
+    public void TheReminderStartsExactlyAtTheGrowth()
     {
         Assert.AreEqual("", BreakReminder.For(149999));
         Assert.AreEqual("Context 150k is large, break due since 150k: at the next break point, offer a full save (`/dmc-campaign-full-save`) and a fresh "
-                        + "session, unless the player has declined since 150k.", BreakReminder.For(150000));
+                        + "session, unless the player has declined since 150k. Set it with the player options' Break offer line: a size such as 150k, or off.",
+                        BreakReminder.For(150000));
     }
 
     /// <summary>The band named changes exactly at each 50,000-token step from the first band.</summary>
@@ -103,22 +107,158 @@ public sealed class ContextCheckEdgeTests
         StringAssert.Contains(BreakReminder.For(1000000), "Context 1000k is large, break due since 1000k");
     }
 
-    // The first band is the larger of 150k and the baseline plus 40k (the margin stays 40k, spec 016 FR-020); the bands
-    // then rise every 50k from there, so a declined offer is repeated at the next one, as before.
-    /// <summary>The first band is the baseline plus 40,000, never below 150,000.</summary>
+    // The first band is the baseline plus the growth, with no floor (plan 380, issue #384); the bands then rise every 50k
+    // from there, so a declined offer is repeated at the next one, as before.
+    /// <summary>
+    /// The first band is the baseline plus the growth, whatever the baseline: plan 380's done line, Highharvestide s16's
+    /// 131k resume, gives no line at 270k and a line at 281k.
+    /// </summary>
     [TestMethod]
-    public void TheFirstBandIsRelativeToTheBaselineWithA150kFloor()
+    public void TheFirstBandIsTheBaselinePlusTheGrowth()
     {
         Assert.AreEqual(150000, BreakReminder.FirstBand(0));
-        Assert.AreEqual(150000, BreakReminder.FirstBand(31000), "a small baseline keeps the floor");
-        Assert.AreEqual(150000, BreakReminder.FirstBand(110000), "baseline + 40k is exactly the floor");
-        Assert.AreEqual(182000, BreakReminder.FirstBand(142000), "the resume of issue 35, 142k");
+        Assert.AreEqual(150000, BreakReminder.FirstBand(-5), "a baseline below 0 counts as 0");
+        Assert.AreEqual(181000, BreakReminder.FirstBand(31000), "a small baseline has no floor to keep");
+        Assert.AreEqual(292000, BreakReminder.FirstBand(142000), "the resume of issue 35, 142k");
 
-        Assert.AreEqual("", BreakReminder.For(181999, baseline: 142000));
-        StringAssert.Contains(BreakReminder.For(182000, baseline: 142000), "break due since 182k");
-        StringAssert.Contains(BreakReminder.For(231999, baseline: 142000), "break due since 182k");
-        StringAssert.Contains(BreakReminder.For(232000, baseline: 142000), "break due since 232k");
-        StringAssert.Contains(BreakReminder.For(230000, baseline: 142000), "Context 230k is large");
+        Assert.AreEqual("", BreakReminder.For(270000, baseline: 131000), "s16 offered at 171k; it now waits for 281k");
+        Assert.AreEqual("", BreakReminder.For(280999, baseline: 131000));
+        StringAssert.Contains(BreakReminder.For(281000, baseline: 131000), "break due since 281k");
+        StringAssert.Contains(BreakReminder.For(330999, baseline: 131000), "break due since 281k");
+        StringAssert.Contains(BreakReminder.For(331000, baseline: 131000), "Context 331k is large, break due since 331k");
+    }
+
+    /// <summary>A growth the player set moves the first band; the later bands stay 50,000 apart.</summary>
+    [TestMethod]
+    public void ThePlayersGrowthMovesTheFirstBand()
+    {
+        Assert.AreEqual(231000, BreakReminder.FirstBand(131000, 100000));
+        Assert.AreEqual("", BreakReminder.For(230999, 131000, 100000));
+        StringAssert.Contains(BreakReminder.For(231000, 131000, 100000), "break due since 231k");
+        StringAssert.Contains(BreakReminder.For(281000, 131000, 100000), "break due since 281k");
+        Assert.AreEqual("", BreakReminder.For(430999, 131000, 300000));
+        StringAssert.Contains(BreakReminder.For(431000, 131000, 300000), "break due since 431k");
+        Assert.AreEqual(481000, BreakReminder.BandOf(500000, 131000, 300000));
+    }
+
+    /// <summary>With the offer off (a null growth), no size prints the line.</summary>
+    [TestMethod]
+    public void OffPrintsNoLineAtAnySize()
+    {
+        Assert.AreEqual("", BreakReminder.For(150000, 0, null));
+        Assert.AreEqual("", BreakReminder.For(1000000, 131000, null));
+    }
+
+    /// <summary>A player options file with these lines in a new DMC folder; the path of the folder.</summary>
+    /// <param name="general">The lines of <c>adventures/player-options.md</c>, or null for no file.</param>
+    /// <param name="campaign">The lines of the active campaign's <c>player-options.md</c>, or null for no file.</param>
+    /// <param name="active">False to leave <c>adventures/.active-campaign</c> out, so no campaign is active.</param>
+    string OptionsFolder(string? general, string? campaign = null, bool active = true)
+    {
+        string folder = DmcFolders.MakeDmcFolder(Path.Combine(_folder, "dmc"));
+        string adventures = Path.Combine(folder, "adventures");
+        Directory.CreateDirectory(Path.Combine(adventures, "rorn"));
+        if (active)
+            File.WriteAllText(Path.Combine(adventures, ".active-campaign"), "rorn\n");
+        if (general is not null)
+            File.WriteAllText(Path.Combine(adventures, "player-options.md"), general);
+        if (campaign is not null)
+            File.WriteAllText(Path.Combine(adventures, "rorn", "player-options.md"), campaign);
+        return folder;
+    }
+
+    /// <summary>The growth the hook reads for a DMC folder, given as the hook's <c>cwd</c>.</summary>
+    static long? GrowthIn(string folder) => BreakReminder.GrowthOf(new JsonObject { ["cwd"] = folder }.ToJsonString(), null);
+
+    /// <summary>The Break offer line of the template as shipped reads as the default, 150k; its comment's "off" is not read.</summary>
+    [TestMethod]
+    public void TheTemplatesLineReadsAsTheDefault()
+    {
+        string template = File.ReadAllText(Path.Combine(TestEnv.Root, "kit", "templates", "player-options.md"));
+        StringAssert.Contains(template, "- **Break offer**:");
+        Assert.AreEqual(150000, GrowthIn(OptionsFolder(template)));
+    }
+
+    /// <summary>The campaign's own line wins over the general file's.</summary>
+    [TestMethod]
+    public void TheCampaignsLineWinsOverTheGeneralOne()
+    {
+        string folder = OptionsFolder("- **Break offer**: 300k\n", "## Overrides for this campaign\n\n- **Break offer**: off\n");
+        Assert.IsNull(GrowthIn(folder));
+        File.WriteAllText(Path.Combine(folder, "adventures", "rorn", "player-options.md"), "- **Break offer**: 100k\n");
+        Assert.AreEqual(100000, GrowthIn(folder));
+        File.WriteAllText(Path.Combine(folder, "adventures", "rorn", "player-options.md"), "- **Recap at session start**: short\n");
+        Assert.AreEqual(300000, GrowthIn(folder), "a campaign file with no line leaves the general one");
+    }
+
+    /// <summary>Off, never and none turn the offer off, as the value's first word, in any case.</summary>
+    [TestMethod]
+    [DataRow("off")]
+    [DataRow("Never")]
+    [DataRow("NONE, I'll ask")]
+    [DataRow("off <!-- was 150k -->")]
+    public void OffNeverAndNoneTurnTheOfferOff(string value) =>
+        Assert.IsNull(GrowthIn(OptionsFolder($"- **Break offer**: {value}\n")));
+
+    /// <summary>A size in thousands sets the growth; zero, junk and a size with no k give the default, so a mistyped value never silences the offer.</summary>
+    [TestMethod]
+    [DataRow("300k", 300000L)]
+    [DataRow("after 100K of play", 100000L)]
+    [DataRow("once the conversation has grown 150k past where the resume left it", 150000L)]
+    [DataRow("0k", 150000L)]
+    [DataRow("big", 150000L)]
+    [DataRow("200000", 150000L)]
+    [DataRow("1.5k", 150000L)]
+    [DataRow("", 150000L)]
+    public void ASizeSetsTheGrowthAndAnythingElseIsTheDefault(string value, long growth) =>
+        Assert.AreEqual(growth, GrowthIn(OptionsFolder($"- **Break offer**: {value}\n")));
+
+    /// <summary>The line is found with spaces around it and in any case; a line inside a comment is not read.</summary>
+    [TestMethod]
+    public void TheLineIsFoundWithSpacesAndInAnyCaseButNotInAComment()
+    {
+        Assert.AreEqual(200000, GrowthIn(OptionsFolder("  -  **break OFFER**:   200k  \n")));
+        Assert.AreEqual(150000, GrowthIn(OptionsFolder("<!--\n- **Break offer**: off\n-->\n")));
+    }
+
+    /// <summary>A missing file, a missing line, no active campaign and a folder that is not a DMC folder all give the default.</summary>
+    [TestMethod]
+    public void NoFileNoLineNoCampaignOrNoFolderGiveTheDefault()
+    {
+        Assert.AreEqual(150000, GrowthIn(OptionsFolder(null)), "no options file at all");
+        Directory.Delete(Path.Combine(_folder, "dmc"), recursive: true);
+        Assert.AreEqual(150000, GrowthIn(OptionsFolder("- **Recap at session start**: short\n")), "a file with no Break offer line");
+        Directory.Delete(Path.Combine(_folder, "dmc"), recursive: true);
+        Assert.AreEqual(200000, GrowthIn(OptionsFolder("- **Break offer**: 200k\n", "- **Break offer**: off\n", active: false)),
+            "no active campaign: the general file alone");
+        Assert.AreEqual(150000, GrowthIn(_folder), "not a DMC folder");
+        Assert.AreEqual(150000, BreakReminder.GrowthOf("{}", null), "no cwd and no project folder");
+    }
+
+    /// <summary>
+    /// End to end, the hook's break line follows the player's setting: off prints no line while the hook's other parts
+    /// still print (the out-of-character line), and a size moves the band.
+    /// </summary>
+    [TestMethod]
+    public void TheHookFollowsTheSetting()
+    {
+        string log = Write(Command("resume-campaign"), Assistant(131000), User(), Assistant(290000));
+        string Run(string folder, string prompt = "go on") => DmcRunner.InProcess(["context-check"],
+            new JsonObject { ["transcript_path"] = log, ["cwd"] = folder, ["prompt"] = prompt }.ToJsonString()).Stdout;
+
+        string folder = OptionsFolder("- **Break offer**: off\n");
+        string off = Run(folder, "ooc: how many hit points do I have?");
+        Assert.IsFalse(off.Contains("break due", StringComparison.Ordinal), off);
+        string ooc = OocReminder.For(new JsonObject { ["prompt"] = "ooc: how many hit points do I have?" }.ToJsonString());
+        Assert.IsTrue(ooc.Length > 0, "the message is out of character");
+        Assert.AreEqual(ooc, off.Trim(), "the out-of-character line still prints, alone");
+
+        File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 100k\n");
+        StringAssert.StartsWith(Run(folder), "Context 290k is large, break due since 281k:");
+        File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 150k\n");
+        StringAssert.StartsWith(Run(folder), "Context 290k is large, break due since 281k:");
+        File.WriteAllText(Path.Combine(folder, "adventures", "player-options.md"), "- **Break offer**: 200k\n");
+        Assert.AreEqual("", Run(folder).Trim());
     }
 
     /// <summary>The size and baseline of the log at this path: what the hook works from.</summary>
@@ -397,28 +537,29 @@ public sealed class ContextCheckEdgeTests
             Assistant(60000), User(), Assistant(150000))));
     }
 
-    // The reminder end to end: a resume that settles above 150k moves the first band up with it.
-    /// <summary>A resume that settles above 150,000 moves the first band and every band after it up.</summary>
+    // The reminder end to end: the first band is wherever the resume settled plus the growth (plan 380).
+    /// <summary>The first band and every band after it start 150,000 past where the resume settled, high or low.</summary>
     [TestMethod]
-    public void ABaselineAbove150kMovesTheFirstBandUp()
+    public void TheFirstBandStartsTheGrowthPastTheResume()
     {
         string Run(params string[] lines) => DmcRunner.InProcess(["context-check"],
             new JsonObject { ["transcript_path"] = Write(lines) }.ToJsonString()).Stdout.Trim();
 
         string[] loaded = [Command("resume-campaign"), Assistant(165000), User()];
-        Assert.AreEqual("", Run([.. loaded, Assistant(204999)]), "165k + 40k = 205k is where the first band starts");
-        StringAssert.StartsWith(Run([.. loaded, Assistant(205000)]), "Context 205k is large, break due since 205k:");
-        StringAssert.StartsWith(Run([.. loaded, Assistant(250000)]), "Context 250k is large, break due since 205k:");
-        StringAssert.StartsWith(Run([.. loaded, Assistant(255000)]), "Context 255k is large, break due since 255k:");
+        Assert.AreEqual("", Run([.. loaded, Assistant(314999)]), "165k + 150k = 315k is where the first band starts");
+        StringAssert.StartsWith(Run([.. loaded, Assistant(315000)]), "Context 315k is large, break due since 315k:");
+        StringAssert.StartsWith(Run([.. loaded, Assistant(364999)]), "Context 364k is large, break due since 315k:");
+        StringAssert.StartsWith(Run([.. loaded, Assistant(365000)]), "Context 365k is large, break due since 365k:");
 
-        // A resume that settles low keeps the 150k floor.
-        StringAssert.StartsWith(Run(Command("resume-campaign"), Assistant(60000), User(), Assistant(150000)),
-            "Context 150k is large, break due since 150k:");
+        // A resume that settles low has no 150k floor any more: the band is 150k past it.
+        string[] low = [Command("resume-campaign"), Assistant(60000), User()];
+        Assert.AreEqual("", Run([.. low, Assistant(209999)]));
+        StringAssert.StartsWith(Run([.. low, Assistant(210000)]), "Context 210k is large, break due since 210k:");
     }
 
     /// <summary>
     /// Spec 019 SC-001, the case of log <c>082db04e</c>: the break line came at 154k after a typed resume that ended at
-    /// about 146k. Measured from the end of the resume, the first band is 186k.
+    /// about 146k. Measured from the end of the resume, the first band is 296k (plan 380; 186k before it).
     /// </summary>
     [TestMethod]
     public void ATypedResumeGetsNoBreakLineAt154k()
@@ -428,7 +569,8 @@ public sealed class ContextCheckEdgeTests
 
         string[] resumed = [TypedResume, SkillCall(37000), ToolResult, Assistant(120000), Assistant(146000), User()];
         Assert.AreEqual("", Run([.. resumed, Assistant(154000)]));
-        StringAssert.StartsWith(Run([.. resumed, Assistant(186000)]), "Context 186k is large, break due since 186k:");
+        Assert.AreEqual("", Run([.. resumed, Assistant(295999)]));
+        StringAssert.StartsWith(Run([.. resumed, Assistant(296000)]), "Context 296k is large, break due since 296k:");
     }
 
     [TestMethod]
@@ -462,10 +604,11 @@ public sealed class ContextCheckEdgeTests
             Assistant(240000), "{\"type\": \"system\", \"subtype\": \"other\"}", User())));
 
     // A BOM on stdin is not skipped (the script read it as a character and rejected the JSON), so the hook says nothing.
+    /// <summary>The same input that prints the line at 280k past a 90k baseline prints nothing with a byte-order mark before it.</summary>
     [TestMethod]
     public void AByteOrderMarkOnStdinMakesTheInputUnreadable()
     {
-        string input = new System.Text.Json.Nodes.JsonObject { ["transcript_path"] = Write(Assistant(90000), User(), Assistant(180000)) }.ToJsonString();
+        string input = new System.Text.Json.Nodes.JsonObject { ["transcript_path"] = Write(Assistant(90000), User(), Assistant(280000)) }.ToJsonString();
         Assert.AreNotEqual("", DmcRunner.BlackBox(["context-check"], input).Stdout, "the same input without a BOM gives the reminder");
         var result = DmcRunner.BlackBox(["context-check"], "﻿" + input);
         Assert.AreEqual(0, result.ExitCode);
@@ -514,17 +657,18 @@ public sealed class ContextCheckEdgeTests
 
     // Item 1: a line that is not UTF-8 anywhere is junk, as Python's json.loads(bytes) treats it. The check goes on
     // to the record before it. (Before, the JSON parsed and the bad bytes blew up later, ending the whole check.)
+    /// <summary>A last line with bytes that are not UTF-8 inside a string is skipped, so the call before it, 280k, prints the line.</summary>
     [TestMethod]
     public void InvalidUtf8InsideAStringSkipsOnlyThatLine()
     {
-        byte[] good = Encoding.UTF8.GetBytes(Assistant(90000) + "\n" + User() + "\n" + Assistant(180000) + "\n");
+        byte[] good = Encoding.UTF8.GetBytes(Assistant(90000) + "\n" + User() + "\n" + Assistant(280000) + "\n");
         byte[] bad = [.. Encoding.UTF8.GetBytes("{\"type\": \"assistant\", \"message\": {\"content\": \"x"), 0xFF, 0xFE,
             .. Encoding.UTF8.GetBytes("y\", \"usage\": {\"input_tokens\": 5}}}\n")];
         string path = WriteBytes([.. good, .. bad]);
-        Assert.AreEqual(180000, LastContext(path));
+        Assert.AreEqual(280000, LastContext(path));
 
         var result = DmcRunner.InProcess(["context-check"], new JsonObject { ["transcript_path"] = path }.ToJsonString());
-        StringAssert.StartsWith(result.Stdout, "Context 180k");
+        StringAssert.StartsWith(result.Stdout, "Context 280k");
     }
 
     [TestMethod]

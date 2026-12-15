@@ -378,6 +378,10 @@ public sealed partial class ToolkitTests
         Assert.Contains("dmc-resume-campaign", SkillNames());
     }
 
+    /// <summary>
+    /// The play settings run <c>dmc context-check</c> as their one UserPromptSubmit hook, which prints nothing and exits 0
+    /// without <c>dmc</c>, and prints the break line from a log 150k past its baseline with it.
+    /// </summary>
     [TestMethod]
     public void PlayRunsTheBreakReminderBeforeEachMessageAndItNeverGetsInTheWay()
     {
@@ -394,13 +398,13 @@ public sealed partial class ToolkitTests
         Assert.AreEqual(0, missing.ExitCode, missing.ToString());
         Assert.AreEqual("", missing.Stdout + missing.Stderr, "a missing dmc must not show in every prompt");
 
-        // With the published dmc: the reminder, from a log past the threshold.
+        // With the published dmc: the reminder, from a log 150k past its 31k baseline (plan 380).
         var due = RunHook(hook, BinDmc.Published, project => new JsonObject { ["transcript_path"] = Path.Combine(project, "session.jsonl") }.ToJsonString(),
             project => File.WriteAllText(Path.Combine(project, "session.jsonl"), ContextCheck.ContextCheckContract.Assistant(31000).ToJsonString() + "\n"
                 + ContextCheck.ContextCheckContract.User("go on").ToJsonString() + "\n"
-                + ContextCheck.ContextCheckContract.Assistant(163400).ToJsonString() + "\n"));
+                + ContextCheck.ContextCheckContract.Assistant(181400).ToJsonString() + "\n"));
         Assert.AreEqual(0, due.ExitCode, due.ToString());
-        StringAssert.StartsWith(due.Stdout, "Context 163k is large, break due since 150k", due.ToString());
+        StringAssert.StartsWith(due.Stdout, "Context 181k is large, break due since 181k", due.ToString());
     }
 
     /// <summary>The Stop hook's command in the kit's settings; fails unless there is exactly one.</summary>

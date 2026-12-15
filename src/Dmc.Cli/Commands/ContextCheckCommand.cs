@@ -6,9 +6,10 @@ namespace Dmc.Commands;
 /// <summary>
 /// <c>dmc context-check</c>: replaced <c>scripts/context_check.py</c>. The play launcher's UserPromptSubmit hook
 /// runs it before each player message. Claude Code passes a JSON object on stdin that includes
-/// <c>transcript_path</c>, the session's log. Nothing is printed until the context passes the first band (the larger of
-/// 150k and the context after the session's resume plus 40k, see <see cref="BreakReminder"/>); from there on one line
-/// is, and Claude Code adds it to DMC's context, until a reply in that band has offered the break (one offer per band,
+/// <c>transcript_path</c>, the session's log. Nothing is printed until the context passes the first band (the context
+/// after the session's resume plus the player's growth, 150k unless the player options' Break offer line sets another or
+/// turns the offer off, see <see cref="BreakReminder"/>, plan 380); from there on one line is, and Claude Code adds it to
+/// DMC's context, until a reply in that band has offered the break (one offer per band,
 /// <see cref="TranscriptReader.OfferedSince"/>). After it, the canon reminder (spec 013): the best canon lines for the
 /// people of the register the player's message names, once per person per session part (<see cref="CanonReminder"/>).
 /// Then, in a campaign with records, who calls whom what (spec 032 FR-005): every row of each row word in the message,
@@ -50,7 +51,8 @@ public sealed class ContextCheckCommand : ICommand
 
     /// <summary>
     /// Reads the hook's JSON from standard input and prints the <see cref="BreakReminder"/> line for the session's
-    /// current context size and baseline, or nothing when the size is below the first band or cannot be found; then the
+    /// current context size, baseline and the player's growth (<see cref="BreakReminder.GrowthOf"/>), or nothing when the
+    /// size is below the first band or cannot be found, or the player turned the offer off; then the
     /// canon reminder for the people the player's message names (<see cref="CanonReminder"/>, spec 013 FR-015); then the
     /// rows of who calls whom what (<see cref="RowsReminder"/>, spec 032 FR-005), except in a fresh log; then the
     /// places named (<see cref="PlaceReminder"/>, plan 182); then the sheet lines of the people present (<see cref="SheetReminder"/>, spec 016 FR-008); then the out-of-character line
@@ -67,13 +69,17 @@ public sealed class ContextCheckCommand : ICommand
     {
         string input = io.In.ReadToEnd();
         var reading = ContextOfHook(input);
-        string line = BreakReminder.For(reading.Size, reading.Baseline);
-        // One offer per band (kit/dm-rules.md § Compaction and long sessions): once a reply in this band has offered the break, the line
-        // is spent, whether the player declined or played on. On any failure the line prints as before.
-        if (line.Length > 0 && Quietly(() => TranscriptReader.OfferedSince(TranscriptPath(input)!,
-                BreakReminder.BandOf(reading.Size, reading.Baseline)), false))
-            line = "";
         string? project = Environment.GetEnvironmentVariable(DmcFolder.ProjectVariable);
+        // The player's growth (plan 380): the Break offer line of the player options, null when off. A file that cannot be
+        // read gives the default, so it never costs the line.
+        long? growth = Quietly(() => BreakReminder.GrowthOf(input, project), (long?)BreakReminder.DefaultGrowth);
+        string line = BreakReminder.For(reading.Size, reading.Baseline, growth);
+        // One offer per band (kit/dm-rules.md § Compaction and long sessions): once a reply in this band has offered the break, the line
+        // is spent, whether the player declined or played on. On any failure the line prints as before. The line is empty
+        // when the offer is off, so growth has a value here.
+        if (line.Length > 0 && growth is { } grown && Quietly(() => TranscriptReader.OfferedSince(TranscriptPath(input)!,
+                BreakReminder.BandOf(reading.Size, reading.Baseline, grown)), false))
+            line = "";
         // A fresh log (spec 019 FR-005): no call yet and no compaction, so the resume that follows reads the sheets.
         // A log whose latest thing is a compaction is not fresh: the sheet lines print there as before.
         bool fresh = reading.Size == 0 && TranscriptPath(input) is { } log && Quietly(() => TranscriptReader.IsFresh(log), false);

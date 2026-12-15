@@ -142,6 +142,103 @@ public sealed class FightCheckTests
             BarnMap(("tokens", BarnTokens().Append(goblins).ToList()))));
     }
 
+    /// <summary>
+    /// The turn order is the Init numbers, highest first, when every row on the map has one: a creature that joined the
+    /// fight at the table's bottom is in its place. An order that starts at another creature is the same order.
+    /// </summary>
+    [TestMethod]
+    public void TheTurnOrderIsTheInitNumbersAndGoesRound()
+    {
+        var wolf = Obj(("id", "w"), ("name", "Wolf"), ("kind", "enemy"), ("at", "F6"));
+        var withWolf = BarnTokens().Append(wolf).ToList();
+        string[] rows = [.. Rows, "| 20 | Wolf | 13 | 11/11 | | F6 | no |"];
+        Assert.IsNull(Check(GameState(rows: rows), BarnMap(("tokens", withWolf), ("initiative", new[] { "w", "a", "b", "c", "T", "S", "K", "H" }))));
+        Assert.IsNull(Check(GameState(), BarnMap(("initiative", new[] { "K", "H", "a", "b", "c", "T", "S" }))), "the same order, started at Kibil");
+        // A row with no Init number leaves the table's order: the wolf after Tam.
+        string[] unnumbered = [.. Rows[..5], "| — | Wolf | 13 | 11/11 | | F6 | no |", .. Rows[5..]];
+        Assert.AreEqual("the turn order is Spear-carrier a, Spear-carrier b, Spear-carrier c, Tam, Wolf, Shale 69/103, Kibil 44/44, Hala 36/44 on the tracker "
+                        + "but Wolf, Spear-carrier a, Spear-carrier b, Spear-carrier c, Tam, Shale 69/103, Kibil 44/44, Hala 36/44 on the map",
+            Check(GameState(rows: unnumbered), BarnMap(("tokens", withWolf), ("initiative", new[] { "w", "a", "b", "c", "T", "S", "K", "H" }))));
+    }
+
+    /// <summary>The current turn is checked only for a creature whose own row is tied to its token: not a hidden one, and not a name that two rows share a token by.</summary>
+    [TestMethod]
+    public void ACurrentTurnTheRowsLeaveUnclearIsLeftAlone()
+    {
+        var boss = Obj(("id", "g"), ("name", "Goblin boss"), ("kind", "enemy"), ("at", "F6"));
+        string[] goblins = [.. Rows, "| 7 | Goblin | 13 | 7/7 | | F9 | no |", "| 6 | Goblin boss | 15 | 21/21 | | F6 | no |"];
+        Assert.IsNull(Check(GameState("Goblin: movement 0 ft used", goblins), BarnMap(("tokens", BarnTokens().Append(boss).ToList()))));
+        Assert.IsNull(Check(GameState("Hala: movement 0 ft used", RowsWith("| 36/44 | |", "| 36/44 | invisible |")), BarnMap()));
+    }
+
+    /// <summary>A count in a bracket after the name makes a group too: "Wolf (x2)" is two wolves, not the one wolf token.</summary>
+    [TestMethod]
+    public void ACountInABracketMakesAGroup()
+    {
+        var wolf = Obj(("id", "w"), ("name", "Wolf"), ("kind", "enemy"), ("at", "F6"));
+        Assert.IsNull(Check(GameState(rows: [.. Rows, "| 8 | Wolf (x2) | 13 | 11 each | | E5, F6 | no |"]), BarnMap(("tokens", BarnTokens().Append(wolf).ToList()))));
+        Assert.IsNull(Check(GameState(rows: [.. Rows, "| 8 | Wolf (2) | 13 | 11 each | | E5 | no |"]), BarnMap(("tokens", BarnTokens().Append(wolf).ToList()))));
+    }
+
+    /// <summary>A Position cell that names several cells agrees when any of them is the token's; when none is, all are named.</summary>
+    [TestMethod]
+    public void APositionNamingSeveralCellsAgreesWhenAnyIsTheTokens()
+    {
+        Assert.IsNull(Check(GameState(rows: RowsWith("K11 (behind Hala)", "behind Hala (J11), at K11")), BarnMap()));
+        Assert.IsNull(Check(GameState(rows: RowsWith("D6 hovering at the gable door", "D6 → E7")), BarnMap(("tokens", BarnTokens(("K", "at", "E7"))))));
+        Assert.AreEqual("Kibil is at D6 / E7 on the tracker but at H2 on the map",
+            Check(GameState(rows: RowsWith("D6 hovering at the gable door", "D6 → E7")), BarnMap(("tokens", BarnTokens(("K", "at", "H2"))))));
+    }
+
+    /// <summary>Bold and italic marks are not part of a name, a Current turn label may hold its colon, and a size may come before another bracket.</summary>
+    [TestMethod]
+    public void MarkdownMarksAndExtraBracketsAreRead()
+    {
+        Assert.AreEqual("Kibil is at D6 on the tracker but at H2 on the map",
+            Check(GameState(rows: RowsWith("| Kibil |", "| **Kibil** |")), BarnMap(("tokens", BarnTokens(("K", "at", "H2"))))));
+        Assert.AreEqual("the tracker's current turn is Hala, the map's Kibil 44/44",
+            Check(GameState().Replace("- **Current turn**: Kibil:", "- **Current turn:** **Hala**:"), BarnMap()));
+        Assert.AreEqual("Spear-carrier a is Large on the tracker but size 1 on the map",
+            Check(GameState(rows: RowsWith("Spear-carrier a (Large)", "Spear-carrier a (Large) (prone)")), BarnMap(("tokens", BarnTokens(("a", "size", null))))));
+        Assert.IsNull(Check(GameState().Replace("- **Round**: 2", "- **Round:** 2"), BarnMap()));
+        Assert.IsNotNull(Check(GameState().Replace("- **Round**: 2", "- **Round:** 2"), BarnMap(("initiative", null), ("current", null))));
+    }
+
+    /// <summary>
+    /// The hook's entry: the map is checked only when the session's log shows the tracker written since the player's
+    /// last message, so a map edited before the tracker in a turn is not compared with the tracker of the reply before.
+    /// </summary>
+    [TestMethod]
+    public void TheMapIsCheckedOnlyOnceTheTrackerIsWrittenThisTurn()
+    {
+        Write(_campaign, GameState(), BarnMap(("initiative", null), ("current", null)));
+        string dmcFolder = Path.GetDirectoryName(_campaign)!;
+        string gameState = Path.Combine(_campaign, "game-state.md");
+        string map = Path.Combine(_campaign, "maps", "live.json");
+        string? AtEdit(params object[] log) => FightCheck.AtMapEdit(_campaign, dmcFolder, Log(_campaign, log), null);
+        const string expected = "the map has no turn order (\"initiative\") while the tracker's 7 combatants on it have one";
+
+        Assert.AreEqual(expected, AtEdit("I charge the spear-carrier", (gameState, TrackerEdit), (map, "{}")));
+        Assert.AreEqual(expected, AtEdit("I charge", (Path.Combine(Path.GetFileName(_campaign), "game-state.md"), TrackerEdit)), "a relative path, from the DMC folder");
+        Assert.IsNull(AtEdit("I charge the spear-carrier", (map, "{}")), "the map came first; the tracker may follow");
+        Assert.IsNull(AtEdit("I charge", (gameState, TrackerEdit), "and then I shout", (map, "{}")), "the tracker was written in the turn before");
+        Assert.IsNull(AtEdit("I charge", (gameState, "- **Present**: the party, Tam")), "an edit of the Scene is not the tracker");
+        Assert.IsNull(AtEdit("I charge", (Path.Combine(_campaign, "story", "canon.md"), TrackerEdit)), "another file");
+        Assert.IsNull(FightCheck.AtMapEdit(_campaign, dmcFolder, null, null), "no log");
+        Assert.IsNull(FightCheck.AtMapEdit(_campaign, dmcFolder, Path.Combine(_campaign, "no-such.jsonl"), null), "no log");
+    }
+
+    /// <summary>An edit that takes the map's turn order away ends the fight on the map, and the tracker is cleared after it; a map that never had one is named.</summary>
+    [TestMethod]
+    public void AnEditThatTakesTheTurnOrderAwayEndsTheFight()
+    {
+        Write(_campaign, GameState(), BarnMap(("initiative", null), ("current", null)));
+        Assert.IsNull(FightCheck.Disagreement(_campaign, Json(BarnMap())), "the file as it was");
+        Assert.IsNull(FightCheck.Disagreement(_campaign, "\"initiative\": [\"a\", \"b\"],\n  \"current\": \"K\""), "an Edit's old text");
+        Assert.IsNotNull(FightCheck.Disagreement(_campaign, "{ \"title\": \"The gable barn\" }"));
+        Assert.IsNotNull(FightCheck.Disagreement(_campaign, null));
+    }
+
     /// <summary>The token a name means: by id, by name, by name and id, or by the start of its name; none for a name two tokens share.</summary>
     [TestMethod]
     public void ATokenIsFoundByIdNameOrTheStartOfItsName()

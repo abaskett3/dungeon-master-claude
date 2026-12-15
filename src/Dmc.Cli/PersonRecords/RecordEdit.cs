@@ -77,10 +77,11 @@ internal static partial class RecordEdit
         if (string.Equals(path, Retrieval.Secrets.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
             && Retrieval.Secrets.CheckEdit(File.ReadAllText(path), OriginalFile(root.TryGetProperty("tool_response", out var asItWas) ? asItWas : null)) is { } refusal)
             return new Outcome($"dmc records: {refusal}. Fix it now, or put it back as it was.", null);
-        // The fight map (plan 383): an edit of maps/live.json while a fight runs is checked against the Combat tracker.
-        // A failure inside the check lets the edit stand.
+        // The fight map (plan 383): an edit of maps/live.json while a fight runs, after the tracker was written this turn,
+        // is checked against the Combat tracker. A failure inside the check lets the edit stand.
         if (string.Equals(path, Path.Combine(campaignFolder, "maps", "live.json"), StringComparison.OrdinalIgnoreCase)
-            && FightDisagreement(campaignFolder) is { } fight)
+            && FightDisagreement(campaignFolder, folder, RecordFiles.String(root, "transcript_path"),
+                                 OriginalFile(root.TryGetProperty("tool_response", out var mapResponse) ? mapResponse : null) ?? oldText) is { } fight)
             return new Outcome($"dmc records: the map and the Combat tracker disagree: {fight}. Fix whichever is wrong now.", null);
         // A place record (plan 182) must read.
         if (Retrieval.PlaceRecords.IsRecordPath(Relative(campaignFolder, path)) && File.Exists(path)
@@ -93,13 +94,16 @@ internal static partial class RecordEdit
         return Outcome.Pass;
     }
 
-    /// <summary>What the fight map and the Combat tracker disagree on (<see cref="Maps.FightCheck.Disagreement"/>); null when they agree or the check fails.</summary>
+    /// <summary>What the fight map and the Combat tracker disagree on at an edit of the map (<see cref="Maps.FightCheck.AtMapEdit"/>); null when they agree, when the check does not run, or when it fails.</summary>
     /// <param name="campaignFolder">The campaign folder.</param>
-    static string? FightDisagreement(string campaignFolder)
+    /// <param name="folder">The DMC folder.</param>
+    /// <param name="log">The session's log, from the hook's <c>transcript_path</c>; null for none.</param>
+    /// <param name="mapBefore">The map's text before the edit: the file as it was, or an Edit's old text; null when not known.</param>
+    static string? FightDisagreement(string campaignFolder, string folder, string? log, string? mapBefore)
     {
         try
         {
-            return Maps.FightCheck.Disagreement(campaignFolder);
+            return Maps.FightCheck.AtMapEdit(campaignFolder, folder, log, mapBefore);
         }
         catch (Exception)
         {

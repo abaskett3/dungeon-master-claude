@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Dmc.Maps;
 using static Dmc.Tests.Map.MapFixtures;
 
@@ -110,6 +111,40 @@ public static class FightFixtures
         foreach (var (key, value) in changes)
             map[key] = value is string[] list ? Arr(list) : value is int n ? (long)n : value;
         return map;
+    }
+
+    /// <summary>A tracker edit's new text, as DMC writes one each combat reply: the Round line and a row.</summary>
+    public const string TrackerEdit = "- **Round**: 2\n- **Current turn**: Kibil\n\n| 11 | Kibil | 16 | 44/44 | flying | D6 | no |";
+
+    /// <summary>
+    /// A session log: each string is a message the player typed, and each (path, text) an assistant's Edit of that file
+    /// with that new text, followed by its tool result (a user record that is not a player message).
+    /// </summary>
+    /// <param name="folder">Where to write it.</param>
+    /// <param name="entries">The messages and edits, in order.</param>
+    /// <returns>The log's path.</returns>
+    public static string Log(string folder, params object[] entries)
+    {
+        var lines = new List<string>();
+        int id = 0;
+        foreach (object entry in entries)
+        {
+            if (entry is string message)
+            {
+                lines.Add(new JsonObject { ["type"] = "user", ["message"] = new JsonObject { ["role"] = "user", ["content"] = message } }.ToJsonString());
+                continue;
+            }
+            var (path, text) = ((string, string))entry;
+            string use = $"toolu_{++id}";
+            var input = new JsonObject { ["file_path"] = path, ["old_string"] = "x", ["new_string"] = text };
+            var call = new JsonObject { ["type"] = "tool_use", ["id"] = use, ["name"] = "Edit", ["input"] = input };
+            lines.Add(new JsonObject { ["type"] = "assistant", ["message"] = new JsonObject { ["role"] = "assistant", ["content"] = new JsonArray(call) } }.ToJsonString());
+            var result = new JsonObject { ["type"] = "tool_result", ["tool_use_id"] = use, ["content"] = "The file has been updated." };
+            lines.Add(new JsonObject { ["type"] = "user", ["message"] = new JsonObject { ["role"] = "user", ["content"] = new JsonArray(result) } }.ToJsonString());
+        }
+        string log = Path.Combine(folder, "session.jsonl");
+        File.WriteAllLines(log, lines);
+        return log;
     }
 
     /// <summary>Writes a campaign's <c>game-state.md</c> and its <c>maps/live.json</c>.</summary>

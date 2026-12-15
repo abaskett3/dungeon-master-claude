@@ -13,5 +13,6 @@ Toolkit work, not play. Input: an issue number whose plan (`specs/NNN-<short-nam
 3. **Test.** Publish, then test, as `.docs/development.md` § Tests says (the black-box tests need a fresh `artifacts/bin/dmc`). Fix and rerun only what failed, at most three rounds; then stop and report what still fails.
 4. **Converge.** Compare the diff with the plan and the documents: every planned change made, nothing unplanned, every document current. Close the gaps; at most two rounds.
 5. **Pull request.** Push and open it with a full description as `CLAUDE.md` § Pull requests says, `Closes #N`, and a "Decisions taken" list. Check the body is there, as that section says.
-6. **Review** once, as `CLAUDE.md` § Review says. Check each finding against the code, yours and the CI review's alike; fix the real ones and list them in the description; reply to the rest with what you traced.
-7. **Stop** when CI passes. Tell the maintainer the pull request is ready. The maintainer merges.
+6. **Review** once, as `CLAUDE.md` § Review says. Check each finding against the code; fix the real ones and list them in the description; reply to the rest with what you traced.
+7. **Review again after a merge.** If you merge `origin/main` or fix a conflict and that changes the PR's code (not only its documents), review the PR again as step 6 says. No review runs in CI, so nothing else sees that code.
+8. **Stop** when CI passes. Tell the maintainer the pull request is ready. The maintainer merges.

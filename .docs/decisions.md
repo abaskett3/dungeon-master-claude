@@ -294,6 +294,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** PR #69 was opened by the Copilot coding agent, so the workflow ran as the actor `Copilot`. The action's OIDC app-token exchange (a call to Anthropic's server) answered `401 Unauthorized - User does not have write access on this repository` three times and the check failed; every PR run as `abaskett3` passed. `allowed_bots` alone is not enough, because the action consults it only in its own local actor check, after the exchange. Passing `github_token` makes the action skip the exchange, and `allowed_bots` then lets its own check accept `Copilot`. Review comments are posted with `GITHUB_TOKEN`, so the job needs write access to pull requests. A wildcard (`'*'`) was rejected, and so was skipping Copilot PRs, because the user wants the review on them.
 - **Limits:** Not tested on a Copilot PR. The workflow is read from the PR's merge ref, so #69 must be updated or re-run after this merges. Review comments now come from `github-actions` rather than the Claude app. The job gains write access to pull requests.
 - **Source:** The user, 2026-10-18; the failed run `39151377156`; the action's `token.ts` and `permissions.ts`.
+- **Superseded 2026-12-15** (issue #392): the CI review was removed, so this setting is gone with it.
 
 ## How a skill is blocked in the play settings (Spec Kit, Phase 1)
 
@@ -1630,3 +1631,14 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. No file changes shape; an old template comment in a campaign that says what the resume reads is guidance only.
 - **Limits:** A long campaign pays more. `dmc size` on a copy of Rorn's Landing (closed, 98 sessions; 2026-12-15): 67.5k in 17 Reads before, 201k in 30 after, past a 200k context window; `dmc size` shows the total at every save. Sheets off stage now meet their budgets and long-line checks: on that copy no new budget flag, but 14 more sheets with lines over 400 characters, which the first full save after the update splits. The slips per KB of the player's next campaign's first five sessions, posted on #383, close the issue.
 - **Source:** Issue #383 and its comments; `specs/381-full-resume/plan.md`.
+
+## No code review in CI; the build workflow reviews again after a merge (issue #392)
+
+- **Date:** 2026-12-15
+- **Decision:** `.github/workflows/claude-code-review.yml` is removed, and with it the `claude-review` check and `ToolkitTests.CiReviewCitesItsClaims`. `CLAUDE.md` § Review and `/build-change` (new step 7) review the PR again, as the first review, when a merge of `origin/main` or a conflict fix changes the PR's code. The other workflows (`tests.yml`, `release.yml`, `claude.yml`, `clean-artifacts.yml`) are unchanged. This ends the CI half of "Reviewers cite a file or mark a claim unverified (issue #218, spec 034)" and "The code review also runs on Copilot's pull requests"; the rule for reviewer subagents in `CLAUDE.md` § Review stays.
+- **The maintainer's ruling (2026-12-15, in the project thread):** asked why a CI review is needed when the workflow always reviews, the maintainer agreed ("yes") to drop it and have the workflow review again after a rebase or conflict update that changes code.
+- **Reason:** Every change goes through `/build-change`, whose step 6 runs Claude Code's built-in code-review command on the finished PR, so the CI review was a second review of the same diff on every push. The one thing it saw that the workflow did not was code changed after the workflow's review; the second review covers that. `/build-change` merges `origin/main` and never rebases a pushed branch (step 1), so the trigger is a merge or a conflict fix.
+- **Limits:** A PR opened outside `/build-change` (a documentation correction, feedback tuning, a Copilot PR) gets a review only if its session runs one, as `CLAUDE.md` § Review says. The `main` ruleset still listed `claude-review` as a required check when this was written; a required check that never reports blocks every merge, so the maintainer removes it from the ruleset (a repository setting) before merging the PR.
+- **Cost:** `kit/dm-rules.md` 0 bytes; no kit file changes; `CLAUDE.md` +122 bytes, read by toolkit sessions only; one CI job and its token cost less on every push to a PR.
+- **Migration:** none; no campaign file changes.
+- **Source:** Issue #392; `specs/392-drop-ci-review/plan.md`; `.claude/skills/build-change/SKILL.md`; the `main` ruleset (`gh api repos/abaskett3/dungeon-master-claude/rulesets/25800996`).

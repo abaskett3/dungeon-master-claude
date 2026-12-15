@@ -120,6 +120,7 @@ public sealed class RecordSheetTests
             "sheet-and-record: character-sheets/npc-hessa-kettering.md: Hessa Kettering's record prints this sheet; remove the Markdown sheet once its lines are in the record");
     }
 
+    /// <summary>A printed sheet's budget leaves out its source marks (#262), counted over the print's span, while the resume pays for the record's JSON (plan 381).</summary>
     [TestMethod]
     public void TheReadSetCountsTheSourceMarksButNotAgainstTheBudget()
     {
@@ -132,11 +133,40 @@ public sealed class RecordSheetTests
         long marks = RecordSheet.Part(RecordSheet.Print(Record("Hessa Kettering"), sources: true), PrintPart.Sheet).Sum(l => l.Length)
                      - RecordSheet.Part(RecordSheet.Print(Record("Hessa Kettering"), sources: false), PrintPart.Sheet).Sum(l => l.Length);
         Assert.AreEqual(marks, hessa.MarkCharacters);
-        Assert.AreEqual(Measurement.Tokens(hessa.Characters - marks), hessa.BudgetTokens);
+        Assert.AreEqual(Measurement.Tokens(hessa.LineCharacters - marks), hessa.BudgetTokens);
         Assert.IsGreaterThan(hessa.BudgetTokens, hessa.Tokens);
         Assert.IsTrue(parts.Any(p => p.Path == "records/benno-kettering.json"), "a PC's printed sheet is always read");
     }
 
+    /// <summary>
+    /// The resume reads every person whole (plan 381): each printed record's JSON, each Markdown sheet that remains, each
+    /// record of rows alone beside it (a campaign at standard 10) and the minor table, the PC's first; never an archive.
+    /// </summary>
+    [TestMethod]
+    public void TheReadSetReadsEveryRecordAndSheetWholeButNoArchive()
+    {
+        File.WriteAllText(Path.Combine(Root, "records", "minor-npcs.json"), "{\n  \"notes\": [],\n  \"minor\": []\n}\n");
+        File.WriteAllText(Path.Combine(Root, "records", "hessa-kettering-history.json"), "{\n  \"person\": \"Hessa Kettering\"\n}\n");
+        var parts = ReadSet.Build(_folder, RecordFixtures.Campaign);
+        string[] people = [.. parts.Select(p => p.Path).Where(p => p.StartsWith("records/", StringComparison.Ordinal) || p.StartsWith("character-sheets/", StringComparison.Ordinal))];
+        CollectionAssert.AreEqual(new[]
+        {
+            "records/benno-kettering.json", "records/hessa-kettering.json", "character-sheets/npc-ilvane-vell.md", "character-sheets/npc-pim-kettering.md",
+            "records/grumbald.json", "records/ilvane-vell.json", "records/minor-npcs.json", "records/mother-gorse.json", "records/nettlebone.json",
+            "records/pim-kettering.json",
+        }, people, string.Join(", ", people));
+
+        var hessa = parts.Single(p => p.Path == "records/hessa-kettering.json");
+        long json = File.ReadAllText(Path.Combine(Root, "records", "hessa-kettering.json")).Replace("\r", "").Length;
+        Assert.AreEqual(json, hessa.Characters, "the resume reads the record's JSON");
+        Assert.AreEqual(PartKind.ToHistory, hessa.Kind, "its budget still counts the print down to its history");
+
+        var rows = parts.Single(p => p.Path == "records/ilvane-vell.json");
+        Assert.AreEqual(PartKind.Whole, rows.Kind);
+        Assert.AreEqual(BudgetKind.None, rows.Budget, "a record of rows alone has no budget");
+    }
+
+    /// <summary>A companion's printed sheet is budgeted to its card, or marked as having none for the full save to write.</summary>
     [TestMethod]
     public void ACompanionsPrintedSheetIsReadToItsCardOrMarkedAsHavingNone()
     {

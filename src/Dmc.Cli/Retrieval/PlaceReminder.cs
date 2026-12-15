@@ -7,7 +7,8 @@ namespace Dmc.Retrieval;
 /// The place part of the prompt hook (plan 182, issue #182): the record of each place the game state's Scene Location or
 /// the player's message names, once per place in a session's part, so what play has fixed and ruled out about where the
 /// party is, or where the player talks of going, is in DMC's context when it narrates. It also prints in a fresh log,
-/// since the resume reads no place record. Each place prints whole or waits for the next message.
+/// as plan 182 made it when the resume read no place record; the resume reads each since plan 381, so there it may repeat
+/// one the resume is about to read. Each place prints whole or waits for the next message.
 /// </summary>
 internal static class PlaceReminder
 {

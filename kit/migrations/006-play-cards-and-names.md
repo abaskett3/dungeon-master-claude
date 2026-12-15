@@ -11,8 +11,8 @@ checks: [companions-have-play-card, people-entries-named]
 
 ## What changes
 
-A resume now reads each companion's play card, a short first section of their sheet, instead of the sheet down to its
-history; the rest of the sheet is read when play needs it. This writes the card on each companion's sheet from what
+Each companion's sheet now starts with a play card, a short first section that holds what a scene and a fight need;
+`dmc sheet` prints it, and the companion's size budget counts the sheet through it. This writes the card on each companion's sheet from what
 the sheet already says, and moves the fight numbers onto it, so each number has one copy. Canon's People entries each
 start with the person's bold name, followed by `(also: …)` with the other names the campaign already uses for them,
 so the reminder DMC gets when you name someone finds them. Nothing is removed: lines that move or are shortened are

@@ -27,19 +27,13 @@ internal enum PartKind
     /// <summary>The whole file.</summary>
     Whole,
 
-    /// <summary>A sheet down to its history section, which is its last.</summary>
+    /// <summary>A sheet down to its history section, which is its last: the span its budget counts, though the resume reads it whole (plan 381).</summary>
     ToHistory,
 
     /// <summary>The session log from the third-last scene to the end.</summary>
     Tail,
 
-    /// <summary>Canon over its limit: the always-read sections only (the search the resume also does is not counted). Kept for the rollback of spec 013's canon read (research R8); no read set uses it now.</summary>
-    AlwaysReadSections,
-
-    /// <summary>Canon at or over <see cref="Budgets.CanonWholeBelow"/>: its always-read sections and what <c>dmc recall --scene</c> prints (spec 013 FR-009).</summary>
-    ByScene,
-
-    /// <summary>A companion's sheet from the top through its play card (spec 013 FR-004).</summary>
+    /// <summary>A companion's sheet from the top through its play card (spec 013 FR-004): the span its budget counts, though the resume reads it whole (plan 381).</summary>
     ToPlayCard,
 
     /// <summary><c>dm-notes.md</c> from the top to its Secrets heading, then its About this player section (spec 051 FR-001).</summary>
@@ -70,40 +64,50 @@ internal enum EntryState
 /// read, for the flags.
 /// </summary>
 /// <param name="Path">The path shown in the report: relative to the campaign folder, or to the DMC folder for <c>adventures/player-options.md</c> and module files; <c>/</c> separators.</param>
-/// <param name="Kind">How much of the file is read.</param>
+/// <param name="Kind">How much of the file is read, or for a sheet the span its budget counts.</param>
 /// <param name="State">Whether the file could be measured.</param>
 /// <param name="Budget">The file's budget kind.</param>
-/// <param name="Lines">The lines read (empty when the file is not measured).</param>
-/// <param name="Note">What the report says about the part (for example <c>to its history</c>, <c>whole (fewer than 3 scenes)</c>), or null.</param>
-/// <param name="FileLines">Every line of the file, for a check that looks past the part read (canon's sections when it is read in sections); the same as <paramref name="Lines"/> otherwise.</param>
+/// <param name="Lines">The lines read, or for a sheet the span its budget counts (empty when the file is not measured).</param>
+/// <param name="Note">What the report says about the part (for example <c>whole; budget to its history</c>, <c>whole (fewer than 3 scenes)</c>), or null.</param>
+/// <param name="FileLines">Every line of the file, for a check that looks past the part read (<c>dm-notes.md</c> read to its secrets); the same as <paramref name="Lines"/> otherwise.</param>
 /// <param name="InTotal">False for a file measured and flagged that the resume does not read (a campaign's own <c>legacy.md</c>, which other campaigns read), so the total leaves it out.</param>
 /// <param name="PointerMiss">For a module digest named by <c>module-progress.md</c>: the line saying a heading it names was not found, or found more than once, so the save fixes the pointer (spec 012 research R8); null otherwise.</param>
-/// <param name="ExtraCharacters">Characters the resume reads for this file beyond <paramref name="Lines"/>, in a call of their own: for canon read by scene, what <c>dmc recall --scene</c> prints (spec 013 FR-009); 0 otherwise.</param>
-/// <param name="ExtraCalls">Read calls the part takes beyond its first and the scene read's: 1 for <c>dm-notes.md</c> read to its secrets and then its About this player section (spec 051); 0 otherwise.</param>
+/// <param name="ReadFile">
+/// The lines of the file the resume reads when that is not <paramref name="Lines"/>: a sheet's whole file, Markdown or a
+/// record's JSON, where <paramref name="Lines"/> is the span its budget counts (plan 381); null when the resume reads
+/// <paramref name="Lines"/>. The cost and the near-cap line count use it.
+/// </param>
+/// <param name="ExtraCalls">Read calls the part takes beyond its first: for <c>dm-notes.md</c> read to its secrets, one for each section read after them (spec 051); for canon, one for each <see cref="Budgets.NearCapTokens"/> it holds, read by line range (plan 381); 0 otherwise.</param>
 /// <param name="NoPlayCard">True for a companion's sheet that has no play card, which the full save writes (spec 013 FR-004).</param>
 /// <param name="MarkCharacters">
-/// For a sheet a record prints (spec 036), the characters of its source marks within <paramref name="Lines"/>: the resume
-/// reads them, so they count in <see cref="Tokens"/>, but not against the budget (#262), so <see cref="BudgetTokens"/> leaves
-/// them out; 0 otherwise.
+/// For a sheet a record prints (spec 036), the characters of its source marks within <paramref name="Lines"/>, the print
+/// with sources: not against the budget (#262), so <see cref="BudgetTokens"/> leaves them out; 0 otherwise. The resume reads
+/// the record's JSON, which <paramref name="ReadFile"/> holds (plan 381).
 /// </param>
 internal sealed record Part(string Path, PartKind Kind, EntryState State, BudgetKind Budget, IReadOnlyList<Line> Lines,
-    string? Note, IReadOnlyList<Line> FileLines, bool InTotal = true, string? PointerMiss = null, long ExtraCharacters = 0,
+    string? Note, IReadOnlyList<Line> FileLines, bool InTotal = true, string? PointerMiss = null, IReadOnlyList<Line>? ReadFile = null,
     bool NoPlayCard = false, long MarkCharacters = 0, int ExtraCalls = 0)
 {
-    /// <summary>The bytes on disk of the lines read (<see cref="ExtraCharacters"/> is not on disk, so it is not included).</summary>
+    /// <summary>The bytes on disk of <see cref="Lines"/>.</summary>
     public long Bytes { get; } = Lines.Sum(l => (long)l.Bytes);
 
-    /// <summary>The characters of the part read, <see cref="ExtraCharacters"/> included.</summary>
-    public long Characters { get; } = Lines.Sum(l => (long)l.Characters) + ExtraCharacters;
+    /// <summary>The characters of <see cref="Lines"/>, the span a budget counts.</summary>
+    public long LineCharacters { get; } = Lines.Sum(l => (long)l.Characters);
 
-    /// <summary>The tokens of the text of the part read (<see cref="Measurement.Tokens"/>).</summary>
+    /// <summary>The characters the resume reads: those of <see cref="ReadFile"/> when it is set, otherwise those of <see cref="Lines"/>.</summary>
+    public long Characters { get; } = (ReadFile ?? Lines).Sum(l => (long)l.Characters);
+
+    /// <summary>The lines the resume reads: those of <see cref="ReadFile"/> when it is set, otherwise of <see cref="Lines"/>; the near-cap flag compares them with <see cref="Budgets.NearCapLines"/>.</summary>
+    public int ReadLineCount => (ReadFile ?? Lines).Count;
+
+    /// <summary>The tokens of the text the resume reads (<see cref="Measurement.Tokens"/>).</summary>
     public long Tokens => Measurement.Tokens(Characters);
 
-    /// <summary>What its budget is compared with: <see cref="Tokens"/> without a printed sheet's source marks (<see cref="MarkCharacters"/>).</summary>
-    public long BudgetTokens => Measurement.Tokens(Characters - MarkCharacters);
+    /// <summary>What its budget is compared with: the tokens of <see cref="Lines"/> without a printed sheet's source marks (<see cref="MarkCharacters"/>).</summary>
+    public long BudgetTokens => Measurement.Tokens(LineCharacters - MarkCharacters);
 
-    /// <summary>The Read calls the part takes: one, one more for the output of <c>dmc recall --scene</c> when there is any, and <see cref="ExtraCalls"/>.</summary>
-    public int Calls => (ExtraCharacters > 0 ? 2 : 1) + ExtraCalls;
+    /// <summary>The Read calls the part takes: one, and <see cref="ExtraCalls"/>.</summary>
+    public int Calls => 1 + ExtraCalls;
 
     /// <summary>
     /// What the resume pays to read the part (<see cref="Measurement.ReadCost"/> of its characters and <see cref="Calls"/>):

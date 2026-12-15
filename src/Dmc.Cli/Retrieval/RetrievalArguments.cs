@@ -6,11 +6,10 @@ namespace Dmc.Retrieval;
 /// <param name="Folder">The DMC folder; null for the one <see cref="DmcFolder.Require"/> finds.</param>
 internal sealed record LookupRequest(string Source, string Heading, string? Folder);
 
-/// <summary><c>dmc recall [NAME] WORDS... [--folder PATH]</c>, or <c>dmc recall [NAME] --scene</c>. Whether the first word names the campaign is decided later (research R10).</summary>
-/// <param name="Words">Every positional argument, in order: with <paramref name="Scene"/>, at most one, the campaign.</param>
+/// <summary><c>dmc recall [NAME] WORDS... [--folder PATH]</c>. Whether the first word names the campaign is decided later (research R10). Its <c>--scene</c> read went with plan 381, since the resume reads canon whole.</summary>
+/// <param name="Words">Every positional argument, in order.</param>
 /// <param name="Folder">The DMC folder; null for the one <see cref="DmcFolder.Require"/> finds.</param>
-/// <param name="Scene">True for <c>--scene</c>: canon's lines for the scene in <c>game-state.md</c> (spec 013 research R3).</param>
-internal sealed record RecallRequest(IReadOnlyList<string> Words, string? Folder, bool Scene = false);
+internal sealed record RecallRequest(IReadOnlyList<string> Words, string? Folder);
 
 /// <summary>
 /// Reads the command lines of <c>dmc lookup</c> and <c>dmc recall</c> the way <c>dmc size</c> reads its own (see
@@ -22,9 +21,6 @@ internal static class RetrievalArguments
     /// <summary>The options both commands accept.</summary>
     static readonly string[] Options = ["--help", "--folder"];
 
-    /// <summary>The options of <c>dmc recall</c>: both commands' and <c>--scene</c>.</summary>
-    static readonly string[] RecallOptions = ["--help", "--folder", "--scene"];
-
     /// <summary>Reads the arguments after <c>dmc lookup</c>. Null means <c>--help</c>.</summary>
     /// <param name="args">The arguments after <c>lookup</c>.</param>
     /// <exception cref="DmcException">A usage mistake, exit code 2: no source, no heading, an unknown option, or <c>--folder</c> with no value.</exception>
@@ -32,7 +28,7 @@ internal static class RetrievalArguments
     {
         if (Parse(args, Options) is not { } parsed)
             return null;
-        var (positionals, folder, _) = parsed;
+        var (positionals, folder) = parsed;
         if (positionals.Count == 0)
             throw Argparse.Usage("the following arguments are required: SOURCE, HEADING");
         if (positionals.Count == 1)
@@ -42,34 +38,27 @@ internal static class RetrievalArguments
 
     /// <summary>Reads the arguments after <c>dmc recall</c>. Null means <c>--help</c>.</summary>
     /// <param name="args">The arguments after <c>recall</c>.</param>
-    /// <exception cref="DmcException">A usage mistake, exit code 2: no words, words with <c>--scene</c>, an unknown option, or <c>--folder</c> with no value.</exception>
+    /// <exception cref="DmcException">A usage mistake, exit code 2: no words, an unknown option (<c>--scene</c> among them since plan 381), or <c>--folder</c> with no value.</exception>
     public static RecallRequest? ParseRecall(string[] args)
     {
-        if (Parse(args, RecallOptions) is not { } parsed)
+        if (Parse(args, Options) is not { } parsed)
             return null;
-        var (positionals, folder, scene) = parsed;
-        if (scene)
-        {
-            return positionals.Count <= 1
-                ? new RecallRequest(positionals, folder, Scene: true)
-                : throw Argparse.Usage("--scene takes no words");
-        }
+        var (positionals, folder) = parsed;
         if (positionals.Count == 0)
             throw Argparse.Usage("the following arguments are required: WORDS");
         return new RecallRequest(positionals, folder);
     }
 
-    /// <summary>The positional arguments, the <c>--folder</c> value and whether <c>--scene</c> was given; null for <c>--help</c>.</summary>
+    /// <summary>The positional arguments and the <c>--folder</c> value; null for <c>--help</c>.</summary>
     /// <param name="args">The arguments after the command's name.</param>
     /// <param name="options">The options the command accepts.</param>
     /// <exception cref="DmcException">A usage mistake, exit code 2.</exception>
-    static (List<string> Positionals, string? Folder, bool Scene)? Parse(string[] args, string[] options)
+    static (List<string> Positionals, string? Folder)? Parse(string[] args, string[] options)
     {
         var kinds = Argparse.ClassifyAll(args, options);
         var positionals = new List<string>();
         var extra = new List<string>();
         string? folder = null;
-        bool scene = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -91,14 +80,6 @@ internal static class RetrievalArguments
                     ? null
                     : throw Argparse.Usage($"argument -h/--help: ignored explicit argument {Maps.Py.Repr(kind.Explicit)}");
             }
-            if (kind.Option == "--scene")
-            {
-                scene = kind.Explicit is null
-                    ? true
-                    : throw Argparse.Usage($"argument --scene: ignored explicit argument {Maps.Py.Repr(kind.Explicit)}");
-                continue;
-            }
-
             // --folder takes one value: written after "=", or the next argument if that is not an option.
             if (kind.Explicit is not null)
                 folder = kind.Explicit;
@@ -110,6 +91,6 @@ internal static class RetrievalArguments
 
         if (extra.Count > 0)
             throw Argparse.Usage("unrecognized arguments: " + string.Join(' ', extra));
-        return (positionals, folder, scene);
+        return (positionals, folder);
     }
 }

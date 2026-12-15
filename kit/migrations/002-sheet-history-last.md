@@ -11,8 +11,8 @@ checks: [sheets-end-with-history]
 
 ## What changes
 
-Resume reads each character sheet down to its history and stops there, so the history has to be the sheet's last
-section. On older sheets it can sit in the middle, which makes resume read the whole sheet. This moves each sheet's
+The size budget `dmc size` checks counts each character sheet down to its history, so the history has to be the
+sheet's last section. On older sheets it can sit in the middle, which makes the budget count the whole sheet. This moves each sheet's
 history section, unchanged, to the end of the sheet. Nothing is reworded or removed.
 
 ## Steps

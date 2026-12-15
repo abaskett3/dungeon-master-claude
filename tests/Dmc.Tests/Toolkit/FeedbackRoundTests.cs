@@ -38,7 +38,7 @@ public sealed partial class ToolkitTests
 
     /// <summary>
     /// The rules carry the clauses of A and B, the correction rule's approved wording included. The Present-line read of a
-    /// sheet, also a clause of A, is checked by <see cref="ThePresentLineReadsASheetAsTheResumeDoes"/> since spec 022.
+    /// sheet, also a clause of A, went with plan 381, which reads every sheet at resume (<see cref="TheResumeReadsEveryPersonWholeSoThePresentLineReadsNothing"/>).
     /// </summary>
     [TestMethod]
     public void TheRulesCarryTheClausesOfAAndB()

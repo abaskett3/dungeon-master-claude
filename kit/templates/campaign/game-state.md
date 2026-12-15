@@ -17,7 +17,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 
 ## Party status
 
-<!-- One block per party member: the PC, companions and allies, everyone travelling with the party as one of its own, or directed by the player in combat. Full sheets are in character-sheets/. Resume reads a sheet for each block here. Someone with the party who is not in it (a rescued NPC, a prisoner, a guest) goes under "With the party, not in it" below instead. -->
+<!-- One block per party member: the PC, companions and allies, everyone travelling with the party as one of its own, or directed by the player in combat. Full sheets are in character-sheets/. Someone with the party who is not in it (a rescued NPC, a prisoner, a guest) goes under "With the party, not in it" below instead. -->
 
 ### (character name)
 
@@ -35,7 +35,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 
 ### With the party, not in it
 
-<!-- One line each: name, and what matters now (HP or condition). Their sheets are read at resume only when they are in the scene. -->
+<!-- One line each: name, and what matters now (HP or condition). -->
 
 - none
 

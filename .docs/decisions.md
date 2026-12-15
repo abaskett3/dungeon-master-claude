@@ -704,6 +704,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Live test (2026-11-15):** a model migrated a copy of Rorn's Landing; the resume fell to 46.5k. It found that a Party status block named for a family (`The Kelderak treasure`) matched a Kelderak's sheet through a word inside its name, and that the model listed bare titles (`Captain`, `Auntie`) as other names. A word now matches only at the block name's edge, and the register drops a bare title.
 - **Limits:** A fact only on the rest of the sheet is not read at resume; the rule to read it relies on DMC noticing the moment. The gate (below) measures whether it does.
 - **Source:** Issue #179 step 8; `specs/013-slimmer-resume/` (research R0 to R2, FR-001 to FR-006a).
+- **Amended 2026-12-15** (plan 381, issue #383): the resume reads every sheet whole. The card stays as the span its budget counts and what `dmc sheet` prints.
 
 ## Canon is read as Rulings, Prices and the scene's best matches (issue #179, Phase D)
 
@@ -714,6 +715,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Limits:** A live fact ranked below the cut is not read at resume; DMC recalls a subject when it comes up, as before. Standing facts outside the always-read sections (Rorn's Landing has "Hala is not immune to cold" in People and on Pending) are read only when the scene names them, until a full save moves them.
 - **Source:** Issue #179 step 8; `specs/013-slimmer-resume/` (research R3, R4, FR-007 to FR-010).
 - **Amended 2026-11-15** (the gate, FR-026): canon's category rose, so canon is read whole again under its 19,000 limit (`Budgets.CanonWholeBelow` now equals `Budgets.CanonLimit`). Over the limit, until a full save archives it, the resume still reads the always-read sections and `dmc recall NAME --scene`; the joined-terms Grep does not come back, since the ranked read is the better scene search and the gate measured the cut, not the search. The resume skill needs no change: `--scene` prints `story/canon.md is small: read it whole` under the mark. The hook reminds from the archive only while canon is read whole (FR-015). See "Phase D's gate is checked after release".
+- **Amended 2026-12-15** (plan 381, issue #383): canon is read whole at any size. `dmc recall --scene`, `Budgets.CanonWholeBelow` and `Budgets.SceneReadBytes` are gone.
 
 ## The prompt hook reminds DMC of canon for people the player names (issue #179, Phase D)
 
@@ -723,6 +725,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Alternatives considered:** A separate register file (can drift from canon); a second hook command (a second process per message); a state file of names reminded (stored state, written by a hook); reminding the always-read sections too (already read at resume).
 - **Limits:** A person the player names by a word the register lacks is not reminded. An entry about a fact that starts with a person's name is not a person; it is named only by its whole bold text. The hook's real input (`prompt`, `cwd`) is Claude Code's documented one, checked in the headless test.
 - **Source:** Issue #179 step 9; `specs/013-slimmer-resume/` (research R5, R6, FR-015 to FR-019).
+- **Amended 2026-12-15** (plan 381, issue #383, the maintainer's Q3): the reminder searches canon outside its always-read sections at any size, where before it searched only the archive while canon was under the size read whole (4,800 tokens since spec 051).
 
 ## Phase D's gate is checked after release (issue #179, Phase D)
 
@@ -879,6 +882,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** the issue's text (about 70 bytes and a cap raise); a pointer, "as resume step 2.5 does", the first version of PR #273, which its code review showed would fail: the skill never labels its item "step 2.5", the step decides which sheets to read and says someone not yet present is "not read now", and the resume skill is not in context in a session that began with a new campaign. So the extent has two homes, against constitution Development 6, held together by the test (spec 022 plan, Complexity Tracking).
 - **Limits:** The rules now agree; that does not make each resume read the same lines. A resume that reads more is a slip against a kit rule, which #251 can count. The maintainer measures three resumes after the release (spec 022 SC-004).
 - **Source:** Issue #247 (Phase 0 of #238); `specs/022-one-sheet-read-rule/` (research R1 to R4); the code review of PR #273.
+- **Amended 2026-12-15** (plan 381, issue #383): the resume reads every sheet whole once per session part, so the Present-line read and "read the rest of the sheet" are gone from `kit/dm-rules.md`, and `TheResumeReadsEveryPersonWholeSoThePresentLineReadsNothing` replaces `ThePresentLineReadsASheetAsTheResumeDoes`.
 
 ## Hold fixes from feedback that only add words (issue #248, spec 023, decision D5 of #238)
 
@@ -1457,6 +1461,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `dmc size` on the audited copy (2026-12-10, against spec 050's build): Rorn's Landing 78.8k to 66.8k (`dm-notes.md` 14.7k to 8.9k, canon 18.7k to 12.4k); The Silver Egg 90.7k to 69.3k (`dm-notes.md` 21.6k to 18.0k, canon 30.0k to 11.9k). One or two more Read calls. The PR's review added Foreshadowing to the read (a due consequence is DMC's to raise, not the player's), about +1.2k on Rorn's Landing, not in the figures above; `dm-notes.md`'s budget and long lines are measured over the whole file. The hook's canon reminder now also prints for a canon between 4,800 and 30,400 tokens, since the resume no longer reads it whole. `kit/dm-rules.md` 0 bytes; resume skill about +280 bytes, full save −8, canon template −13.
 - **Migration:** none. No file changes shape; Prices' old "Always read" comment is ignored by `dmc`.
 - **Source:** Issue #256; #237 (H2); #291 (T050); `specs/051-lean-resume/`.
+- **Amended 2026-12-15** (plan 381, issue #383): canon's half is reverted on the slip count this entry named as the sign to revert it. The `dm-notes.md` read stays.
 
 ## A word line prints once per log part, and the hook's cost is measured as play runs it (issue #344, plan 065)
 
@@ -1613,6 +1618,18 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. The digest's format, `--check`, `--list`, `--sample` and the accounting are unchanged, so a hand-built digest still passes, and an import in progress goes on: `--place` adds to hand-written files, keeping what is above their first heading. `import/part-<N>.tsv` is a record nothing reads.
 - **Limits:** The live proof run is pending (above). The log parts (about 53 minutes live) and the accounting and sample (about an hour) are unchanged; they are issue #377.
 - **Source:** Issue #198 and its comments; `specs/357-sequel-place/plan.md`.
+
+## The resume reads every person and all of canon whole (issue #383, plan 381)
+
+- **Date:** 2026-12-15
+- **Decision:** Resume step 2.5 reads every file in `character-sheets/` and `records/` whole, the PC's first, except the `-history` archives; a record is read as its JSON. Step 2.7 reads `story/canon.md` whole at any size (in parts by line range when the Read tool says it is too large), then each `places/*.json` whole. Companions are still matched to sheets in file-name order, as the migration checks match them; the report lists the PCs first only after. `dmc recall --scene`, `Budgets.CanonWholeBelow` and `Budgets.SceneReadBytes` go. `dmc size` measures the same read: one part a file, each sheet's budget still on its span (to its play card or its history) and its cost the whole file (`Part.ReadFile`, which the near-cap line count uses too), canon in one more Read for each 18,000 tokens. The prompt hook's canon reminder searches canon outside its always-read sections at any size. `kit/dm-rules.md` loses the Present-line read of a sheet, "read the rest of the sheet", and "sheets" from what the resume does not load.
+- **The maintainer's rulings (#383, 2026-12-15, in the project thread: "383 accept recos"):** the full read is the only behaviour, and `--scene` is removed (Q1); no cap on the total (Q2); the hook reminds from canon outside Rulings at any size, and the 4,800 mark goes (Q3); the resume reads `places/*.json` too (Q4).
+- **Decisions taken:** records are read as JSON, since the Read tool has no Bash cut and near-cap already guards the Read cap; `-history` archives are not read but searched, like `canon-archive.md`; budgets keep their spans, so no migration; the minor table and a record of rows alone are read whole with no budget.
+- **Reason:** Slips (constitution Core 1 over Core 3). On Highharvestide, sessions 10 to 15 on the slim read had 0.63 slips per KB and sessions 17 to 19, where the player had DMC read every file, 0.15 (the comment on #383). The slim read held the party and the scene; a person off stage is the one a slip forgets. Spec 051 named a rise in slips as the sign to revert its canon read.
+- **Cost:** `kit/dm-rules.md` −303 bytes (32,037 to 31,734); `dmc-resume-campaign` −1,807 (10,451 to 8,644); `dmc-campaign-full-save` −209; `dmc-character-sheet-update` −28; `dmc-update-game-state` −52; the three templates −321. `dmc size` on a copy of Highharvestide at its last save: 63.5k in 16 Read calls to 139.4k in 24, held in context for the session part. The plan's 132.6k left out the place records (Q4, about +5.6k and 5 calls).
+- **Migration:** none. No file changes shape; an old template comment in a campaign that says what the resume reads is guidance only.
+- **Limits:** A long campaign pays more. `dmc size` on a copy of Rorn's Landing (closed, 98 sessions; 2026-12-15): 67.5k in 17 Reads before, 201k in 30 after, past a 200k context window; `dmc size` shows the total at every save. Sheets off stage now meet their budgets and long-line checks: on that copy no new budget flag, but 14 more sheets with lines over 400 characters, which the first full save after the update splits. The slips per KB of the player's next campaign's first five sessions, posted on #383, close the issue.
+- **Source:** Issue #383 and its comments; `specs/381-full-resume/plan.md`.
 
 ## The break offer fires on growth since the resume, set by the player (issue #384, plan 380)
 

@@ -98,7 +98,7 @@ continue it, and it picks up where it stopped (`import/progress.md`). The earlie
 
 ### Resuming
 
-Start DMC the same way (`dmc play`) and type `/dmc-resume-campaign`. DMC reads the campaign files, checks that they agree with each other, and gives a short recap: where you are, what just happened, your condition and open quests. To keep the resume small it reads your character's sheet, a short play card for each companion (the rest of their sheet when their past, a long talk or a number not on the card comes up), the sheets of anyone in the scene (no other sheets), only the last few scenes of the latest session log (the whole log if the last session ended without a full save), DMC's plans down to its secrets, and of the campaign's canon its rulings plus the lines that best match this scene (a very short canon whole). The rest is looked up when it comes up. To switch campaigns, add the campaign's name: `/dmc-resume-campaign <name>`.
+Start DMC the same way (`dmc play`) and type `/dmc-resume-campaign`. DMC reads the campaign files, checks that they agree with each other, and gives a short recap: where you are, what just happened, your condition and open quests. It reads every character's sheet and record whole, the campaign's canon whole and each place's record, because a person or fact read only when it comes up is the one DMC gets wrong; it keeps the rest small: only the last few scenes of the latest session log (the whole log if the last session ended without a full save) and DMC's plans down to its secrets. Older logs and archives are looked up when they come up. To switch campaigns, add the campaign's name: `/dmc-resume-campaign <name>`.
 
 If the files disagree (HP on the sheet differs from the game state, say), DMC tells you what it found, proposes the likely truth and fixes the files once you confirm.
 
@@ -198,7 +198,7 @@ A size such as `100k` or `300k` moves the first offer, and `off` turns the offer
 - Say **yes**: DMC runs a full save and checks it, then tells you it is safe. Type `/clear` and then `/dmc-resume-campaign`. DMC restates where you are without a full recap; a fight resumes on the same round with everyone where they stood.
 - Say **no**, or simply play on: DMC asks again when the conversation has grown by another 50,000 tokens.
 
-A fresh session starts smaller than it used to, because the resume reads less (see Resuming), so a break gives back more room.
+A fresh session starts at the size of the resume (see Resuming; `dmc size` shows it), so a break gives back everything played since.
 
 Claude Code may still compact a long conversation on its own. That loses nothing: state is saved as you play, and after a compaction DMC reloads from the files before narrating.
 

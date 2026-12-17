@@ -1172,7 +1172,8 @@ public sealed partial class ToolkitTests
     }
 
     /// <summary>
-    /// A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool. Plan 068
+    /// A fight is planned with an ending, its objective (plan 064), and fleeing is never an open-ended tool, nor one of
+    /// the lethality setting's tools for going easy (feedback 2026-12-13, enemies with any mind flee by default). Plan 068
     /// (issue #370): its budget counts only the party members DMC judges will fight, each at the row for its own level
     /// or CR, not every member present at the party's level.
     /// </summary>
@@ -1186,7 +1187,8 @@ public sealed partial class ToolkitTests
         Assert.IsFalse(claude.Contains("times the number of characters", StringComparison.Ordinal), "plan 068: the old per-head budget is gone");
         StringAssert.Contains(claude, "**How it ends.** Know before initiative how it ends (its objective won or lost, the enemy fled for good, or caught)");
         StringAssert.Contains(claude, "An enemy that flees, heals or calls for help has a reason and an end you can state; help brings only what the budget counted.");
-        StringAssert.Contains(claude, "flee for good");
+        string lethality = claude.Split('\n').Single(line => line.Contains("Follow the **lethality** setting", StringComparison.Ordinal));
+        Assert.IsFalse(lethality.Contains("flee", StringComparison.Ordinal), "fleeing is not a tool for going easy: it had become every thinking enemy's default ending");
     }
 
     /// <summary>

@@ -31,8 +31,25 @@ internal static class SheetHtml
         html.Append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
             .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
             .Append("<title>").Append(Maps.Py.HtmlEscape(title)).Append("</title>\n<style>\n").Append(Style.Replace("\r\n", "\n")).Append("</style>\n</head>\n<body>\n");
-        string asOfLine = "As of " + (asOf is { Length: > 0 } a ? SheetMarkdown.Inline(a) : NotRecorded) + " in the story · exported "
-                          + exported.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        string asOfLine = AsOfLine(asOf) + " · exported " + exported.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return html.Append(Sections(sheets, asOfLine, history)).Append("</body>\n</html>\n").ToString();
+    }
+
+    /// <summary>"As of &lt;the Scene's in-world date and time&gt; in the story", as HTML, or <see cref="NotRecorded"/> in its place.</summary>
+    /// <param name="asOf">The in-world date and time as written, or null.</param>
+    public static string AsOfLine(string? asOf) =>
+        "As of " + (asOf is { Length: > 0 } a ? SheetMarkdown.Inline(a) : NotRecorded) + " in the story";
+
+    /// <summary>
+    /// The sheets themselves, a <c>&lt;section class="sheet"&gt;</c> each, with no page around them: <see cref="Page"/>
+    /// prints them, and the map page's Sheets tab shows them (plan 394). Filled only through <see cref="SheetLayouts"/>.
+    /// </summary>
+    /// <param name="sheets">The characters, in order.</param>
+    /// <param name="asOfLine">The line under each sheet's title, as HTML.</param>
+    /// <param name="history">Whether a PC's sheet ends with its History panel.</param>
+    public static string Sections(IReadOnlyList<CharacterSheet> sheets, string asOfLine, bool history)
+    {
+        var html = new StringBuilder();
         foreach (var sheet in sheets)
         {
             html.Append("<section class=\"sheet\">\n<header><h1>").Append(SheetMarkdown.Inline(sheet.Title)).Append("</h1>")
@@ -52,7 +69,7 @@ internal static class SheetHtml
             }
             html.Append("</section>\n");
         }
-        return html.Append("</body>\n</html>\n").ToString();
+        return html.ToString();
     }
 
     /// <summary>What one box holds, as HTML.</summary>
@@ -94,7 +111,7 @@ internal static class SheetHtml
 
     /// <summary>A field's value and its sub-items; <see cref="None"/> when both are empty.</summary>
     /// <param name="field">The field.</param>
-    static string Field(SheetField field)
+    public static string Field(SheetField field)
     {
         string value = field.Value.Length > 0 ? "<p>" + SheetMarkdown.Inline(field.Value) + "</p>" : "";
         string sub = SheetMarkdown.Blocks(field.SubLines.Select(l => l.Length > 0 && l[0] == '\t' ? l[1..] : l.Length > 1 && l.StartsWith("  ", StringComparison.Ordinal) ? l[2..] : l));

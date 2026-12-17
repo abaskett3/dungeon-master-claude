@@ -479,4 +479,44 @@ public sealed class RedrawTests
         FightFixtures.Write(campaign, FightFixtures.GameState(), FightFixtures.BarnMap());
         AssertSilent(because: "the files agree");
     }
+
+    /// <summary>The page's party tabs (plan 394, issue #395): built once the page exists, again only when a party file changes, never with a word.</summary>
+    [TestMethod]
+    public void ThePartyTabsAreBuiltWhileThePageExists()
+    {
+        string campaign = Path.Combine(_root, "adventures", "test");
+        string party = InMaps(PartyPage.DataFile);
+        File.WriteAllText(Path.Combine(campaign, "game-state.md"), "# Game state\n\n## Party status\n\n### Pip\n\n- **HP**: 7 / 9 (temp 0)\n");
+        File.Delete(InMaps("live.json"));
+        AssertSilent(because: "no page and no scene");
+        Assert.IsFalse(File.Exists(party), "no page, no tabs");
+
+        WriteFile(_maps, "live.json", Scene());
+        Draw("live.json");
+        AssertSilent(because: "the tabs are built");
+        StringAssert.Contains(File.ReadAllText(party), "7 / 9");
+
+        File.SetLastWriteTimeUtc(party, DateTime.UtcNow.AddSeconds(-10));
+        File.WriteAllText(Path.Combine(campaign, "game-state.md"), "# Game state\n\n## Party status\n\n### Pip\n\n- **HP**: 3 / 9 (temp 0)\n");
+        AssertSilent("{\"stop_hook_active\": true}", "built in a continued turn too");
+        StringAssert.Contains(File.ReadAllText(party), "3 / 9");
+    }
+
+    /// <summary>A sheet that cannot be shown costs its tab, never the reply; a closed campaign gets no tabs.</summary>
+    [TestMethod]
+    public void APartyProblemIsSilentAndAClosedCampaignGetsNoTabs()
+    {
+        string campaign = Path.Combine(_root, "adventures", "test");
+        Directory.CreateDirectory(Path.Combine(campaign, "character-sheets"));
+        File.WriteAllText(Path.Combine(campaign, "character-sheets", "pc-pip.md"), "# Pip\n\nnot a sheet at all\n");
+        File.WriteAllText(Path.Combine(campaign, "game-state.md"), "# Game state\n\n## Party status\n\n### Pip\n\n- **HP**: 7 / 9\n");
+        Draw("live.json");
+        AssertSilent(because: "a sheet off its template");
+        StringAssert.Contains(File.ReadAllText(InMaps(PartyPage.DataFile)), "\"notShown\": [\"Pip\"]");
+
+        File.Delete(InMaps(PartyPage.DataFile));
+        File.WriteAllText(Path.Combine(campaign, ".closed"), "closed\n");
+        AssertSilent(because: "a closed campaign");
+        Assert.IsFalse(File.Exists(InMaps(PartyPage.DataFile)));
+    }
 }

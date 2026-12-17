@@ -32,7 +32,7 @@ Done when:
 
 ## Cost (Development 1)
 
-`kit/dm-rules.md` and every skill: 0 bytes. `kit/templates/adventures.gitignore`: +25 bytes, never read in play. The model never reads `live-party.js`; `dmc size` unchanged. Time, not tokens: `game-state.md` changes in most replies, so most Stop hooks will read every sheet and record, check them and build the HTML (unverified how long; the build measures it on a copy of a real campaign and reports it in the PR, and caps nothing unless it is over 200 ms). No install step or dependency (Development 3).
+`kit/dm-rules.md` and every skill: 0 bytes. `kit/templates/adventures.gitignore`: +76 bytes (built: the comment names the new source too), never read in play. The model never reads `live-party.js`; `dmc size` unchanged. Time, not tokens: `game-state.md` changes in most replies, so most Stop hooks will read every sheet and record, check them and build the HTML (built: measured on the sheet fixture campaign with an AOT build, 14-23 ms unchanged, 19-31 ms rebuilt). No install step or dependency (Development 3).
 
 ## Migration (Development 2)
 
@@ -40,7 +40,7 @@ None: no campaign file changes shape, and `live-party.js` is derived. An older o
 
 ## Tests
 
-- `tests/Dmc.Tests/Map/PartyPageTests.cs` (new): fields and HP (`0 / 0 (temp 0)`, `game-state.md:24`, makes no bar); a block with no sheet, and a party with no sheets at all, still in `party`; an unchanged campaign leaves the file untouched; Secrets, What they know, the Combat tracker's rows and "With the party, not in it" absent; a sheet off its template in `skipped`, not `sheets`; `Stale` true after editing each source, false otherwise.
+- `tests/Dmc.Tests/Map/PartyPageTests.cs` (new): fields and HP (`0 / 0 (temp 0)`, `game-state.md:24`, makes no bar); a party with no sheets still has its cards; a block with no template field (shared supplies) has none (built); an unchanged campaign leaves the file untouched; Secrets, What they know, the Combat tracker's rows and "With the party, not in it" absent; a sheet off its template in `skipped`, not `sheets`; `Stale` true after editing each source, false otherwise.
 - `tests/Dmc.Tests/Map/RedrawTests.cs`: writes `live-party.js` when `game-state.md` changes and a page exists; not without a page; not in a closed campaign; a broken sheet exits 0 with no output.
 - `tests/Dmc.Tests/Playwright/MapPageTests.cs`: no tab bar without `live-party.js`; Map is the default; Party and Sheets show their content; the tab and scroll survive a redraw; a map redraw while Party shows, then Map: the turn-order box in place. The tests write `live-party.js` themselves, since they draw in a folder with no campaign (`MapPageTests.cs:47-50`). Through `TestEnv.Need`, as now (Development 7).
 - The `dmc sheet` tests, unchanged, still pass.

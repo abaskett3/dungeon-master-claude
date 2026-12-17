@@ -155,7 +155,7 @@ Checks a place or scene file, draws it, and prints the distance between every pa
 | `--open` | Also open `live.html` in the default browser. Used once per session; afterwards the open page updates itself. |
 | `--measure FROM TO` | Print only the distance between two cells, such as `B2 H4`, and draw nothing. The map is still loaded and checked, except for its turn order, which a stale `initiative` therefore cannot block. |
 
-It writes next to the map file: `live.html` (the page the player keeps open), `live-data.js` (the current picture, rewritten on every run; the page polls it every two seconds), `live-source.txt` (the name of the map file just drawn and of its base place, which `dmc redraw` reads; from release 0.1.3) and, with `--png`, `live.png`. When the panel beside the grid is taller than the map, `live.html` shows it in a box of its own that scrolls, so it does not shrink the map, and keeps its scroll position across redraws (issue #379); `live.png` is the whole picture, as before.
+It writes next to the map file: `live.html` (the page the player keeps open), `live-data.js` (the current picture, rewritten on every run; the page polls it every two seconds), `live-source.txt` (the name of the map file just drawn and of its base place, which `dmc redraw` reads; from release 0.1.3) and, with `--png`, `live.png`. When the panel beside the grid is taller than the map, `live.html` shows it in a box of its own that scrolls, so it does not shrink the map, and keeps its scroll position across redraws (issue #379); `live.png` is the whole picture, as before. The page also polls `live-party.js`, which only `dmc redraw` writes; once it loads, a tab bar adds the Party and Sheets tabs, the map staying the first (see [redraw](#redraw)).
 
 ```
 $ dmc map maps/live.json --png
@@ -211,6 +211,8 @@ Added in release 0.1.3. The play settings' `Stop` hook runs this when DMC has fi
 2. does nothing, silently, if there is no active campaign, if it is closed (spec 010: nothing is drawn into a closed campaign, whatever changed), or no `live-data.js` yet and no `live.json` (DMC has not shown a map). With no page yet but a `live.json`, it draws that;
 3. picks what to draw. A fight always uses `maps/live.json`, so if that is newer than `live-data.js` it is drawn, whatever the page showed before. Otherwise, if the record `maps/live-source.txt` (written by `dmc map`) names another file, such as a place DMC drew by hand for the player, that file is drawn again if it, or the base place the record gives, is newer than `live-data.js`. With no record (a page drawn by an older `dmc`) only `live.json` is checked, and a change to its base place alone is not noticed;
 4. draws it exactly as `dmc map` does, which also rewrites the record, and refreshes `live.png` too if one already sits beside `live.html`. When it draws `live.json` and the page did not show it (no page yet, or the record names another file, as after a place map), it also opens `live.html` in the browser, as `dmc map --open` does (from release 0.1.4). It opens the page on that switch only, not on every redraw, so a page already showing the scene gets no second tab. It prints nothing even when it draws. If nothing is newer it does nothing, silently.
+
+5. builds the page's Party and Sheets tabs (plan 394, issue #395), `stop_hook_active` or not, when the page (`live.html`) exists and `maps/live-party.js` is missing or older than `game-state.md`, a file in `character-sheets/` or one in `records/`. The file is one `dmcParty({...})` call: a card per `### ` block under Party status with any of the template's fields (only those fields, and an HP bar when HP reads `N / M`; "With the party, not in it" and the Combat tracker are never read), and each block's sheet that names exactly one, as `dmc sheet --party` prints it, through the same allow-list. A sheet that `dmc sheet --check` would refuse is left off and named on the Sheets tab. The file is rewritten only when its content changes; otherwise only its date is, so the next reply does not build it again. Nothing about it is ever printed or makes the hook exit 2.
 
 "Newer" is a strictly later modification time. A file edited in the same clock tick as the last drawing is missed until its next edit. With nothing changed the cost is the reads of two tiny files (`.active-campaign` and the record) and a few `stat` calls; no map file is parsed.
 
@@ -541,7 +543,7 @@ confirm with --yes
 The warning compares the campaign with `<file>.verified.tsv`, so it names play after the migration, not the
 migration's own changes; with no such record it compares with the backup and says `has changed since the backup`.
 Neither counts a text file whose only change is its line endings (CRLF or LF, as after a git checkout), nor the map
-page files `maps/live.html`, `live-data.js`, `live.png` and `live-source.txt`, which `dmc redraw` draws again; the
+page files `maps/live.html`, `live-data.js`, `live.png`, `live-source.txt` and `live-party.js`, which `dmc redraw` draws again; the
 plan line counts every file the restore rewrites. With
 `--yes` it checks the backup whole, extracts it into `adventures/.restore-NAME-<id>/`, renames the campaign to
 `adventures/.replaced-NAME-<id>`, renames the staging into place, deletes the old campaign and removes every
@@ -642,7 +644,7 @@ holds none, as in an import of a closing backup), never an `ask:` line; `dmc upd
 **verify** on a closed campaign does not check a migration. It compares every file of the campaign
 (`.closed` and `.standard` included) with the closing backup the mark names, or `--backup FILE`, by path and content,
 and writes nothing, pass or fail. A text file whose only change is its line endings matches, and the map page files
-(`maps/live.html`, `live-data.js`, `live.png`, `live-source.txt`) are neither compared nor counted, so a closed
+(`maps/live.html`, `live-data.js`, `live.png`, `live-source.txt`, `live-party.js`) are neither compared nor counted, so a closed
 campaign cloned from git still verifies. It prints `verified NAME: closed, <n> files match <file>`, or up to 40 of
 `changed: <path>`, `added: <path>` and `missing: <path>` (then `<n> more`; every one with `--all`) and fails with
 `verification failed: <n> files differ from <file>`. `--list` and `--accounting` are refused

@@ -192,4 +192,119 @@ public sealed class MapPageTests : PageTest
         Assert.AreEqual(height, (int)Math.Round(box.Height));
         Assert.AreEqual(MapCases.SvgSizeOf(_folder), (width, height));
     }
+
+    /// <summary>
+    /// Writes <c>live-party.js</c> as <c>dmc redraw</c> would (plan 394): a party of <paramref name="members"/> cards, the
+    /// first named <paramref name="first"/> with 3 of 12 HP, and the sheets of Pip and Wren, with Bad not shown.
+    /// </summary>
+    void WriteParty(string stamp, string first = "Pip", int members = 1)
+    {
+        var party = Enumerable.Range(0, members).Select(n =>
+            "{\"name\": \"" + (n == 0 ? first : "Member " + n) + "\", \"hp\": [3, 12, 0], \"fields\": [[\"HP\", \"<p>3 / 12 (temp 0)</p>\"], [\"Gold\", \"<p>5 gp</p>\"]]}");
+        const string sheets = "<section class=\\\"sheet\\\">\\n<header><h1>Pip</h1><p class=\\\"kind\\\">Player character</p></header>\\n"
+                              + "<div class=\\\"panel\\\"><h2>Combat</h2><div class=\\\"boxes\\\"><div class=\\\"box\\\"><h3>Armor Class</h3><div class=\\\"v\\\"><p>15</p></div></div></div></div>\\n</section>\\n"
+                              + "<section class=\\\"sheet\\\">\\n<header><h1>Wren</h1><p class=\\\"kind\\\">Companion</p></header>\\n</section>\\n";
+        File.WriteAllText(Path.Combine(_folder, "live-party.js"),
+            "dmcParty({\"stamp\": \"" + stamp + "\", \"asOf\": \"As of dawn in the story\", \"party\": [" + string.Join(", ", party)
+            + "], \"sheets\": \"" + sheets + "\", \"notShown\": [\"Bad\"]});\n");
+    }
+
+    /// <summary>Without <c>live-party.js</c> (no campaign, or an older run) the page is the map alone, as before plan 394.</summary>
+    [TestMethod]
+    public async Task WithoutThePartyFileThereAreNoTabs()
+    {
+        await Page.GotoAsync(Draw());
+        await Expect(Page.Locator("#map svg")).ToBeVisibleAsync();
+        await Task.Delay(2300); // longer than a poll
+        await Expect(Page.Locator("#tabs")).ToBeHiddenAsync();
+        await Expect(Page.Locator("#party")).ToBeHiddenAsync();
+    }
+
+    /// <summary>The tabs (plan 394): the map first, then the party's cards and the sheets, one sheet at a time.</summary>
+    [TestMethod]
+    public async Task TheTabsShowTheMapFirstThenThePartyAndTheSheets()
+    {
+        string url = Draw();
+        WriteParty("one");
+        await Page.GotoAsync(url);
+        await Expect(Page.Locator("#tabs")).ToBeVisibleAsync(new() { Timeout = 4000 });
+        await Expect(Page.Locator("#tabs button.on")).ToHaveTextAsync("Map");
+        await Expect(Page.Locator("#map svg")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#tabs .asof")).ToHaveTextAsync("As of dawn in the story");
+
+        await Page.Locator("#tabs button", new() { HasText = "Party" }).ClickAsync();
+        await Expect(Page.Locator("#map")).ToBeHiddenAsync();
+        var card = Page.Locator("#party .card");
+        await Expect(card).ToHaveCountAsync(1);
+        await Expect(card.Locator("h2")).ToHaveTextAsync("Pip");
+        await Expect(card.Locator(".bar span.crit")).ToBeVisibleAsync(); // 3 of 12 is a quarter
+        await Expect(card.Locator("dd").Last).ToHaveTextAsync("5 gp");
+
+        await Page.Locator("#tabs button", new() { HasText = "Sheets" }).ClickAsync();
+        await Expect(Page.Locator("#party")).ToBeHiddenAsync();
+        await Expect(Page.Locator("#sheets .chips button")).ToHaveTextAsync(new[] { "Pip", "Wren" });
+        await Expect(Page.Locator("#sheets section.sheet", new() { HasText = "Pip" })).ToBeVisibleAsync();
+        await Expect(Page.Locator("#sheets section.sheet", new() { HasText = "Wren" })).ToBeHiddenAsync();
+        await Page.Locator("#sheets .chips button", new() { HasText = "Wren" }).ClickAsync();
+        await Expect(Page.Locator("#sheets section.sheet", new() { HasText = "Wren" })).ToBeVisibleAsync();
+        await Expect(Page.Locator("#sheets .note")).ToContainTextAsync("Bad");
+
+        await Page.Locator("#tabs button", new() { HasText = "Map" }).ClickAsync();
+        await Expect(Page.Locator("#map svg")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#sheets")).ToBeHiddenAsync();
+    }
+
+    /// <summary>A new party file keeps the tab the player picked, and their place in it (plan 394).</summary>
+    [TestMethod]
+    public async Task ThePickedTabAndItsScrollSurviveARedraw()
+    {
+        string url = Draw();
+        WriteParty("one", members: 120);
+        await Page.GotoAsync(url);
+        await Expect(Page.Locator("#tabs")).ToBeVisibleAsync(new() { Timeout = 4000 });
+        await Page.Locator("#tabs button", new() { HasText = "Party" }).ClickAsync();
+        var party = Page.Locator("#party");
+        Assert.IsTrue(await party.EvaluateAsync<bool>("p => p.scrollHeight > p.clientHeight"), "the party scrolls");
+        await party.EvaluateAsync("p => { p.scrollTop = 200; }");
+
+        WriteParty("two", first: "Pippa", members: 120);
+        await Expect(Page.Locator("#party .card h2").First).ToHaveTextAsync("Pippa", new() { Timeout = 4000 });
+        await Expect(Page.Locator("#tabs button.on")).ToHaveTextAsync("Party");
+        Assert.AreEqual(200, await party.EvaluateAsync<int>("p => Math.round(p.scrollTop)"));
+    }
+
+    /// <summary>
+    /// A map redrawn while another tab shows (plan 394): back on the map, the long panel's box is where it was and keeps
+    /// the player's place, though the hidden map had no size when the redraw came.
+    /// </summary>
+    [TestMethod]
+    public async Task AMapRedrawnOffTheMapTabPutsThePanelBackOnReturn()
+    {
+        WriteFile(_folder, "live.json", CrowdedScene());
+        string url = Draw();
+        WriteParty("one");
+        await Page.GotoAsync(url);
+        await Expect(Page.Locator("#tabs")).ToBeVisibleAsync(new() { Timeout = 4000 });
+        var panel = Page.Locator("#panel");
+        await Expect(panel).ToBeVisibleAsync();
+        var before = await panel.BoundingBoxAsync();
+        Assert.IsNotNull(before);
+        await panel.EvaluateAsync("p => { p.scrollTop = 300; p.firstChild.__old = true; }");
+
+        await Page.Locator("#tabs button", new() { HasText = "Party" }).ClickAsync();
+        await Expect(panel).ToBeHiddenAsync();
+        WriteFile(_folder, "live.json", CrowdedScene(24));
+        Draw();
+        await Page.WaitForFunctionAsync("() => { const s = document.querySelector('#panel svg'); return s && !s.__old; }",
+            null, new() { Timeout = 4000 });
+
+        await Page.Locator("#tabs button", new() { HasText = "Map" }).ClickAsync();
+        await Expect(panel).ToBeVisibleAsync();
+        var after = await panel.BoundingBoxAsync();
+        Assert.IsNotNull(after);
+        Assert.AreEqual(Math.Round(before.X), Math.Round(after.X), "the box is beside the map again");
+        Assert.AreEqual(Math.Round(before.Y), Math.Round(after.Y));
+        Assert.IsGreaterThan(100, after.Height);
+        Assert.AreEqual(300, await panel.EvaluateAsync<int>("p => Math.round(p.scrollTop)"));
+    }
 }

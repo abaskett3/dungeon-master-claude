@@ -54,12 +54,13 @@ internal static class CampaignFiles
 
     /// <summary>
     /// The map page's files, relative to the campaign: written by <c>dmc map</c> (<see cref="Maps.MapRedraw"/>) and drawn
-    /// again from <c>maps/live.json</c> by <c>dmc redraw</c>. They are derived, not campaign memory, and the git rules
-    /// leave them out (<c>kit/templates/adventures.gitignore</c>, which a test keeps in step with this list).
+    /// again from <c>maps/live.json</c> by <c>dmc redraw</c>, and the page's party tabs, which <c>dmc redraw</c> builds
+    /// from <c>game-state.md</c> and the sheets (<see cref="Maps.PartyPage"/>). They are derived, not campaign memory, and
+    /// the git rules leave them out (<c>kit/templates/adventures.gitignore</c>, which a test keeps in step with this list).
     /// </summary>
     public static IReadOnlyList<string> DerivedFiles { get; } =
         ["maps/" + Maps.MapRedraw.PageFile, "maps/" + Maps.MapRedraw.DataFile, "maps/" + Maps.MapRedraw.PictureFile,
-         "maps/" + Maps.MapRedraw.SourceFile];
+         "maps/" + Maps.MapRedraw.SourceFile, "maps/" + Maps.PartyPage.DataFile];
 
     /// <summary>
     /// True for a derived file (<see cref="DerivedFiles"/>). The checks that look for play since a backup or a close skip

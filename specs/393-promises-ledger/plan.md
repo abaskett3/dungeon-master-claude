@@ -66,7 +66,4 @@ No new install or update step: the binary and kit ship through `dmc update` as n
 - Lines print for the scene, once per log part, outside the header: a companion's promise would otherwise print at every scene change, or never once the cap filled.
 - The PC never triggers a print: the PC is in every scene.
 - Prices stay in canon: no one's presence signals shopping.
-
-## Left for the maintainer
-
-- **Lore lines in the section** (Highharvestide's "The tower relit" and others). Recommend the migration moves them to Timeline or History and lore, not the ledger: they are events, not promises.
+- Lore lines in the section (Highharvestide's "The tower relit" and others) move to Timeline or History and lore, not the ledger: they are events, not promises (the maintainer, 2026-12-17).

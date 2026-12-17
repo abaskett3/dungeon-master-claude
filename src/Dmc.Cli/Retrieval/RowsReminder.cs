@@ -29,6 +29,9 @@ internal static partial class RowsReminder
     /// <summary>The middle of the header, between the scene key and the persons' names.</summary>
     public const string HeaderMiddle = " (who says what for whom here; dmc records show for more): ";
 
+    /// <summary>The start of a promise's line (plan 393); the log is searched for it, so each prints once a part.</summary>
+    public const string PromiseStart = "- Promise: ";
+
     /// <summary>The separator between the persons' names in the header.</summary>
     const string NameSeparator = "; ";
 
@@ -63,7 +66,7 @@ internal static partial class RowsReminder
         string sceneText = string.Join("\n", ReadSet.OutsideComments(Measurement.SectionLines(stateLines, "Scene")));
         var (_, log) = HookInput.Field(input, "transcript_path");
         var shown = string.IsNullOrEmpty(log) ? new InLog([], []) : Shown(Commands.ContextCheckCommand.ExpandUser(log, OperatingSystem.IsWindows()));
-        return Lines(index, prompt, presentText, shown.Pairs, room, Secrets.Read(root), sceneText, shown.WordLines);
+        return Lines(index, prompt, presentText, shown.Pairs, room, Secrets.Read(root), sceneText, shown.WordLines, Promises.Read(root));
     }
 
     /// <summary>
@@ -119,6 +122,10 @@ internal static partial class RowsReminder
     /// after it: in SC-003's run (2026-11-27) one person's block, most of it what others call them, crowded out the main
     /// risk speaker's in every treatment run. A person is named in the header when any line of theirs is printed, so a
     /// person whose rest did not fit is not shown it again in this scene; one with no line printed is not named.
+    /// Last, after the header and blocks and outside them, a line for each promise the scene brings up
+    /// (<see cref="Promises.About"/>, plan 393) that the log's current part does not already show (<paramref name="seen"/>),
+    /// while the part stays within the cap. These need no header and no person due, so one the cap held back prints on a
+    /// later message in the same scene, and none prints again at each scene change.
     /// </summary>
     /// <param name="index">The index.</param>
     /// <param name="prompt">The player's message.</param>
@@ -127,8 +134,9 @@ internal static partial class RowsReminder
     /// <param name="room">The most bytes the part may print with the "says" and limits lines; the word lines and the rest of the blocks stay within the smaller of it and <see cref="CapBytes"/>.</param>
     /// <param name="secrets">The campaign's ledger of secrets (<see cref="Secrets"/>), for each block's "does not know" line, which prints with the rest; none by default.</param>
     /// <param name="sceneText">The game state's Scene section, searched with the Present text and the message for a secret's place or thing; none by default.</param>
-    /// <param name="seen">The word lines the log's current part already shows (<see cref="Shown"/>), which do not print again; none by default.</param>
-    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes, IReadOnlyList<Secrets.Entry>? secrets = null, string sceneText = "", IReadOnlySet<string>? seen = null)
+    /// <param name="seen">The word and promise lines the log's current part already shows (<see cref="Shown"/>), which do not print again; none by default.</param>
+    /// <param name="promises">The campaign's ledger of open-ended promises (<see cref="Promises"/>); none by default.</param>
+    internal static List<string> Lines(RecordIndex index, string prompt, string presentText, IReadOnlySet<string> shown, int room = CapBytes, IReadOnlyList<Secrets.Entry>? secrets = null, string sceneText = "", IReadOnlySet<string>? seen = null, IReadOnlyList<Promises.Entry>? promises = null)
     {
         var output = new List<string>();
         int cap = Math.Min(CapBytes, room);
@@ -148,7 +156,8 @@ internal static partial class RowsReminder
         var scene = present.Concat(index.Named(prompt)).Distinct(StringComparer.Ordinal).ToList();
         string key = SceneKey(present);
         var due = scene.Where(p => !shown.Contains(key + "|" + p)).ToList();
-        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene, secrets, WithoutNotes($"{sceneText}\n{presentText}") + "\n" + prompt))).Where(b => b.Lines.Count > 0).ToList();
+        string text = WithoutNotes($"{sceneText}\n{presentText}") + "\n" + prompt;
+        var blocks = due.Select(p => (Person: p, Lines: Block(index, p, scene, secrets, text))).Where(b => b.Lines.Count > 0).ToList();
         var printed = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         used += Bytes(HeaderStart + key + HeaderMiddle);
 
@@ -183,6 +192,17 @@ internal static partial class RowsReminder
             output.Add(HeaderStart + key + HeaderMiddle + string.Join(NameSeparator, included));
             foreach (var (person, lines) in blocks.Where(b => printed.ContainsKey(b.Person)))
                 output.AddRange(lines.Where(printed[person].Contains));
+        }
+        else
+            used -= Bytes(HeaderStart + key + HeaderMiddle);
+        // The promises the scene brings up (plan 393), each once a part, after everything else.
+        foreach (var promise in Promises.About(index, promises ?? [], scene, text))
+        {
+            string line = $"{PromiseStart}{promise.Text} ({promise.Source})";
+            if (seen?.Contains(line) == true || used + Bytes(line) > cap)
+                continue;
+            output.Add(line);
+            used += Bytes(line);
         }
         return output;
     }
@@ -278,12 +298,13 @@ internal static partial class RowsReminder
 
     /// <summary>What the rows part already shows in the log's current part (<see cref="Shown"/>).</summary>
     /// <param name="Pairs">The <c>key|person</c> pairs its headers name.</param>
-    /// <param name="WordLines">The word lines it printed, by exact text (plan 065).</param>
+    /// <param name="WordLines">The word lines (plan 065) and promise lines (plan 393) it printed, by exact text.</param>
     internal sealed record InLog(HashSet<string> Pairs, HashSet<string> WordLines);
 
     /// <summary>
     /// What this part shows in the log's current part, after the latest compaction boundary: the <c>key|person</c>
-    /// pairs every header names, and every word line (a line that starts with <c>"</c>) of the hook's output. A missing
+    /// pairs every header names, and every word line (a line that starts with <c>"</c>) and promise line
+    /// (<see cref="PromiseStart"/>) of the hook's output. A missing
     /// or unreadable log has none (<see cref="HookLog.LinesSinceCompaction"/>).
     /// </summary>
     /// <param name="log">The session's log, a JSON-lines file.</param>
@@ -293,7 +314,7 @@ internal static partial class RowsReminder
         var words = new HashSet<string>(StringComparer.Ordinal);
         foreach (string text in HookLog.LinesSinceCompaction(log))
         {
-            if (text.StartsWith('"'))
+            if (text.StartsWith('"') || text.StartsWith(PromiseStart, StringComparison.Ordinal))
             {
                 words.Add(text);
                 continue;

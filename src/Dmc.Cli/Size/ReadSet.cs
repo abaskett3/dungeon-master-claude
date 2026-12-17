@@ -41,8 +41,9 @@ internal static partial class ReadSet
     internal const string Rulings = "Rulings";
 
     /// <summary>
-    /// Canon's section of prices, debts and promises. Never archived; the hook's canon reminder searches it like the other
-    /// sections, and its comment's "Always read" in campaigns made before spec 051 is ignored.
+    /// Canon's section of prices, debts and promises coming due (those with no end are in <c>story/promises.json</c>,
+    /// plan 393). Never archived; the hook's canon reminder searches it like the other sections, and its comment's
+    /// "Always read" in campaigns made before spec 051 is ignored.
     /// </summary>
     internal const string Prices = "Prices, debts and promises";
 

@@ -1,0 +1,5 @@
+# 019: made with dmc campaign verify --list of after/ against a backup of before/.
+# Two lines moved to story/promises.json, anchored on the entry's text; the settled debt is dropped; the event moved unchanged to Timeline.
+a84658399edf	reworded	Mara swore to Wren that she will always come back for her
+339d19b8929a	reworded	The ferrymen owe Wren a free crossing on any day she asks
+4870b07c58a0	dropped:settled	Wren paid Mara back; nothing else is owed

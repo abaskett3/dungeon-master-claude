@@ -112,6 +112,22 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 
 The hook prints, once a scene, what each person there does not know about the people, places or things in it.
 
+## Promises
+
+`story/promises.json` holds each promise or debt with no end, once: a standing vow, "whenever you wish", a favour owed some day.
+
+```json
+{ "promises": [
+  { "text": "The sprites owe Shale one favour, for freeing Nib.", "about": ["Tisk"], "source": "s41.2" }
+] }
+```
+
+- **`about`**: the people, places or things whose presence should bring it up: the other side, never the PC, who is in every scene.
+- **`source`**: as a row's; `<closed campaign's folder> sN.M` for one carried from a closed campaign.
+- **Coming due** (a date, a near trigger): move it to canon's Prices, debts and promises. **Kept or paid**: remove it.
+
+The hook prints a promise once a session part, when someone or something in its `about` is in the scene; recall searches it.
+
 ## A sheet's archive and the minor table
 
 The older history the full save moves off a sheet is the person's archive, `records/<name>-history.json`, which

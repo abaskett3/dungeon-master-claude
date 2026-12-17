@@ -97,6 +97,79 @@ public abstract partial class SequelCommandContract
         Assert.AreEqual(OwnTable, File.ReadAllText(own));
     }
 
+    /// <summary>The promises ledger the closed campaign holds in the tests of <c>--start</c>'s copy (plan 393).</summary>
+    static readonly string PromisesFixture = Path.Combine(Dmc.Tests.Support.TestEnv.Root, "tests", "Dmc.Tests", "Fixtures", "migrations", "019", "after", "story", "promises.json");
+
+    /// <summary>
+    /// Plan 393: <c>--start</c> copies the closed campaign's <c>story/promises.json</c> over the sequel's empty template
+    /// ledger, naming the closed campaign in each scene source, and says so.
+    /// </summary>
+    [TestMethod]
+    public void StartCopiesTheClosedCampaignsPromises()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "story"));
+            File.Copy(PromisesFixture, Path.Combine(campaign, "story", "promises.json"));
+        });
+        string template = Path.Combine(root.Campaign(SequelName), "story", "promises.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(template)!);
+        File.Copy(Path.Combine(Dmc.Tests.Support.TestEnv.Root, "kit", "templates", "campaign", "story", "promises.json"), template, overwrite: true);
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual($"copied {ClosedName}'s story/promises.json to {SequelName}", result.StdoutLines[^1], result.Stdout);
+        string copied = File.ReadAllText(template);
+        StringAssert.Contains(copied, "always come back for her");
+        StringAssert.Contains(copied, $"\"source\": \"{ClosedName} s1.3\"");
+        Assert.IsNull(Dmc.Retrieval.Promises.Parse(copied, out var entries));
+        Assert.HasCount(2, entries);
+    }
+
+    /// <summary>
+    /// Plan 393, the code review of PR #394: a sequel whose ledger has entries keeps them and gains the closed campaign's,
+    /// once; a second <c>--start</c> adds nothing.
+    /// </summary>
+    [TestMethod]
+    public void StartAddsTheClosedCampaignsPromisesToTheSequelsOwn()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "story"));
+            File.Copy(PromisesFixture, Path.Combine(campaign, "story", "promises.json"));
+        });
+        const string own = "{ \"promises\": [ { \"text\": \"Pell owes Wren a drink.\", \"about\": [\"Pell\"], \"source\": \"s1.1\" } ] }\n";
+        string path = Path.Combine(root.Campaign(SequelName), "story", "promises.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, own);
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual($"added 2 of {ClosedName}'s promises to story/promises.json in {SequelName}", result.StdoutLines[^1], result.Stdout);
+        Assert.IsNull(Dmc.Retrieval.Promises.Parse(File.ReadAllText(path), out var entries));
+        CollectionAssert.AreEqual(new[] { "Pell owes Wren a drink.", "Mara swore to Wren that she will always come back for her, wherever Wren goes.", "The ferrymen owe Wren a free crossing on any day she asks, for the flood." },
+            entries.Select(e => e.Text).ToList());
+        Assert.AreEqual($"{ClosedName} s1.3", entries[1].Source);
+        var again = Sequel("--start");
+        Assert.AreEqual($"story/promises.json in {SequelName} holds {ClosedName}'s promises: left as it is", again.StdoutLines[^1], again.Stdout);
+    }
+
+    /// <summary>The code review of PR #394: a closed ledger that does not read is not copied, and the line says why.</summary>
+    [TestMethod]
+    public void StartDoesNotCopyAClosedLedgerThatDoesNotRead()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "story"));
+            File.WriteAllText(Path.Combine(campaign, "story", "promises.json"), "{ \"promises\": [ { \"text\": \"x\", \"about\": [], \"source\": \"s1\" } ] }");
+        });
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        StringAssert.StartsWith(result.StdoutLines[^1], $"{ClosedName}'s story/promises.json does not read, not copied: ");
+        Assert.IsFalse(File.Exists(Path.Combine(root.Campaign(SequelName), "story", "promises.json")));
+    }
+
     /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>
     [TestMethod]
     [DataRow("--list")]

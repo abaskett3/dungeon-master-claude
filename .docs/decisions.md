@@ -1729,3 +1729,12 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** none. The file is derived (`CampaignFiles.DerivedFiles`), so verify, restore and compare skip it; an older open tab never loads it. A player who copied `adventures.gitignore` before this sees `live-party.js` as untracked until they add its line; the user guide says so.
 - **Limits:** the records of a campaign this one continues are not watched, so a change there shows at the next change of the campaign's own files.
 - **Source:** Issue #395 and its comments; `specs/394-companion-tabs/plan.md`; the maintainer's messages in the project thread, 2026-12-17.
+
+## Fleeing is not one of the lethality setting's tools for going easy (feedback tuning)
+
+- **Date:** 2026-12-17
+- **Decision:** `kit/dm-rules.md` § Fun first, the lethality bullet, drops "flee for good" from its list of tools for keeping a campaign alive at `balanced`: it now names enemies that take prisoners or fight with their own flaws, reinforcements, terrain and defeat that becomes capture, debt or loss. § Combat encounters item 4 is unchanged: an encounter may still end with "the enemy fled for good", and an enemy that flees has a reason and an end DMC can state. `.docs/product-overview.md` drops "flee" from its summary of the same tools. `ToolkitTests.FightsArePlannedWithAnEnding` now checks that the lethality bullet does not mention fleeing.
+- **Reason:** Over three campaigns almost every thinking enemy broke and fled when badly hurt or losing (wolves, the troll boss Krag, trolls, fire-salamander spear-carriers three times in Highharvestide), each flight planned in the notes rather than chosen from the creature's motive, so the player saw the same ending every fight. Under review-feedback § 5 this is kind 1, the instructions say the wrong thing: the always-loaded lethality bullet offered fleeing as a standing way to go easy, so it became the default. The fix removes words. The "flee for good" wording came from the 2026-10-18 decision against endless fights, which also added the "How it ends" rule; that rule now carries the limit on fleeing alone.
+- **Cost:** `kit/dm-rules.md` -15 bytes; the byte cap is unchanged.
+- **Migration:** none; no campaign file changes.
+- **Source:** `feedback/2026-12-13-enemies-with-any-mind-flee-by-default.md` in the maintainer's DMC folder; the feedback review of Highharvestide and Candles Under Riverhold (2026-12-17); the maintainer's go-ahead in the project thread, 2026-12-17.

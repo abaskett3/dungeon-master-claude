@@ -67,7 +67,7 @@ Plain `claude` started in your DMC folder also works: the same rules, skills and
 
 DMC uses these on its own as you play. You only need to type the first three, plus Claude Code's own `/clear` when you take a break.
 
-Two more skills, `/review-transcript` and `/review-feedback`, are for working on the toolkit and are in this repository, not in your DMC folder: start Claude Code in a clone of this repository to use them. `/review-transcript` reviews recorded play sessions and records the problems found as feedback; `/review-feedback` works through the recorded feedback and improves DMC's own prompts. Both take a DMC folder (by default the one `dmc folder` prints).
+Two more skills, `/review-transcript` and `/close-feedback`, are for working on the toolkit and are in this repository, not in your DMC folder: start Claude Code in a clone of this repository to use them. `/review-transcript` reviews recorded play sessions and records the problems found as feedback; `/close-feedback` writes the outcome of triage into the entries and marks them released and fixed. Both take a DMC folder (by default the one `dmc folder` prints).
 
 ## Talking to DMC
 
@@ -204,7 +204,7 @@ There are two kinds of feedback. How *you* like to play ("show my HP all the tim
 
 Claude Code also keeps a log of every session on your machine. `/review-transcript` (in this repository) reads the logs for a campaign and records where DMC let the game down (context and token use, facts or numbers that drifted, fights that were sized wrongly, DMC acting for your character, slow stretches, wasteful bookkeeping) as more entries in `feedback/`. It changes nothing.
 
-`/review-feedback` is the one place where DMC is tuned. It works through the open entries, finds the cause in `kit/` (the source of the rules, skills, settings and templates that `dmc` writes into a DMC folder), and proposes changes, which it files as issues or makes once you say which entries to act on. It holds a fix that would only add words until the maintainer approves it on its own issue. Your own preferences stay in your player options; they are not written into the toolkit.
+Feedback is triaged in one place, [.docs/feedback-triage.md](.docs/feedback-triage.md): the maintainer works through the open entries with Claude, finds the cause in `kit/` (the source of the rules, skills, settings and templates that `dmc` writes into a DMC folder), and proposes changes, which become issues or changes once they say which entries to act on. `/close-feedback` then records each outcome in the entry. Triage holds a fix that would only add words until the maintainer approves it on its own issue. Your own preferences stay in your player options; they are not written into the toolkit.
 
 `dmc` condenses the logs, so it needs nothing else. The condensed transcripts it works from are written to `adventures/.transcript-review/` in your DMC folder, and nothing leaves your machine. The entries quote you and can contain spoilers.
 
@@ -221,7 +221,7 @@ kit/                 the source of everything dmc writes into a DMC folder, embe
   settings.json        permissions and hooks (become .claude/settings.json there)
   skills/dmc-*/        the player skills (become .claude/skills/dmc-*/ there)
   templates/           blank campaign files and character sheets (become templates/ there)
-.claude/skills/      review-feedback, review-transcript, plan-change and build-change (toolkit work only)
+.claude/skills/      close-feedback, review-transcript, plan-change and build-change (toolkit work only)
 .claude/settings.json  permissions for toolkit work
 specs/               one plan per change (plan.md), and the specs of earlier changes (toolkit work only)
 tools/               install.ps1 and install.sh: the install line, attached to every release

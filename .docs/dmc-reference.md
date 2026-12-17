@@ -1304,7 +1304,7 @@ The manifest is written last, so an interrupted refresh leaves the old one and t
 dmc folder
 ```
 
-Prints the DMC folder `dmc` would use (see [The DMC folder](#rules-that-apply-to-every-command)), one line, exit 0; or `dmc folder: no DMC folder: run dmc install` on stderr, exit 1. The developer skills `review-feedback` and `review-transcript` use it, and `dmc digest` when it is given no `--folder`.
+Prints the DMC folder `dmc` would use (see [The DMC folder](#rules-that-apply-to-every-command)), one line, exit 0; or `dmc folder: no DMC folder: run dmc install` on stderr, exit 1. The developer skills `close-feedback` and `review-transcript` use it, and `dmc digest` when it is given no `--folder`.
 
 ## update
 

@@ -1,13 +1,13 @@
 ---
 name: review-transcript
-description: Review the recorded play sessions of a campaign to find where DMC made the game worse (context size and token use, story and number consistency, difficulty, DM conduct, pacing and bookkeeping), and record each problem as an entry in feedback/. It proposes and applies no fixes; review-feedback does that. Use when the player asks to review a transcript or a session, or asks how DMC performed.
+description: Review the recorded play sessions of a campaign to find where DMC made the game worse (context size and token use, story and number consistency, difficulty, DM conduct, pacing and bookkeeping), and record each problem as an entry in feedback/. It proposes and applies no fixes; triage does that, as .docs/feedback-triage.md says. Use when the player asks to review a transcript or a session, or asks how DMC performed.
 ---
 
 # Review transcript
 
 This is toolkit work, not play: drop the DM role. The reader is the toolkit's author, so spoilers from `dm-notes.md` and the modules are fine here unless they say otherwise.
 
-This skill finds problems in the session logs and records them as feedback entries in `feedback/`, the same place `dmc-record-feedback` writes to during play. It does not find the cause in the prompts, propose fixes or edit anything: `review-feedback` does that. A finding is a problem that would be wrong for any player, not this player's taste (section 5).
+This skill finds problems in the session logs and records them as feedback entries in `feedback/`, the same place `dmc-record-feedback` writes to during play. It does not find the cause in the prompts, propose fixes or edit anything: triage does that, as `.docs/feedback-triage.md` says. A finding is a problem that would be wrong for any player, not this player's taste (section 5).
 
 ## Which DMC folder
 
@@ -101,7 +101,7 @@ The test: would the same behaviour have been wrong for a different player with d
 
 ## 6. Record
 
-Add the reviewed session ids, one per line with today's date, to `adventures/.reviewed-sessions` first, so that an interrupted review is not repeated. Then Grep `^status: (open|filed|released|fixed)` in `feedback/` and Grep `^# ` in `feedback/`, looking only at the titles in files from that list, so that a problem already recorded gets a new occurrence and not a second file. An occurrence in an entry that says released or fixed, in a session played on that release or later (an older `fixed in PR #N` means the first release after that PR, as `review-feedback` § 2 says), starts "came back after <the status>", and the entry's status goes back to `open`.
+Add the reviewed session ids, one per line with today's date, to `adventures/.reviewed-sessions` first, so that an interrupted review is not repeated. Then Grep `^status: (open|filed|released|fixed)` in `feedback/` and Grep `^# ` in `feedback/`, looking only at the titles in files from that list, so that a problem already recorded gets a new occurrence and not a second file. An occurrence in an entry that says released or fixed, in a session played on that release or later (an older `fixed in PR #N` means the first release after that PR, as `close-feedback` § 2 says), starts "came back after <the status>", and the entry's status goes back to `open`.
 
 Write each inconsistency or mistake as an entry from `kit/templates/feedback.md` (in this repository), setting `dmc:` to the version the session was played with if the log shows it and leaving it as the template has it otherwise, with `source: transcript review`, in `feedback/YYYY-MM-DD-<slug>.md`. Describe the behaviour generally, so that it makes sense without the adventure. Put the Claude Code session id, the time and the quote or the numbers under Occurrences, and the Right fact line. If an entry from that list covers the problem, add an occurrence to it instead. Then run `dmc feedback trace <entry> --session <id> --folder <dmc folder>` for each entry written or extended, so it has its trace.
 
@@ -109,7 +109,7 @@ Group the context and token numbers in one entry per cause, with a small table. 
 
 Then give the user a short report: the verdict on how the sessions went, the entries created and extended (file names, one line each), the player preferences you noticed, and what you did not read.
 
-Acting on the entries, which means finding the cause in the prompts, proposing changes and making them, is `review-feedback`.
+Acting on the entries, which means finding the cause in the prompts, proposing changes and making them, is triage, as `.docs/feedback-triage.md` says; `close-feedback` records the outcome in the entries.
 
 ## 7. The slip count
 

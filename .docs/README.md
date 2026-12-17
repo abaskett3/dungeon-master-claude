@@ -13,6 +13,7 @@ These documents are for anyone who wants to understand Dungeon Master Claude as 
 | [releases.md](releases.md) | How a release is cut, signed and published, how the install line and `dmc update` check it, the release keys and the repository settings they need, the platforms, and what to do when a release fails |
 | [constitution.md](constitution.md) | The principles every toolkit change is planned and reviewed against (core, development, Dungeon Master, documentation) |
 | [decisions.md](decisions.md) | A log of the main decisions, with dates, reasons and sources |
+| [feedback-triage.md](feedback-triage.md) | How the maintainer triages recorded feedback: the preference test, the four kinds of cause, the report, the hold on fixes that add words, and handing the outcome to `close-feedback` |
 | [roadmap.md](roadmap.md) | What is done, what comes next and what has been set aside |
 
 Every change to the toolkit updates the documents it affects in the same pull request, as `CLAUDE.md` § Git and GitHub requires.

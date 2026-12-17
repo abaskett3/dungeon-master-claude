@@ -57,7 +57,7 @@ None: no campaign file changes shape, and `live-party.js` is derived. An older o
 - Party problems are silent: the page must not interrupt play.
 - HP is the only bar; slots and resources print as written.
 
-## For the maintainer
+## The maintainer's rulings (2026-12-17, project thread)
 
-1. **"With the party, not in it."** Recommend leaving it off: free text no allow-list covers. The issue listed it.
-2. **The page still opens only once a map is shown** (`MapRedraw.NeedsOpening`, `MapRedraw.cs:100`). Recommend a follow-up issue for opening it at resume, since that changes when a tab appears.
+1. "With the party, not in it" stays off the Party tab.
+2. The page still opens only once a map is shown (`MapRedraw.cs:100`); opening it at resume is a follow-up issue.

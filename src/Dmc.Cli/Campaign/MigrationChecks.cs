@@ -54,6 +54,7 @@ internal static partial class MigrationChecks
         ["secrets-ledger-in-place"] = SecretsLedgerInPlace,
         ["places-in-place"] = PlacesInPlace,
         ["pronouns-filled"] = PronounsFilled,
+        ["promises-in-place"] = PromisesInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -670,6 +671,24 @@ internal static partial class MigrationChecks
             yield return $"{Retrieval.Secrets.Label} is missing";
         else if (Retrieval.Secrets.Parse(ledger, out _) is { } bad)
             yield return bad;
+    }
+
+    /// <summary>
+    /// <c>promises-in-place</c> (migration 019, plan 393): the campaign has <c>story/promises.json</c>, and it reads as
+    /// <see cref="Retrieval.Promises.Parse"/> reads it; and <c>story/canon.md</c>'s Prices, debts and promises comment
+    /// points at the ledger, as the template's does. An empty ledger passes: a campaign may have no promise with no end.
+    /// A campaign with no canon, or no such section, is not checked for the comment.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> PromisesInPlace(CheckInput input)
+    {
+        if (!input.New.TryGetValue(Retrieval.Promises.Label, out string? ledger))
+            yield return $"{Retrieval.Promises.Label} is missing";
+        else if (Retrieval.Promises.Parse(ledger, out _) is { } bad)
+            yield return bad;
+        if (input.New.TryGetValue(Canon, out string? canon) && RawSection(canon, Size.ReadSet.Prices) is { } section
+            && !GuidanceCurrent(section, "Never archived", "promises.json"))
+            yield return $"{Canon}'s {Size.ReadSet.Prices} has an older template comment";
     }
 
     /// <summary>

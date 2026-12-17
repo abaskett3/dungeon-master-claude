@@ -10,6 +10,12 @@ namespace Dmc.Sheets;
 /// <param name="Written">The page written, or null for a check or a refusal.</param>
 internal sealed record SheetOutcome(IReadOnlyList<string> Lines, string? Refused, string? Written);
 
+/// <summary>The party as <see cref="SheetExport.Party"/> reads it, for the map page (plan 394).</summary>
+/// <param name="AsOf">The Scene's In-world date and time as written, or null when it has none.</param>
+/// <param name="Blocks">Each <c>### </c> block under Party status, in order, with its fields.</param>
+/// <param name="Sheets">The sheet of each block that names exactly one, in the blocks' order, not checked.</param>
+internal sealed record PartyRead(string? AsOf, IReadOnlyList<(string Name, IReadOnlyList<SheetField> Fields)> Blocks, IReadOnlyList<CharacterSheet> Sheets);
+
 /// <summary>
 /// The work of <c>dmc sheet</c> (spec 031): which characters, their files read, the structure check, and the page
 /// written to <c>exports/sheets/&lt;campaign&gt;/</c> in the DMC folder, outside <c>adventures/</c>, so <c>dmc size</c>
@@ -48,9 +54,7 @@ internal static class SheetExport
         string campaign = SizeReport.Target(dmcFolder, request.Campaign, "dmc sheet --campaign NAME");
         string root = Path.Combine(dmcFolder, "adventures", campaign);
         var files = SheetFiles(root);
-        var state = File.Exists(Path.Combine(root, "game-state.md"))
-            ? SheetText.Sections(SheetText.LinesWithoutComments(ReadText(Path.Combine(root, "game-state.md"))))
-            : [];
+        var state = GameState(root);
         var blocks = PartyBlocks(state);
 
         var skipped = new List<string>();
@@ -67,9 +71,7 @@ internal static class SheetExport
             return new SheetOutcome(lines,
                 $"refused: {Count(result.Findings.Count, "problem")} in the files: fix each one and run it again", null);
 
-        string asOf = SheetText.Find(state, "Scene") is { } scene
-            ? SheetText.Fields(scene.Lines).FirstOrDefault(f => f.Label.Equals("In-world date and time", StringComparison.OrdinalIgnoreCase))?.Value ?? ""
-            : "";
+        string asOf = AsOf(state);
         string name = request.Party ? PartyFile : sheets.Count == 1 ? OnePage(sheets[0].File) : SeveralFile;
         string relative = $"{ExportFolder}/{campaign}/{name}";
         string target = Path.Combine(dmcFolder, ExportFolder.Replace('/', Path.DirectorySeparatorChar), campaign, name);
@@ -80,6 +82,55 @@ internal static class SheetExport
             line += "; skipped " + string.Join(", ", skipped.Select(s => s + " (no sheet)"));
         return new SheetOutcome([.. lines, line], null, target);
     }
+
+    /// <summary>
+    /// The party as the map page's Party and Sheets tabs show it (plan 394): the Party status blocks, and the sheet of
+    /// each block that names exactly one, read as <c>--party</c> reads it. Unlike <see cref="Run"/> it refuses nothing: a
+    /// block that names no sheet, or two, simply has none, so the Party tab still shows when no block names a sheet. The
+    /// sheets are not checked here; the caller checks each on its own.
+    /// </summary>
+    /// <param name="dmcFolder">The DMC folder.</param>
+    /// <param name="campaign">The campaign's folder name under <c>adventures/</c>.</param>
+    /// <exception cref="DmcException">A file cannot be read.</exception>
+    public static PartyRead Party(string dmcFolder, string campaign)
+    {
+        string root = Path.Combine(dmcFolder, "adventures", campaign);
+        var state = GameState(root);
+        var blocks = PartyBlocks(state);
+        var files = SheetFiles(root);
+        var chosen = new List<SheetFileText>();
+        foreach (var (name, _) in blocks)
+        {
+            var found = files.Where(f => Names(f, name)).ToList();
+            if (found.Count == 1 && !chosen.Contains(found[0]))
+                chosen.Add(found[0]);
+        }
+        var sheets = new List<CharacterSheet>();
+        if (chosen.Count > 0)
+        {
+            var records = RecordIndex.Build(dmcFolder, campaign).Records;
+            var archives = new Lazy<List<OtherPrint>>(() => RecordArchives.Printed(root));
+            sheets = [.. chosen.Select(f => Read(root, f, blocks, false, records, archives))];
+        }
+        var fields = blocks.Select(b => (b.Name, (IReadOnlyList<SheetField>)SheetText.Fields(b.Lines))).ToList();
+        string asOf = AsOf(state);
+        return new PartyRead(asOf.Length > 0 ? asOf : null, fields, sheets);
+    }
+
+    /// <summary>The sections of the campaign's <c>game-state.md</c>, comments removed; none when it is missing.</summary>
+    /// <param name="root">The campaign folder.</param>
+    /// <exception cref="DmcException">It cannot be read.</exception>
+    static List<SheetSection> GameState(string root) =>
+        File.Exists(Path.Combine(root, "game-state.md"))
+            ? SheetText.Sections(SheetText.LinesWithoutComments(ReadText(Path.Combine(root, "game-state.md"))))
+            : [];
+
+    /// <summary>The Scene's In-world date and time as written, or an empty string when it has none.</summary>
+    /// <param name="state">The sections of <c>game-state.md</c>.</param>
+    static string AsOf(IReadOnlyList<SheetSection> state) =>
+        SheetText.Find(state, "Scene") is { } scene
+            ? SheetText.Fields(scene.Lines).FirstOrDefault(f => f.Label.Equals("In-world date and time", StringComparison.OrdinalIgnoreCase))?.Value ?? ""
+            : "";
 
     /// <summary>
     /// The page of one character: the sheet's file name with <c>.html</c>, or with <c>-sheet.html</c> when that would be

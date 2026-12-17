@@ -1447,8 +1447,10 @@ public sealed partial class ToolkitTests
     /// Plan 381 (issue #383) lowers it by 303: the resume reads every sheet whole, so the Present-line read of a sheet and
     /// "read the rest of the sheet" go, and the recall line no longer says resume does not load the sheets, leaving the
     /// file at 31,734 (about 76 fewer tokens per turn).
+    /// Plan 393 (issue #387) raises it by 47: a promise with no end goes to <c>story/promises.json</c>, leaving the file
+    /// at 31,781 (about 12 more tokens per turn).
     /// </summary>
-    const int DmRulesBytesAllowed = 31_734;
+    const int DmRulesBytesAllowed = 31_781;
 
     /// <summary>
     /// The always-loaded rules stay within their caps: the line count spec 013 FR-028 set, and the bytes spec 014 FR-008 set.

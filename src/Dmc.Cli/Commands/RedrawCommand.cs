@@ -42,6 +42,11 @@ namespace Dmc.Commands;
 /// does, so the first map of a fight appears after the reply; a page already showing the scene is not opened again. If a <c>live.png</c> sits beside the page it is
 /// refreshed too, which costs nothing when something is drawn anyway.
 /// </para>
+/// <para>
+/// Then, while the page exists, it rebuilds the page's Party and Sheets tabs (<see cref="PartyPage"/>, plan 394, issue
+/// #395) when <c>game-state.md</c>, a sheet or a record has changed since, <c>stop_hook_active</c> or not. That never
+/// prints a line or exits 2: the tabs are a convenience and must not interrupt play.
+/// </para>
 /// </remarks>
 /// <param name="root">The DMC folder, the folder that holds <c>adventures/</c>; <see cref="DmcFolder.Require"/> when null (found when the command runs, so a hook run where there is no DMC folder fails quietly like every other failure of this command). A test passes a temporary folder.</param>
 /// <param name="open">Opens a URL in the browser. <see cref="Browser.Open"/> in the real program; a test passes one that only records the URL.</param>
@@ -57,7 +62,7 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     public string Name => "redraw";
 
     /// <inheritdoc />
-    public string Summary => "Stop hook: redraw the player's map if its file changed, check it against the Combat tracker, and check the reply's names and pronouns (exit 2 with a line for each problem)";
+    public string Summary => "Stop hook: redraw the player's map if its file changed, refresh the page's party tabs, check the map against the Combat tracker, and check the reply's names and pronouns (exit 2 with a line for each problem)";
 
     /// <summary>True: this runs in a hook, so any failure but a refused map file, a disagreement with the Combat tracker or a slip in the reply prints nothing and exits 0.</summary>
     public bool NeverFails => true;
@@ -101,6 +106,7 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
         {
             // Not drawn for another reason (no DMC folder, a file that cannot be read or written): silent, as before.
         }
+        RefreshParty();
         if (active)
             return 0;
         if (lines.Count == 0 && FightDisagreement() is { } fight)
@@ -110,6 +116,24 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
         foreach (string line in lines)
             io.Err.WriteLine(line);
         return lines.Count > 0 ? 2 : 0;
+    }
+
+    /// <summary>
+    /// Rebuilds the page's Party and Sheets tabs (<see cref="PartyPage"/>) when the active, open campaign has a page and
+    /// its party files changed since the tabs were built. Every failure is silent: it costs the tabs, never the reply.
+    /// </summary>
+    void RefreshParty()
+    {
+        try
+        {
+            if (MapRedraw.CampaignFolder(Root) is { } campaign && File.Exists(Path.Combine(campaign, "maps", MapRedraw.PageFile))
+                && PartyPage.Stale(campaign))
+                PartyPage.Write(Root, Path.GetFileName(campaign));
+        }
+        catch (Exception)
+        {
+            // a party file that cannot be read or written leaves the tabs as they were
+        }
     }
 
     /// <summary>What the active campaign's fight map and Combat tracker disagree on (<see cref="FightCheck.Disagreement"/>); null when they agree, when there is no fight or no campaign, or when the check fails.</summary>

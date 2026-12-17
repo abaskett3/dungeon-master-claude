@@ -68,7 +68,7 @@ Shared templates for new files are in `templates/`. Ingested published modules a
 ## Saving as you go
 
 - **Any change to the present moment** (HP, spell slots, conditions, inventory, gold, location, time, quest status): update `game-state.md` before your next reply. In combat, bring the tracker up to date once per reply, with a single edit that replaces the tracker block, not one edit per change.
-- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away, or to its record in `places/` for a place that has one (a person's starts with their bold name, then `(also: …)`).
+- **Any new fact you invent that could come up again** (an NPC's name, a price, a distance, a piece of lore, a promise): add one line to `story/canon.md` right away (a promise with no end: `story/promises.json`), or to its record in `places/` for a place that has one (a person's starts with their bold name, then `(also: …)`).
 - **End of a scene**: append it to the current session log, with its Beat and Encounter lines when it had them.
 - **Level-ups, new items, new relationships, changed goals**: update the character sheet. When play settles what someone can or cannot do, wears, owns or where they live, rewrite that line of the sheet (and the stat block), not only its History.
 - **Stopping play, before `/compact` or `/clear`, or when the player asks**: run `/dmc-campaign-full-save`.

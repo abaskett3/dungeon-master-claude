@@ -15,8 +15,9 @@
 /*/.standard.partial-*
 /*/.closed.partial-*
 
-# Map renders: dmc redraw makes them again from maps/live.json
+# Map renders: dmc redraw makes them again from maps/live.json, and the party tabs from game-state.md and the sheets
 /*/maps/live.html
 /*/maps/live-data.js
 /*/maps/live.png
 /*/maps/live-source.txt
+/*/maps/live-party.js

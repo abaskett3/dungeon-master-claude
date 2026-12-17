@@ -26,7 +26,7 @@ Enemy numbers and anything else the PC does not know belong in `dm-notes.md`, no
 
 ## Prices, debts and promises
 
-<!-- Never archived. What things cost here, who owes what to whom, what the PC has sworn or been promised. Delete a debt once paid and a promise once kept. -->
+<!-- Never archived. What things cost here, and the debts and promises coming due: who owes what to whom, what the PC has sworn or been promised. A promise with no end goes in `story/promises.json` instead (`records-format.md` § Promises of `dmc-character-sheet-update`). Delete a debt once paid and a promise once kept. -->
 
 ## Timeline
 

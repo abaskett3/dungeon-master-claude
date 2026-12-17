@@ -142,13 +142,13 @@ internal static class Secrets
     /// <summary>A string property, or null.</summary>
     /// <param name="element">The object.</param>
     /// <param name="name">The property.</param>
-    static string? String(JsonElement element, string name) =>
+    internal static string? String(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>A list of non-blank names, trimmed; null when the property is missing or not a list of strings.</summary>
     /// <param name="element">The object.</param>
     /// <param name="name">The property.</param>
-    static List<string>? Names(JsonElement element, string name)
+    internal static List<string>? Names(JsonElement element, string name)
     {
         if (!element.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
             return null;

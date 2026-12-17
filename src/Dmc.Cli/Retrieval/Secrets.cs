@@ -130,10 +130,10 @@ internal static class Secrets
                                 || s.About.Any(a => text.Length > 0 && Means(index, [a]).Count == 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))
                                && !Means(index, s.KnownBy).Contains(person, StringComparer.Ordinal))];
 
-    /// <summary>The persons with records that a list of names means.</summary>
+    /// <summary>The persons with records that a list of names means; the promises ledger matches people with it too (<see cref="Promises.About"/>).</summary>
     /// <param name="index">The campaign's records.</param>
     /// <param name="names">The names.</param>
-    static List<string> Means(RecordIndex index, IReadOnlyList<string> names) =>
+    internal static List<string> Means(RecordIndex index, IReadOnlyList<string> names) =>
         [.. names.SelectMany(n => index.Named(n)
                 .Concat(index.Records.Select(r => r.Person).Where(p => string.Equals(p, n.Trim(), StringComparison.OrdinalIgnoreCase)))
                 .Concat(index.Records.Where(r => r.Rows.Any(w => w.Kind == "name" && string.Equals(w.Word, n.Trim(), StringComparison.OrdinalIgnoreCase))).Select(r => r.Person)))
@@ -142,13 +142,13 @@ internal static class Secrets
     /// <summary>A string property, or null.</summary>
     /// <param name="element">The object.</param>
     /// <param name="name">The property.</param>
-    static string? String(JsonElement element, string name) =>
+    internal static string? String(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>A list of non-blank names, trimmed; null when the property is missing or not a list of strings.</summary>
     /// <param name="element">The object.</param>
     /// <param name="name">The property.</param>
-    static List<string>? Names(JsonElement element, string name)
+    internal static List<string>? Names(JsonElement element, string name)
     {
         if (!element.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
             return null;

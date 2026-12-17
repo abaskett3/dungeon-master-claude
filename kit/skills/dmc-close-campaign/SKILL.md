@@ -35,7 +35,7 @@ Follow `dmc-campaign-full-save`, steps 1 to 8, with these differences and no oth
 - **Step 4, canon.** Prune and split as usual, but archive nothing: no line moves to `story/canon-archive.md`. Sweep the
   canon for facts whose reason or means the sessions established, and put the reason and the means on the fact's line.
   Write each loose end (a debt, a promise, an unanswered question, where someone was left) as a canon line in the
-  character's terms, with its session; promises and debts go under **Prices, debts and promises**.
+  character's terms, with its session; promises and debts go under **Prices, debts and promises**, or in `story/promises.json` when they have no end.
 - **Step 5, DM notes.** Gather every secret from `story/dm-notes-archive.md` back into § Secrets of `story/dm-notes.md`,
   and end each secret's line with its outcome: `revealed sN`, `never revealed` or `abandoned`. Move no secret out.
 - **Step 6, summary.** Replace § Where things stand in `story/summary.md` with § How it ended: how the story ended, in a

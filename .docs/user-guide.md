@@ -85,7 +85,8 @@ campaign. Before the first scene, DMC:
    its closing backup is not where `dmc` looks (`exports/backups/`), DMC asks you where the file is and copies it in;
 2. imports it part by part, each part read by a helper with a fresh context so the conversation stays small. Into the
    new campaign's own files go what play needs at once: open threads, house rules and your standing requests, rulings,
-   prices, debts and promises, and a sheet for each character who carries over, built from their own history (an
+   prices, debts and promises still open (one with no end, such as a standing vow, goes in a list DMC is reminded of
+   when someone it concerns is in the scene), and a sheet for each character who carries over, built from their own history (an
    elf who lost her resistance to charms keeps it lost). Everything else goes into a digest in the new campaign's
    `digests/` folder, which DMC searches when a subject comes back but never reads at the start of a session. Each
    helper only says where each line goes; `dmc` copies the lines word for word from the closing backup;

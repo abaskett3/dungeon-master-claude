@@ -243,8 +243,9 @@ internal static partial class SequelDigest
     /// <summary>
     /// <c>--start</c>: writes the digest's <c>index.md</c> (keeping a Carried line already there), its <c>spine.md</c> from the
     /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
-    /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>); then
-    /// returns the started line, the parts plan and the minor table's line.
+    /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>) and its
+    /// ledger of open-ended promises likewise (<see cref="CopyPromises"/>); then returns the started line, the parts plan,
+    /// the minor table's line and the ledger's.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -293,6 +294,8 @@ internal static partial class SequelDigest
         output.AddRange(Plan(source.Files));
         if (CopyMinor(source) is { } minor)
             output.Add(minor);
+        if (CopyPromises(source) is { } promises)
+            output.Add(promises);
         return output;
     }
 
@@ -316,11 +319,34 @@ internal static partial class SequelDigest
         string target = Path.Combine(source.SequelFolder, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
         if (File.Exists(target) && !IsEmptyTable(File.ReadAllText(target, Encoding.UTF8)))
             return $"{MinorPath} exists in {source.Sequel}: left as it is";
-        if (LinkScenes(bytes, source.Name) is not { } linked)
+        if (LinkScenes(bytes, source.Name, "minor", ["met", "source"]) is not { } linked)
             return null;
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         File.WriteAllBytes(target, linked);
         return $"copied {source.Name}'s {MinorPath} to {source.Sequel}";
+    }
+
+    /// <summary>
+    /// Plan 393: copies the closed campaign's ledger of open-ended promises, <c>story/promises.json</c> from its closing
+    /// backup, into the sequel, so the hook prints a carried promise from the first session and the next sequel carries
+    /// it on. Each <c>source</c> that names one of the closed campaign's own scenes gains its folder name, as
+    /// <see cref="CopyMinor"/> does. A sequel ledger with entries, or one that cannot be read, is kept; an empty one (the
+    /// template) is replaced. A closed campaign without a ledger copies nothing.
+    /// </summary>
+    /// <param name="source">The closed campaign and the sequel.</param>
+    /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
+    static string? CopyPromises(ClosedSource source)
+    {
+        if (!source.Files.TryGetValue(Retrieval.Promises.Label, out byte[]? bytes))
+            return null;
+        string target = Retrieval.Promises.PathIn(source.SequelFolder);
+        if (File.Exists(target) && !(Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out var held) is null && held.Count == 0))
+            return $"{Retrieval.Promises.Label} exists in {source.Sequel}: left as it is";
+        if (LinkScenes(bytes, source.Name, "promises", ["source"]) is not { } linked)
+            return null;
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllBytes(target, linked);
+        return $"copied {source.Name}'s {Retrieval.Promises.Label} to {source.Sequel}";
     }
 
     /// <summary>Whether a minor table reads and has no rows, as the template's has none.</summary>
@@ -333,12 +359,15 @@ internal static partial class SequelDigest
     private static partial Regex OwnScene();
 
     /// <summary>
-    /// The closed campaign's minor table with each row's <c>met</c> and <c>source</c> that names one of its own scenes
-    /// prefixed by its folder name; everything else as it was. Null when the table is not a JSON object.
+    /// A closed campaign's JSON file (the minor table, the promises ledger) with each entry's <paramref name="keys"/> that
+    /// name one of its own scenes prefixed by its folder name; everything else as it was. Null when the file is not a
+    /// JSON object.
     /// </summary>
-    /// <param name="bytes">The table from the closing backup.</param>
+    /// <param name="bytes">The file from the closing backup.</param>
     /// <param name="closed">The closed campaign's folder name.</param>
-    static byte[]? LinkScenes(byte[] bytes, string closed)
+    /// <param name="list">The key of the object's list of entries.</param>
+    /// <param name="keys">The keys of an entry that may name a scene.</param>
+    static byte[]? LinkScenes(byte[] bytes, string closed, string list, string[] keys)
     {
         System.Text.Json.Nodes.JsonNode? root;
         try
@@ -351,9 +380,9 @@ internal static partial class SequelDigest
         }
         if (root is not System.Text.Json.Nodes.JsonObject table)
             return null;
-        if (table["minor"] is System.Text.Json.Nodes.JsonArray rows)
+        if (table[list] is System.Text.Json.Nodes.JsonArray rows)
             foreach (var row in rows.OfType<System.Text.Json.Nodes.JsonObject>())
-                foreach (string key in new[] { "met", "source" })
+                foreach (string key in keys)
                     if (row[key] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out string? text) && OwnScene().IsMatch(text.Trim()))
                         row[key] = $"{closed} {text.Trim()}";
         using var stream = new MemoryStream();

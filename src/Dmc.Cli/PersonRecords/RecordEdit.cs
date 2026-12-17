@@ -76,6 +76,10 @@ internal static partial class RecordEdit
         if (string.Equals(path, Retrieval.Secrets.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
             && Retrieval.Secrets.CheckEdit(File.ReadAllText(path), OriginalFile(root.TryGetProperty("tool_response", out var asItWas) ? asItWas : null)) is { } refusal)
             return new Outcome($"dmc records: {refusal}. Fix it now, or put it back as it was.", null);
+        // The ledger of open-ended promises (plan 393) must read.
+        if (string.Equals(path, Retrieval.Promises.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
+            && Retrieval.Promises.Parse(File.ReadAllText(path), out _) is { } badPromises)
+            return new Outcome($"dmc records: {badPromises}. Fix it now, or put it back as it was.", null);
         // A place record (plan 182) must read.
         if (Retrieval.PlaceRecords.IsRecordPath(Relative(campaignFolder, path)) && File.Exists(path)
             && Retrieval.PlaceRecords.Parse(Path.GetFileName(path), File.ReadAllText(path), out _) is { } badPlace)

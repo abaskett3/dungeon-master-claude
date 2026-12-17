@@ -53,6 +53,7 @@ public sealed class PromisesTests
     [DataRow("""{ "promises": [ { "text": " ", "about": ["A"], "source": "s1" } ] }""", "story/promises.json: promise 1 has no text")]
     [DataRow("""{ "promises": [ { "text": "x", "about": ["A"] } ] }""", "story/promises.json: promise 1 has no source")]
     [DataRow("""{ "promises": [ { "text": "x", "about": [], "source": "s1" } ] }""", "story/promises.json: promise 1's \"about\" must be a list of at least one name")]
+    [DataRow("""{ "promises": [ { "text": "x\ny", "about": ["A"], "source": "s1" } ] }""", "story/promises.json: promise 1 has a line break; keep its text and source on one line")]
     public void ABadLedgerIsRefusedInOneLine(string text, string refusal)
     {
         Assert.AreEqual(refusal, Promises.Parse(text, out var entries));
@@ -67,6 +68,15 @@ public sealed class PromisesTests
         Assert.AreEqual("Shale and Kibil may visit Rorn's lair whenever they wish.", Promises.About(Index(), entries, ["Shale Stoutheart", "Rorn"], "").Single().Text);
         Assert.IsEmpty(Promises.About(Index(), entries, ["Shale Stoutheart", "Kibil Rornson"], "- **Location**: the north road"));
         Assert.AreEqual("Nothing flies over Riverhold's walls.", Promises.About(Index(), entries, ["Shale Stoutheart"], "- **Location**: Riverhold, the gate").Single().Text);
+    }
+
+    /// <summary>The code review of PR #394: a place named for a person ("Rorn's lair") is a place, brought up by the scene's text, not by the person.</summary>
+    [TestMethod]
+    public void APlaceNamedForAPersonIsAPlace()
+    {
+        var lair = new Promises.Entry("Anyone may shelter at Rorn's lair.", ["Rorn's lair"], "s2.1");
+        Assert.HasCount(1, Promises.About(Index(), [lair], ["Shale Stoutheart"], "- **Location**: Rorn's lair, the ledge"));
+        Assert.IsEmpty(Promises.About(Index(), [lair], ["Shale Stoutheart", "Rorn"], "- **Location**: the north road"));
     }
 
     /// <summary>The rows part prints a promise once a log part, with no word of it in the message, and not again at a scene change.</summary>

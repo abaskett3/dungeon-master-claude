@@ -130,10 +130,10 @@ internal static class Secrets
                                 || s.About.Any(a => text.Length > 0 && Means(index, [a]).Count == 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))
                                && !Means(index, s.KnownBy).Contains(person, StringComparer.Ordinal))];
 
-    /// <summary>The persons with records that a list of names means; the promises ledger matches people with it too (<see cref="Promises.About"/>).</summary>
+    /// <summary>The persons with records that a list of names means.</summary>
     /// <param name="index">The campaign's records.</param>
     /// <param name="names">The names.</param>
-    internal static List<string> Means(RecordIndex index, IReadOnlyList<string> names) =>
+    static List<string> Means(RecordIndex index, IReadOnlyList<string> names) =>
         [.. names.SelectMany(n => index.Named(n)
                 .Concat(index.Records.Select(r => r.Person).Where(p => string.Equals(p, n.Trim(), StringComparison.OrdinalIgnoreCase)))
                 .Concat(index.Records.Where(r => r.Rows.Any(w => w.Kind == "name" && string.Equals(w.Word, n.Trim(), StringComparison.OrdinalIgnoreCase))).Select(r => r.Person)))

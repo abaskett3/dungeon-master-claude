@@ -327,26 +327,53 @@ internal static partial class SequelDigest
     }
 
     /// <summary>
-    /// Plan 393: copies the closed campaign's ledger of open-ended promises, <c>story/promises.json</c> from its closing
+    /// Plan 393: carries the closed campaign's ledger of open-ended promises, <c>story/promises.json</c> from its closing
     /// backup, into the sequel, so the hook prints a carried promise from the first session and the next sequel carries
     /// it on. Each <c>source</c> that names one of the closed campaign's own scenes gains its folder name, as
-    /// <see cref="CopyMinor"/> does. A sequel ledger with entries, or one that cannot be read, is kept; an empty one (the
-    /// template) is replaced. A closed campaign without a ledger copies nothing.
+    /// <see cref="CopyMinor"/> does. An empty or missing sequel ledger is replaced; one with entries gains each closed
+    /// entry whose text it does not hold, so a second <c>--start</c> adds nothing; one that does not read is kept. A closed
+    /// ledger that does not read is not copied, and the line says why. A closed campaign without a ledger copies nothing.
     /// </summary>
     /// <param name="source">The closed campaign and the sequel.</param>
     /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
     static string? CopyPromises(ClosedSource source)
     {
-        if (!source.Files.TryGetValue(Retrieval.Promises.Label, out byte[]? bytes))
+        string label = Retrieval.Promises.Label;
+        if (!source.Files.TryGetValue(label, out byte[]? bytes))
             return null;
-        string target = Retrieval.Promises.PathIn(source.SequelFolder);
-        if (File.Exists(target) && !(Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out var held) is null && held.Count == 0))
-            return $"{Retrieval.Promises.Label} exists in {source.Sequel}: left as it is";
+        if (Retrieval.Promises.Parse(Encoding.UTF8.GetString(bytes), out _) is { } bad)
+            return $"{source.Name}'s {label} does not read, not copied: {bad}";
         if (LinkScenes(bytes, source.Name, "promises", ["source"]) is not { } linked)
             return null;
+        string target = Retrieval.Promises.PathIn(source.SequelFolder);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.WriteAllBytes(target, linked);
-        return $"copied {source.Name}'s {Retrieval.Promises.Label} to {source.Sequel}";
+        if (!File.Exists(target) || Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out var held) is null && held.Count == 0)
+        {
+            File.WriteAllBytes(target, linked);
+            return $"copied {source.Name}'s {label} to {source.Sequel}";
+        }
+        if (Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out held) is not null)
+            return $"{label} exists in {source.Sequel} and does not read: left as it is";
+        var ledger = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(target, Encoding.UTF8))!;
+        var list = (System.Text.Json.Nodes.JsonArray)ledger["promises"]!;
+        var known = held.Select(e => e.Text).ToHashSet(StringComparer.Ordinal);
+        int added = 0;
+        foreach (var entry in ((System.Text.Json.Nodes.JsonArray)System.Text.Json.Nodes.JsonNode.Parse(linked)!["promises"]!).ToList())
+        {
+            if (entry is null || !known.Add(entry["text"]!.GetValue<string>().Trim()))
+                continue;
+            list.Add(entry.DeepClone());
+            added++;
+        }
+        if (added == 0)
+            return $"{label} in {source.Sequel} holds {source.Name}'s promises: left as it is";
+        using var stream = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(stream, new System.Text.Json.JsonWriterOptions
+               { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            ledger.WriteTo(writer);
+        stream.WriteByte((byte)'\n');
+        File.WriteAllBytes(target, stream.ToArray());
+        return string.Create(CultureInfo.InvariantCulture, $"added {added} of {source.Name}'s promises to {label} in {source.Sequel}");
     }
 
     /// <summary>Whether a minor table reads and has no rows, as the template's has none.</summary>

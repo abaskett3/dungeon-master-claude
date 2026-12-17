@@ -40,7 +40,8 @@ internal static class Promises
 
     /// <summary>
     /// Reads the ledger's text: an object with a <c>promises</c> list, each entry with a non-empty <c>text</c> and
-    /// <c>source</c> and an <c>about</c> list of at least one name.
+    /// <c>source</c>, each on one line (the hook's log is matched line by line, so a line break would print it at every
+    /// message), and an <c>about</c> list of at least one name.
     /// </summary>
     /// <param name="text">The file's text.</param>
     /// <param name="entries">The entries; empty when it does not read.</param>
@@ -69,6 +70,8 @@ internal static class Promises
                     return $"{Label}: promise {n} has no text";
                 if (string.IsNullOrWhiteSpace(source))
                     return $"{Label}: promise {n} has no source";
+                if (promise.Contains('\n') || promise.Contains('\r') || source.Contains('\n') || source.Contains('\r'))
+                    return $"{Label}: promise {n} has a line break; keep its text and source on one line";
                 if (Secrets.Names(item, "about") is not { Count: > 0 } about)
                     return $"{Label}: promise {n}'s \"about\" must be a list of at least one name";
                 entries.Add(new Entry(promise.Trim(), about, source.Trim()));
@@ -83,17 +86,27 @@ internal static class Promises
     }
 
     /// <summary>
-    /// The promises a scene brings up: each whose <c>about</c> means someone in the scene who is not a PC (a PC is in
-    /// every scene, so would bring up every promise), or names a place or thing (a name that means no person with a
-    /// record) that the scene's text holds as a whole word. People match as <see cref="Secrets.Means"/> matches them.
+    /// The promises a scene brings up: each whose <c>about</c> names someone in the scene who is not a PC (a PC is in
+    /// every scene, so would bring up every promise), or names a place or thing that the scene's text holds as a whole
+    /// word. A name is a person's when it is their full name or one of their words, whole (<see cref="Person"/>), so a
+    /// place named for someone ("Rorn's lair") stays a place.
     /// </summary>
     /// <param name="index">The campaign's records.</param>
     /// <param name="promises">The ledger.</param>
     /// <param name="scene">Everyone present or named.</param>
     /// <param name="text">The game state's Scene section, the Present text without its bracketed notes, and the player's message.</param>
     public static List<Entry> About(RecordIndex index, IReadOnlyList<Entry> promises, IReadOnlyList<string> scene, string text) =>
-        [.. promises.Where(p => Secrets.Means(index, p.About).Any(person => scene.Contains(person, StringComparer.Ordinal) && !IsPc(index, person))
-                                || p.About.Any(a => text.Length > 0 && Secrets.Means(index, [a]).Count == 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))];
+        [.. promises.Where(p => p.About.Any(a => Person(index, a) is { Count: > 0 } people
+            ? people.Any(person => scene.Contains(person, StringComparer.Ordinal) && !IsPc(index, person))
+            : text.Length > 0 && Size.ReadSet.WholeWordAt(text, a) >= 0))];
+
+    /// <summary>The persons whose full name, or one of whose name or usage words, is the whole of a name, ignoring case.</summary>
+    /// <param name="index">The campaign's records.</param>
+    /// <param name="name">The name.</param>
+    static List<string> Person(RecordIndex index, string name) =>
+        [.. index.Records.Where(r => string.Equals(r.Person, name, StringComparison.OrdinalIgnoreCase)
+                || r.Rows.Any(w => w.Kind != RowKind.Relationship && string.Equals(w.Word, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(r => r.Person).Distinct(StringComparer.Ordinal)];
 
     /// <summary>One line per entry, <c>text (source)</c>, which recall searches as canon.</summary>
     /// <param name="promises">The ledger.</param>

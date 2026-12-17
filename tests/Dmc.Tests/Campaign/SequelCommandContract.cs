@@ -126,9 +126,12 @@ public abstract partial class SequelCommandContract
         Assert.HasCount(2, entries);
     }
 
-    /// <summary>Plan 393: a sequel whose ledger has entries keeps it, and <c>--start</c> says it left it.</summary>
+    /// <summary>
+    /// Plan 393, the code review of PR #394: a sequel whose ledger has entries keeps them and gains the closed campaign's,
+    /// once; a second <c>--start</c> adds nothing.
+    /// </summary>
     [TestMethod]
-    public void StartLeavesTheSequelsOwnPromises()
+    public void StartAddsTheClosedCampaignsPromisesToTheSequelsOwn()
     {
         using var root = new MigrationRoot();
         WriteSequel(root, beforeClose: campaign =>
@@ -142,8 +145,29 @@ public abstract partial class SequelCommandContract
         File.WriteAllText(path, own);
         var result = Sequel("--start");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        Assert.AreEqual($"story/promises.json exists in {SequelName}: left as it is", result.StdoutLines[^1], result.Stdout);
-        Assert.AreEqual(own, File.ReadAllText(path));
+        Assert.AreEqual($"added 2 of {ClosedName}'s promises to story/promises.json in {SequelName}", result.StdoutLines[^1], result.Stdout);
+        Assert.IsNull(Dmc.Retrieval.Promises.Parse(File.ReadAllText(path), out var entries));
+        CollectionAssert.AreEqual(new[] { "Pell owes Wren a drink.", "Mara swore to Wren that she will always come back for her, wherever Wren goes.", "The ferrymen owe Wren a free crossing on any day she asks, for the flood." },
+            entries.Select(e => e.Text).ToList());
+        Assert.AreEqual($"{ClosedName} s1.3", entries[1].Source);
+        var again = Sequel("--start");
+        Assert.AreEqual($"story/promises.json in {SequelName} holds {ClosedName}'s promises: left as it is", again.StdoutLines[^1], again.Stdout);
+    }
+
+    /// <summary>The code review of PR #394: a closed ledger that does not read is not copied, and the line says why.</summary>
+    [TestMethod]
+    public void StartDoesNotCopyAClosedLedgerThatDoesNotRead()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign =>
+        {
+            Directory.CreateDirectory(Path.Combine(campaign, "story"));
+            File.WriteAllText(Path.Combine(campaign, "story", "promises.json"), "{ \"promises\": [ { \"text\": \"x\", \"about\": [], \"source\": \"s1\" } ] }");
+        });
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        StringAssert.StartsWith(result.StdoutLines[^1], $"{ClosedName}'s story/promises.json does not read, not copied: ");
+        Assert.IsFalse(File.Exists(Path.Combine(root.Campaign(SequelName), "story", "promises.json")));
     }
 
     /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>

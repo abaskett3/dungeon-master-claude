@@ -759,7 +759,7 @@ public sealed partial class ToolkitTests
     [DataRow("", false)]
     [DataRow("M CLAUDE.md", true)]
     [DataRow("M README.md", true)]
-    [DataRow("A .claude/skills/review-feedback/SKILL.md", true)]
+    [DataRow("A .claude/skills/close-feedback/SKILL.md", true)]
     [DataRow("M kit/dm-rules.md", true)]
     [DataRow("M src/Dmc.Cli/CommandTable.cs", true)]
     [DataRow("M .github/workflows/tests.yml", true)]
@@ -935,7 +935,7 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void TheRepositorysSkillsHoldNoPlayerSkill()
     {
-        CollectionAssert.AreEqual(new[] { "build-change", "plan-change", "review-feedback", "review-transcript" }, DeveloperSkillNames());
+        CollectionAssert.AreEqual(new[] { "build-change", "close-feedback", "plan-change", "review-transcript" }, DeveloperSkillNames());
         Assert.IsFalse(Directory.Exists(Path.Combine(TestEnv.Root, "templates")), "templates/ moved into kit/");
         Assert.IsFalse(File.Exists(Path.Combine(TestEnv.Root, ".claude", "play-settings.json")), "play-settings.json moved into kit/settings.json");
     }
@@ -1075,32 +1075,35 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(section, "/dmc-generate-image-prompt", "the comment names the skill that writes the section");
     }
 
-    /// <summary>The review skills read a DMC folder: they name <c>dmc folder</c> and <c>--folder</c>, and never <c>./bin/dmc</c>; the files to tune are in <c>kit/</c>.</summary>
+    /// <summary>
+    /// The skills that read a DMC folder name <c>dmc folder</c> and never <c>./bin/dmc</c>, and the kit files are in <c>kit/</c>;
+    /// <c>review-transcript</c> passes <c>--folder</c>; the triage document names <c>kit/dm-rules.md</c> as a file to tune.
+    /// </summary>
     [TestMethod]
     public void TheReviewSkillsReadADmcFolder()
     {
-        foreach (string name in new[] { "review-feedback", "review-transcript" })
+        foreach (string name in new[] { "close-feedback", "review-transcript" })
         {
             string text = Read($".claude/skills/{name}/SKILL.md");
             StringAssert.Contains(text, "`dmc folder`", name);
-            StringAssert.Contains(text, "--folder", name);
             StringAssert.Contains(text, "kit/", name);
             Assert.DoesNotContain("./bin/dmc", text, name);
             Assert.DoesNotContain("play-settings", text, name);
             Assert.DoesNotContain("`record-feedback`", text, name);
         }
-        StringAssert.Contains(Read(".claude/skills/review-feedback/SKILL.md"), "`kit/dm-rules.md`");
+        StringAssert.Contains(Read(".claude/skills/review-transcript/SKILL.md"), "--folder");
+        StringAssert.Contains(Read(".docs/feedback-triage.md"), "`kit/dm-rules.md`");
     }
 
     /// <summary>
-    /// Spec 027 (issue #266): <c>review-feedback</c> names one of four kinds of cause for each entry, with what shows it;
+    /// Spec 027 (issue #266): triage (<c>.docs/feedback-triage.md</c>, since issue #398) names one of four kinds of cause for each entry, with what shows it;
     /// only the first kind ends in changed words, and a fix of that kind that adds words is held until the maintainer says
     /// otherwise on its own issue (issue #343, which replaced the slip-test trial when the slip test was dropped).
     /// </summary>
     [TestMethod]
-    public void ReviewFeedbackNamesTheKindOfEachCause()
+    public void TriageNamesTheKindOfEachCause()
     {
-        string skill = Read(".claude/skills/review-feedback/SKILL.md");
+        string skill = Read(".docs/feedback-triage.md");
         StringAssert.Contains(skill, "Then name one of four kinds of cause, each with the file and line or the log record that shows it", "spec 027 FR-001");
         foreach (string kind in new[] { "1. **The instructions say the wrong thing**", "2. **A mechanism is missing, or cannot do its work.**", "3. **The story files are wrong.**", "4. **The model does not do it reliably**" })
             StringAssert.Contains(skill, kind, "spec 027 FR-001");
@@ -1115,14 +1118,14 @@ public sealed partial class ToolkitTests
     /// <summary>
     /// Spec 028 (issue #267): "fixed" means the slip stopped. The template has the released and fixed statuses and reads
     /// the old one; the two skills that record entries search the released and fixed ones too and open an entry again
-    /// when its fault comes back; <c>review-feedback</c> gives the condition for fixed.
+    /// when its fault comes back; <c>close-feedback</c> gives the condition for fixed.
     /// </summary>
     [TestMethod]
     public void FixedMeansTheSlipStopped()
     {
         string template = Read("kit/templates/feedback.md");
         StringAssert.Contains(template, "status: open | filed #N | released in X.Y.Z | fixed in X.Y.Z: no case in N play turns |", "spec 028 FR-001");
-        StringAssert.Contains(template, "an older entry may say fixed in PR #N; review-feedback reads it as released", "spec 028 FR-005");
+        StringAssert.Contains(template, "an older entry may say fixed in PR #N; close-feedback reads it as released", "spec 028 FR-005");
         foreach (string path in new[] { "kit/skills/dmc-record-feedback/SKILL.md", ".claude/skills/review-transcript/SKILL.md" })
         {
             string skill = Read(path);
@@ -1130,8 +1133,8 @@ public sealed partial class ToolkitTests
             StringAssert.Contains(skill, "came back after <the status>", $"{path}: spec 028 FR-004");
             Assert.DoesNotContain("Grep `^status: (open|filed)`", skill, $"{path}: spec 028 FR-004");
         }
-        string review = Read(".claude/skills/review-feedback/SKILL.md");
-        StringAssert.Contains(review, "Grep `^status: (open|filed|released|fixed in PR)` in `feedback/`", "spec 028 FR-002");
+        string review = Read(".claude/skills/close-feedback/SKILL.md");
+        StringAssert.Contains(review, "Grep `^status: (filed|released|fixed in PR)` in `feedback/`", "spec 028 FR-002, issue #398");
         StringAssert.Contains(review, "Then set `released in X.Y.Z`, the first such release.", "spec 028 FR-002");
         StringAssert.Contains(review, "have at least 300 play turns, as `review-transcript` § 7 counts them, and none of them has a case of the entry's fault.", "spec 028 FR-003");
         Assert.DoesNotContain("set the status to `fixed in PR #N`", review, "spec 028 FR-002");
@@ -1250,16 +1253,19 @@ public sealed partial class ToolkitTests
             Assert.DoesNotContain("feedback/", Read($"kit/skills/{skill}/SKILL.md"), $"{skill} must not load feedback/");
     }
 
-    /// <summary>Tuning DMC happens in one place: only <c>review-feedback</c> files issues or opens PRs; <c>review-transcript</c> only records, and no player skill does either.</summary>
+    /// <summary>
+    /// Feedback is tuned outside the skills (issue #398): triage, as <c>.docs/feedback-triage.md</c> says, files issues and makes
+    /// changes; <c>review-transcript</c> only records and points there, and no player or developer skill mentions <c>gh issue</c> or <c>gh pr</c>.
+    /// </summary>
     [TestMethod]
-    public void OnlyReviewFeedbackTunesDmc()
+    public void NoSkillFilesIssuesOrPullRequests()
     {
         string transcript = Read(".claude/skills/review-transcript/SKILL.md");
         StringAssert.Contains(transcript, "kit/templates/feedback.md");
-        StringAssert.Contains(transcript, "review-feedback");
-        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills").Where(f => !f.StartsWith(".claude/skills/review-feedback/", StringComparison.Ordinal))))
+        StringAssert.Contains(transcript, ".docs/feedback-triage.md");
+        foreach (string file in MarkdownUnder("kit").Concat(MarkdownUnder(".claude/skills")))
         {
-            Assert.IsFalse(Regex.IsMatch(Read(file), @"\bgh (issue|pr)\b"), $"{file} mentions gh issue or gh pr; only review-feedback acts on feedback");
+            Assert.IsFalse(Regex.IsMatch(Read(file), @"\bgh (issue|pr)\b"), $"{file} mentions gh issue or gh pr; acting on feedback is triage, not a skill");
         }
     }
 
@@ -1292,7 +1298,7 @@ public sealed partial class ToolkitTests
                 bool player = named.StartsWith("templates", StringComparison.Ordinal) || named.StartsWith(".claude/skills", StringComparison.Ordinal);
                 if (player && file == "README.md")
                     continue; // the README talks to players about their DMC folder: checked by the kit tests above
-                if (player && file.StartsWith(".claude/skills/review-", StringComparison.Ordinal))
+                if (player && (file.StartsWith(".claude/skills/review-", StringComparison.Ordinal) || file.StartsWith(".claude/skills/close-feedback/", StringComparison.Ordinal)))
                     continue;
                 Assert.IsTrue(Path.Exists(Path.Combine(TestEnv.Root, named)), $"{file} points at {named}, which does not exist");
             }

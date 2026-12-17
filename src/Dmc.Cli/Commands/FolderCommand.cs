@@ -3,7 +3,7 @@ namespace Dmc.Commands;
 /// <summary>
 /// <c>dmc folder</c>: prints the DMC folder <see cref="DmcFolder.Find()"/> resolves (<c>CLAUDE_PROJECT_DIR</c> if it is a DMC
 /// folder, else the current folder if it is one, else the first recorded folder that still is), one line, exit 0; or fails with
-/// <c>no DMC folder: run dmc install</c>. The developer skills <c>review-feedback</c> and <c>review-transcript</c> use it
+/// <c>no DMC folder: run dmc install</c>. The developer skills <c>close-feedback</c> and <c>review-transcript</c> use it
 /// to find the folder to read.
 /// </summary>
 public sealed class FolderCommand : ICommand

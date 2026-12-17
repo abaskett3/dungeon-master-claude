@@ -99,8 +99,8 @@ public sealed partial class ToolkitTests
     [TestMethod]
     public void AChangeToACampaignFileStandardRequiresAMigration()
     {
-        string feedback = Read(".claude/skills/review-feedback/SKILL.md");
-        StringAssert.Contains(feedback, "kit/migrations/", "review-feedback names the migrations folder");
+        string feedback = Read(".docs/feedback-triage.md");
+        StringAssert.Contains(feedback, "kit/migrations/", "feedback triage names the migrations folder");
         StringAssert.Contains(feedback, "tests/Dmc.Tests/Fixtures/migrations/", "and the golden fixture");
         StringAssert.Contains(feedback, "or says in the PR why none is needed");
         string development = Read(".docs/development.md");

@@ -5,7 +5,7 @@ description: The one and only way to record feedback about how DMC itself runs t
 
 # Record feedback
 
-Feedback is something wrong with how DMC itself operates, which DMC should change. It has exactly one route, so it is never lost: this skill writes it to `feedback/` in the DMC folder, one file per piece of feedback. It never goes into `game-state.md`, `dm-notes.md`, `canon.md`, the session logs, a `player-options.md` or a new file in the campaign folder, and never as a note on another entry. Invoke this skill; do not run its steps by hand. A worker acts on the entries later with `review-feedback`. During play you only record: never edit `CLAUDE.md`, the skills, the templates or the hooks mid-game.
+Feedback is something wrong with how DMC itself operates, which DMC should change. It has exactly one route, so it is never lost: this skill writes it to `feedback/` in the DMC folder, one file per piece of feedback. It never goes into `game-state.md`, `dm-notes.md`, `canon.md`, the session logs, a `player-options.md` or a new file in the campaign folder, and never as a note on another entry. Invoke this skill; do not run its steps by hand. The toolkit's maintainer acts on the entries later. During play you only record: never edit `CLAUDE.md`, the skills, the templates or the hooks mid-game.
 
 ## 1. Classify
 

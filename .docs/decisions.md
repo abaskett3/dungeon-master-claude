@@ -1741,3 +1741,11 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-record-feedback` -7 bytes, `templates/feedback.md` -2 bytes, neither read at resume. The developer skill falls from 10,438 to 3,671 bytes; `.docs/feedback-triage.md` is read only when triaging.
 - **Migration:** none. Only two template comments change; entries keep their statuses and fields.
 - **Source:** Issue #398 and its comments; `specs/395-close-feedback/plan.md`.
+## Fleeing is not one of the lethality setting's tools for going easy (feedback tuning)
+
+- **Date:** 2026-12-17
+- **Decision:** `kit/dm-rules.md` § Fun first, the lethality bullet, drops "flee for good" from its list of tools for keeping a campaign alive at `balanced`: it now names enemies that take prisoners or fight with their own flaws, reinforcements, terrain and defeat that becomes capture, debt or loss. § Combat encounters item 4 is unchanged: an encounter may still end with "the enemy fled for good", and an enemy that flees has a reason and an end DMC can state. `.docs/product-overview.md` drops "flee" from its summary of the same tools. `ToolkitTests.FightsArePlannedWithAnEnding` now checks that the lethality bullet does not mention fleeing.
+- **Reason:** Over three campaigns almost every thinking enemy broke and fled when badly hurt or losing (wolves, the troll boss Krag, trolls, fire-salamander spear-carriers three times in Highharvestide), each flight planned in the notes rather than chosen from the creature's motive, so the player saw the same ending every fight. Under review-feedback § 5 this is kind 1, the instructions say the wrong thing: the always-loaded lethality bullet offered fleeing as a standing way to go easy, so it became the default. The fix removes words. The "flee for good" wording came from the 2026-10-18 decision against endless fights, which also added the "How it ends" rule; that rule now carries the limit on fleeing alone.
+- **Cost:** `kit/dm-rules.md` -15 bytes; the byte cap is unchanged.
+- **Migration:** none; no campaign file changes.
+- **Source:** `feedback/2026-12-13-enemies-with-any-mind-flee-by-default.md` in the maintainer's DMC folder; the feedback review of Highharvestide and Candles Under Riverhold (2026-12-17); the maintainer's go-ahead in the project thread, 2026-12-17.

@@ -24,13 +24,13 @@ Done when:
    - `Data` (:24) takes the `MapModel` and adds one key, `map`. It holds `notes`, `edges` (`ShownEdges`), `scale`, `north`, `tokens` (`id, name, kind, color, cell, note, down, drawn`), `turn` (initiative ids), `current`, and `key` (name, swatch). Texts escaped with `Py.HtmlEscape`; the four keys stay (`MapCommandContract.cs:107`).
    - `Shell` (:50): the new layout. Top bar (Map, Sheets, as-of line); scene header (notes cut to two lines, More); three columns (key, map card, list); strip; sheet. The map card crops the SVG to `data-grid`, edge captions on its sides, scale and compass in a corner. Columns stack below ~1000 px. `#panel`, `splitPanel` and `placePanel` (:158-197) go.
    - HP bars: current HP coloured as today, then temp HP in blue, both over max + temp.
-   - Selection lives in the page script. `select(id)` rings `g[data-token]`, highlights row and card, fills a detail card above the list, shows that member's sheet, and scrolls the strip with `scrollTo` by the gap between the card's and the strip's `getBoundingClientRect()`, only when the card sticks out (smooth unless reduced motion), never `scrollIntoView`, which scrolls the page. It survives a redraw by id. The PC is selected first.
+   - Selection lives in the page script. `select(id)` rings `g[data-token]`, highlights row and card, fills a detail card above the list, shows that member's sheet, and scrolls the strip with `scrollTo` by the gap between the card's and the strip's `getBoundingClientRect()`, only when the card sticks out (smooth unless reduced motion), never `scrollIntoView`, which scrolls the page. It survives a redraw by id. On load the list's top row is selected: in a fight the highest initiative (`turn[0]`), else the first row.
    - Token to card: a token links to the one card whose block name, sheet title or sheet file name equals its `name`, or has its `name` as a word, quotes stripped, ignoring case. Two matches or none: no link (no HP bar, card or sheet). It follows `SheetExport.Names` (:224); tokens use short names.
 3. **`src/Dmc.Cli/Sheets/SheetExport.cs`**: `PartyRead` (:17) gains the matched sheet per block (null when none), from the match `Party` already does (:101-106). No record read is added.
 4. **`src/Dmc.Cli/Maps/PartyPage.cs`** `Data` (:47), per member:
    - `fields` and `hp` as today (`hp` holds temp HP, :22).
    - `parts`: Spell slots left and Class resources split on `;` and `,`. A part reading `LABEL N / M` (M at most 12) becomes pips. Any other part ("Cold Breath ready") becomes a chip.
-   - `tiles` (label, value, rest): PC from its own Armor Class, Max HP, Speed, Initiative, Passive Perception fields (`SheetLayouts.cs:210`), first number of each; NPC from `AC N`, `HP N`, `speed N ft` in its AC, max HP, speed, saves, senses field (:288). Allow-listed. No number found: one tile holding the field's text, never a guess. `ac` is the AC tile's value, for the card's badge.
+   - `tiles` (label, value, rest): PC from its own Armor Class, Max HP, Speed, Initiative, Passive Perception fields (`SheetLayouts.cs:210`), first number of each; NPC from `AC N`, `HP N`, `speed N ft` in its AC, max HP, speed, saves, senses field (:288). Allow-listed. No number: one tile with the field's text. `ac` is the AC tile's value, for the card's badge.
    - A field's sub-list (Gold's history, say) folds under the card's "History and notes" button.
    - `sheets` becomes one HTML per member (`SheetHtml.Sections` of that sheet alone), and `notShown` stays. The note shows in the sheet area when the selected member's sheet failed.
 5. **`src/Dmc.Cli/Sheets/SheetHtml.cs`**: unchanged; the tiles sit above it, restyled as dark cards. The page script folds boxes reading `none` or `not recorded` into one "Not recorded: ..." line.
@@ -80,7 +80,6 @@ None. No campaign file changes shape, and both data files are derived and git-ig
 - No zoom buttons and no daylight bar (it would parse the Scene's free text).
 - Temp HP is a blue bar segment (maintainer).
 
-## Questions for the maintainer
+## Answered by the maintainer
 
-1. **Sheets tab.** Recommend keeping it, for reading every sheet between fights.
-2. **First selection.** Recommend the PC, so the sheet is never empty on load.
+Sheets tab kept. First selection: the list's top row.

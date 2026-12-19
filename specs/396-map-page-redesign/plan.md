@@ -78,7 +78,7 @@ None. No campaign file changes shape, and both data files are derived and git-ig
 - Pips only where text reads `N / M`, chips for the rest, so nothing is lost.
 - AC comes from the sheet's own allow-listed field. "Ready abilities" are the chips.
 - No zoom buttons and no daylight bar (it would parse the Scene's free text).
-- Temp HP is a blue bar segment (the maintainer, 2026-12-18).
+- Temp HP is a blue bar segment (maintainer).
 
 ## Questions for the maintainer
 

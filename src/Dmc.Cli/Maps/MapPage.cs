@@ -291,7 +291,7 @@ public static class MapPage
   var tokenMember = {}, memberToken = {}; // the links between a token's id and a card's index
   var pick = { token: null, member: null, name: null }; // the selection: a token id, a card index and that card's name
   var picked = false;                  // whether the player has picked anything; until then the list's top row is
-  var auto = null;                     // the token or card picked for the player, so a redraw that keeps it leaves the strip alone
+  var auto = null;                     // the card picked for the player, so a redraw that keeps it leaves the strip alone
   var sheetShown = null;               // the title of the sheet picked on the Sheets tab
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(id) { return document.getElementById(id); }
@@ -508,8 +508,8 @@ public static class MapPage
       } else if (party && party.party.length) {
         pick = { token: null, member: 0, name: null };
       }
-      var now = pick.token + '|' + pick.member;
-      if (now !== auto) moved = true; // only a new automatic pick scrolls the strip, never a redraw that keeps it
+      var now = String(pick.member);
+      if (now !== auto) moved = true; // only a new automatically picked card scrolls the strip, never a redraw that keeps it
       auto = now;
     }
     if (pick.member !== null && party) pick.name = plain(party.party[pick.member].name);

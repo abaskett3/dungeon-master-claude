@@ -285,7 +285,11 @@ public sealed class MapPageTests : PageTest
         }
 
         Assert.IsTrue(await strip.EvaluateAsync<bool>("s => s.scrollWidth > s.clientWidth"), "the strip scrolls");
-        // Before the player picks anyone, a redraw that keeps the automatic pick leaves the strip where the player put it.
+        // Before the player picks anyone, a redraw that keeps the automatic pick leaves the strip where the player put it,
+        // whichever of the two data files loaded first.
+        await Expect(Page.Locator("#rows li.on")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#strip .pcard.on")).ToHaveCountAsync(1);
+        await Page.WaitForTimeoutAsync(500); // past the strip's own reveal of the first pick
         await strip.EvaluateAsync("s => { s.scrollLeft = 200; }");
         WriteParty("two", [.. names.Select(n => Member(n, hp: 7))]);
         await Expect(Page.Locator("#strip .pcard .hpline").First).ToHaveTextAsync(new Regex("^7 / 12"), new() { Timeout = 4000 });

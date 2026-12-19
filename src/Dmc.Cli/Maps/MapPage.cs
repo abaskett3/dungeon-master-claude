@@ -22,7 +22,8 @@ public static class MapPage
     /// <c>map</c>, what the page lists beside the picture (plan 396): <c>notes</c>, <c>edges</c> (the captions drawn, by
     /// side), <c>scale</c>, <c>north</c> (the compass's turn in degrees, or null), <c>tokens</c> (each creature's
     /// <c>id</c>, <c>name</c>, <c>kind</c>, <c>color</c>, <c>cell</c>, <c>line</c>, the text after its name in the panel,
-    /// <c>down</c> and <c>drawn</c>, false outside the view), <c>turn</c> (the ids in initiative order, empty outside a
+    /// <c>down</c>, <c>drawn</c>, false outside the view, and <c>badge</c>, true when it is folded into a crowded cell's
+    /// "+N" badge and has no token of its own on the grid), <c>turn</c> (the ids in initiative order, empty outside a
     /// fight), <c>current</c> (the id whose turn it is, or null) and <c>key</c> (each entry's name and swatch). Every
     /// text is escaped HTML.
     /// </summary>
@@ -51,6 +52,7 @@ public static class MapPage
     static PyDict Lists(MapModel m)
     {
         var drawn = SvgDrawing.Drawn(m);
+        var slots = SvgDrawing.SharedSlots(drawn).Slots; // a null slot: folded into a cell's "+N" badge
         var edges = new PyDict();
         foreach (var (side, text) in SvgDrawing.ShownEdges(m).OrderBy(e => e.Key, StringComparer.Ordinal))
             edges[side] = Py.HtmlEscape(text);
@@ -70,6 +72,7 @@ public static class MapPage
                 ["line"] = Py.HtmlEscape(SvgDrawing.TokenLine(t, m.Hex)),
                 ["down"] = t.Down,
                 ["drawn"] = drawn.Contains(t),
+                ["badge"] = slots.TryGetValue(t.Id, out var slot) && slot is null,
             }).ToList(),
             ["turn"] = (m.Initiative ?? []).Select(t => (object?)Py.HtmlEscape(t.Id)).ToList(),
             ["current"] = m.Current is { } current ? Py.HtmlEscape(current.Id) : null,
@@ -169,7 +172,8 @@ public static class MapPage
   #detail:empty { display: none; }
   #detail header { display: flex; align-items: center; gap: 10px; }
   #detail h3 { margin: 0; font-size: 17px; }
-  #detail p { margin: 6px 0 0; font-size: 13px; }
+  #detail p, #detail .fl { margin: 6px 0 0; font-size: 13px; }
+  #detail .fl p { display: inline; margin: 0; }
   #side .lists { padding: 12px; }
   #rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   #rows li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px;
@@ -287,6 +291,7 @@ public static class MapPage
   var tokenMember = {}, memberToken = {}; // the links between a token's id and a card's index
   var pick = { token: null, member: null, name: null }; // the selection: a token id, a card index and that card's name
   var picked = false;                  // whether the player has picked anything; until then the list's top row is
+  var auto = null;                     // the token or card picked for the player, so a redraw that keeps it leaves the strip alone
   var sheetShown = null;               // the title of the sheet picked on the Sheets tab
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(id) { return document.getElementById(id); }
@@ -355,13 +360,14 @@ public static class MapPage
   function words(html) {
     return plain(html).toLowerCase().replace(/["'\u2018\u2019\u201c\u201d]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   }
-  // Link each token to the one card whose block name, sheet title or sheet file name is its name, or holds its name as
+  // Link each PC or party token to the one card whose block name, sheet title or sheet file name is its name, or holds its name as
   // whole words; the PC's token to the one PC's card when its name matches none. Two matches or none: no link.
   function link() {
     tokenMember = {};
     memberToken = {};
     if (!mapData || !mapData.map || !party) return;
     mapData.map.tokens.forEach(function (t, i) {
+      if (t.kind !== 'pc' && t.kind !== 'party') return; // an enemy or a bystander never takes a member's card
       var name = ' ' + words(t.name).join(' ') + ' ';
       if (name.trim() === '') return;
       var found = [];
@@ -404,7 +410,7 @@ public static class MapPage
       return '<li data-token="' + t.id + '" class="' + (t.down ? 'down ' : '') + (now ? 'now' : '') + '">'
            + '<button class="stretch" aria-label="Select ' + t.name + '"></button>'
            + '<span class="dot" style="background:' + t.color + '">' + t.id + '</span>'
-           + '<span class="who"><b>' + (place ? place + '. ' : '') + t.name + '</b><small>' + t.line + '</small>'
+           + '<span class="who"><b>' + (place ? place + '. ' : '') + t.name + '</b><small>' + t.line + (t.badge ? '  ·  in the cell\'s +N on the map' : '') + '</small>'
            + (member ? hpBar(member.hp, true) : '') + '</span>' + (now ? '<span class="tag">TURN</span>' : '') + '</li>';
     }
     order.forEach(function (id, i) { html += row(id, i + 1); });
@@ -502,7 +508,9 @@ public static class MapPage
       } else if (party && party.party.length) {
         pick = { token: null, member: 0, name: null };
       }
-      moved = true;
+      var now = pick.token + '|' + pick.member;
+      if (now !== auto) moved = true; // only a new automatic pick scrolls the strip, never a redraw that keeps it
+      auto = now;
     }
     if (pick.member !== null && party) pick.name = plain(party.party[pick.member].name);
     document.querySelectorAll('#map g[data-token]').forEach(function (g) { g.classList.toggle('sel', g.getAttribute('data-token') === pick.token); });
@@ -535,7 +543,7 @@ public static class MapPage
     if (member) {
       html += hpBar(member.hp);
       member.fields.forEach(function (f) {
-        if (f[0] === 'HP' || f[0] === 'Conditions' || f[0] === 'Concentrating on') html += '<p><span class="muted">' + f[0] + ':</span> ' + plain(f[1]) + '</p>';
+        if (f[0] === 'HP' || f[0] === 'Conditions' || f[0] === 'Concentrating on') html += '<div class="fl"><span class="muted">' + f[0] + ':</span> ' + f[1] + '</div>';
       });
     }
     detail.innerHTML = html;

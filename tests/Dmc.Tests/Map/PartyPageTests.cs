@@ -160,13 +160,15 @@ public sealed class PartyPageTests
     public void ResourcesAreCutIntoPipsAndChipsWithNothingLost()
     {
         Edit(_root, "game-state.md", "- **Spell slots left**: 1st 1 / 2", "- **Spell slots left**: 1st 1 / 2, 2nd 0 / 1 (Shield, Misty Step); 9th 1 / 20");
-        Edit(_root, "game-state.md", "- **Class resources**: none", "- **Class resources**: Second Wind 3 / 3; Action Surge 1 / 1, Cold Breath ready");
+        Edit(_root, "game-state.md", "- **Class resources**: none", "- **Class resources**: Second Wind 3 / 3; Action Surge 1 / 1, Cold Breath ready; Hit Dice 5d6 / 8d6");
         var members = Members(Build());
         var ana = members[0];
         CollectionAssert.AreEqual(new (string, object?, object?)[] { ("1st", 1L, 2L), ("2nd (Shield, Misty Step)", 0L, 1L), ("9th 1 / 20", null, null) },
             Parts(ana, "Spell slots left"), "a bracket keeps its commas; more than 12 is a chip");
-        CollectionAssert.AreEqual(new (string, object?, object?)[] { ("Second Wind", 3L, 3L), ("Action Surge", 1L, 1L), ("Cold Breath ready", null, null) },
-            Parts(ana, "Class resources"));
+        CollectionAssert.AreEqual(new (string, object?, object?)[]
+            {
+                ("Second Wind", 3L, 3L), ("Action Surge", 1L, 1L), ("Cold Breath ready", null, null), ("Hit Dice 5d6 / 8d6", null, null),
+            }, Parts(ana, "Class resources"), "dice are not a count");
         Assert.IsEmpty(Parts(members[1], "Spell slots left"), "\"none\" has no parts; the field still shows as text");
         Assert.IsTrue(((List<object?>)members[1]["fields"]!).Cast<List<object?>>().Any(f => (string)f[0]! == "Spell slots left"));
     }
@@ -185,6 +187,15 @@ public sealed class PartyPageTests
         CollectionAssert.AreEqual(new (string, object?, string)[] { ("AC", "14", ""), ("Max HP", "30", ""), ("Speed", "25 ft", "") },
             Tiles(members[1]), "a companion's play card");
         Assert.AreEqual("14", members[1]["ac"]);
+    }
+
+    [TestMethod]
+    public void ACompanionsStatBlockGivesItsTilesBeforeThePlayCard()
+    {
+        Edit(_root, "character-sheets/npc-bram.md", "- **Based on**: veteran", "- **Based on**: veteran\n- **AC**: 17 (plate)\n- **Max HP**: 52\n- **Speed**: on the play card");
+        var tiles = ((List<object?>)Members(Build())[1]["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => ((string)t["label"]!, t["value"])).ToList();
+        CollectionAssert.AreEqual(new (string, object?)[] { ("AC", "17"), ("Max HP", "52") }, tiles,
+            "a stat block field that only points at the play card gives no tile");
     }
 
     [TestMethod]

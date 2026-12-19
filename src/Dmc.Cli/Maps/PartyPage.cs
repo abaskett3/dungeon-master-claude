@@ -136,8 +136,8 @@ internal static class PartyPage
         return "dmcParty({\"stamp\": \"" + stamp + "\", " + body[1..] + ");\n";
     }
 
-    /// <summary>A part of a resource field that reads "LABEL N / M", such as "Second Wind 1 / 1" or "1st 3 / 4 (Shield)".</summary>
-    static readonly Regex PipPattern = new(@"^(.*?)\s*(\d+)\s*/\s*(\d+)(.*)$", RegexOptions.CultureInvariant);
+    /// <summary>A part of a resource field that reads "LABEL N / M", such as "Second Wind 1 / 1" or "1st 3 / 4 (Shield)"; numbers with letters attached ("5d6 / 8d6") are not counts.</summary>
+    static readonly Regex PipPattern = new(@"^(.*?)\s*(?<![\w/])(\d+)\s*/\s*(\d+)(?![\w/])(.*)$", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// A Spell slots left or Class resources value cut at each <c>;</c> and <c>,</c> outside brackets. A part reading
@@ -207,8 +207,8 @@ internal static class PartyPage
     /// The stat tiles over a member's sheet (plan 396, the maintainer's option A on issue #401): each <c>label</c>,
     /// <c>value</c> (the number, as written) and <c>rest</c> (what the field says after it, as HTML). A player
     /// character's come from its own Armor Class, Max HP, Speed, Initiative and Passive Perception fields, the first
-    /// number of each. A companion's come from those fields when its sheet has them, otherwise from "AC N", "HP N" and
-    /// "speed N ft" in its play card's AC, max HP, speed, saves, senses field. A field with no number gives a tile with
+    /// number of each. A companion's come from those fields, or its stat block's AC, Max HP and Speed, when they hold a
+    /// number, otherwise from "AC N", "HP N" and "speed N ft" in its play card's AC, max HP, speed, saves, senses field. A field with no number gives a tile with
     /// <c>value</c> null and the field's text, never a guessed number. Only fields <c>dmc sheet</c> prints are read.
     /// </summary>
     /// <param name="sheet">A sheet that passed the check.</param>
@@ -222,13 +222,17 @@ internal static class PartyPage
         {
             ("Combat", "Armor Class", "AC"), ("Combat", "Max HP", "Max HP"), ("Combat", "Speed", "Speed"),
             ("Combat", "Initiative", "Initiative"), ("Abilities", "Passive Perception", "Passive Perception"),
+            ("Stat block", "AC", "AC"), ("Stat block", "Max HP", "Max HP"), ("Stat block", "Speed", "Speed"),
         };
         foreach (var (section, label, tile) in own)
         {
             if (sheet.Field(section, label) is not { Value.Length: > 0 } field)
                 continue;
             var m = FirstNumber.Match(field.Value);
-            tiles.Add(m.Success ? Tile(tile, m.Value, field.Value[(m.Index + m.Length)..]) : Tile(tile, null, field.Value));
+            if (m.Success)
+                tiles.Add(Tile(tile, m.Value, field.Value[(m.Index + m.Length)..]));
+            else if (!sheet.IsCompanion) // a companion's field may only point at its play card, read below
+                tiles.Add(Tile(tile, null, field.Value));
         }
         if (tiles.Count > 0 || !sheet.IsCompanion || sheet.Field(SheetLayouts.PlayCard, CardStatsLabel) is not { Value.Length: > 0 } card)
             return tiles;

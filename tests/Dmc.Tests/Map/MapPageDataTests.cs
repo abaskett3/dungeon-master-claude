@@ -74,6 +74,21 @@ public sealed class MapPageDataTests
     }
 
     [TestMethod]
+    public void ACreatureFoldedIntoACrowdedCellsBadgeIsMarked()
+    {
+        var crowd = Enumerable.Range(1, SvgDrawing.ShownInACell + 2)
+            .Select(n => (object?)Obj(("id", n.ToString()), ("name", "Rat " + n), ("kind", "enemy"), ("at", "B2"))).ToList();
+        var m = Checked(("cell_ft", 30), ("tokens", crowd));
+        var tokens = Tokens(Lists(m));
+        Assert.IsTrue(tokens.All(t => (bool)t["drawn"]!));
+        Assert.IsTrue(tokens.Any(t => (bool)t["badge"]!), "some are in the +N badge");
+        Assert.IsFalse((bool)tokens[0]["badge"]!, "the first is drawn in its own place");
+        string svg = SvgDrawing.Render(m);
+        foreach (var t in tokens.Where(t => (bool)t["badge"]!))
+            Assert.DoesNotContain($"data-token=\"{t["id"]}\"", svg, "a folded creature has no token of its own to ring");
+    }
+
+    [TestMethod]
     public void EveryTextIsEscaped()
     {
         var m = Checked(("notes", "<b>loud</b> & \"quoted\""),

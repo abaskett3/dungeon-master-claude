@@ -87,7 +87,7 @@ public sealed class MapPageTests : PageTest
     static string Member(string name, int sheet = -1, bool failed = false, int hp = 3, int max = 12, int temp = 0) =>
         "{\"name\": \"" + name + "\", \"names\": [\"" + name + "\"], \"pc\": false, \"hp\": [" + hp + ", " + max + ", " + temp + "], "
         + "\"fields\": [[\"HP\", \"<p>" + hp + " / " + max + " (temp " + temp + ")</p>\", \"\"], [\"Class resources\", \"<p>Second Wind 1 / 1; Cold Breath ready</p>\", \"\"], "
-        + "[\"Gold\", \"<p>5 gp</p>\", \"<ul><li>s2: found 5 gp</li></ul>\"]], "
+        + "[\"Conditions\", \"<p>Poisoned (&lt;1 min left) &amp; prone</p>\", \"\"], [\"Gold\", \"<p>5 gp</p>\", \"<ul><li>s2: found 5 gp</li></ul>\"]], "
         + "\"parts\": [{\"field\": \"Class resources\", \"items\": [{\"text\": \"Second Wind\", \"left\": 1, \"max\": 1}, {\"text\": \"Cold Breath ready\", \"left\": null, \"max\": null}]}], "
         + "\"tiles\": [{\"label\": \"AC\", \"value\": \"15\", \"rest\": \"(leather)\"}], \"ac\": \"15\", "
         + "\"sheet\": " + (sheet < 0 ? "null" : sheet.ToString()) + ", \"failed\": " + (failed ? "true" : "false") + "}";
@@ -192,7 +192,7 @@ public sealed class MapPageTests : PageTest
     public async Task AClickOnATokenARowOrACardSelectsItEverywhere()
     {
         string url = Draw();
-        WriteParty("one", Member("Bad", failed: true), Member("Thorin", sheet: 0));
+        WriteParty("one", Member("Bad", failed: true), Member("Thorin", sheet: 0), Member("Goblin boss"));
         await Page.GotoAsync(url);
         await Strip();
         var thorinCard = Page.Locator("#strip .pcard", new() { HasText = "Thorin" });
@@ -208,12 +208,14 @@ public sealed class MapPageTests : PageTest
         }
 
         await Page.Locator("#map g[data-token='1']").ClickAsync();
-        await Selected("1", null);
+        await Selected("1", null); // an enemy never takes the card of a member who shares its name
         await Expect(Page.Locator("#detail h3")).ToHaveTextAsync("Goblin boss");
+        await Expect(Page.Locator("#strip .pcard", new() { HasText = "Goblin boss" }).Locator(".dot")).ToHaveTextAsync("");
         await Expect(Page.Locator("#sheet")).ToContainTextAsync("Pick a party member");
 
         await Page.Locator("#map g[data-token='@']").ClickAsync();
         await Selected("@", thorinCard);
+        await Expect(Page.Locator("#detail .fl", new() { HasText = "Conditions" })).ToHaveTextAsync("Conditions: Poisoned (<1 min left) & prone");
         await Expect(Page.Locator("#sheet section.sheet h1")).ToHaveTextAsync("Pip");
         await Expect(Page.Locator("#sheet .tile b")).ToHaveTextAsync("15");
         await Expect(Page.Locator("#sheet .folded")).ToHaveTextAsync("Not recorded: Senses.");
@@ -283,6 +285,12 @@ public sealed class MapPageTests : PageTest
         }
 
         Assert.IsTrue(await strip.EvaluateAsync<bool>("s => s.scrollWidth > s.clientWidth"), "the strip scrolls");
+        // Before the player picks anyone, a redraw that keeps the automatic pick leaves the strip where the player put it.
+        await strip.EvaluateAsync("s => { s.scrollLeft = 200; }");
+        WriteParty("two", [.. names.Select(n => Member(n, hp: 7))]);
+        await Expect(Page.Locator("#strip .pcard .hpline").First).ToHaveTextAsync(new Regex("^7 / 12"), new() { Timeout = 4000 });
+        Assert.AreEqual(200, await strip.EvaluateAsync<double>("s => Math.round(s.scrollLeft)"));
+
         await Page.Locator("#rows li[data-token='9']").ClickAsync();
         await Whole("Member 9");
         double right = await strip.EvaluateAsync<double>("s => s.scrollLeft");

@@ -5,9 +5,10 @@ using static Dmc.Tests.Sheets.SheetFixtures;
 namespace Dmc.Tests.Map;
 
 /// <summary>
-/// <c>maps/live-party.js</c>, the map page's Party and Sheets tabs (plan 394, issue #395), built from the <c>dmc sheet</c>
-/// fixture campaign, whose every field that must not be shown holds a word starting <see cref="Spoiler"/>: what it holds,
-/// what it never holds, a party with no sheets, a sheet off its template, and when it is built again.
+/// <c>maps/live-party.js</c>, the map page's party cards, the sheet under them and the Sheets tab (plan 394, issue #395;
+/// plan 396, issue #401), built from the <c>dmc sheet</c> fixture campaign, whose every field that must not be shown holds
+/// a word starting <see cref="Spoiler"/>: what it holds (fields, resources as pips and chips, stat tiles, one sheet per
+/// member), what it never holds, a party with no sheets, a sheet off its template, and when it is built again.
 /// </summary>
 [TestClass]
 public sealed class PartyPageTests
@@ -43,6 +44,9 @@ public sealed class PartyPageTests
         return (Dmc.Maps.PyDict)PyJson.Parse(text["dmcParty(".Length..^3])!;
     }
 
+    /// <summary>The sheets as the payload holds them, one HTML string each.</summary>
+    static List<string> Sheets(Dmc.Maps.PyDict data) => [.. ((List<object?>)data["sheets"]!).Cast<string>()];
+
     /// <summary>The party's members as the payload holds them.</summary>
     static List<Dmc.Maps.PyDict> Members(Dmc.Maps.PyDict data) => [.. ((List<object?>)data["party"]!).Cast<Dmc.Maps.PyDict>()];
 
@@ -59,10 +63,15 @@ public sealed class PartyPageTests
         Assert.AreEqual("Gold", fields[9][0]);
         Assert.AreEqual("<p>14 gp, 6 sp</p>", fields[9][1]);
         Assert.Contains("3 Harvestmoon, late afternoon", (string)data["asOf"]!);
-        string sheets = (string)data["sheets"]!;
-        Assert.AreEqual(3, sheets.Split("<section class=\"sheet\">").Length - 1, "Ana, Bram and Cora");
-        Assert.DoesNotContain("exported", sheets, "a live page has no export date");
+        var sheets = Sheets(data);
+        Assert.HasCount(3, sheets, "Ana, Bram and Cora, one sheet each");
+        Assert.IsTrue(sheets.All(s => s.Split("<section class=\"sheet\">").Length == 2));
+        Assert.DoesNotContain("exported", string.Concat(sheets), "a live page has no export date");
         Assert.IsEmpty((List<object?>)data["notShown"]!);
+        CollectionAssert.AreEqual(new object?[] { 0L, 1L, 2L }, members.Select(m => m["sheet"]).ToArray(), "each card points at its own sheet");
+        Assert.IsTrue(members.All(m => (bool)m["failed"]! == false));
+        CollectionAssert.AreEqual(new object[] { "Ana Reed", "Ana Reed", "pc-ana" }, (List<object?>)ana["names"]!);
+        CollectionAssert.AreEqual(new object[] { true, false, false }, members.Select(m => m["pc"]).ToArray());
     }
 
     [TestMethod]
@@ -75,6 +84,12 @@ public sealed class PartyPageTests
         string text = File.ReadAllText(DataPath);
         Assert.DoesNotContain(Spoiler, text);
         Assert.DoesNotContain("miller", text, "With the party, not in it, and the Present line are never read");
+
+        // live-data.js (plan 396) is built from the map file alone, so nothing of game-state.md or the sheets reaches it
+        string map = Path.Combine(Campaign, "maps", MapRedraw.LiveFile);
+        File.WriteAllText(map, "{\"title\": \"Yard\", \"grid\": [\"....\", \"....\"], \"tokens\": [{\"id\": \"@\", \"name\": \"Ana\", \"kind\": \"pc\", \"at\": \"A1\"}]}");
+        MapRedraw.Draw(map, png: false);
+        Assert.DoesNotContain(Spoiler, File.ReadAllText(Path.Combine(Campaign, "maps", MapRedraw.DataFile)));
     }
 
     [TestMethod]
@@ -84,7 +99,8 @@ public sealed class PartyPageTests
         Directory.Delete(Path.Combine(Campaign, "records"), recursive: true);
         var data = Build();
         Assert.HasCount(3, Members(data), "Shared supplies has no field of the template, so no card");
-        Assert.AreEqual("", data["sheets"]);
+        Assert.IsEmpty(Sheets(data));
+        Assert.IsTrue(Members(data).All(m => m["sheet"] is null && (bool)m["failed"]! == false && ((List<object?>)m["tiles"]!).Count == 0 && m["ac"] is null));
     }
 
     [TestMethod]
@@ -93,10 +109,15 @@ public sealed class PartyPageTests
         Edit(_root, "character-sheets/pc-ana.md", "- **Speed**: 30 ft", "- **Speed**:");
         var data = Build();
         CollectionAssert.AreEqual(new object[] { "Ana Reed" }, (List<object?>)data["notShown"]!);
-        string sheets = (string)data["sheets"]!;
-        Assert.AreEqual(2, sheets.Split("<section class=\"sheet\">").Length - 1, "Bram and Cora");
-        Assert.DoesNotContain("Ana Reed", sheets);
-        Assert.HasCount(3, Members(data), "Ana's card still shows");
+        var sheets = Sheets(data);
+        Assert.HasCount(2, sheets, "Bram and Cora");
+        Assert.DoesNotContain("Ana Reed", string.Concat(sheets));
+        var members = Members(data);
+        Assert.HasCount(3, members, "Ana's card still shows");
+        Assert.IsNull(members[0]["sheet"]);
+        Assert.AreEqual(true, members[0]["failed"], "the page says her sheet needs fixing");
+        Assert.IsEmpty((List<object?>)members[0]["tiles"]!, "no tile is read from a sheet that fails the check");
+        CollectionAssert.AreEqual(new object?[] { 0L, 1L }, new[] { members[1]["sheet"], members[2]["sheet"] });
     }
 
     [TestMethod]
@@ -128,5 +149,63 @@ public sealed class PartyPageTests
         var data = Build();
         CollectionAssert.AreNotEqual(before, File.ReadAllBytes(DataPath));
         CollectionAssert.AreEqual(new object[] { 5L, 24L, 3L }, (List<object?>)Members(data)[0]["hp"]!);
+    }
+
+    /// <summary>The parts of a resource field of a member (plan 396): each part's text, and its pips left and max, or nulls for a chip.</summary>
+    static List<(string Text, object? Left, object? Max)> Parts(Dmc.Maps.PyDict member, string field) =>
+        [.. ((List<object?>)member["parts"]!).Cast<Dmc.Maps.PyDict>().Where(p => (string)p["field"]! == field)
+            .SelectMany(p => ((List<object?>)p["items"]!).Cast<Dmc.Maps.PyDict>()).Select(i => ((string)i["text"]!, i["left"], i["max"]))];
+
+    [TestMethod]
+    public void ResourcesAreCutIntoPipsAndChipsWithNothingLost()
+    {
+        Edit(_root, "game-state.md", "- **Spell slots left**: 1st 1 / 2", "- **Spell slots left**: 1st 1 / 2, 2nd 0 / 1 (Shield, Misty Step); 9th 1 / 20");
+        Edit(_root, "game-state.md", "- **Class resources**: none", "- **Class resources**: Second Wind 3 / 3; Action Surge 1 / 1, Cold Breath ready");
+        var members = Members(Build());
+        var ana = members[0];
+        CollectionAssert.AreEqual(new (string, object?, object?)[] { ("1st", 1L, 2L), ("2nd (Shield, Misty Step)", 0L, 1L), ("9th 1 / 20", null, null) },
+            Parts(ana, "Spell slots left"), "a bracket keeps its commas; more than 12 is a chip");
+        CollectionAssert.AreEqual(new (string, object?, object?)[] { ("Second Wind", 3L, 3L), ("Action Surge", 1L, 1L), ("Cold Breath ready", null, null) },
+            Parts(ana, "Class resources"));
+        Assert.IsEmpty(Parts(members[1], "Spell slots left"), "\"none\" has no parts; the field still shows as text");
+        Assert.IsTrue(((List<object?>)members[1]["fields"]!).Cast<List<object?>>().Any(f => (string)f[0]! == "Spell slots left"));
+    }
+
+    [TestMethod]
+    public void TheTilesComeFromTheSheetsOwnFieldsOrThePlayCard()
+    {
+        var members = Members(Build());
+        static List<(string, object?, string)> Tiles(Dmc.Maps.PyDict m) =>
+            [.. ((List<object?>)m["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => ((string)t["label"]!, t["value"], (string)t["rest"]!))];
+        CollectionAssert.AreEqual(new (string, object?, string)[]
+        {
+            ("AC", "16", "(chain mail)"), ("Max HP", "24", ""), ("Speed", "30", "ft"), ("Initiative", "+2", ""), ("Passive Perception", "13", ""),
+        }, Tiles(members[0]), "a PC's own fields, the first number of each");
+        Assert.AreEqual("16", members[0]["ac"]);
+        CollectionAssert.AreEqual(new (string, object?, string)[] { ("AC", "14", ""), ("Max HP", "30", ""), ("Speed", "25 ft", "") },
+            Tiles(members[1]), "a companion's play card");
+        Assert.AreEqual("14", members[1]["ac"]);
+    }
+
+    [TestMethod]
+    public void APlayCardWithNoNumberToReadGivesOneTileOfItsText()
+    {
+        Edit(_root, "character-sheets/npc-bram.md", "AC 14, HP 30, speed 25 ft, Con +4, darkvision 60 ft", "tough as a door, quick on his feet");
+        var bram = Members(Build())[1];
+        var tile = ((List<object?>)bram["tiles"]!).Cast<Dmc.Maps.PyDict>().Single();
+        Assert.IsNull(tile["value"], "never a guessed number");
+        Assert.AreEqual("tough as a door, quick on his feet", tile["rest"]);
+        Assert.IsNull(bram["ac"]);
+    }
+
+    [TestMethod]
+    public void AFieldsSubItemsAreKeptApartFromItsValue()
+    {
+        Edit(_root, "game-state.md", "- **Gold**: 14 gp, 6 sp", "- **Gold**: 14 gp, 6 sp\n  - s3: paid the ferry 2 sp");
+        var fields = ((List<object?>)Members(Build())[0]["fields"]!).Cast<List<object?>>().ToList();
+        var gold = fields.Single(f => (string)f[0]! == "Gold");
+        Assert.AreEqual("<p>14 gp, 6 sp</p>", gold[1]);
+        Assert.Contains("paid the ferry 2 sp", (string)gold[2]!);
+        Assert.AreEqual("", fields.Single(f => (string)f[0]! == "HP")[2]);
     }
 }

@@ -104,7 +104,7 @@ public abstract partial class MapCommandContract
         CollectionAssert.AreEqual(new[] { "live-data.js", "live-source.txt", "live.html" }, Outputs());
 
         var payload = Payload();
-        CollectionAssert.AreEqual(new[] { "stamp", "svg", "time", "title" },
+        CollectionAssert.AreEqual(new[] { "map", "stamp", "svg", "time", "title" },
             payload.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.AreEqual("Goblin hall", payload.GetProperty("title").GetString());
         StringAssert.Contains(SvgText(payload.GetProperty("svg").GetString()!), "Goblin boss");

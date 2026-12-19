@@ -42,7 +42,7 @@ internal static class SheetHtml
 
     /// <summary>
     /// The sheets themselves, a <c>&lt;section class="sheet"&gt;</c> each, with no page around them: <see cref="Page"/>
-    /// prints them, and the map page's Sheets tab shows them (plan 394). Filled only through <see cref="SheetLayouts"/>.
+    /// prints them, and the map page shows them under its party strip and on its Sheets tab (plans 394 and 396). Filled only through <see cref="SheetLayouts"/>.
     /// </summary>
     /// <param name="sheets">The characters, in order.</param>
     /// <param name="asOfLine">The line under each sheet's title, as HTML.</param>
@@ -111,12 +111,17 @@ internal static class SheetHtml
 
     /// <summary>A field's value and its sub-items; <see cref="None"/> when both are empty.</summary>
     /// <param name="field">The field.</param>
-    public static string Field(SheetField field)
-    {
-        string value = field.Value.Length > 0 ? "<p>" + SheetMarkdown.Inline(field.Value) + "</p>" : "";
-        string sub = SheetMarkdown.Blocks(field.SubLines.Select(l => l.Length > 0 && l[0] == '\t' ? l[1..] : l.Length > 1 && l.StartsWith("  ", StringComparison.Ordinal) ? l[2..] : l));
-        return OrNone(value + sub);
-    }
+    public static string Field(SheetField field) => OrNone(Value(field) + SubItems(field));
+
+    /// <summary>A field's value as a paragraph, or an empty string when it has none.</summary>
+    /// <param name="field">The field.</param>
+    public static string Value(SheetField field) =>
+        field.Value.Length > 0 ? "<p>" + SheetMarkdown.Inline(field.Value) + "</p>" : "";
+
+    /// <summary>A field's sub-items (the indented lines under it, such as Gold's history) as HTML, or an empty string when it has none.</summary>
+    /// <param name="field">The field.</param>
+    public static string SubItems(SheetField field) =>
+        SheetMarkdown.Blocks(field.SubLines.Select(l => l.Length > 0 && l[0] == '\t' ? l[1..] : l.Length > 1 && l.StartsWith("  ", StringComparison.Ordinal) ? l[2..] : l));
 
     /// <summary>The ability table as the sheet writes it: a column per ability, the rows Score, Modifier and Save.</summary>
     /// <param name="sheet">The character.</param>

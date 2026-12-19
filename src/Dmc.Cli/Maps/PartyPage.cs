@@ -7,8 +7,8 @@ using Dmc.Sheets;
 namespace Dmc.Maps;
 
 /// <summary>
-/// The map page's Party and Sheets tabs (plan 394, issue #395): <c>maps/live-party.js</c>, one <c>dmcParty({...})</c>
-/// call that <c>live.html</c> polls beside <c>live-data.js</c>. Built by <c>dmc</c> from <c>game-state.md</c> § Party
+/// The map page's party strip, the sheet under it and the Sheets tab (plan 394, issue #395; plan 396, issue #401):
+/// <c>maps/live-party.js</c>, one <c>dmcParty({...})</c> call that <c>live.html</c> polls beside <c>live-data.js</c>. Built by <c>dmc</c> from <c>game-state.md</c> § Party
 /// status and the party's sheets, never by the model, through the reader and allow-list of <c>dmc sheet</c>
 /// (<see cref="SheetExport.Party"/>, <see cref="SheetLayouts"/>), so nothing a printed sheet leaves out reaches the page.
 /// The Combat tracker and "With the party, not in it" are never read.
@@ -64,42 +64,182 @@ internal static class PartyPage
 
     /// <summary>
     /// The data file's text: <c>dmcParty({"stamp", "asOf", "party", "sheets", "notShown"});</c>. <c>party</c> holds one
-    /// entry per Party status block that has a field of the template: its name, <c>hp</c> (current, max and temporary HP, or null when HP does not start
-    /// "N / M") and its fields, only those of the template (<see cref="SheetLayouts.PartyLabels"/>), each value as HTML.
-    /// <c>sheets</c> is the HTML of each member's sheet that passes <c>dmc sheet</c>'s check on its own;
-    /// <c>notShown</c> names the members whose sheet does not. Every text is escaped (<see cref="SheetMarkdown"/>). The
-    /// stamp is a hash of the rest, so the same party gives the same file.
+    /// entry per Party status block that has a field of the template, for the strip's cards (plan 396):
+    /// <list type="bullet">
+    /// <item><c>name</c>, and <c>names</c>, the block's name, its sheet's title and file name, for linking a map token to the card;</item>
+    /// <item><c>pc</c>, whether its sheet is a player character's;</item>
+    /// <item><c>hp</c>: current, max and temporary HP, or null when HP does not start "N / M";</item>
+    /// <item><c>fields</c>: each field of the template (<see cref="SheetLayouts.PartyLabels"/>) the block has, as its label, its value and its sub-items;</item>
+    /// <item><c>parts</c>: Spell slots left and Class resources cut into their parts (<see cref="Parts"/>);</item>
+    /// <item><c>tiles</c> and <c>ac</c>: the stat tiles of its sheet (<see cref="Tiles"/>) and the AC tile's number, or none and null;</item>
+    /// <item><c>sheet</c>: the index in <c>sheets</c> of its sheet, or null; <c>failed</c>: whether it has a sheet that fails the check.</item>
+    /// </list>
+    /// <c>sheets</c> is the HTML of each sheet that passes <c>dmc sheet</c>'s check on its own, one string each;
+    /// <c>notShown</c> names the sheets that do not. Every text is escaped (<see cref="SheetMarkdown"/>). The stamp is a
+    /// hash of the rest, so the same party gives the same file.
     /// </summary>
     /// <param name="party">The party, read.</param>
     public static string Data(PartyRead party)
     {
+        var passed = party.Sheets.Where(s => SheetCheck.Run([s]).Findings.Count == 0).ToList();
+        string asOf = SheetHtml.AsOfLine(party.AsOf);
         var members = new List<object?>();
-        foreach (var (name, fields) in party.Blocks)
+        foreach (var (name, fields, sheet) in party.Blocks)
         {
             var shown = new List<object?>();
+            var parts = new List<object?>();
             List<object?>? hp = null;
             foreach (string label in SheetLayouts.PartyLabels)
             {
                 if (fields.FirstOrDefault(f => string.Equals(f.Label, label, StringComparison.OrdinalIgnoreCase)) is not { } field)
                     continue;
-                shown.Add(new List<object?> { label, SheetHtml.Field(field) });
+                string value = SheetHtml.Value(field), sub = SheetHtml.SubItems(field);
+                shown.Add(new List<object?> { label, value.Length + sub.Length > 0 ? value : SheetHtml.Field(field), sub });
                 if (label == "HP" && HpPattern.Match(field.Value) is { Success: true } m)
                     hp = [Number(m.Groups[1].Value), Number(m.Groups[2].Value), m.Groups[3].Success ? Number(m.Groups[3].Value) : 0L];
+                if (label is "Spell slots left" or "Class resources" && field.Value.Trim().ToLowerInvariant() is not ("" or "none" or "nothing"))
+                    parts.Add(new PyDict { ["field"] = label, ["items"] = Parts(field.Value) });
             }
-            if (shown.Count > 0) // a block with none of the template's fields (shared supplies) has nothing to show
-                members.Add(new PyDict { ["name"] = SheetMarkdown.Inline(name.Trim()), ["hp"] = hp, ["fields"] = shown });
+            if (shown.Count == 0) // a block with none of the template's fields (shared supplies) has nothing to show
+                continue;
+            int index = sheet is null ? -1 : passed.IndexOf(sheet);
+            var tiles = index >= 0 ? Tiles(sheet!) : [];
+            var names = new List<object?> { SheetMarkdown.Inline(name.Trim()) };
+            if (sheet is not null)
+            {
+                names.Add(SheetMarkdown.Inline(sheet.Title));
+                names.Add(SheetMarkdown.Inline(Path.GetFileNameWithoutExtension(sheet.File)));
+            }
+            members.Add(new PyDict
+            {
+                ["name"] = SheetMarkdown.Inline(name.Trim()),
+                ["names"] = names,
+                ["pc"] = sheet?.Kind == SheetKind.Pc,
+                ["hp"] = hp,
+                ["fields"] = shown,
+                ["parts"] = parts,
+                ["tiles"] = tiles,
+                ["ac"] = tiles.Cast<PyDict>().FirstOrDefault(t => (string?)t["label"] == "AC")?["value"],
+                ["sheet"] = index >= 0 ? index : null,
+                ["failed"] = sheet is not null && index < 0,
+            });
         }
-        var passed = party.Sheets.Where(s => SheetCheck.Run([s]).Findings.Count == 0).ToList();
         var payload = new PyDict
         {
-            ["asOf"] = SheetHtml.AsOfLine(party.AsOf),
+            ["asOf"] = asOf,
             ["party"] = members,
-            ["sheets"] = SheetHtml.Sections(passed, SheetHtml.AsOfLine(party.AsOf), history: false),
+            ["sheets"] = passed.Select(s => (object?)SheetHtml.Sections([s], asOf, history: false)).ToList(),
             ["notShown"] = party.Sheets.Except(passed).Select(s => (object?)SheetMarkdown.Inline(s.Title)).ToList(),
         };
         string body = PyJson.Dumps(payload);
         string stamp = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)))[..16];
         return "dmcParty({\"stamp\": \"" + stamp + "\", " + body[1..] + ");\n";
+    }
+
+    /// <summary>A part of a resource field that reads "LABEL N / M", such as "Second Wind 1 / 1" or "1st 3 / 4 (Shield)".</summary>
+    static readonly Regex PipPattern = new(@"^(.*?)\s*(\d+)\s*/\s*(\d+)(.*)$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A Spell slots left or Class resources value cut at each <c>;</c> and <c>,</c> outside brackets. A part reading
+    /// "LABEL N / M" with M from 1 to 12 and N at most M becomes pips: <c>text</c> (the label and anything after the
+    /// numbers), <c>left</c> and <c>max</c>. Any other part ("Cold Breath ready") is a chip: <c>text</c> alone, with
+    /// <c>left</c> and <c>max</c> null. Nothing of the value is dropped.
+    /// </summary>
+    /// <param name="value">The field's value as written.</param>
+    internal static List<object?> Parts(string value)
+    {
+        var items = new List<object?>();
+        foreach (string part in SplitOutsideBrackets(value))
+        {
+            var m = PipPattern.Match(part);
+            long left = m.Success ? Number(m.Groups[2].Value) : 0, max = m.Success ? Number(m.Groups[3].Value) : 0;
+            bool pips = m.Success && max is >= 1 and <= 12 && left <= max;
+            string text = pips ? (m.Groups[1].Value + " " + m.Groups[4].Value.Trim()).Trim() : part;
+            items.Add(new PyDict
+            {
+                ["text"] = SheetMarkdown.Inline(text),
+                ["left"] = pips ? left : null,
+                ["max"] = pips ? max : null,
+            });
+        }
+        return items;
+    }
+
+    /// <summary>A text cut at each <c>;</c> and <c>,</c> that is outside round and square brackets, each part trimmed, empty parts dropped.</summary>
+    /// <param name="text">The text.</param>
+    static List<string> SplitOutsideBrackets(string text)
+    {
+        var parts = new List<string>();
+        int depth = 0, from = 0;
+        for (int i = 0; i <= text.Length; i++)
+        {
+            char c = i < text.Length ? text[i] : ';';
+            if (c is '(' or '[')
+                depth++;
+            else if (c is ')' or ']' && depth > 0)
+                depth--;
+            else if (c is ';' or ',' && (depth == 0 || i == text.Length))
+            {
+                string part = text[from..i].Trim();
+                if (part.Length > 0)
+                    parts.Add(part);
+                from = i + 1;
+            }
+        }
+        return parts;
+    }
+
+    /// <summary>The first whole number in a text, with its sign, and the text after it.</summary>
+    static readonly Regex FirstNumber = new(@"[+-]?\d+", RegexOptions.CultureInvariant);
+
+    /// <summary>A play card's AC, max HP and speed as a companion's sheet writes them: "AC 15 (...)", "HP 38", "speed 30 ft".</summary>
+    static readonly (string Label, Regex Pattern)[] CardStats =
+    [
+        ("AC", new(@"\bAC\s*(\d+)\s*(\([^)]*\))?", RegexOptions.CultureInvariant)),
+        ("Max HP", new(@"\bHP\s*(\d+)\s*(\([^)]*\))?", RegexOptions.CultureInvariant)),
+        ("Speed", new(@"\bspeed\s*(\d+\s*ft)\.?\s*(\([^)]*\))?", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)),
+    ];
+
+    /// <summary>The label of the play card's field that holds a companion's AC, max HP and speed.</summary>
+    const string CardStatsLabel = "AC, max HP, speed, saves, senses";
+
+    /// <summary>
+    /// The stat tiles over a member's sheet (plan 396, the maintainer's option A on issue #401): each <c>label</c>,
+    /// <c>value</c> (the number, as written) and <c>rest</c> (what the field says after it, as HTML). A player
+    /// character's come from its own Armor Class, Max HP, Speed, Initiative and Passive Perception fields, the first
+    /// number of each. A companion's come from those fields when its sheet has them, otherwise from "AC N", "HP N" and
+    /// "speed N ft" in its play card's AC, max HP, speed, saves, senses field. A field with no number gives a tile with
+    /// <c>value</c> null and the field's text, never a guessed number. Only fields <c>dmc sheet</c> prints are read.
+    /// </summary>
+    /// <param name="sheet">A sheet that passed the check.</param>
+    internal static List<object?> Tiles(CharacterSheet sheet)
+    {
+        static PyDict Tile(string label, string? value, string rest) =>
+            new() { ["label"] = label, ["value"] = value, ["rest"] = SheetMarkdown.Inline(rest.Trim()) };
+
+        var tiles = new List<object?>();
+        var own = new (string Section, string Field, string Label)[]
+        {
+            ("Combat", "Armor Class", "AC"), ("Combat", "Max HP", "Max HP"), ("Combat", "Speed", "Speed"),
+            ("Combat", "Initiative", "Initiative"), ("Abilities", "Passive Perception", "Passive Perception"),
+        };
+        foreach (var (section, label, tile) in own)
+        {
+            if (sheet.Field(section, label) is not { Value.Length: > 0 } field)
+                continue;
+            var m = FirstNumber.Match(field.Value);
+            tiles.Add(m.Success ? Tile(tile, m.Value, field.Value[(m.Index + m.Length)..]) : Tile(tile, null, field.Value));
+        }
+        if (tiles.Count > 0 || !sheet.IsCompanion || sheet.Field(SheetLayouts.PlayCard, CardStatsLabel) is not { Value.Length: > 0 } card)
+            return tiles;
+        foreach (var (label, pattern) in CardStats)
+        {
+            if (pattern.Match(card.Value) is { Success: true } m)
+                tiles.Add(Tile(label, m.Groups[1].Value, m.Groups[2].Value));
+        }
+        if (tiles.Count == 0)
+            tiles.Add(Tile("AC, max HP, speed", null, card.Value));
+        return tiles;
     }
 
     /// <summary>A run of digits as a number, capped so an absurd value cannot overflow.</summary>

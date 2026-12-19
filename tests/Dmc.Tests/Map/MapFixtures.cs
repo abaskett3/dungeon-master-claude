@@ -49,23 +49,6 @@ public static class MapFixtures
         Obj(("id", "@"), ("name", "Thorin"), ("kind", "pc"), ("at", "B2")),
         Obj(("id", "1"), ("name", "Goblin boss"), ("kind", "enemy"), ("at", "E2")));
 
-    /// <summary>
-    /// A room of 10 by 3 floor squares holding this many rats, every one in the turn order and the first one's turn: a
-    /// panel far taller than the map, for the page's scrolling panel (plan 379). A map of its own, with no base place.
-    /// </summary>
-    /// <param name="count">How many rats, at most 30 (one to a square).</param>
-    public static PyDict CrowdedScene(int count = 25)
-    {
-        var ids = Enumerable.Range(1, count).Select(n => n.ToString()).ToArray();
-        return Obj(
-            ("title", "Rat nest"),
-            ("grid", Arr("..........", "..........", "..........")),
-            ("tokens", ids.Select((id, n) => (object?)Obj(("id", id), ("name", "Rat " + id), ("kind", "enemy"),
-                                                           ("at", Cells.CellName(n % 10, n / 10)))).ToList()),
-            ("initiative", ids),
-            ("current", "1"));
-    }
-
     /// <summary>A valid map with the given keys replaced, passed through <see cref="MapChecker.Check"/> (the Python <c>checked</c>).</summary>
     public static MapModel Checked(params (string Key, object? Value)[] changes)
     {

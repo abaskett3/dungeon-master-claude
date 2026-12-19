@@ -43,9 +43,9 @@ namespace Dmc.Commands;
 /// refreshed too, which costs nothing when something is drawn anyway.
 /// </para>
 /// <para>
-/// Then, while the page exists, it rebuilds the page's Party and Sheets tabs (<see cref="PartyPage"/>, plan 394, issue
-/// #395) when <c>game-state.md</c>, a sheet or a record has changed since, <c>stop_hook_active</c> or not. That never
-/// prints a line or exits 2: the tabs are a convenience and must not interrupt play.
+/// Then, while the page exists, it rebuilds the page's party cards, the sheet under them and the Sheets tab
+/// (<see cref="PartyPage"/>, plans 394 and 396, issues #395 and #401) when <c>game-state.md</c>, a sheet or a record has changed since, <c>stop_hook_active</c> or not. That never
+/// prints a line or exits 2: the party's part of the page is a convenience and must not interrupt play.
 /// </para>
 /// </remarks>
 /// <param name="root">The DMC folder, the folder that holds <c>adventures/</c>; <see cref="DmcFolder.Require"/> when null (found when the command runs, so a hook run where there is no DMC folder fails quietly like every other failure of this command). A test passes a temporary folder.</param>
@@ -119,8 +119,8 @@ public sealed class RedrawCommand(string? root = null, Action<string>? open = nu
     }
 
     /// <summary>
-    /// Rebuilds the page's Party and Sheets tabs (<see cref="PartyPage"/>) when the active, open campaign has a page and
-    /// its party files changed since the tabs were built. Every failure is silent: it costs the tabs, never the reply.
+    /// Rebuilds the page's party cards, sheet and Sheets tab (<see cref="PartyPage"/>) when the active, open campaign has a
+    /// page and its party files changed since they were built. Every failure is silent: it costs that part of the page, never the reply.
     /// </summary>
     void RefreshParty()
     {

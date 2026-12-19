@@ -576,22 +576,27 @@ public sealed class MapDrawingTests
         Assert.DoesNotContain("ON THE MAP", words);
     }
 
-    /// <summary>The panel is one group marked with its left edge, top, bottom and the map's bottom (plan 379); an empty panel has none.</summary>
+    /// <summary>
+    /// The root is marked with the box of the grid and its coordinates (plan 396): it holds every cell and coordinate, and
+    /// none of the title, the side captions or the panel. Each creature on the grid carries its id; the panel's samples do not.
+    /// </summary>
     [TestMethod]
-    public void ThePanelIsOneGroupMarkedWithItsExtent()
+    public void TheGridIsMarkedAndEachCreatureOnItHasItsId()
     {
-        string svg = SvgDrawing.Render(Checked(("tokens", SceneTokens())));
-        var marks = System.Text.RegularExpressions.Regex.Matches(svg, "<g data-panel=\"(\\d+) (\\d+) (\\d+) (\\d+)\">");
-        Assert.HasCount(1, marks);
+        string svg = SvgDrawing.Render(Checked(("tokens", SceneTokens()), ("edges", Obj(("left", "Lane"), ("right", "River")))));
         var root = System.Xml.Linq.XElement.Parse(svg);
-        int height = int.Parse((string)root.Attribute("height")!);
-        int top = int.Parse(marks[0].Groups[2].Value), bottom = int.Parse(marks[0].Groups[3].Value), mapBottom = int.Parse(marks[0].Groups[4].Value);
-        Assert.IsLessThan(bottom, top);
-        Assert.AreEqual(height, Math.Max(bottom, mapBottom), "the picture is as tall as the taller of panel and map");
-        StringAssert.Contains(string.Concat(root.Elements().Where(e => e.Attribute("data-panel") is not null).Single().DescendantNodes().OfType<System.Xml.Linq.XText>().Select(t => t.Value)), "ON THE MAP");
-
-        string empty = SvgDrawing.Render(Checked(("grid", Arr("....", "....")), ("tokens", Arr())));
-        Assert.DoesNotContain("data-panel", empty);
+        int[] grid = [.. ((string)root.Attribute("data-grid")!).Split(' ').Select(int.Parse)];
+        Assert.HasCount(4, grid);
+        var texts = root.Elements(root.Name.Namespace + "text").ToList();
+        double X(System.Xml.Linq.XElement e) => double.Parse((string)e.Attribute("x")!, System.Globalization.CultureInfo.InvariantCulture);
+        double Y(System.Xml.Linq.XElement e) => double.Parse((string)e.Attribute("y")!, System.Globalization.CultureInfo.InvariantCulture);
+        bool Inside(System.Xml.Linq.XElement e) => X(e) > grid[0] && X(e) < grid[0] + grid[2] && Y(e) > grid[1] && Y(e) < grid[1] + grid[3];
+        foreach (string coordinate in new[] { "A", "J", "1", "5" })
+            Assert.IsTrue(texts.Where(t => t.Value == coordinate).All(Inside), coordinate + " is inside the grid's box");
+        foreach (string outside in new[] { "Goblin hall", "Lane", "River", "ON THE MAP" })
+            Assert.IsFalse(texts.Where(t => t.Value == outside).Any(Inside), outside + " is outside the grid's box");
+        var marked = root.Descendants().Where(e => e.Attribute("data-token") is not null).Select(e => (string)e.Attribute("data-token")!).ToList();
+        CollectionAssert.AreEqual(new[] { "@", "1" }, marked, "the two on the grid, not their samples in the panel");
     }
 
     /// <summary>The list is in the panel only when the map has an initiative, the current turn is marked once, and nothing else changes.</summary>

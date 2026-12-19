@@ -60,7 +60,7 @@ adventures/
       live.json              the scene on the player's screen: a place plus who stands where
       live.html, live-data.js, live.png   written by dmc map (derived: drawn again from live.json, left out of git, and not compared by verify or restore)
       live-source.txt        what the page was last drawn from (the map file and its base place), written by dmc map; dmc redraw reads it
-      live-party.js          the page's Party and Sheets tabs, built by dmc redraw from game-state.md and the party's sheets (derived, left out of git, not compared)
+      live-party.js          the page's party cards, sheet and Sheets tab, built by dmc redraw from game-state.md and the party's sheets (derived, left out of git, not compared)
     module-progress.md       only for a published module (spoilers)
     import/                  only for a campaign imported from elsewhere (the export, kept as the record) or a sequel: progress.md, where an import stands
     digests/<campaign>/      only in a sequel: a closed campaign's facts by subject (spoilers); searched, never read at resume
@@ -370,7 +370,7 @@ A map is a small JSON file that `dmc map` checks, draws and measures. The full f
 - **The grid's shape**, `hex`: `true` draws the map in hexes (5 or 30 ft only), absent or `false` in squares. A scene cannot change its place's (plan 070).
 - **A token** has an `id` of one or two characters (`@` for the PC, letters for the party, numbers for enemies) and `at`, its top-left cell; optionally `name`, `kind` (`pc`, `party`, `enemy` or `neutral`; `ally` before standard 14, which `dmc` still reads as `party`), `size` in cells, a short `note` the player can see, and `down` for a creature that is dead or unconscious. At 5 ft two tokens cannot share a cell; on larger squares several can.
 
-`dmc map` writes `live.html`, `live-data.js`, `live-source.txt` (two lines: the file's name, and the path of its base place relative to `maps/`, so that the Stop hook's `dmc redraw` can tell from modification times alone whether anything changed) and, with `--png`, `live.png` next to the file; `dmc redraw` rewrites the first two when the file changes. While the page exists, `dmc redraw` also writes `live-party.js`, the page's Party and Sheets tabs, when `game-state.md`, a sheet or a record has changed since (plan 394): each Party status block's template fields, and each party member's sheet as `dmc sheet --party` prints it, through the same allow-list. The model never reads or writes it. The player can see everything in a map file, so only what the character has seen or knows goes in.
+`dmc map` writes `live.html`, `live-data.js`, `live-source.txt` (two lines: the file's name, and the path of its base place relative to `maps/`, so that the Stop hook's `dmc redraw` can tell from modification times alone whether anything changed) and, with `--png`, `live.png` next to the file; `dmc redraw` rewrites the first two when the file changes. While the page exists, `dmc redraw` also writes `live-party.js`, the page's party cards, the sheet under them and the Sheets tab, when `game-state.md`, a sheet or a record has changed since (plans 394 and 396): each Party status block's template fields, and each party member's sheet as `dmc sheet --party` prints it, through the same allow-list, with stat tiles read from its printed fields. The model never reads or writes it. The player can see everything in a map file, so only what the character has seen or knows goes in.
 
 ## Module folders
 

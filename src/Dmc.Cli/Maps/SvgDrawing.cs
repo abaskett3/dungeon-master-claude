@@ -402,7 +402,8 @@ public static class SvgDrawing
             tip += $": {token.Note}";
         var parts = new List<string>
         {
-            $"<g opacity=\"{opacity}\"><title>{Py.HtmlEscape(tip)}</title>",
+            // A token on the grid carries its id, so the page can ring and select it (plan 396); the panel's samples do not.
+            $"<g opacity=\"{opacity}\"{(legendScale is null ? $" data-token=\"{Py.HtmlEscape(token.Id)}\"" : "")}><title>{Py.HtmlEscape(tip)}</title>",
             $"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(radius)}\" fill=\"{color}\" stroke=\"#ffffff\" stroke-width=\"2.5\"/>",
             $"<circle cx=\"{F(cx)}\" cy=\"{F(cy)}\" r=\"{F(radius + 1.5)}\" fill=\"none\" stroke=\"#15181c\" stroke-width=\"1\"/>",
             Text(cx, cy + fontSize * 0.36, token.Id, font, "#ffffff", "middle", "bold"),
@@ -420,6 +421,79 @@ public static class SvgDrawing
     // ---------- the picture ----------
 
     /// <summary>
+    /// The edge captions drawn: each describes that edge of the whole place, so under a view it is drawn only where the
+    /// view reaches that edge, never at a border in the middle of the place (the code review of PR #230). Shared by
+    /// <see cref="Render"/> and <see cref="MapPage.Data"/> (plan 396).
+    /// </summary>
+    /// <param name="m">A checked map.</param>
+    internal static Dictionary<string, string> ShownEdges(MapModel m)
+    {
+        var view = m.View ?? new MapView(0, 0, m.Cols - 1, m.Rows - 1);
+        return m.Edges.Where(e => e.Key switch
+        {
+            "left" => view.Col0 == 0,
+            "right" => view.Col1 == m.Cols - 1,
+            "top" => view.Row0 == 0,
+            "bottom" => view.Row1 == m.Rows - 1,
+            _ => true,
+        }).ToDictionary(e => e.Key, e => e.Value);
+    }
+
+    /// <summary>The creatures drawn on the grid: those wholly inside the part drawn (spec 016 FR-025). Shared by <see cref="Render"/> and <see cref="MapPage.Data"/> (plan 396).</summary>
+    /// <param name="m">A checked map.</param>
+    internal static List<Token> Drawn(MapModel m)
+    {
+        var view = m.View ?? new MapView(0, 0, m.Cols - 1, m.Rows - 1);
+        return [.. m.Tokens.Where(t => t.Cells.All(p => view.Holds(p.Col, p.Row)))];
+    }
+
+    /// <summary>The scale line under the map: "1 square = 5 ft", and the map's scale note after a full stop when it has one.</summary>
+    /// <param name="m">A checked map.</param>
+    internal static string ScaleText(MapModel m)
+    {
+        string scale = $"1 {(m.Hex ? "hex" : "square")} = {Distances.FormatDistance(1, m.CellFt)}";
+        return m.ScaleNote.Length > 0 ? scale + $". {m.ScaleNote}" : scale;
+    }
+
+    /// <summary>
+    /// The text after a creature's name in the panel: its cell, its size when above one cell, its note and its aura, joined
+    /// by middle dots. Shared by <see cref="Render"/> and <see cref="MapPage.Data"/> (plan 396).
+    /// </summary>
+    /// <param name="token">The creature.</param>
+    /// <param name="hex">Whether the map is a hex map.</param>
+    internal static string TokenLine(Token token, bool hex)
+    {
+        string label = Cells.CellName(token.Col, token.Row);
+        if (token.Size > 1)
+            label += hex ? $" ({HexGrid.Count(token.Size)} hexes)" : $" ({token.SizeText}×{token.SizeText})";
+        if (hex && token.Size > 1 && token.Span == 1) // above 5 ft a creature is one hex; the panel says what it is
+            label = label.Replace($" ({HexGrid.Count(token.Size)} hexes)", $" (size {token.SizeText})");
+        if (token.Note.Length > 0)
+            label += $"  ·  {token.Note}";
+        if (token.Aura is { } aura)
+            label += $"  ·  {aura.Name}, {aura.Ft} ft";
+        return label;
+    }
+
+    /// <summary>A key entry's symbol as a small picture of its own (18 units), for the page's key (plan 396): the tile <see cref="Render"/> draws in its panel.</summary>
+    /// <param name="symbol">The grid symbol.</param>
+    /// <param name="entry">Its legend entry.</param>
+    /// <param name="hex">Whether the map is a hex map.</param>
+    internal static string Swatch(int symbol, LegendEntry entry, bool hex)
+    {
+        const int s = 18;
+        double h = hex ? HexHeight * s / Cell : s; // a hex tile is centred in its square and a little taller than it
+        string box = $"0 {F((s - h) / 2)} {s} {F(h)}";
+        return $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"{box}\" width=\"{s}\" height=\"{F(h)}\">"
+               + Tile(entry.Terrain, symbol, 0, 0, s, entry.Color, hex) + "</svg>";
+    }
+
+    /// <summary>The key's entries: every legend entry but plain floor, which needs no key.</summary>
+    /// <param name="m">A checked map.</param>
+    internal static List<KeyValuePair<int, LegendEntry>> KeyEntries(MapModel m) =>
+        [.. m.Legend.Where(p => !(p.Value.Terrain == "floor" && p.Value.Name == "floor"))];
+
+    /// <summary>
     /// The whole picture as one SVG document: the title and notes, the grid with its coordinates, edge captions,
     /// labels and creatures, the scale bar and compass, and, to the right, the panel that lists, in this order, the
     /// turn order (only when the map has an <c>"initiative"</c>, the current turn on a highlighted plate), the
@@ -428,10 +502,9 @@ public static class SvgDrawing
     /// creatures outside it are named under the map; each creature's <see cref="Aura"/> is shaded under it (spec 016
     /// FR-025). A map with neither draws exactly as before. A hex map (<see cref="MapModel.Hex"/>, plan 070) draws
     /// each cell as a pointy-top hex in offset rows, through <see cref="CellBox"/>; a square map draws exactly as before.
-    /// The panel's elements sit in one <c>&lt;g data-panel="X TOP BOTTOM MAPBOTTOM"&gt;</c> (plan 379): X is the panel's left
-    /// edge, TOP and BOTTOM its top and bottom, MAPBOTTOM the bottom of the map block. The group draws nothing of its own,
-    /// so the PNG is unchanged; <see cref="MapPage"/> uses it to scroll a panel taller than the map in a box of its own.
-    /// An empty panel has no group.
+    /// For the page (plan 396), the root carries <c>data-grid="X Y W H"</c>, the box of the grid and its coordinates, and
+    /// each creature on the grid a <c>data-token</c> with its id: <see cref="MapPage"/> crops the picture to the grid and
+    /// lists the panel's contents itself. Neither attribute draws anything, so the PNG is unchanged.
     /// </summary>
     /// <param name="m">A map that passed <see cref="MapChecker.Check"/>.</param>
     public static string Render(MapModel m)
@@ -448,14 +521,7 @@ public static class SvgDrawing
         }
         // An edge's caption describes that edge of the whole place: under a view it is drawn only where the view reaches
         // that edge, never at a border in the middle of the place (the code review of PR #230).
-        var edges = m.Edges.Where(e => e.Key switch
-        {
-            "left" => view.Col0 == 0,
-            "right" => view.Col1 == m.Cols - 1,
-            "top" => view.Row0 == 0,
-            "bottom" => view.Row1 == m.Rows - 1,
-            _ => true,
-        }).ToDictionary(e => e.Key, e => e.Value);
+        var edges = ShownEdges(m);
         int sideL = edges.ContainsKey("left") ? 150 : 0;
         int sideR = edges.ContainsKey("right") ? 150 : 0;
 
@@ -578,7 +644,7 @@ public static class SvgDrawing
         }
 
         // creatures: only those wholly inside the part drawn; the rest are named under the map
-        var drawn = m.Tokens.Where(t => t.Cells.All(p => view.Holds(p.Col, p.Row))).ToList();
+        var drawn = Drawn(m);
         var (slots, badges) = SharedSlots(drawn);
         foreach (var token in drawn)
         {
@@ -604,9 +670,7 @@ public static class SvgDrawing
         // scale bar and compass, under the map
         y += 22;
         @out.Add($"<path d=\"M{Pad} {y - 9} v8 h{Cell} v-8\" fill=\"none\" stroke=\"{Ink}\" stroke-width=\"1.5\"/>");
-        string scale = $"1 {(hex ? "hex" : "square")} = {Distances.FormatDistance(1, m.CellFt)}";
-        if (m.ScaleNote.Length > 0)
-            scale += $". {m.ScaleNote}";
+        string scale = ScaleText(m);
         int sx = Pad + Cell + 10;
         var scaleLines = Wrap(scale, Math.Max((int)((leftW - sx - 60) / 7.0), 16));
         for (int i = 0; i < scaleLines.Count; i++)
@@ -632,9 +696,8 @@ public static class SvgDrawing
         }
         int mapBottom = last + Pad;
 
-        // legend panel: creatures first, then terrain. Its elements are grouped under one <g data-panel> (plan 379), so the
-        // page can move them into a box of their own that scrolls when the panel is taller than the map.
-        int panelStart = @out.Count;
+        // legend panel: the turn order, the creatures, then terrain. The page crops it out and lists them itself (plan 396);
+        // the PNG keeps it.
         int chars = (int)((Panel - 34) / 6.8);
         const int rowH = 17;
         int py = top + 14;
@@ -681,22 +744,14 @@ public static class SvgDrawing
             Heading("On the map");
             foreach (var token in m.Tokens)
             {
-                string label = $"{token.Name}  ·  {Cells.CellName(token.Col, token.Row)}";
-                if (token.Size > 1)
-                    label += hex ? $" ({HexGrid.Count(token.Size)} hexes)" : $" ({token.SizeText}×{token.SizeText})";
-                if (hex && token.Size > 1 && token.Span == 1) // above 5 ft a creature is one hex; the panel says what it is
-                    label = label.Replace($" ({HexGrid.Count(token.Size)} hexes)", $" (size {token.SizeText})");
-                if (token.Note.Length > 0)
-                    label += $"  ·  {token.Note}";
-                if (token.Aura is { } aura)
-                    label += $"  ·  {aura.Name}, {aura.Ft} ft";
+                string label = $"{token.Name}  ·  {TokenLine(token, hex)}";
                 @out.Add(DrawToken(token, panelX + 12, py + 12, legendScale: 11));
                 EntryText(Wrap(label, chars));
             }
             py += 16;
         }
 
-        var shown = m.Legend.Where(p => !(p.Value.Terrain == "floor" && p.Value.Name == "floor")).ToList(); // plain floor needs no key
+        var shown = KeyEntries(m);
         if (shown.Count > 0)
         {
             Heading("Key");
@@ -707,18 +762,16 @@ public static class SvgDrawing
             }
         }
 
-        if (@out.Count > panelStart) // an empty panel gets no group, so it draws exactly as before
-        {
-            // X: just right of the divider; TOP and BOTTOM: the panel's own extent; MAPBOTTOM: where the map block ends.
-            @out.Insert(panelStart, $"<g data-panel=\"{leftW + 5} {top} {py + Pad - 7} {mapBottom}\">");
-            @out.Add("</g>");
-        }
-
         @out.Add($"<line x1=\"{leftW + 4}\" y1=\"{top}\" x2=\"{leftW + 4}\" y2=\"{Math.Max(py, mapBottom) - Pad}\" "
                  + "stroke=\"#3a4048\" stroke-width=\"1\"/>");
         int height = Math.Max(py + Pad - 7, mapBottom);
+        // The grid with its coordinates (plan 396): a gutter on each side, and a little more on the left for a 3-digit row
+        // number, short of the side captions (2 units beyond a gutter) and the divider (4 units). The page crops its view to
+        // this; the PNG ignores it.
+        int gridX = x0 - Gutter - 6, gridY = y0 - Gutter;
+        string grid = $"{gridX} {gridY} {mapW + 2 * Gutter + 8} {mapH + 2 * Gutter}";
         return $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {F0(width)} {F0(height)}\" "
-               + $"width=\"{F0(width)}\" height=\"{F0(height)}\">"
+               + $"width=\"{F0(width)}\" height=\"{F0(height)}\" data-grid=\"{grid}\">"
                + $"<rect width=\"100%\" height=\"100%\" fill=\"{PageBg}\"/>" + string.Concat(@out) + "</svg>";
     }
 

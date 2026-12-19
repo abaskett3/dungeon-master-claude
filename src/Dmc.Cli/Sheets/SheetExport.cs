@@ -12,9 +12,9 @@ internal sealed record SheetOutcome(IReadOnlyList<string> Lines, string? Refused
 
 /// <summary>The party as <see cref="SheetExport.Party"/> reads it, for the map page (plan 394).</summary>
 /// <param name="AsOf">The Scene's In-world date and time as written, or null when it has none.</param>
-/// <param name="Blocks">Each <c>### </c> block under Party status, in order, with its fields.</param>
-/// <param name="Sheets">The sheet of each block that names exactly one, in the blocks' order, not checked.</param>
-internal sealed record PartyRead(string? AsOf, IReadOnlyList<(string Name, IReadOnlyList<SheetField> Fields)> Blocks, IReadOnlyList<CharacterSheet> Sheets);
+/// <param name="Blocks">Each <c>### </c> block under Party status, in order, with its fields and the sheet it names (one of <paramref name="Sheets"/>), or null when it names none or two (plan 396).</param>
+/// <param name="Sheets">The sheet of each block that names exactly one, in the blocks' order, each once, not checked.</param>
+internal sealed record PartyRead(string? AsOf, IReadOnlyList<(string Name, IReadOnlyList<SheetField> Fields, CharacterSheet? Sheet)> Blocks, IReadOnlyList<CharacterSheet> Sheets);
 
 /// <summary>
 /// The work of <c>dmc sheet</c> (spec 031): which characters, their files read, the structure check, and the page
@@ -84,9 +84,9 @@ internal static class SheetExport
     }
 
     /// <summary>
-    /// The party as the map page's Party and Sheets tabs show it (plan 394): the Party status blocks, and the sheet of
-    /// each block that names exactly one, read as <c>--party</c> reads it. Unlike <see cref="Run"/> it refuses nothing: a
-    /// block that names no sheet, or two, simply has none, so the Party tab still shows when no block names a sheet. The
+    /// The party as the map page's party strip, sheet and Sheets tab show it (plans 394 and 396): the Party status blocks,
+    /// and the sheet of each block that names exactly one, read as <c>--party</c> reads it. Unlike <see cref="Run"/> it refuses nothing: a
+    /// block that names no sheet, or two, simply has none, so the party's cards still show when no block names a sheet. The
     /// sheets are not checked here; the caller checks each on its own.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder.</param>
@@ -99,9 +99,11 @@ internal static class SheetExport
         var blocks = PartyBlocks(state);
         var files = SheetFiles(root);
         var chosen = new List<SheetFileText>();
+        var named = new List<SheetFileText?>(); // the sheet each block names, or null
         foreach (var (name, _) in blocks)
         {
             var found = files.Where(f => Names(f, name)).ToList();
+            named.Add(found.Count == 1 ? found[0] : null);
             if (found.Count == 1 && !chosen.Contains(found[0]))
                 chosen.Add(found[0]);
         }
@@ -112,7 +114,8 @@ internal static class SheetExport
             var archives = new Lazy<List<OtherPrint>>(() => RecordArchives.Printed(root));
             sheets = [.. chosen.Select(f => Read(root, f, blocks, false, records, archives))];
         }
-        var fields = blocks.Select(b => (b.Name, (IReadOnlyList<SheetField>)SheetText.Fields(b.Lines))).ToList();
+        var fields = blocks.Select((b, i) => (b.Name, (IReadOnlyList<SheetField>)SheetText.Fields(b.Lines),
+            named[i] is { } f ? sheets[chosen.IndexOf(f)] : null)).ToList();
         string asOf = AsOf(state);
         return new PartyRead(asOf.Length > 0 ? asOf : null, fields, sheets);
     }

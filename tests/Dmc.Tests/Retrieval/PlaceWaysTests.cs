@@ -95,12 +95,56 @@ public sealed class PlaceWaysTests
     [DataRow("east, then south", "s15", true)]
     [DataRow("north, along the river", "s3", false)]
     [DataRow("north-east", "s15", false)]
+    [DataRow("due north", "s15", false)]
+    [DataRow("south, past the north bridge", "s3", true)]
+    [DataRow("northern road, then south", "s3", true)]
     [DataRow("", "s15", false)]
     public void AChangedDirectionNotesTheOldOne(string direction, string source, bool refused)
     {
         var before = Place("pinebrook", "Pinebrook", Way("Riverhold", "north", "a day")).Record;
         string? refusal = PlaceWays.CheckEdit([Place("pinebrook", "Pinebrook", Way("the Riverhold", direction, "a day", source))], "pinebrook.json", before, _ => false);
-        Assert.AreEqual(refused ? $"places/pinebrook.json: Riverhold was north and is now {direction} (s3 said north): a place stays where play put it, and a change the player agreed to notes the old one in its source, \"s15 (was s3)\"" : null, refusal);
+        Assert.AreEqual(refused ? $"places/pinebrook.json: Riverhold was north (s3) and is now {direction} ({source}): a place stays where play put it, and a change the player agreed to notes the old one in its source, \"s15 (was s3)\"" : null, refusal);
+    }
+
+    /// <summary>A neighbour written by its alias in the same edit is still the same place.</summary>
+    [TestMethod]
+    public void AWayRenamedToAnAliasIsTheSameWay()
+    {
+        var before = Place("pinebrook", "Pinebrook", Way("Riverhold", "north")).Record;
+        Assert.IsNotNull(PlaceWays.CheckEdit([Place("pinebrook", "Pinebrook", Way("the city", "south")), Named("riverhold", "Riverhold", ["the city"])], "pinebrook.json", before, _ => false));
+    }
+
+    /// <summary>A rewind puts back the fact a source's note names; another source, or a scene whose number only starts the same, is a new change.</summary>
+    [TestMethod]
+    [DataRow("s3", false)]
+    [DataRow("s1", true)]
+    [DataRow("s15", true)]
+    public void ARewindPutsBackTheNotedDirection(string source, bool refused)
+    {
+        var before = Place("pinebrook", "Pinebrook", Way("Riverhold", "south", source: "s15 (was s3, s12)")).Record;
+        Assert.AreEqual(refused, PlaceWays.CheckEdit([Place("pinebrook", "Pinebrook", Way("Riverhold", "north", source: source))], "pinebrook.json", before, _ => false) is not null);
+    }
+
+    /// <summary>
+    /// Every refusal, whichever finding it gives, names each direction the edit changed, so putting them all back is known
+    /// from the log and stands; a later change the log does not hold is refused, the old refusal notwithstanding.
+    /// </summary>
+    [TestMethod]
+    public void PuttingBackARefusedEditStands()
+    {
+        var birch = Place("b", "Birch", Way("Cedar", "north"));
+        var alder = Place("a", "Alder", Way("Birch", "north"));
+        var dell = Place("d", "Dell");
+        var good = Place("c", "Cedar", Way("Alder", "south"), Way("Dell", "up the ridge"));
+        var moved = Place("c", "Cedar", Way("Alder", "north"), Way("Dell", "down"));
+        string? refusal = PlaceWays.CheckEdit([alder, birch, moved, dell], "c.json", good.Record, _ => false);
+        StringAssert.StartsWith(refusal, "way-conflict: ");
+        StringAssert.EndsWith(refusal, " (places/c.json: Alder was south (s3) and is now north (s3); places/c.json: Dell was up the ridge (s3) and is now down (s3))");
+        bool Log(string text) => refusal!.Contains(text, StringComparison.Ordinal);
+        Assert.IsNull(PlaceWays.CheckEdit([alder, birch, good, dell], "c.json", moved.Record, Log));
+        Assert.IsNotNull(PlaceWays.CheckEdit([alder, birch, good, dell], "c.json", moved.Record, _ => false));
+        var noted = Place("c", "Cedar", Way("Alder", "north", source: "s15 (was s3)"));
+        Assert.IsNotNull(PlaceWays.CheckEdit([Place("c", "Cedar", Way("Alder", "south", source: "s15 (was s3)")), alder], "c.json", noted.Record, Log), "the change was agreed since");
     }
 
     /// <summary>A source that noted an earlier change does not cover the next one.</summary>

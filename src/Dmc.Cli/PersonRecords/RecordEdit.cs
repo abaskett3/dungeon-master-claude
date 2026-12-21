@@ -94,7 +94,8 @@ internal static partial class RecordEdit
     /// <summary>
     /// The refusal for an edit of a place record: the record does not read, or the edit brings a finding about the ways
     /// between places (<see cref="Retrieval.PlaceWays.CheckEdit"/>). The record as it was is the file the hook is given,
-    /// or else the edit undone, as for a person's notes.
+    /// or else the edit undone, as for a person's notes. When that did not read, what the edit brings cannot be told, and
+    /// the ways are left to the full save.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     /// <param name="path">The record's full path.</param>
@@ -110,7 +111,9 @@ internal static partial class RecordEdit
         var places = Retrieval.PlaceRecords.Read(campaignFolder);
         // The file's name as the folder spells it, which an edit on Windows may not.
         string file = places.Select(p => p.File).FirstOrDefault(f => f.Equals(label, StringComparison.OrdinalIgnoreCase)) ?? label;
-        Retrieval.PlaceRecords.Parse(file, OriginalFile(response) ?? Undone(now, tool, toolName), out var before);
+        string asItWas = OriginalFile(response) ?? Undone(now, tool, toolName);
+        if (Retrieval.PlaceRecords.Parse(file, asItWas, out var before) is not null && asItWas.Length > 0)
+            return null;
         return Retrieval.PlaceWays.CheckEdit(places, file, before, change => Refused(transcript, change));
     }
 

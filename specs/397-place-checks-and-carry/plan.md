@@ -29,14 +29,14 @@ Read on 2026-12-21, read-only. A throwaway script of the checks below ran on bot
    - It refuses only a finding the edit brings, so an old one never blocks play.
    - (c): a plain direction whose word is gone from the way's new `direction`, unless the source changed too and holds `(was `, as `dmc-update-place/SKILL.md:33` asks.
    - The message names each way and says how to settle it. The edit stays on disk, so a fix that takes two edits ends clean.
-   - Putting a refused direction back is not refused in turn: the session's log holds the refusal (`hook_blocking_error`). Added while building.
+   - Putting a refused direction back is not refused in turn (the session's log holds the refusal, a `hook_blocking_error`), nor is a rewind to the source a note names. A record that did not read before the edit has only its shape checked. Added while building and in review.
 3. **`PlaceRecords.Findings`** (`PlaceRecords.cs:238`) adds both classes, for `dmc records check` (`RecordCheck.cs:48`).
 4. **`Campaign/SequelDigest.cs`: `CopyPlaces`**, after `CopyPromises` (`:297`), from the closing backup.
-   - It copies each record whose file and names the sequel lacks. One that does not read is not copied, and the line says why.
+   - It copies each record whose place the sequel lacks, by either record's name. One that does not read is not copied, and the line says why.
    - In every `source`, `text`, `direction` and `travel`, the first bare scene of each `;` part gains the closed campaign's name, unless a campaign (a folder of `adventures/`, or one in `Chain`, `:825`) is named before it in that part. Later scenes in the part follow it, as the player's files already read (`rorns-landing s79.6, s80.2`). A `setup` source gains it too. `LinkScenes` (`:397`) can't do this: it takes only a source that is one bare scene (`:386`).
-   - A scene inside a `text`, `direction` or `travel` gains the name only when the closed campaign has that session; it may cite an older campaign's. Added while building.
+   - A bare scene gains the name only when the closed campaign has that session; it may be an older campaign's. Added while building.
    - `map` is dropped: a sequel gets no maps (`dmc-new-campaign/SKILL.md:52`).
-   - It prints `copied 5 of OTHER's place records to NAME`, with `(2 already there)` when some were.
+   - It prints `copied 5 of OTHER's place records to NAME`, with `(already there: <names>)` when some were.
    - Place records stay accounted sources (`:720`), so a half-done import still passes `--check`.
 5. **Kit** (each rule stays in its home, Development 6):
    - `dmc-update-place:31`: a compass word means where the place lies; an exit goes in words; what the hook refuses.

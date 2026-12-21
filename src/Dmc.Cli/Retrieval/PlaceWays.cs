@@ -77,13 +77,14 @@ internal static class PlaceWays
 
     /// <summary>
     /// Checks an edit of one place record against the records as they were: the first finding the edit brings, or else a
-    /// plain direction it changed without noting the old one (<see cref="Changed"/>). A finding that was there before is
-    /// the full save's, so it never blocks an edit in play.
+    /// plain direction it changed without noting the old one (<see cref="Unnoted"/>). A finding that was there before is
+    /// the full save's, so it never blocks an edit in play. Each refusal names every direction the edit changed, so
+    /// putting them back, which the hook sees as one more change, is known by the refusal in the session's log.
     /// </summary>
     /// <param name="places">The campaign's place records now.</param>
     /// <param name="file">The edited record's file name.</param>
-    /// <param name="before">The edited record before the edit; null for a new one, or when it is not known or did not read.</param>
-    /// <param name="refused">Whether the hook has refused an edit in this session with a line that holds the given text, so putting the old direction back is not refused in turn.</param>
+    /// <param name="before">The edited record before the edit; null for a new one.</param>
+    /// <param name="refused">Whether the hook has refused an edit in this session with a line that holds the given text.</param>
     /// <returns>The refusal, in one line with no full stop; null when the edit stands.</returns>
     public static string? CheckEdit(IReadOnlyList<(string File, PlaceRecords.Record Record)> places, string file, PlaceRecords.Record? before, Func<string, bool> refused)
     {
@@ -91,34 +92,65 @@ internal static class PlaceWays
         if (before is not null)
             asItWas.Add((file, before));
         var known = Ways(asItWas).SelectMany(w => w.Keys).ToHashSet(StringComparer.Ordinal);
+        string Change(PlaceRecords.Neighbour from, PlaceRecords.Neighbour to) =>
+            $"{PlaceRecords.Folder}/{file}: {from.Place} was {from.Direction} ({from.Source}) and is now {to.Direction} ({to.Source})";
+        var changes = before is null ? [] : Changes(places, before, places.First(p => p.File == file).Record);
         if (Find(Ways(places)).FirstOrDefault(f => f.Keys.Any(k => !known.Contains(k))) is { } fresh)
-            return fresh.Text;
-        return before is not null && places.FirstOrDefault(p => p.File == file).Record is { } now ? Changed(file, before, now, refused) : null;
+            return fresh.Text + (changes.Count > 0 ? $" ({string.Join("; ", changes.Select(c => Change(c.Old, c.New)))})" : "");
+        return changes.Any(c => Unnoted(c.Old, c.New) && !refused(Change(c.New, c.Old)))
+            ? string.Join("; ", changes.Select(c => Change(c.Old, c.New)))
+                + ": a place stays where play put it, and a change the player agreed to notes the old one in its source, \"s15 (was s3)\""
+            : null;
     }
 
     /// <summary>
-    /// The refusal for a way whose plain direction an edit replaced: the old word is gone from the way's direction, which
-    /// is not empty, and its source did not change to one that notes the old fact (<see cref="Was"/>). A way the edit
-    /// removed is not one: that is how a way written twice is fixed. Nor is one that undoes an edit refused before it.
+    /// The ways whose direction an edit replaced with another, the old and the new. A way is the same one when it goes to
+    /// the same record or gives the same name. One the edit removed, or left with no direction, is not in the list: that
+    /// is how a way written twice is fixed.
     /// </summary>
-    /// <param name="file">The record's file name.</param>
-    /// <param name="before">The record before the edit.</param>
+    /// <param name="places">The campaign's place records now.</param>
+    /// <param name="before">The edited record before the edit.</param>
     /// <param name="now">The record now.</param>
-    /// <param name="refused">Whether the hook has refused an edit with a line that holds the given text.</param>
-    static string? Changed(string file, PlaceRecords.Record before, PlaceRecords.Record now, Func<string, bool> refused)
+    static List<(PlaceRecords.Neighbour Old, PlaceRecords.Neighbour New)> Changes(IReadOnlyList<(string File, PlaceRecords.Record Record)> places, PlaceRecords.Record before, PlaceRecords.Record now)
     {
-        string Change(string place, string from, string to) => $"{PlaceRecords.Folder}/{file}: {place} was {from} and is now {to}";
-        foreach (var old in before.Neighbours.Where(w => PlainDirections.ContainsKey(Bare(w.Direction))))
+        var changes = new List<(PlaceRecords.Neighbour, PlaceRecords.Neighbour)>();
+        foreach (var old in before.Neighbours.Where(w => w.Direction.Length > 0))
         {
-            var same = now.Neighbours.Where(w => SameName(w.Place, old.Place) && w.Direction.Length > 0).ToList();
-            if (same.Count == 0 || same.Any(w => Bare(w.Direction).Contains(Bare(old.Direction), StringComparison.OrdinalIgnoreCase)
-                || w.Source != old.Source && w.Source.Contains(Was, StringComparison.Ordinal)))
-                continue;
-            if (!refused(Change(old.Place, same[0].Direction, old.Direction)))
-                return Change(old.Place, old.Direction, same[0].Direction)
-                    + $" ({old.Source} said {old.Direction}): a place stays where play put it, and a change the player agreed to notes the old one in its source, \"s15 (was s3)\"";
+            string? file = Named(places, old.Place)?.File;
+            var same = now.Neighbours.Where(w => w.Direction.Length > 0
+                && (SameName(w.Place, old.Place) || file is not null && Named(places, w.Place)?.File == file)).ToList();
+            if (same.Count > 0 && !same.Any(w => w.Direction.Equals(old.Direction, StringComparison.OrdinalIgnoreCase)))
+                changes.Add((old, same[0]));
         }
-        return null;
+        return changes;
+    }
+
+    /// <summary>
+    /// Whether a changed way lost a plain direction with no note of it: the new direction does not keep the old one, the
+    /// source did not change to one that notes the old fact (<see cref="Was"/>), and it did not go back to the source the
+    /// old one's note names, as a rewind puts it.
+    /// </summary>
+    /// <param name="old">The way before the edit.</param>
+    /// <param name="now">The way now.</param>
+    static bool Unnoted(PlaceRecords.Neighbour old, PlaceRecords.Neighbour now)
+    {
+        if (!PlainDirections.ContainsKey(Bare(old.Direction)) || Keeps(old.Direction, now.Direction))
+            return false;
+        int note = old.Source.IndexOf(Was, StringComparison.Ordinal);
+        return !(now.Source != old.Source
+            && (now.Source.Contains(Was, StringComparison.Ordinal) || note >= 0 && Size.ReadSet.WholeWordAt(old.Source[note..], now.Source) >= 0));
+    }
+
+    /// <summary>Whether a direction keeps a plain one and only adds to it: a finer compass word (north, now north-east), or the same word first (<c>north, along the river</c>).</summary>
+    /// <param name="old">The plain direction.</param>
+    /// <param name="now">The new direction.</param>
+    static bool Keeps(string old, string now)
+    {
+        string word = Bare(old), text = Bare(now);
+        if (PlainDirections.ContainsKey(text))
+            return text.Contains(word, StringComparison.OrdinalIgnoreCase);
+        string opening = WithoutDue(now).Replace("-", "");
+        return opening.StartsWith(word, StringComparison.OrdinalIgnoreCase) && !char.IsLetterOrDigit(opening[word.Length]);
     }
 
     /// <summary>
@@ -131,12 +163,18 @@ internal static class PlaceWays
         var ways = new List<Stated>();
         foreach (var (file, record) in places)
             foreach (var way in record.Neighbours)
-            {
-                var named = places.Where(p => p.Record.Names.Any(n => SameName(n, way.Place))).ToList();
-                if (named.Count == 1 && named[0].File != file)
-                    ways.Add(new Stated(file, record.Name, named[0].File, named[0].Record.Name, way));
-            }
+                if (Named(places, way.Place) is { } to && to.File != file)
+                    ways.Add(new Stated(file, record.Name, to.File, to.Record.Name, way));
         return ways;
+    }
+
+    /// <summary>The one record whose place has a name; null when none has it, or more than one.</summary>
+    /// <param name="places">The place records, by file name.</param>
+    /// <param name="name">The name.</param>
+    static (string File, PlaceRecords.Record Record)? Named(IReadOnlyList<(string File, PlaceRecords.Record Record)> places, string name)
+    {
+        var named = places.Where(p => p.Record.IsNamed(name)).Take(2).ToList();
+        return named.Count == 1 ? named[0] : null;
     }
 
     /// <summary>The findings of some ways: the conflicts on each axis, then the ways written twice.</summary>
@@ -203,11 +241,11 @@ internal static class PlaceWays
 
     /// <summary>A direction without a leading "due", its hyphens and its spaces, as <see cref="PlainDirections"/> spells them.</summary>
     /// <param name="direction">The direction.</param>
-    static string Bare(string direction)
-    {
-        string text = direction.StartsWith("due ", StringComparison.OrdinalIgnoreCase) ? direction[4..] : direction;
-        return text.Replace("-", "").Replace(" ", "");
-    }
+    static string Bare(string direction) => WithoutDue(direction).Replace("-", "").Replace(" ", "");
+
+    /// <summary>A direction without a leading "due".</summary>
+    /// <param name="direction">The direction.</param>
+    static string WithoutDue(string direction) => direction.StartsWith("due ", StringComparison.OrdinalIgnoreCase) ? direction[4..] : direction;
 
     /// <summary>A text cut to <see cref="ShownLength"/>.</summary>
     /// <param name="text">The text.</param>

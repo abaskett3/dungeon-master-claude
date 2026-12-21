@@ -45,6 +45,10 @@ internal static class PlaceRecords
     {
         /// <summary>The name and the aliases.</summary>
         public IEnumerable<string> Names => Aliases.Prepend(Name);
+
+        /// <summary>Whether a name is the place's name or an alias, whole, ignoring case and a leading "the" (<see cref="PlaceWays.SameName"/>).</summary>
+        /// <param name="name">The name.</param>
+        public bool IsNamed(string name) => Names.Any(n => PlaceWays.SameName(n, name));
     }
 
     /// <summary>The folder's path in a campaign folder.</summary>

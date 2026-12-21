@@ -84,13 +84,13 @@ internal static class PlaceReminder
             var block = new List<string> { HeaderStart + place.Name + HeaderEnd, PlaceRecords.FirstLine(place) };
             block.AddRange(place.Neighbours.Select(PlaceRecords.WayLine));
             foreach (var other in places.Where(p => p != place))
-                foreach (var way in other.Neighbours.Where(w => place.Names.Contains(w.Place, StringComparer.OrdinalIgnoreCase)))
+                foreach (var way in other.Neighbours.Where(w => place.IsNamed(w.Place)))
                     block.Add($"- {other.Name}'s record: {place.Name} is {PlaceRecords.Way(way)} from {other.Name} ({way.Source})");
             block.AddRange(place.NotHere.Select(PlaceRecords.NotHereLine));
             if (PlaceRecords.MapLine(place) is { } map)
                 block.Add(map);
             if (place.Parent is { } parent
-                && places.FirstOrDefault(p => p.Names.Contains(parent, StringComparer.OrdinalIgnoreCase)) is { } outer && outer != place)
+                && places.FirstOrDefault(p => p.IsNamed(parent)) is { } outer && outer != place)
                 block.Add("- inside: " + PlaceRecords.FirstLine(outer));
             int bytes = block.Sum(Bytes);
             if (used + bytes > cap)

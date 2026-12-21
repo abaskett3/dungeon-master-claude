@@ -385,6 +385,67 @@ public sealed class MapDistancesTests
         Assert.AreEqual(5, Distances.SquaresBetween([(0, 0)], [(2, 5)]));
     }
 
+    /// <summary>The names of the walls on the line between two cells of a map with this grid, in the order they are given.</summary>
+    static string WallsOn(string from, string to, string[] grid, params (string Key, object? Value)[] changes)
+    {
+        var m = Checked([("grid", Arr(grid)), .. changes]);
+        var walls = Distances.WallsBetween(m, Cells.Parse(from, m.Cols, m.Rows, "from"), Cells.Parse(to, m.Cols, m.Rows, "to"));
+        return string.Join(" ", walls.Select(w => Cells.CellName(w.Col, w.Row)));
+    }
+
+    /// <summary>A clear line, a blocked one named in order from either end, and a line beside a wall (plan 397).</summary>
+    [TestMethod]
+    public void TheWallsOnALineAreNamedInOrder()
+    {
+        string[] grid = [".....", ".#.#.", "....."];
+        Assert.AreEqual("B2 D2", WallsOn("A2", "E2", grid));
+        Assert.AreEqual("D2 B2", WallsOn("E2", "A2", grid));
+        Assert.AreEqual("", WallsOn("A1", "E1", grid));
+        Assert.AreEqual("", WallsOn("C1", "C3", grid));
+        Assert.AreEqual("", WallsOn("A2", "A2", grid));
+        // A wall at either end is not between the two cells.
+        Assert.AreEqual("", WallsOn("B2", "D2", grid));
+    }
+
+    /// <summary>A line through a corner misses one wall there, but not two walls that meet at it, whatever the scale.</summary>
+    [TestMethod]
+    public void ALineThroughACornerIsStoppedOnlyByTwoWallsThatMeetThere()
+    {
+        foreach (int cellFt in new[] { 5, 30, 5280 })
+        {
+            Assert.AreEqual("", WallsOn("A1", "B2", [".#", ".."], ("cell_ft", cellFt)), $"cell_ft {cellFt}");
+            Assert.AreEqual("B1 A2", WallsOn("A1", "B2", [".#", "#."], ("cell_ft", cellFt)), $"cell_ft {cellFt}");
+        }
+        // A1 to D2 passes through the corner of B1, C1, B2 and C2.
+        Assert.AreEqual("", WallsOn("A1", "D2", ["..#.", "...."]));
+        Assert.AreEqual("B2 C1", WallsOn("A1", "D2", ["..#.", ".#.."]));
+    }
+
+    /// <summary>A legend symbol drawn as a wall counts; a door, a window, a pillar, a tree and empty space do not.</summary>
+    [TestMethod]
+    public void OnlyWallsAreNamed()
+    {
+        Assert.AreEqual("G1", WallsOn("A1", "H1", [".+=oT B."], ("legend", Obj(("B", Obj(("name", "barn"), ("as", "wall")))))));
+    }
+
+    /// <summary>
+    /// The barn of Highharvestide's session 13 (issue #385): the spear thrown from E10 at I9 in the doorway goes through
+    /// its south wall, from every cell of the Large thrower; J9 is in the clear from E11 and F11.
+    /// </summary>
+    [TestMethod]
+    public void TheBarnWallStopsTheSpear()
+    {
+        string[] grid = ["....#........", "....####..###", ".............", "............."];
+        string Barn(string from, string to) => WallsOn(from, to, grid); // rows 8 to 11 of the barn
+        Assert.AreEqual("G2 H2", Barn("E3", "I2"));
+        Assert.AreEqual("H2", Barn("F3", "I2"));
+        Assert.AreEqual("H2", Barn("E4", "I2"));
+        Assert.AreEqual("H2", Barn("F4", "I2"));
+        Assert.AreEqual("H2", Barn("E3", "J2"));
+        Assert.AreEqual("", Barn("E4", "J2"));
+        Assert.AreEqual("", Barn("F4", "J2"));
+    }
+
     [TestMethod]
     public void BigCreaturesMeasureFromTheirNearestCell()
     {

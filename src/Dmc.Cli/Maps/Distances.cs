@@ -75,13 +75,58 @@ public static class Distances
     public static string Distance(IReadOnlyList<(int Col, int Row)> a, IReadOnlyList<(int Col, int Row)> b, int cellFt, bool hex = false) =>
         DistanceText(SquaresApart(a, b, cellFt, hex), cellFt, hex);
 
-    /// <summary>The line <c>--measure</c> prints for two cells: "3 squares, 15 ft", or "3 hexes, 15 ft" on a hex map.</summary>
+    /// <summary>
+    /// The wall cells on the straight line between the centres of two cells, the two cells themselves left out, in order
+    /// from the first (plan 397). A wall the line only touches, at a corner or along an edge, is not on it, unless it
+    /// passes between two walls that meet there.
+    /// </summary>
+    /// <param name="m">The map.</param>
     /// <param name="a">The first cell.</param>
     /// <param name="b">The second cell.</param>
-    /// <param name="cellFt">Feet in one cell.</param>
-    /// <param name="hex">True on a hex map.</param>
-    public static string MeasureText((int Col, int Row) a, (int Col, int Row) b, int cellFt, bool hex = false)
+    public static List<(int Col, int Row)> WallsBetween(MapModel m, (int Col, int Row) a, (int Col, int Row) b)
     {
+        // Whole-number centres: half a cell is one step across; on hexes, whose rows are closer together than their
+        // columns, a step down is shorter than one across, which the 3 in Along makes up for.
+        (long X, long Y) Centre((int Col, int Row) p) => m.Hex ? (2 * p.Col + (p.Row & 1), 3 * p.Row) : (2 * p.Col, 2 * p.Row);
+        var from = Centre(a);
+        var to = Centre(b);
+        long dx = to.X - from.X, dy = to.Y - from.Y;
+        long Along(long x, long y) => (m.Hex ? 3 : 1) * dx * x + dy * y;
+        // How far off the line, on the scale of Off below, a cell's farthest corner reaches from its centre.
+        long reach = Math.Abs(dx) + Math.Abs(dy);
+        if (m.Hex)
+            reach = Math.Max(reach, 2 * Math.Abs(dx));
+
+        var near = new List<((int Col, int Row) Cell, long Off, long Along)>();
+        for (int row = 0; row < m.Rows; row++)
+        {
+            for (int col = 0; col < m.Cols; col++)
+            {
+                if (!m.Legend.TryGetValue(m.Grid[row][col], out var entry) || entry.Terrain != "wall")
+                    continue;
+                var centre = Centre((col, row));
+                long x = centre.X - from.X, y = centre.Y - from.Y;
+                long off = dx * y - dy * x, along = Along(x, y);
+                if (along > 0 && along < Along(dx, dy) && Math.Abs(off) <= reach)
+                    near.Add(((col, row), off, along));
+            }
+        }
+
+        bool Meet((int Col, int Row) p, (int Col, int Row) q) => (m.Hex ? HexGrid.Between([p], [q]) : SquaresBetween([p], [q])) == 1;
+        return near.Where(w => Math.Abs(w.Off) < reach || near.Any(v => v.Off == -w.Off && Meet(v.Cell, w.Cell)))
+            .OrderBy(w => w.Along).Select(w => w.Cell).ToList(); // the sort is stable: a tie stays in row, then column order
+    }
+
+    /// <summary>
+    /// The line <c>--measure</c> prints for two cells: "3 squares, 15 ft", or "3 hexes, 15 ft" on a hex map, and the walls
+    /// on the line between them (<see cref="WallsBetween"/>).
+    /// </summary>
+    /// <param name="m">The map.</param>
+    /// <param name="a">The first cell.</param>
+    /// <param name="b">The second cell.</param>
+    public static string MeasureText(MapModel m, (int Col, int Row) a, (int Col, int Row) b)
+    {
+        var (cellFt, hex) = (m.CellFt, m.Hex);
         double squares = SquaresApart([a], [b], cellFt, hex);
         string span = $"{Cells.CellName(a.Col, a.Row)} to {Cells.CellName(b.Col, b.Row)}: ";
         string far = DistanceText(squares, cellFt, hex);
@@ -89,7 +134,8 @@ public static class Distances
             return span + far;
         if (!MapRules.IsOverland(cellFt)) // a count of cells only means something on a grid
             far = hex ? $"{squares} hex{(squares == 1 ? "" : "es")}, {far}" : $"{squares} square{(squares == 1 ? "" : "s")}, {far}";
-        return $"{span}{far} (straight line, walls ignored)";
+        var walls = WallsBetween(m, a, b).Select(w => Cells.CellName(w.Col, w.Row)).ToList();
+        return $"{span}{far} (straight line, {(walls.Count == 0 ? "no wall on it" : "through walls: " + string.Join(", ", walls))})";
     }
 
     /// <summary>

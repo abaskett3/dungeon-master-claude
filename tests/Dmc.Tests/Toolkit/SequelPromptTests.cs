@@ -36,6 +36,15 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(section, "only after the sample passes");
     }
 
+    /// <summary>Plan 397: § 1c says <c>--start</c> copies the place records, and has them checked and changed only for what happened since.</summary>
+    [TestMethod]
+    public void TheSequelSectionChecksTheCopiedPlaces()
+    {
+        string section = SequelSection();
+        StringAssert.Contains(section, "its place records (into `places/`)");
+        StringAssert.Contains(section, "run `dmc records check <folder>`, settle each `way-` finding with the player");
+    }
+
     /// <summary>
     /// What the live run of T073 found: the Carried line and a person's heading take the closed campaign's sheet titles, the
     /// names the sample matches (DMC wrote "Sela" for "Sela Frostborn"); and the accounting and the sample's comparison read

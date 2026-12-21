@@ -84,14 +84,14 @@ closed campaign it continues.
             never a reason. Logs from before Beat lines are not judged on beats. Writes nothing.
   sequel    the exact parts of importing the closed campaign NAME's Continues line names into NAME, checked against its
             closing backup. --start writes adventures/NAME/digests/<closed>/ with its index and scene spine, copies the
-            digests the closed campaign holds, and prints the parts to give DMC's subagents. --list prints the lines of
-            the closed campaign not yet in the digest or its accounting.tsv. --check proves the digest: every line
-            accounted, the copies unchanged, each file under the read limit, each subject heading once. --sample draws
-            the facts and people of the sample test. --place copies the lines FILE names into the digest, word for
-            word from the closing backup, each under its subject, moving whole subjects to keep each file under the
-            read limit; it refuses the whole file, writing nothing, if any line is wrong. Only --start and --place
-            write, and never to the closed campaign. When the closing backup is not found, --start asks where it
-            is; --backup FILE gives it, and it is copied in.
+            digests the closed campaign holds, gives NAME its minor NPCs, promises and place records, and prints the
+            parts to give DMC's subagents. --list prints the lines of the closed campaign not yet in the digest or its
+            accounting.tsv. --check proves the digest: every line accounted, the copies unchanged, each file under the
+            read limit, each subject heading once. --sample draws the facts and people of the sample test. --place
+            copies the lines FILE names into the digest, word for word from the closing backup, each under its subject,
+            moving whole subjects to keep each file under the read limit; it refuses the whole file, writing nothing,
+            if any line is wrong. Only --start and --place write, and never to the closed campaign. When the closing
+            backup is not found, --start asks where it is; --backup FILE gives it, and it is copied in.
 
   NAME          a folder under adventures/ (standard, links, check: default the active campaign)
   FILE          an export file; its name does not matter, the campaign name is read from inside it

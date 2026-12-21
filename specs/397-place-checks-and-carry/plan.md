@@ -28,18 +28,20 @@ Read on 2026-12-21, read-only. A throwaway script of the checks below ran on bot
 2. **`PersonRecords/RecordEdit.cs:83-86`**, after the parse check. The file as it was is `OriginalFile` (`:247`), else the edit undone (`Undone`, `:269`), as the notes do (`:141`). That the hook is given `originalFile` is unverified (`:242-245`); with neither, (c) is skipped.
    - It refuses only a finding the edit brings, so an old one never blocks play.
    - (c): a plain direction whose word is gone from the way's new `direction`, unless the source changed too and holds `(was `, as `dmc-update-place/SKILL.md:33` asks.
-   - The message names each way and ends `what play set down first stands; if play said both, ask the player`. The edit stays on disk, so a fix that takes two edits ends clean.
+   - The message names each way and says how to settle it. The edit stays on disk, so a fix that takes two edits ends clean.
+   - Putting a refused direction back is not refused in turn: the session's log holds the refusal (`hook_blocking_error`). Added while building.
 3. **`PlaceRecords.Findings`** (`PlaceRecords.cs:238`) adds both classes, for `dmc records check` (`RecordCheck.cs:48`).
 4. **`Campaign/SequelDigest.cs`: `CopyPlaces`**, after `CopyPromises` (`:297`), from the closing backup.
    - It copies each record whose file and names the sequel lacks. One that does not read is not copied, and the line says why.
    - In every `source`, `text`, `direction` and `travel`, the first bare scene of each `;` part gains the closed campaign's name, unless a campaign (a folder of `adventures/`, or one in `Chain`, `:825`) is named before it in that part. Later scenes in the part follow it, as the player's files already read (`rorns-landing s79.6, s80.2`). A `setup` source gains it too. `LinkScenes` (`:397`) can't do this: it takes only a source that is one bare scene (`:386`).
+   - A scene inside a `text`, `direction` or `travel` gains the name only when the closed campaign has that session; it may cite an older campaign's. Added while building.
    - `map` is dropped: a sequel gets no maps (`dmc-new-campaign/SKILL.md:52`).
    - It prints `copied 5 of OTHER's place records to NAME`, with `(2 already there)` when some were.
    - Place records stay accounted sources (`:720`), so a half-done import still passes `--check`.
 5. **Kit** (each rule stays in its home, Development 6):
    - `dmc-update-place:31`: a compass word means where the place lies; an exit goes in words; what the hook refuses.
    - `dmc-new-campaign:45`: `--start` prints the place records it copied; run `dmc records check`; change one only for what happened since. `:100`: not for a place carried over.
-   - `dmc-campaign-full-save:76`: `way-twice`, delete the newer; `way-conflict`, ask the player.
+   - `dmc-campaign-full-save`: nothing. Each finding's own line says how to settle it (changed while building).
 
 ## The simpler way considered
 
@@ -49,8 +51,8 @@ Read on 2026-12-21, read-only. A throwaway script of the checks below ran on bot
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md`: 0 bytes. Estimates: `dmc-update-place` +230, `dmc-new-campaign` +230, full save +110; the PR gives exact counts.
-- **A sequel's resume** reads the carried records (`dmc-resume-campaign/SKILL.md:32`). Highharvestide's 5 come to about 15.1 KB as `dmc` would write them, about 6.8k tokens by `Measurement.cs:152,161` (estimate; the PR gives `dmc size`). Candles, carried by hand, already pays this; other sequels start to.
+- `kit/dm-rules.md`: 0 bytes. As built: `dmc-update-place` +167, `dmc-new-campaign` +227, full save 0.
+- **A sequel's resume** reads the carried records (`dmc-resume-campaign/SKILL.md:32`). Highharvestide's 5 are 14.1 KB, and `dmc` writes a copy in the same one-fact-a-line layout: about 6.4k tokens by `Measurement.cs:152,161`. Candles, carried by hand, already pays this; other sequels start to.
 - The hook prints only on a refusal. Install and update gain no step (Development 3).
 
 ## Migration (Development 2)

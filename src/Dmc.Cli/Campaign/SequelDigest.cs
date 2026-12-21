@@ -52,7 +52,8 @@ internal enum UnitStatus
 /// writes the digest's <c>index.md</c>, its <c>spine.md</c> and the copies of the digests the closed campaign holds, and prints
 /// the parts plan; the accounted units, read from the closing backup, never the live folder; <c>--list</c>; and <c>--check</c>,
 /// the whole proof. Two forms write: <c>--start</c>, under <c>adventures/NAME/digests/</c> and to the sequel's
-/// <c>records/minor-npcs.json</c> when it has none (spec 055), and <c>--place</c> (<see cref="SequelPlacement"/>, plan 357),
+/// <c>records/minor-npcs.json</c> when it has none (spec 055), its <c>story/promises.json</c> (plan 393) and its
+/// <c>places/</c> (plan 397), and <c>--place</c> (<see cref="SequelPlacement"/>, plan 357),
 /// which copies the lines a part names into the digest's subject and secrets files; nothing is ever written to the closed
 /// campaign (FR-016). The judgments (what goes under which subject, what is merged or dropped) are DMC's.
 /// </summary>
@@ -244,8 +245,9 @@ internal static partial class SequelDigest
     /// <c>--start</c>: writes the digest's <c>index.md</c> (keeping a Carried line already there), its <c>spine.md</c> from the
     /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
     /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>) and its
-    /// ledger of open-ended promises likewise (<see cref="CopyPromises"/>); then returns the started line, the parts plan,
-    /// the minor table's line and the ledger's.
+    /// ledger of open-ended promises likewise (<see cref="CopyPromises"/>), and each place record the sequel lacks
+    /// (<see cref="CopyPlaces"/>); then returns the started line, the parts plan, the minor table's line, the ledger's and
+    /// the places'.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -296,6 +298,7 @@ internal static partial class SequelDigest
             output.Add(minor);
         if (CopyPromises(source) is { } promises)
             output.Add(promises);
+        output.AddRange(CopyPlaces(root, source, chain));
         return output;
     }
 
@@ -375,6 +378,92 @@ internal static partial class SequelDigest
         File.WriteAllBytes(target, stream.ToArray());
         return string.Create(CultureInfo.InvariantCulture, $"added {added} of {source.Name}'s promises to {label} in {source.Sequel}");
     }
+
+    /// <summary>
+    /// Plan 397: copies each of the closed campaign's place records, <c>places/*.json</c> from its closing backup, that the
+    /// sequel lacks, so every place stays where play put it and the hook prints it from the first session. The sequel has
+    /// one when it has the file, or a record for a place of that name. A copy is the same record with the closed
+    /// campaign's name on its scenes (<see cref="LinkFirstScenes"/>) and no <c>map</c>, since a sequel gets no maps. A
+    /// closed campaign with no place record copies nothing.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <param name="source">The closed campaign and the sequel.</param>
+    /// <param name="chain">The campaigns whose digests the closed one holds.</param>
+    /// <returns>The lines <c>--start</c> prints: one for each record that does not read, then the count; empty when there is no record.</returns>
+    static List<string> CopyPlaces(string root, ClosedSource source, IReadOnlyList<string> chain)
+    {
+        var lines = new List<string>();
+        var held = Retrieval.PlaceRecords.Read(source.SequelFolder).Select(p => p.Record).ToList();
+        string folder = Retrieval.PlaceRecords.PathIn(source.SequelFolder);
+        string[] campaigns = [source.Name, .. chain, .. new DirectoryInfo(Path.Combine(root, "adventures")).EnumerateDirectories().Select(d => d.Name)];
+        // A source's bare scene is the closed campaign's own. One in a text may be of a campaign before it, whose fact the
+        // text carries, so it is linked only when the closed campaign has that session.
+        var sessions = source.Files.Keys.Where(IsLog).Select(SessionNumber).ToHashSet(StringComparer.Ordinal);
+        string Linked(string text) => LinkFirstScenes(text, source.Name, campaigns, sessions.Contains);
+        string Source(string text) => LinkFirstScenes(SetupPart().Replace(text, $"$1{source.Name} setup"), source.Name, campaigns, _ => true);
+        Retrieval.PlaceRecords.Sourced Fact(Retrieval.PlaceRecords.Sourced fact) => new(Linked(fact.Text), Source(fact.Source));
+        int copied = 0, there = 0;
+        foreach (string path in source.Files.Keys.Where(Retrieval.PlaceRecords.IsRecordPath).Order(StringComparer.Ordinal))
+        {
+            string file = path[(Retrieval.PlaceRecords.Folder.Length + 1)..];
+            if (Retrieval.PlaceRecords.Parse(file, Text(source.Files[path]), out var record) is { } bad)
+            {
+                lines.Add($"{source.Name}'s {path} does not read, not copied: {bad}");
+                continue;
+            }
+            string target = Path.Combine(folder, file);
+            if (File.Exists(target) || held.Any(h => h.Names.Any(n => Retrieval.PlaceWays.SameName(n, record!.Name))))
+            {
+                there++;
+                continue;
+            }
+            Directory.CreateDirectory(folder);
+            WriteText(target, Retrieval.PlaceRecords.Json(record! with
+            {
+                Kind = record.Kind is { } kind ? Fact(kind) : null,
+                Neighbours = [.. record.Neighbours.Select(w => w with { Direction = Linked(w.Direction), Travel = Linked(w.Travel), Source = Source(w.Source) })],
+                Here = [.. record.Here.Select(Fact)],
+                NotHere = [.. record.NotHere.Select(Fact)],
+                Map = null,
+            }));
+            copied++;
+        }
+        if (copied > 0)
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"copied {copied} of {source.Name}'s place records to {source.Sequel}{(there > 0 ? $" ({there} already there)" : "")}"));
+        else if (there > 0)
+            lines.Add($"{source.Sequel} has {source.Name}'s place records: left as they are");
+        return lines;
+    }
+
+    /// <summary>A <c>;</c> part of a source that opens with <c>setup</c>; group 1 is what comes before the word.</summary>
+    [GeneratedRegex(@"((?:^|;)\s*)setup\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SetupPart();
+
+    /// <summary>A scene, <c>sN</c> or <c>sN.M</c>, inside a text; group 1 is its session.</summary>
+    [GeneratedRegex(@"(?<![\p{L}\p{N}_-])s(\d+)(?:\.\d+)?(?![\p{L}\p{N}_])", RegexOptions.CultureInvariant)]
+    private static partial Regex SceneInText();
+
+    /// <summary>
+    /// A text with the closed campaign's name before the first scene of each of its <c>;</c> parts, unless a campaign's
+    /// folder name stands there already; the scenes after it in the part follow it. So <c>s1.3 (the gate book);
+    /// rorns-landing s43.1, s44</c> gains the name once, at its start.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="closed">The closed campaign's folder name.</param>
+    /// <param name="campaigns">Every campaign folder name a text may give.</param>
+    /// <param name="own">Whether a session number may be the closed campaign's; a scene of another session is left alone.</param>
+    static string LinkFirstScenes(string text, string closed, IReadOnlyList<string> campaigns, Func<string, bool> own) =>
+        string.Join(';', text.Split(';').Select(part =>
+            SceneInText().Match(part) is { Success: true } scene && own(scene.Groups[1].Value)
+            && !campaigns.Any(c => EndsWithWord(part[..scene.Index].TrimEnd(' ', ',', '('), c))
+                ? part.Insert(scene.Index, closed + " ") : part));
+
+    /// <summary>Whether a text ends with a word, with no letter, digit or hyphen before it.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="word">The word.</param>
+    static bool EndsWithWord(string text, string word) =>
+        text.EndsWith(word, StringComparison.Ordinal)
+        && (text.Length == word.Length || !char.IsLetterOrDigit(text[^(word.Length + 1)]) && text[^(word.Length + 1)] != '-');
 
     /// <summary>Whether a minor table reads and has no rows, as the template's has none.</summary>
     /// <param name="text">The table's text.</param>

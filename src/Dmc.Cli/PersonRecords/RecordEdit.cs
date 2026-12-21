@@ -80,15 +80,53 @@ internal static partial class RecordEdit
         if (string.Equals(path, Retrieval.Promises.PathIn(campaignFolder), StringComparison.OrdinalIgnoreCase) && File.Exists(path)
             && Retrieval.Promises.Parse(File.ReadAllText(path), out _) is { } badPromises)
             return new Outcome($"dmc records: {badPromises}. Fix it now, or put it back as it was.", null);
-        // A place record (plan 182) must read.
+        // A place record (plan 182) must read, and its ways must agree with the other places' (plan 397).
         if (Retrieval.PlaceRecords.IsRecordPath(Relative(campaignFolder, path)) && File.Exists(path)
-            && Retrieval.PlaceRecords.Parse(Path.GetFileName(path), File.ReadAllText(path), out _) is { } badPlace)
+            && Place(campaignFolder, path, tool, toolName, root.TryGetProperty("tool_response", out var was) ? was : null, RecordFiles.String(root, "transcript_path")) is { } badPlace)
             return new Outcome($"dmc records: {badPlace}. Fix it now, or put it back as it was.", null);
         if (toolName == "Edit" && path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && oldText is not null && newText is not null
             && CreditsInEdit(oldText, newText)
             && !CopiesCredits(OriginalFile(root.TryGetProperty("tool_response", out var given) ? given : null), oldText, newText))
             return new Outcome($"dmc records: {Relative(campaignFolder, path)}: this edit changes the text and credits the player in the same edit; credit only words the player wrote, quoted.", null);
         return Outcome.Pass;
+    }
+
+    /// <summary>
+    /// The refusal for an edit of a place record: the record does not read, or the edit brings a finding about the ways
+    /// between places (<see cref="Retrieval.PlaceWays.CheckEdit"/>). The record as it was is the file the hook is given,
+    /// or else the edit undone, as for a person's notes.
+    /// </summary>
+    /// <param name="campaignFolder">The campaign folder.</param>
+    /// <param name="path">The record's full path.</param>
+    /// <param name="tool">The hook's <c>tool_input</c>.</param>
+    /// <param name="toolName">The tool's name.</param>
+    /// <param name="response">The hook's <c>tool_response</c>, or null.</param>
+    /// <param name="transcript">The session's log, or null.</param>
+    static string? Place(string campaignFolder, string path, JsonElement tool, string toolName, JsonElement? response, string? transcript)
+    {
+        string now = File.ReadAllText(path), label = Path.GetFileName(path);
+        if (Retrieval.PlaceRecords.Parse(label, now, out _) is { } bad)
+            return bad;
+        var places = Retrieval.PlaceRecords.Read(campaignFolder);
+        // The file's name as the folder spells it, which an edit on Windows may not.
+        string file = places.Select(p => p.File).FirstOrDefault(f => f.Equals(label, StringComparison.OrdinalIgnoreCase)) ?? label;
+        Retrieval.PlaceRecords.Parse(file, OriginalFile(response) ?? Undone(now, tool, toolName), out var before);
+        return Retrieval.PlaceWays.CheckEdit(places, file, before, change => Refused(transcript, change));
+    }
+
+    /// <summary>
+    /// Whether the session's log holds a refusal of this hook with a text: Claude Code logs each as a
+    /// <c>hook_blocking_error</c> attachment, seen in the play logs of 2.1.317. False when there is no log to read.
+    /// </summary>
+    /// <param name="transcript">The session's log, or null.</param>
+    /// <param name="text">The text.</param>
+    static bool Refused(string? transcript, string text)
+    {
+        if (string.IsNullOrEmpty(transcript))
+            return false;
+        string log = Commands.ContextCheckCommand.ExpandUser(transcript, OperatingSystem.IsWindows());
+        string escaped = JsonEncodedText.Encode(text, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString();
+        return File.Exists(log) && File.ReadLines(log).Any(l => l.Contains("hook_blocking_error", StringComparison.Ordinal) && l.Contains(escaped, StringComparison.Ordinal));
     }
 
     /// <summary>A record edit: the campaign's records checked, the new quotations of the player looked for, and any new note.</summary>
@@ -258,7 +296,7 @@ internal static partial class RecordEdit
     private static partial Regex RowNumber();
 
     /// <summary>
-    /// The file with an Edit or MultiEdit undone, for the notes only: each new text put back as its old text, the first
+    /// The file with an Edit or MultiEdit undone, for the notes and a place's ways: each new text put back as its old text, the first
     /// match (every match for <c>replace_all</c>). Empty for a Write, a new record. It may be wrong where a new text
     /// occurs more than once, and an edit whose new text is empty (a deletion) is not undone; a note may then print once
     /// more, or not at all (T085).

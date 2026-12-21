@@ -26,7 +26,7 @@ Highharvestide session 13, from the maintainer's DMC folder (`adventures/highhar
    - `MeasureText` (`:83`) takes the `MapModel` in place of `cellFt` and `hex`. Its ending (`:92`) becomes `(straight line, no wall on it)` or `(straight line, through walls: G9, H9)`. The "same square" line (`:88-89`) is unchanged.
    - The pair list's headings (`:146-150`) keep "walls ignored", which stays true of it.
 2. `src/Dmc.Cli/Commands/MapCommand.cs:78` passes the map; the help line (`:37`) says it names walls.
-3. `kit/dm-rules.md`: `:180` says `--measure` "prints one and names any wall on the line". `:181`, the order of a combat reply, begins "measure each ranged attack's line (a wall on it stops the attack, unless another cell of a bigger creature has a clear line); roll, or ask for the roll; update…". This is the rule's only home.
+3. `kit/dm-rules.md`: `:180` says `--measure` "prints one and names any wall on the line". `:181`, the order of a combat reply, begins "write a new fight's `live.json`; measure each ranged attack's line (a wall on it stops the attack, unless another cell of a bigger creature has a clear line); roll, or ask for the roll; update…". This is the rule's only home.
 4. `kit/skills/dmc-draw-map/SKILL.md:97`, what the output means: "`--measure` also names each wall on the line between the two cells' centres, but no door, window, pillar or tree."
 5. `kit/skills/dmc-draw-map/map-format.md`: `:129` says distances "do not count the way round a wall"; `:134` gives both endings, then "The line runs between the two cells' centres; a wall it only touches is not on it, unless it passes between two walls that meet."
 
@@ -41,7 +41,7 @@ The test in 1 was prototyped and compared with exact clipping of the segment aga
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md` +160 bytes, each turn: 31,766 to 31,926. Its cap is 31,781 (`ToolkitTests.cs`, `DmRulesBytesAllowed`), so the cap is raised to 31,926.
+- `kit/dm-rules.md` +193 bytes, each turn: 31,766 to 31,959. Its cap is 31,781 (`ToolkitTests.cs`, `DmRulesBytesAllowed`), so the cap is raised to 31,959.
 - `dmc-draw-map/SKILL.md` +114 bytes when it loads; `map-format.md` +175 bytes when it is read.
 - One `--measure` for each ranged attack not measured already, and up to one for each cell of a bigger creature while the line stays blocked (four for a Large attacker on a Medium target). They can share one Bash call, as turn 14 of the trace did. Each prints one line, about as long as today's plus the walls' names.
 - No resume reads these, so `dmc size` does not change. Install and update gain no step (Development 3).
@@ -66,6 +66,6 @@ None. No campaign file changes shape, and an existing map needs no edit. A map d
 
 ## Decisions for the maintainer (all answered yes, 2026-12-21)
 
-1. **Add the rule to `kit/dm-rules.md` (change 3)?** *Recommended: yes.* Neither throw in session 13 was measured, so the output alone would not have helped. It costs 160 bytes every turn, and as a prompt rule it can still be missed.
+1. **Add the rule to `kit/dm-rules.md` (change 3)?** *Recommended: yes.* Neither throw in session 13 was measured, so the output alone would not have helped. It costs 193 bytes every turn, and as a prompt rule it can still be missed.
 2. **Does a wall on the centre line stop the attack outright?** *Recommended: yes, as a house rule.* It gives one clear answer for both sides and matches the ruling in session 13. The book is looser: line of sight exists when a line from any one corner of a space to any part of the other neither crosses nor touches a wall (2024 DMG ch. 2, "Line of Sight", p. 45). By that rule b could see I9 and J9 on the saved barn map, even from E10 alone (from its lower corners, a scratch check), so both voided throws were legal, with cover. Following the book needs a corner test in place of the centre line, a revised plan, and would not stop those throws.
 3. **May a creature over several cells attack from any cell with a clear line?** *Recommended: yes.* It really fills those cells, and one cell would make the answer depend on which cell DMC picks. The cost: b's round 3 throw is still stopped, but its round 2 throw at J9, which was voided at the table, would be allowed if b stood on E10 to F11 then.

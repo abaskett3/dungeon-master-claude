@@ -41,7 +41,7 @@ The test in 1 was prototyped and compared with exact clipping of the segment aga
 
 ## Cost (Development 1)
 
-- `kit/dm-rules.md` +160 bytes, each turn: 31,766 to 31,926. Its cap is 31,781 (`ToolkitTests.cs`, `DmRulesBytesAllowed`), so the cap is raised to that.
+- `kit/dm-rules.md` +160 bytes, each turn: 31,766 to 31,926. Its cap is 31,781 (`ToolkitTests.cs`, `DmRulesBytesAllowed`), so the cap is raised to 31,926.
 - `dmc-draw-map/SKILL.md` +114 bytes when it loads; `map-format.md` +175 bytes when it is read.
 - One `--measure` for each ranged attack not measured already, and up to one for each cell of a bigger creature while the line stays blocked (four for a Large attacker on a Medium target). They can share one Bash call, as turn 14 of the trace did. Each prints one line, about as long as today's plus the walls' names.
 - No resume reads these, so `dmc size` does not change. Install and update gain no step (Development 3).

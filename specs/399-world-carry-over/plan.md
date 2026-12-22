@@ -51,7 +51,7 @@ Changed while building: `--text`, the fourth column, the words before a copy, it
 ## Cost (Development 1)
 
 - `kit/dm-rules.md` 0 bytes. As built: `dmc-close-campaign` +1,252, of which its description, read every session, +139; `dmc-campaign-full-save` +149; `dmc-new-campaign` +1,602; `dmc-resume-campaign` +119; migration 020 4.9 KB, read once.
-- Part A: 18k to 39k tokens on campaign 4's resume was the estimate; the second run placed about 170 a filled item, so 10k to 30k. The migration reads about 250k there, once.
+- Part A: 18k to 39k tokens on campaign 4's resume was the estimate; the second run placed 200 an item, so 10k to 30k. The migration reads about 250k there, once.
 - An import per split takes hours: over three for 98 sessions (`.docs/decisions.md:1618`). Install, update: no step.
 
 ## Migration (Development 2)

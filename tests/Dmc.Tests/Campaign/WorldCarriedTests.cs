@@ -196,8 +196,8 @@ public sealed class WorldCarriedTests
     /// Sentences too long for a line give way to the clause between two semicolons, and that to the words alone, their cuts marked.
     /// </summary>
     [TestMethod]
-    [DataRow("- **At the well** (s1.1): kept watch; froze the rope with a hiccup; Rook laughed. Then rain.", "froze the rope with a", "Marta Greel, At the well: “kept watch; froze the rope with a hiccup; Rook laughed.” (grey-tarn s1.1)")]
-    [DataRow("- **At the well** (s1.1): LONG; froze the rope with a hiccup; Rook laughed.", "froze the rope with a", "Marta Greel, At the well: “froze the rope with a hiccup” (grey-tarn s1.1)")]
+    [DataRow("- **At the well** (s1.1): kept watch; broke the rope with one pull; Rook laughed. Then rain.", "broke the rope with one", "Marta Greel, At the well: “kept watch; broke the rope with one pull; Rook laughed.” (grey-tarn s1.1)")]
+    [DataRow("- **At the well** (s1.1): LONG; broke the rope with one pull; Rook laughed.", "broke the rope with one", "Marta Greel, At the well: “broke the rope with one pull” (grey-tarn s1.1)")]
     [DataRow("- s1.2: lit the lamp. s2.1: sold the boat to Mr. Crane for \"a song. And a hat\" (cheap). Slept.", "sold the boat to Mr. Crane", "Marta Greel: “grey-tarn s2.1: sold the boat to Mr. Crane for \"a song. And a hat\" (cheap).”")]
     [DataRow("- **Rook** owes her 40 gp for the crossing (s1.2).", "40 gp for the crossing", "Marta Greel: “**Rook** owes her 40 gp for the crossing (grey-tarn s1.2).”")]
     [DataRow("| Marta Greel | ferrywoman; counts twice | the ferry | s1.2 |", "ferrywoman; counts twice", "Marta Greel: “ferrywoman; counts twice” (grey-tarn s1.2)")]

@@ -177,7 +177,7 @@ internal sealed partial class LivePlacement(string root, string sequel, string f
     /// <summary>
     /// What the copied words are about, as the file they come from says it: whose sheet, record or digest heading they are
     /// under, unless it is the place or person they go to; then the name the line opens with, unless it is copied too. Without
-    /// it, "froze it with a hiccup" on another person's row says that they did.
+    /// it, "broke the rope with one pull" on another person's row says that they did.
     /// </summary>
     /// <param name="path">The file the words come from.</param>
     /// <param name="text">Its text.</param>

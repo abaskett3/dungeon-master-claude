@@ -818,7 +818,7 @@ the files a resume reads: `here` adds a fact to that place's record, making the 
 (`digests/<campaign>/<file>.md:<n>`), never `text`: DMC chooses the line, and `dmc` copies it.
 The copy stands inside “ ” with its scenes linked, and gives its scene as the entry's source: the record's own for a line that came from one, else the scene in the
 copied words, else the nearest one before them. Before it stands what it is about, when that is not the place or person it goes to: the digest heading or the sheet it is under and the
-name the line opens with (`Marta Greel, At the well: “kept watch; froze the rope with a hiccup.” (grey-tarn s1.1)`).
+name the line opens with (`Marta Greel, At the well: “kept watch; broke the rope with one pull.” (grey-tarn s1.1)`).
 A line over 400 characters needs a fourth column: 20 characters or more of its words, exactly. `dmc` then copies the whole sentences around them; of sentences that are together over 400
 characters, the clauses between their semicolons; and of clauses still too long, the words alone with `…` where they are cut.
 A line is refused when it is not of a subject's file (a `secrets` file never), does not hold the words, names a person with no row or no record, or would break a rule of the record or place check; `knows` also needs a scene.

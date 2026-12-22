@@ -1813,7 +1813,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **What the runs on copies of the real campaigns found (scripts, and two runs of the migration by Claude):**
   - Carrying 8 characters over by `--carry` brought all 566 entries of their records, none changed. Moving 114 history entries out of one campaign took 20.5k tokens off its resume, and `--history all` put every one back.
   - **The first Claude run passed the check and still failed the purpose.** It cut the lines it read, so facts were copied as half sentences, and a line about one person, copied to another's row, read as if the other had done it. So `dmc` now copies whole sentences and writes whom or what each is about before it, `--gaps --text` prints the lines whole a page at a time, and the migration gives a shop or a house a record of its own.
-  - The second run, on 20 of the 143 items, those with the reported slips among them, placed 43 facts (about 3.5k tokens), and each reported slip's facts are there.
+  - The second run, on 20 of the 143 items, those with the reported slips among them, placed 41 facts (4.0k tokens), each word for word in the digests, and each reported slip's facts are there.
 - **Decisions taken:**
   - A shared surname names nobody, or a family would hide its own missing links.
   - The scenes in a copied entry belong to the campaign of the entry's own `source`. By its words alone, `s16` in a fact carried twice would have been linked to the wrong campaign. **Added to the plan.**

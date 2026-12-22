@@ -2,6 +2,8 @@
 
 This document is for anyone who wants to know what is finished, what comes next and what has been set aside. Status is as of 2026-12-22; the PRs and issues named are on GitHub.
 
+**Development has moved** (2026-12-22) to DMC's successor, in another repository that is not public yet. Nothing below that is still open is planned here.
+
 ## Status by area
 
 | Area | Status | Notes |

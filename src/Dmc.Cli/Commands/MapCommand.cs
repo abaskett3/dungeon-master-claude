@@ -34,7 +34,7 @@ creatures. The format of the file is in .claude/skills/dmc-draw-map/map-format.m
 
   --png      also write live.png, the same picture, for DMC to look at with Read
   --open     also open live.html in the default browser
-  --measure  only print the distance between two cells, draw nothing
+  --measure  only print the distance between two cells and the walls on the line, draw nothing
 """.Replace("\r\n", "\n");
 
     /// <summary>The options <see cref="Argparse"/> recognises, and may be given as a unique prefix of.</summary>
@@ -75,7 +75,7 @@ creatures. The format of the file is in .claude/skills/dmc-draw-map/map-format.m
             var measured = MapChecker.Check(MapChecker.LoadMap(mapPath), turnOrder: false);
             var a = Cells.Parse(parsed.Measure[0], measured.Cols, measured.Rows, "--measure");
             var b = Cells.Parse(parsed.Measure[1], measured.Cols, measured.Rows, "--measure");
-            io.Out.WriteLine(Distances.MeasureText(a, b, measured.CellFt, measured.Hex));
+            io.Out.WriteLine(Distances.MeasureText(measured, a, b));
             return 0;
         }
 

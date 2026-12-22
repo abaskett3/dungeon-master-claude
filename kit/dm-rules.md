@@ -177,8 +177,8 @@ The player can step outside the fiction at any time: by saying so, with the OOC 
 Show a map whenever positions matter: at the start of a combat, and when the player asks or seems lost. Follow the `dmc-draw-map` skill.
 
 - `maps/live.json` is the truth about where everyone stands. Only what the PC has seen goes into a map file; the player can see all of it.
-- State distances only from `dmc` output: `dmc map <live.json> --measure A B` prints one and draws nothing.
-- In combat, once per reply: roll; update `game-state.md` and `maps/live.json` in one edit (positions, and `current` for whoever acts next), checking the new cell is free and can be entered; measure any distance you will state; then write the reply. Do not run `dmc map` to redraw: the Stop hook (`dmc redraw`) draws a changed `live.json` after your reply (and opens a combat's first map), and reports a refused one, which you correct (if that moves someone you narrated, say so in a line). A remote player, or a session without the hook: `dmc-draw-map`.
+- State distances only from `dmc` output: `dmc map <live.json> --measure A B` prints one and names any wall on the line.
+- In combat, once per reply: write a new fight's `live.json`; measure each ranged attack's line (a wall on it stops the attack, unless another cell of a bigger creature has a clear line); roll, or ask for the roll; update `game-state.md` and `maps/live.json` in one edit (positions, and `current` for whoever acts next), checking the new cell is free and can be entered; measure any distance you will state; then write the reply. Do not run `dmc map` to redraw: the Stop hook (`dmc redraw`) draws a changed `live.json` after your reply (and opens a combat's first map), and reports a refused one, which you correct (if that moves someone you narrated, say so in a line). A remote player, or a session without the hook: `dmc-draw-map`.
 
 ## Narration
 

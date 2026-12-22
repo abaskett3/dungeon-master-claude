@@ -89,7 +89,7 @@ internal enum SequelForm
 }
 
 /// <summary>
-/// <c>dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES] [--split] [--history all|N]|--list [--all]|--check|--sample
+/// <c>dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES] [--history all|N]|--list [--all]|--check|--sample
 /// [--round N]|--place FILE|--gaps [--all|--text]|--history all|N</c> (spec 011 contracts/campaign-sequel.md; plans 357 and 399).
 /// </summary>
 /// <param name="Name">The sequel: a folder under <c>adventures/</c> whose Continues line names a closed campaign.</param>
@@ -105,9 +105,6 @@ internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int
 
     /// <summary>With <c>--start</c>: the characters to carry over, as the closed campaign's sheets title them; null when not given.</summary>
     public IReadOnlyList<string>? Carry { get; init; }
-
-    /// <summary>With <c>--start</c>: the story goes on where the closed campaign stopped, so its running state is copied too.</summary>
-    public bool Split { get; init; }
 
     /// <summary>How many sessions' history the sheets keep; <see cref="SequelHistory.All"/> for all of it.</summary>
     public int History { get; init; } = SequelHistory.Kept;
@@ -137,7 +134,7 @@ internal static class CampaignArguments
     internal const string AsMessage = "--as must be lowercase letters, digits and hyphens, starting with a letter or digit";
 
     /// <summary>The options that take no value.</summary>
-    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample", "--play-logs", "--gaps", "--split", "--text"];
+    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample", "--play-logs", "--gaps", "--text"];
 
     /// <summary>The options each verb accepts.</summary>
     static string[] OptionsOf(string verb) => verb switch
@@ -150,7 +147,7 @@ internal static class CampaignArguments
         Compare => ["--help", "--with", "--all"],
         Restore => ["--help", "--from", "--yes"],
         Close => ["--help", "--yes"],
-        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--backup", "--place", "--gaps", "--text", "--carry", "--split", "--history"],
+        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--backup", "--place", "--gaps", "--text", "--carry", "--history"],
         _ => ["--help"],
     };
 
@@ -259,7 +256,7 @@ internal static class CampaignArguments
     /// <summary>
     /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c>, <c>--sample</c>,
     /// <c>--place FILE</c>, <c>--gaps</c> and <c>--history all|N</c>; <c>--all</c> only with <c>--list</c> or <c>--gaps</c>, and <c>--text</c> in its place with <c>--gaps</c>; <c>--round N</c>, N of 1
-    /// or more, only with <c>--sample</c>; <c>--backup FILE</c>, <c>--carry NAMES</c> and <c>--split</c> only with <c>--start</c>, which takes
+    /// or more, only with <c>--sample</c>; <c>--backup FILE</c> and <c>--carry NAMES</c> only with <c>--start</c>, which takes
     /// <c>--history</c> too.
     /// </summary>
     /// <param name="name">The sequel's name.</param>
@@ -286,10 +283,6 @@ internal static class CampaignArguments
             throw Argparse.Usage("argument --backup: only with --start");
         if (carry is not null && form != SequelForm.Start)
             throw Argparse.Usage("argument --carry: only with --start");
-        if (flags.Contains("--split") && form != SequelForm.Start)
-            throw Argparse.Usage("argument --split: only with --start");
-        if (flags.Contains("--split") && carry is null)
-            throw Argparse.Usage("argument --split: give --carry too, with everyone the story goes on with");
         string[]? carried = carry?.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (carried is [])
             throw Argparse.Usage("argument --carry: give the characters' names, separated by ;");
@@ -306,7 +299,7 @@ internal static class CampaignArguments
             if (!int.TryParse(round, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out number) || number < 1)
                 throw Argparse.Usage($"argument --round: must be a whole number of 1 or more, not {Maps.Py.Repr(round)}");
         }
-        return new SequelRequest(name, form, flags.Contains("--all"), number, backup, place) { Text = flags.Contains("--text"), Carry = carried, Split = flags.Contains("--split"), History = kept };
+        return new SequelRequest(name, form, flags.Contains("--all"), number, backup, place) { Text = flags.Contains("--text"), Carry = carried, History = kept };
     }
 
     /// <summary>What <c>--help</c> does: null, which means "print the help text". A value written after "=" is an error, as in argparse.</summary>

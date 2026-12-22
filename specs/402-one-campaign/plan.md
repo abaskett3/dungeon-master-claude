@@ -21,7 +21,7 @@ A campaign goes on as long as its story does (Core 2), and no fact leaves the re
   Of the entries the second rule lets go, 17 of 19 have a sentence with under three quarters of its words in any one line, so facts go with them. In the longest campaign, 11 of the 17 slips that cite a scene cite one 11 or more sessions older.
 - **How long a campaign lasts:** campaign 4's resume grows about 3.4k a session with everything kept: 1.4k history, 1.0k canon, 1.1k other records, places and minor rows. It passes 300k in about 30 sessions and 500k in about 90. At 650k (unverified: 1M less the kit and a long session of play) it is full, in about 130. The second rule adds about 6 sessions.
 
-So nothing leaves. The question is in front of the maintainer on a card, with the other two rules as options.
+So nothing leaves. The maintainer chose it on 2026-12-22 ("Keep all of it") from a card with the strict check and the loose one as the other options.
 
 ## Changes
 
@@ -46,8 +46,8 @@ So nothing leaves. The question is in front of the maintainer on a card, with th
 
 ## Cost
 
-- `kit/dm-rules.md`: 0 bytes. Full save: about 1,900 bytes less. Close: about 1,600 less. New campaign: about 900 less. Resume: about 0.
-- Resume of campaign 4: about 1k more for its 5 archived entries, and up to 13k for its canon archive, once. Then about 1.0k a session where the limit held canon.
+- `kit/dm-rules.md`: 0 bytes. Full save: 1,482 bytes less. Close: 1,424 less. New campaign: 529 less. Resume: 62 less.
+- Resume of campaign 4: 1.4k more for its 5 archived entries, and up to 13k for its canon archive, once. Then about 1.0k a session where the limit held canon.
 
 ## Tests
 
@@ -59,7 +59,7 @@ So nothing leaves. The question is in front of the maintainer on a card, with th
 
 ## Decisions taken
 
-- **History stays,** for the reason in the table; it replaces the checked move the maintainer approved, and waits for the answer on the card.
+- **History stays,** for the reason in the table. It replaces the checked move the maintainer had approved.
 - **Lines canon's limit archived come back once,** read by DMC, because the archive is where one slip's fact was. The maintainer can strike that step.
 - **500k for the notice:** about 40 sessions before campaign 4 would be full.
 

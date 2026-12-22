@@ -53,6 +53,7 @@ internal static partial class MigrationChecks
         ["pronouns-filled"] = PronounsFilled,
         ["promises-in-place"] = PromisesInPlace,
         ["world-carried"] = WorldCarried,
+        ["canon-stays-whole"] = CanonStaysWhole,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -698,6 +699,17 @@ internal static partial class MigrationChecks
     {
         var found = CarryOver.Find(input.New);
         return [.. found.Problems, .. found.Open.Select(g => g.Line)];
+    }
+
+    /// <summary>
+    /// <c>canon-stays-whole</c> (migration 021, plan 402): <c>story/canon.md</c>, above its first section, no longer says that
+    /// a full save moves lines out of it. A campaign with no canon passes.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> CanonStaysWhole(CheckInput input)
+    {
+        if (input.New.TryGetValue(Canon, out string? canon) && canon.Split("\n## ")[0].Contains("The full save moves subjects", StringComparison.OrdinalIgnoreCase))
+            yield return $"{Canon}'s opening still says a full save moves lines out of it";
     }
 
     /// <summary>

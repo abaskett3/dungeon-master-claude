@@ -51,12 +51,6 @@ internal sealed partial class SceneLinks(IReadOnlyList<string> campaigns, Func<s
         return known;
     }
 
-    /// <summary>The first scene of a text that names no campaign and a session the closed campaign never had, such as the <c>s20</c> of <c>by s20</c>; null for none.</summary>
-    /// <param name="text">The text.</param>
-    /// <param name="closed">The closed campaign.</param>
-    public string? Unplayed(string text, string closed) => SequelDigest.SceneInText().Matches(text)
-        .FirstOrDefault(m => !SessionsOf(closed).Contains(m.Groups[1].Value) && !campaigns.Any(c => SequelDigest.EndsWithCampaign(text[..m.Index], c)))?.Value;
-
     /// <summary>A source with its campaign's name; one that names a campaign, the player's own words, <c>setup</c> and <c>inference</c> stay as they are.</summary>
     /// <param name="source">The source.</param>
     /// <param name="closed">The campaign it comes from.</param>

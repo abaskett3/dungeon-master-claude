@@ -130,7 +130,7 @@ The hook prints a promise once a session part, when someone or something in its 
 
 ## A sheet's archive and the minor table
 
-The older history the full save, or the start of a sequel, moves off a sheet is the person's archive, `records/<name>-history.json`, which
+The older history the start of a sequel moves off a carried sheet is the person's archive, `records/<name>-history.json`, which
 `dmc records show <campaign> <name> --history` prints as the `-history.md` file it replaces. The resume never reads
 it; `dmc recall` searches it, and `dmc campaign sequel <campaign> --history all` puts it all back. Each line is one list entry, its list the section it came from:
 

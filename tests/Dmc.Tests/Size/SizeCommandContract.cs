@@ -67,7 +67,7 @@ public abstract class SizeCommandContract
         string total = lines.Single(l => l.TrimStart().StartsWith("total ", StringComparison.Ordinal));
         StringAssert.Matches(total, new System.Text.RegularExpressions.Regex(@"^  total +[0-9.]+k?   to read, with [0-9]+ Read calls?; DMC's own replies are not counted$"),
             "the total is the Read cost, and says what it leaves out (spec 021 FR-006)");
-        Assert.IsTrue(lines.Any(l => l.Contains("story/canon.md") && l.Contains("limit 30.4k") && l.Contains("read whole")));
+        Assert.IsTrue(lines.Any(l => l.Contains("story/canon.md") && !l.Contains("limit") && l.Contains("read whole")));
         Assert.AreEqual("  nothing to flag", lines[^1]);
         Assert.DoesNotContain("\r", result.Stdout, "output is LF on every system");
     }
@@ -295,12 +295,12 @@ public abstract class SizeCommandContract
     }
 
     [TestMethod]
-    public void TheCheckFormPrintsOneLinePerFlagCanonFirstAndExitsZero()
+    public void TheCheckFormPrintsOneLinePerFlagInOrderAndExitsZero()
     {
         Arrange(() =>
         {
             Write(_root, "game-state.md", GameState([]) + Filler(TokenSizes.Chars(Budgets.GameState)));
-            Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- one\n\n## Timeline\n\n" + Filler(TokenSizes.Chars(Budgets.CanonLimit) + 400));
+            Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- one\n\n## Timeline\n\n" + Filler(TokenSizes.Chars(40_000)) + new string('b', 500) + "\n");
         });
         var result = Size("--check", "--folder", _root, Name);
 
@@ -308,8 +308,8 @@ public abstract class SizeCommandContract
         Assert.AreEqual("", result.Stderr);
         CollectionAssert.AreEqual(new[]
         {
-            "story/canon.md 30.6k is over its 30.4k limit: a full save archives it down to 25.6k (move about 5k)",
             "game-state.md 6.6k is over its 6.4k budget",
+            "story/canon.md: 1 line over 400 characters",
         }, result.StdoutLines);
     }
 
@@ -317,13 +317,13 @@ public abstract class SizeCommandContract
     [TestMethod]
     public void TheFullReportShowsCanonReadWholeInPartsAndListsItsSections()
     {
-        Arrange(() => Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- one\n\n## Timeline\n\n" + Filler(TokenSizes.Chars(Budgets.CanonLimit) + 400)));
+        Arrange(() => Write(_root, "story/canon.md", "# Canon\n\n## Rulings\n\n- one\n\n## Timeline\n\n" + Filler(TokenSizes.Chars(30_400) + 400)));
         string[] lines = Size().StdoutLines;
         int canon = Array.FindIndex(lines, l => l.TrimStart().StartsWith("story/canon.md", StringComparison.Ordinal));
         StringAssert.Contains(lines[canon], "read whole, in 2 parts", "plan 381: canon is read whole at any size");
         Assert.DoesNotContain("is not counted", string.Join("\n", lines));
         string sections = lines.Single(l => l.StartsWith("  story/canon.md: ", StringComparison.Ordinal));
-        StringAssert.StartsWith(sections, "  story/canon.md: Timeline 30.6k", "canon's own sections are listed when it is over its limit, the archive step's guide");
+        StringAssert.StartsWith(sections, "  story/canon.md: Timeline 30.6k", "canon's own sections are listed");
     }
 
     [TestMethod]

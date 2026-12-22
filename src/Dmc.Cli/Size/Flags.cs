@@ -2,16 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace Dmc.Size;
 
-/// <summary>The kinds of flag, in the order their lines are printed: the resume as a whole, then canon over its limit first.</summary>
+/// <summary>The kinds of flag, in the order their lines are printed, the resume as a whole first.</summary>
 internal enum FlagKind
 {
-    /// <summary>The whole resume is at or over <see cref="Budgets.ResumeSplit"/> (<see cref="Flags.Split"/>).</summary>
-    SplitDue,
+    /// <summary>The whole resume is at or over <see cref="Budgets.ResumeLarge"/> (<see cref="Flags.Large"/>).</summary>
+    ResumeLarge,
 
-    /// <summary>Canon is at or over <see cref="Budgets.CanonLimit"/>, so the full save archives it.</summary>
-    CanonOverLimit,
-
-    /// <summary>The part read is near the Read tool's cap for one call (<see cref="Flags.IsNearCap"/>; canon is left out, spec 021 research R5).</summary>
+    /// <summary>The part read is near the Read tool's cap for one call (<see cref="Flags.IsNearCap"/>; canon and the person files are left out).</summary>
     NearCap,
 
     /// <summary>A file the full save trims is over its budget.</summary>
@@ -76,17 +73,13 @@ internal static partial class Flags
     private static partial Regex LastPlayedLine();
 
     /// <summary>
-    /// The one flag on the resume as a whole (plan 399): at <see cref="Budgets.ResumeSplit"/> the full save offers the player
-    /// to go on in a new campaign; within <see cref="Budgets.SplitSessions"/> sessions of the campaign's start a split would
-    /// not help, and the line says that instead. Null under the mark.
+    /// The one flag on the resume as a whole (plan 402): at <see cref="Budgets.ResumeLarge"/> the full save tells the player
+    /// that one conversation will not hold this campaign forever. Nothing is trimmed for it. Null under the mark.
     /// </summary>
     /// <param name="total">What the resume reads (<see cref="SizeResult.Total"/>).</param>
-    /// <param name="sessions">The campaign's session logs.</param>
-    public static Flag? Split(long total, int sessions) => total < Budgets.ResumeSplit ? null
-        : new Flag(FlagKind.SplitDue, "", $"split due: a resume reads {Fmt(total)} tokens, at or over the {Fmt(Budgets.ResumeSplit)} mark, "
-            + (sessions >= Budgets.SplitSessions ? "so offer the player a split (dmc-close-campaign § A split)"
-                : $"after {Count(sessions, "session")}: a split would not help, so record it with dmc-record-feedback for the toolkit's maintainer")
-            + " " + NotTheSaves, false);
+    public static Flag? Large(long total) => total < Budgets.ResumeLarge ? null
+        : new Flag(FlagKind.ResumeLarge, "", $"resume large: a resume reads {Fmt(total)} tokens, at or over the {Fmt(Budgets.ResumeLarge)} mark, "
+            + $"so tell the player this story should reach its end before the campaign no longer fits one conversation, and that a sequel starts small {NotTheSaves}", false);
 
     /// <summary>Every flag of a read set, in <see cref="FlagKind"/> order, then the read set's order.</summary>
     /// <param name="parts">The read set, measured.</param>
@@ -96,11 +89,6 @@ internal static partial class Flags
         foreach (var part in parts.Where(p => p.State == EntryState.Measured))
         {
             bool trimmed = part.Budget != BudgetKind.None;
-            if (part.Budget == BudgetKind.Canon && part.FileTokens >= Budgets.CanonLimit)
-                flags.Add(new Flag(FlagKind.CanonOverLimit, part.Path,
-                    $"{part.Path} {Fmt(part.FileTokens)} is over its {Fmt(Budgets.CanonLimit)} limit: "
-                    + $"a full save archives it down to {Fmt(Budgets.CanonArchiveMark)} (move about {Fmt(part.FileTokens - Budgets.CanonArchiveMark)})", true));
-
             // Only a file the resume reads can be cut short at resume; one outside the total (legacy.md) has its budget flag.
             if (part.InTotal && IsNearCap(part))
                 flags.Add(new Flag(FlagKind.NearCap, part.Path,
@@ -173,16 +161,14 @@ internal static partial class Flags
 
     /// <summary>
     /// Whether a part read is near the Read tool's cap: its Read cost (<see cref="Part.ReadCost"/>) at or over
-    /// <see cref="Budgets.NearCapTokens"/>, or the lines the resume reads (<see cref="Part.ReadLineCount"/>: a sheet's whole
-    /// file since plan 381, a record's JSON) at or over <see cref="Budgets.NearCapLines"/>. Canon is left
-    /// out: within its limit it is read whole, in parts by line range when the Read tool says it is too large
-    /// (<c>dmc-resume-campaign</c> step 7), and a flag would send the full save to trim it below its limit; over its limit
-    /// it has the archive flag (spec 021 research R5). The minor table is left out too (plan 399): one row a line, so it reads
-    /// in parts, and nothing trims it. The flag and the full report's note both use this.
+    /// <see cref="Budgets.NearCapTokens"/>, or the lines the resume reads (<see cref="Part.ReadLineCount"/>) at or over
+    /// <see cref="Budgets.NearCapLines"/>. Canon and the person files (<see cref="ReadSet.IsPersonFile"/>) are left out: the
+    /// resume reads them in parts by line range at any size (<c>dmc-resume-campaign</c> steps 5 and 7), and nothing leaves them
+    /// to save room (plan 402), so a flag would ask for what no save may do. The flag and the full report's note both use this.
     /// </summary>
     /// <param name="part">A measured part.</param>
     internal static bool IsNearCap(Part part) =>
-        part.Budget != BudgetKind.Canon && part.Path != PersonRecords.MinorTable.Label
+        part.Budget != BudgetKind.Canon && !ReadSet.IsPersonFile(part.Path)
         && (part.ReadCost >= Budgets.NearCapTokens || part.ReadLineCount >= Budgets.NearCapLines);
 
     /// <summary>

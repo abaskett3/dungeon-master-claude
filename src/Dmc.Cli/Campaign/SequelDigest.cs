@@ -246,18 +246,17 @@ internal static partial class SequelDigest
     /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
     /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>) and its
     /// ledger of open-ended promises likewise (<see cref="CopyPromises"/>), and each place record the sequel lacks
-    /// (<see cref="CopyPlaces"/>); then the carried characters' records, the secrets and, for a split, the running state
+    /// (<see cref="CopyPlaces"/>); then the carried characters' records and the secrets
     /// (<see cref="SequelCarry"/>, plan 399); then returns the started line, the parts plan and a line for each copy.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
     /// <param name="backup">Where the player says the closing backup is (<c>--backup</c>, spec 062); null when not given.</param>
     /// <param name="carry">The characters to carry over (<c>--carry</c>), written on the index's Carried line; null to keep that line.</param>
-    /// <param name="split">Whether the story goes on where the closed campaign stopped (<c>--split</c>).</param>
     /// <param name="history">How many sessions' history the carried sheets keep (<c>--history</c>).</param>
     /// <returns>The lines; only the <c>ask:</c> line when the closing backup is missing and <paramref name="backup"/> is null.</returns>
     /// <exception cref="DmcException">A refusal of <see cref="Open"/>, or the digest's folder holds another campaign's digest.</exception>
-    public static List<string> Start(string root, string sequel, string? backup = null, IReadOnlyList<string>? carry = null, bool split = false, int history = SequelHistory.Kept)
+    public static List<string> Start(string root, string sequel, string? backup = null, IReadOnlyList<string>? carry = null, int history = SequelHistory.Kept)
     {
         if (Find(root, sequel, backup, out string? ask, mayAsk: true) is not { } source)
             return [ask!];
@@ -304,11 +303,9 @@ internal static partial class SequelDigest
         if (CopyPromises(source, links) is { } promises)
             output.Add(promises);
         output.AddRange(CopyPlaces(source, links));
-        var files = new SequelCarry(root, source, links);
+        var files = new SequelCarry(source, links);
         output.AddRange(files.Records(people, history));
         output.AddRange(files.Ledgers());
-        if (split)
-            output.AddRange(files.State());
         return output;
     }
 

@@ -37,7 +37,7 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign close NAME [--yes]
        dmc campaign links [NAME]
        dmc campaign check [NAME]
-       dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES [--split]] [--history all|N]
+       dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES] [--history all|N]
        dmc campaign sequel NAME --list [--all]
        dmc campaign sequel NAME --check
        dmc campaign sequel NAME --sample [--round N]
@@ -123,8 +123,6 @@ closed campaign it continues.
   --text        sequel --gaps: print the digest lines themselves, whole, for as many as fit; place or settle those, then run
                 it again for the next
   --carry       sequel --start: the characters who carry over, "Name; Name", as the closed campaign titles their sheets
-  --split       sequel --start: the story goes on where the closed campaign stopped, so its game state, DM notes, module
-                progress, calendar and the map on screen are copied too
   --history     sequel: how many sessions' dated history the sheets keep, or all; with --start, for the characters it
                 copies (default 10)
   --round       sequel --sample: the round to draw, 1 or more (default 1); a new round is a new draw
@@ -455,7 +453,7 @@ A published module is not exported; ingest it again from your own copy.
         switch (request.Form)
         {
             case SequelForm.Start:
-                lines = SequelDigest.Start(root, request.Name, request.Backup, request.Carry, request.Split, request.History);
+                lines = SequelDigest.Start(root, request.Name, request.Backup, request.Carry, request.History);
                 break;
             case SequelForm.List:
                 lines = SequelDigest.List(root, request.Name, request.All);

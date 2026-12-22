@@ -110,7 +110,7 @@ adventures/<campaign>/
   story/
     summary.md           the story so far, compressed
     canon.md             every established fact: names, places, prices, rulings
-    canon-archive.md     facts that can no longer come up, searched when needed
+    canon-archive.md     facts moved out by older versions, searched when needed
     dm-notes.md          DMC's secret plans  (SPOILERS - do not read)
     dm-notes-archive.md  DMC's closed threads  (SPOILERS)
     sessions/            scene-by-scene record of each session

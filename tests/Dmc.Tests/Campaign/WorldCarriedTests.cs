@@ -8,7 +8,7 @@ namespace Dmc.Tests.Campaign;
 
 /// <summary>
 /// What plan 399 (issue #405) adds to <c>dmc campaign sequel</c>: <c>--gaps</c> and its line in <c>--check</c>; the kinds of
-/// <c>--place</c> that write to the sequel's own files; what <c>--start</c> copies with <c>--carry</c> and <c>--split</c>; and
+/// <c>--place</c> that write to the sequel's own files; what <c>--start</c> copies with <c>--carry</c>; and
 /// <c>--history</c>, out and back. Run in this process on the sequel fixture of spec 011.
 /// </summary>
 [TestClass]
@@ -284,7 +284,7 @@ public sealed class WorldCarriedTests
         StringAssert.StartsWith(Passes("--gaps", "--text").Single(), "digests/settled.tsv line 1: give a kind");
     }
 
-    // ---------- --start --carry and --split ----------
+    // ---------- --start --carry ----------
 
     /// <summary>Gives the closed campaign records for Rook, with an archive, two secrets and a settled gap, in place of Rook's Markdown sheet.</summary>
     /// <param name="closed">The closed campaign's folder.</param>
@@ -354,43 +354,6 @@ public sealed class WorldCarriedTests
         Assert.AreEqual(1, result.ExitCode, result.ToString());
         StringAssert.StartsWith(result.Stderr, "dmc campaign: grey-tarn has no sheet titled Marta Greel: --carry takes ");
         CollectionAssert.AreEqual(before, Snapshot());
-    }
-
-    /// <summary>
-    /// <c>--split</c> copies the running state over the untouched templates, at session 1 with no full save, its scenes linked
-    /// but those in a template's comment, and names each clock set on a session never played; a file already filled stays.
-    /// </summary>
-    [TestMethod]
-    public void SplitCopiesTheRunningState()
-    {
-        const string Notes = "# DM notes\n\n<!-- Give each next move\na session (`by s2`). -->\n\n- Marta tells the watch by s5; she knows since s2.1.\n- The bell rings (s1.1).\n- Stage two: current since s2, about 4 sessions.\n";
-        WriteSequel(_root, beforeClose: closed =>
-        {
-            Recorded(closed);
-            File.WriteAllText(Path.Combine(closed, "game-state.md"), "# Game state\n\n- **Current session**: 3 <!-- the number only -->\n- **Last full save**: 2026-01-01 10:00, session 3, through scene 1 <!-- when -->\n\n- Rook's arm is broken (s2.3).\n");
-            File.WriteAllText(Path.Combine(closed, "story", "dm-notes.md"), Notes);
-            Directory.CreateDirectory(Path.Combine(closed, "maps"));
-            File.WriteAllText(Path.Combine(closed, "maps", "live.json"), "{}");
-        });
-        foreach (string file in new[] { "game-state.md", "story/dm-notes.md" })
-        {
-            string template = Path.Combine(_root.Folder, "templates", "campaign", file);
-            Directory.CreateDirectory(Path.GetDirectoryName(template)!);
-            File.WriteAllText(template, "# A template\r\n");
-            _root.Write(file, "# A template\n", SequelName);
-        }
-        _root.Write("module-progress.md", "# Another module\n", SequelName);
-        string[] lines = Passes("--start", "--carry", "Rook", "--split");
-        CollectionAssert.IsSubsetOf(new[]
-        {
-            "copied grey-tarn's game-state.md to ember-gate", "copied grey-tarn's story/dm-notes.md to ember-gate", "module-progress.md exists in ember-gate: left as it is",
-            "copied grey-tarn's maps/live.json to ember-gate", "restate: story/dm-notes.md:6 names s5, a session grey-tarn never played",
-            "restate: story/dm-notes.md:8 says current since s2, a session of grey-tarn",
-        }, lines, string.Join("\n", lines));
-        Assert.AreEqual(2, lines.Count(l => l.StartsWith("restate:", StringComparison.Ordinal)));
-        Assert.AreEqual("# Game state\n\n- **Current session**: 1 <!-- the number only -->\n- **Last full save**: never <!-- when -->\n\n- Rook's arm is broken (grey-tarn s2.3).\n", _root.Read("game-state.md", SequelName));
-        Assert.AreEqual(Notes.Replace("since s2.1", "since grey-tarn s2.1", StringComparison.Ordinal).Replace("(s1.1)", "(grey-tarn s1.1)", StringComparison.Ordinal).Replace("since s2,", "since grey-tarn s2,", StringComparison.Ordinal), _root.Read("story/dm-notes.md", SequelName));
-        Assert.AreEqual("# Another module\n", _root.Read("module-progress.md", SequelName));
     }
 
     // ---------- --history ----------

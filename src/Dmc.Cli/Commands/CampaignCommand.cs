@@ -37,11 +37,13 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign close NAME [--yes]
        dmc campaign links [NAME]
        dmc campaign check [NAME]
-       dmc campaign sequel NAME --start [--backup FILE]
+       dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES [--split]] [--history all|N]
        dmc campaign sequel NAME --list [--all]
        dmc campaign sequel NAME --check
        dmc campaign sequel NAME --sample [--round N]
        dmc campaign sequel NAME --place FILE
+       dmc campaign sequel NAME --gaps [--all]
+       dmc campaign sequel NAME --history all|N
 
 Moves a whole campaign in and out of one ZIP file: a backup, a copy under another name, or a move to another computer.
 Brings a campaign's files up to the kit's standard with DMC, safely: a backup first, a check that nothing was lost, and
@@ -84,13 +86,19 @@ closed campaign it continues.
             never a reason. Logs from before Beat lines are not judged on beats. Writes nothing.
   sequel    the exact parts of importing the closed campaign NAME's Continues line names into NAME, checked against its
             closing backup. --start writes adventures/NAME/digests/<closed>/ with its index and scene spine, copies the
-            digests the closed campaign holds, gives NAME its minor NPCs, promises and place records, and prints the
-            parts to give DMC's subagents. --list prints the lines of the closed campaign not yet in the digest or its
+            digests the closed campaign holds, gives NAME its minor NPCs, promises, secrets, place records and the
+            records of the characters --carry names, and prints the parts to give DMC's subagents. --list prints the lines of the closed campaign not yet in the digest or its
             accounting.tsv. --check proves the digest: every line accounted, the copies unchanged, each file under the
-            read limit, each subject heading once. --sample draws the facts and people of the sample test. --place
+            read limit, each subject heading once, and nothing on the --gaps list. --sample draws the facts and people of the sample test. --place
             copies the lines FILE names into the digest, word for word from the closing backup, each under its subject,
             moving whole subjects to keep each file under the read limit; it refuses the whole file, writing nothing,
-            if any line is wrong. Only --start and --place write, and never to the closed campaign. When the closing
+            if any line is wrong. Lines of kind here, met and knows go into NAME's own places and records instead, which
+            every resume reads. --gaps lists what those files leave out of the earlier campaigns: a place seen in 3 or
+            more sessions with no record (no-place), a person whose row says only when they were met (thin-row), two
+            people often together whose files never name each other (no-link), each with the digest lines that say it.
+            --history moves the sheets' dated history to each person's archive, which no resume reads, except the last N
+            sessions' (counted over the whole story); --history all puts every entry back, at any time. Only --start,
+            --place and --history write, and never to the closed campaign. When the closing
             backup is not found, --start asks where it is; --backup FILE gives it, and it is copied in.
 
   NAME          a folder under adventures/ (standard, links, check: default the active campaign)
@@ -109,13 +117,20 @@ closed campaign it continues.
   --list        verify, sequel: print what is still to account for, and write nothing
   --with        compare: the export to compare with, a file in exports/backups/NAME/ or a path (default: a closed
                 campaign's closing backup, in exports/backups/ or exports/; else the latest backup)
-  --all         verify, sequel --list: print every unaccounted line, not the first 40; compare: every difference
-  --start, --check, --sample
-                sequel: start the digest, check it, or draw the sample test
+  --all         verify, sequel --list and --gaps: print every line, not the first 40; compare: every difference
+  --start, --check, --sample, --gaps
+                sequel: start the digest, check it, draw the sample test, or list what was left behind
+  --carry       sequel --start: the characters who carry over, "Name; Name", as the closed campaign titles their sheets
+  --split       sequel --start: the story goes on where the closed campaign stopped, so its game state, DM notes, module
+                progress, calendar and the map on screen are copied too
+  --history     sequel: how many sessions' dated history the sheets keep, or all; with --start, for the characters it
+                copies (default 10)
   --round       sequel --sample: the round to draw, 1 or more (default 1); a new round is a new draw
   --place       sequel: the placement file, relative to adventures/NAME/ (import/part-N.tsv). One line each, tab-separated:
                 path:N or path:N-M (closing backup line numbers) or text; a kind (people, places, factions, items,
                 world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last.
+                For NAME's own files: an address there or in digests/<campaign>/<file>.md; here, met or knows; the
+                place or person; and, to copy part of the line, those words exactly
                 The full format: .docs/dmc-reference.md in the DMC repository, § A sequel's import
   --from        restore: the backup to restore (default: the one of the unfinished migration, else the latest)
   --yes         restore, close: do it; without it nothing changes
@@ -438,7 +453,7 @@ A published module is not exported; ingest it again from your own copy.
         switch (request.Form)
         {
             case SequelForm.Start:
-                lines = SequelDigest.Start(root, request.Name, request.Backup);
+                lines = SequelDigest.Start(root, request.Name, request.Backup, request.Carry, request.Split, request.History);
                 break;
             case SequelForm.List:
                 lines = SequelDigest.List(root, request.Name, request.All);
@@ -448,6 +463,12 @@ A published module is not exported; ingest it again from your own copy.
                 break;
             case SequelForm.Place:
                 (lines, failure) = SequelPlacement.Place(root, request.Name, request.File!);
+                break;
+            case SequelForm.History:
+                lines = SequelHistory.Run(root, request.Name, request.History);
+                break;
+            case SequelForm.Gaps:
+                lines = SequelDigest.Gaps(root, request.Name, request.All);
                 break;
             default:
                 lines = SampleDraw.Run(root, request.Name, request.Round);

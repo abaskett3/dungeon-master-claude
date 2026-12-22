@@ -1,6 +1,6 @@
 ---
 name: dmc-close-campaign
-description: Close a finished campaign for good, on the player's word. Suggest it only when the main story or its last open thread ends.
+description: Close a finished campaign for good, on the player's word, or split a long one, closing it to go on in a new campaign from the same moment. Suggest a close only when the main story or its last open thread ends, and a split only when the full save says one is due.
 ---
 
 # Close a campaign
@@ -54,6 +54,20 @@ which step failed, that the campaign is still open, and that the close can be ru
 by hand`, name those files to the player and say the close can be run again once they have deleted them. On anything
 else, say it in a line and stop. Running it again means steps 1 and 2 again, then straight to this step if
 `story/summary.md` already has § How it ended and every secret has its outcome.
+
+## A split
+
+A campaign of any kind can grow until each resume reads too much. A split closes it and goes on in a new campaign from
+the same moment, whose resume starts small. Offer it, out of character, when the full save's `dmc size --check` says
+`split due`: now, or at the end of the chapter the player is in. Say that the old campaign stays whole and searchable but
+closed for good, that the import takes an hour or more, and that the new one opens in the same scene. On no, change
+nothing; the next save offers it again. On yes, follow this skill with these differences:
+
+- **Section 2** asks once whether to split; an open scene goes on in the new campaign.
+- **Section 3, step 5**: keep the Arc plan, antagonists, clocks and Opposition table whole, and end a secret still in play
+  with `open`. **Step 6**: § How it ended says where the story stopped: the moment, and what each open thread waits for.
+- **Section 5**: the story is not over. Tell the player to type `/clear`, then `/dmc-new-campaign` and "split from
+  <campaign>" (its § 1c), and, when that is done, `/clear` and `/dmc-resume-campaign`.
 
 ## 5. Report
 

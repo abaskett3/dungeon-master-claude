@@ -12,7 +12,8 @@ namespace Dmc.Campaign;
 /// placement a line: <c>&lt;path&gt;:&lt;n&gt;[-&lt;m&gt;]</c> (an accounted source of the closed campaign, in the closing
 /// backup's line numbers) or <c>text</c>; then a kind (<c>people</c>, <c>places</c>, <c>factions</c>, <c>items</c>,
 /// <c>world</c>, <c>secrets</c>) and the subject's heading; for <c>text</c>, the line to write; and, for <c>secrets</c> only,
-/// the outcome, written after the line as <c> Outcome: &lt;o&gt;</c>. Blank lines and lines starting with <c>#</c> are skipped.
+/// the outcome, written after the line as <c> Outcome: &lt;o&gt;</c>. Three more kinds write to the sequel's own files
+/// (<see cref="LivePlacement"/>, plan 399). Blank lines and lines starting with <c>#</c> are skipped.
 /// </summary>
 /// <remarks>
 /// Every line is checked first; a bad one is refused with its reason and nothing is written. Then each unit goes at the end
@@ -24,8 +25,8 @@ namespace Dmc.Campaign;
 /// </remarks>
 internal static partial class SequelPlacement
 {
-    /// <summary>The kinds a placement may name: the subject kinds, then the secrets.</summary>
-    public static readonly string[] PlaceKinds = [.. SequelDigest.Kinds, Secrets];
+    /// <summary>The kinds a placement may name: the subject kinds, the secrets, then the kinds of the sequel's own files.</summary>
+    public static readonly string[] PlaceKinds = [.. SequelDigest.Kinds, Secrets, .. LivePlacement.Kinds];
 
     /// <summary>The secrets' kind, whose lines carry an outcome.</summary>
     const string Secrets = "secrets";
@@ -120,7 +121,8 @@ internal static partial class SequelPlacement
     }
 
     /// <summary>
-    /// Runs <c>--place</c>: checks every line of the file, then places them and writes the files that changed.
+    /// Runs <c>--place</c>: checks every line of the file, then places them and writes the files that changed. A file whose
+    /// lines all copy from a digest into the sequel's own files needs no closing backup, so an open campaign can take them.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -129,15 +131,26 @@ internal static partial class SequelPlacement
     /// <exception cref="DmcException">A refusal of <see cref="SequelDigest.Open"/>; the digest has no index; the file is missing.</exception>
     public static (List<string> Lines, string? Failure) Place(string root, string sequel, string file)
     {
-        var source = SequelDigest.Open(root, sequel);
-        ClosedCampaign.Refuse(root, source.SequelFolder);
-        if (!File.Exists(Path.Combine(source.DigestFolder, SequelDigest.IndexFile)))
-            throw new DmcException($"{source.DigestLabel}{SequelDigest.IndexFile} is missing (dmc campaign sequel {source.Sequel} --start writes it)");
-        string path = Path.Combine(source.SequelFolder, file);
-        if (!File.Exists(path))
-            throw new DmcException($"no placement file {file} in adventures/{source.Sequel}/");
+        string adventures = Path.Combine(root, "adventures");
+        string name = CampaignExporter.FindCampaign(adventures, sequel);
+        string folder = Path.Combine(adventures, name);
+        string path = Path.Combine(folder, file);
+        string? text = File.Exists(path) ? SequelDigest.Text(File.ReadAllBytes(path)) : null;
+        ClosedSource? source = null;
+        if (text is null || !Lines(text).All(l => LivePlacement.IsFromDigest(l.Text)))
+        {
+            source = SequelDigest.Open(root, sequel);
+            if (!File.Exists(Path.Combine(source.DigestFolder, SequelDigest.IndexFile)))
+                throw new DmcException($"{source.DigestLabel}{SequelDigest.IndexFile} is missing (dmc campaign sequel {source.Sequel} --start writes it)");
+        }
+        ClosedCampaign.Refuse(root, folder);
+        if (text is null)
+            throw new DmcException($"no placement file {file} in adventures/{name}/");
 
-        var (placements, refusals) = Read(source, SequelDigest.Text(File.ReadAllBytes(path)));
+        var live = new LivePlacement(root, name, folder, source);
+        var (placements, refusals) = Read(source, live, text);
+        if (refusals.Count == 0)
+            refusals = live.Prepare();
         if (refusals.Count > 0)
         {
             var lines = refusals.Take(Cap).ToList();
@@ -145,40 +158,55 @@ internal static partial class SequelPlacement
                 lines.Add(string.Create(CultureInfo.InvariantCulture, $"(+{refusals.Count - Cap} more)"));
             return (lines, refusals.Count == 1 ? "1 line" : string.Create(CultureInfo.InvariantCulture, $"{refusals.Count} lines"));
         }
-        return (Apply(source, placements), null);
+        return ([.. placements.Count > 0 || live.IsEmpty ? Apply(source!, placements) : [], .. live.Write()], null);
+    }
+
+    /// <summary>The lines of a placement file that name something to place, with their numbers: not a blank one, nor one that opens with <c>#</c>.</summary>
+    /// <param name="text">The file's text.</param>
+    static IEnumerable<(int Number, string Text)> Lines(string text) =>
+        text.Split('\n').Select((l, i) => (Number: i + 1, Text: l.TrimEnd('\r'))).Where(l => l.Text.Trim().Length > 0 && !l.Text.StartsWith('#'));
+
+    /// <summary>An address of the placement file, <c>path:N</c> or <c>path:N-M</c>, its slashes forward; null when it is none.</summary>
+    /// <param name="address">The first column.</param>
+    internal static (string Path, int From, int To)? ReadAddress(string address)
+    {
+        var match = Address.Match(address);
+        return match.Success
+            && int.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int from)
+            && int.TryParse(match.Groups[3].Success ? match.Groups[3].Value : match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int to)
+            ? (match.Groups[1].Value.Replace('\\', '/'), from, to) : null;
     }
 
     /// <summary>Reads and checks the placement file: each placement, or each line's refusal.</summary>
-    /// <param name="source">The closed campaign.</param>
+    /// <param name="source">The closed campaign; null when every line copies from a digest into the sequel's own files.</param>
+    /// <param name="live">Takes the lines for the sequel's own files.</param>
     /// <param name="text">The file's text.</param>
-    static (List<Placement> Placements, List<string> Refusals) Read(ClosedSource source, string text)
+    static (List<Placement> Placements, List<string> Refusals) Read(ClosedSource? source, LivePlacement live, string text)
     {
-        var sources = SequelDigest.Sources(source.Files).ToHashSet(StringComparer.Ordinal);
+        var sources = source is null ? [] : SequelDigest.Sources(source.Files).ToHashSet(StringComparer.Ordinal);
         var cache = new Dictionary<string, (List<(int Line, string Unit, bool Heading)> Units, int Lines)>(StringComparer.Ordinal);
         var placements = new List<Placement>();
         var refusals = new List<string>();
-        string[] lines = text.Split('\n');
-        for (int i = 0; i < lines.Length; i++)
+        foreach (var (number, line) in Lines(text))
         {
-            string line = lines[i].TrimEnd('\r');
-            if (line.Trim().Length == 0 || line.StartsWith('#'))
-                continue;
-            if (Check(line, source, sources, cache, out var placement) is { } reason)
-                refusals.Add(string.Create(CultureInfo.InvariantCulture, $"refused: line {i + 1}: {reason}"));
-            else
-                placements.Add(placement!);
+            if (Check(number, line, source, live, sources, cache, out var placement) is { } reason)
+                refusals.Add(string.Create(CultureInfo.InvariantCulture, $"refused: line {number}: {reason}"));
+            else if (placement is not null)
+                placements.Add(placement);
         }
         return (placements, refusals);
     }
 
     /// <summary>Checks one line of the placement file and reads its units.</summary>
+    /// <param name="number">The line's number.</param>
     /// <param name="line">The line, without its line end.</param>
-    /// <param name="source">The closed campaign.</param>
+    /// <param name="source">The closed campaign; null when no line needs it.</param>
+    /// <param name="live">Takes a line for the sequel's own files.</param>
     /// <param name="sources">Its accounted sources.</param>
     /// <param name="cache">Each source's units and line count, read once.</param>
-    /// <param name="placement">The placement, when the line is good.</param>
+    /// <param name="placement">The placement, when the line is good; null for a line <paramref name="live"/> took.</param>
     /// <returns>Null for a good line, else the reason it is refused.</returns>
-    static string? Check(string line, ClosedSource source, HashSet<string> sources,
+    static string? Check(int number, string line, ClosedSource? source, LivePlacement live, HashSet<string> sources,
         Dictionary<string, (List<(int Line, string Unit, bool Heading)> Units, int Lines)> cache, out Placement? placement)
     {
         placement = null;
@@ -200,6 +228,8 @@ internal static partial class SequelPlacement
             return "no heading";
         if (heading.StartsWith('#'))
             return "give the heading without its #";
+        if (LivePlacement.Kinds.Contains(kind))
+            return columns.Length > 4 ? "too many columns" : live.Read(number, address, kind, heading, columns.Length > 3 ? columns[3] : null);
         if (isText && (columns.Length < 4 || ContentUnits.Normalise(columns[3]) is null))
             return "no text to write";
         if (columns.Length > outcomeAt + 1)
@@ -223,13 +253,13 @@ internal static partial class SequelPlacement
             return $"not an address: {address} (give path:N, path:N-M or text)";
         string path = match.Groups[1].Value.Replace('\\', '/');
         if (!sources.Contains(path))
-            return $"{path} is not an accounted file of {source.Name}";
+            return $"{path} is not an accounted file of {source!.Name}";
         if (!int.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int from)
             || !int.TryParse(match.Groups[3].Success ? match.Groups[3].Value : match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int to))
             return $"{address}: no such line";
         if (!cache.TryGetValue(path, out var read))
         {
-            string text = SequelDigest.Text(source.Files[path]);
+            string text = SequelDigest.Text(source!.Files[path]);
             read = (SequelDigest.SourceUnits(path, text), text.TrimEnd('\n').Split('\n').Length);
             cache[path] = read;
         }

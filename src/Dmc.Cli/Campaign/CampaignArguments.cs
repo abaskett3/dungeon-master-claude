@@ -78,18 +78,37 @@ internal enum SequelForm
     /// <summary><c>--sample</c>: the sample draw.</summary>
     Sample,
 
-    /// <summary><c>--place FILE</c>: copy the lines a part's placement file names into the digest (plan 357).</summary>
+    /// <summary><c>--place FILE</c>: copy the lines a part's placement file names into the digest (plan 357), or into the sequel's own files (plan 399).</summary>
     Place,
+
+    /// <summary><c>--gaps</c>: list what the sequel's own files leave out of the campaigns before it (plan 399).</summary>
+    Gaps,
+
+    /// <summary><c>--history all|N</c>: move the old history of the campaign's sheets to their archives, or put it back (plan 399).</summary>
+    History,
 }
 
-/// <summary><c>dmc campaign sequel NAME --start [--backup FILE]|--list [--all]|--check|--sample [--round N]|--place FILE</c> (spec 011 contracts/campaign-sequel.md; plan 357).</summary>
+/// <summary>
+/// <c>dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES] [--split] [--history all|N]|--list [--all]|--check|--sample
+/// [--round N]|--place FILE|--gaps [--all]|--history all|N</c> (spec 011 contracts/campaign-sequel.md; plans 357 and 399).
+/// </summary>
 /// <param name="Name">The sequel: a folder under <c>adventures/</c> whose Continues line names a closed campaign.</param>
 /// <param name="Form">Which form.</param>
-/// <param name="All"><c>--list</c>: print every unaccounted unit, not the first 40.</param>
+/// <param name="All"><c>--list</c>, <c>--gaps</c>: print every line, not the first 40.</param>
 /// <param name="Round"><c>--sample</c>: the round, 1 or more; 1 by default.</param>
 /// <param name="Backup">With <c>--start</c>: where the closed campaign's closing backup is, when it is not in its backups folder (spec 062); else null.</param>
 /// <param name="File"><c>--place</c>: the placement file, relative to the sequel's folder; null for the other forms.</param>
-internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round, string? Backup = null, string? File = null) : CampaignRequest;
+internal sealed record SequelRequest(string Name, SequelForm Form, bool All, int Round, string? Backup = null, string? File = null) : CampaignRequest
+{
+    /// <summary>With <c>--start</c>: the characters to carry over, as the closed campaign's sheets title them; null when not given.</summary>
+    public IReadOnlyList<string>? Carry { get; init; }
+
+    /// <summary>With <c>--start</c>: the story goes on where the closed campaign stopped, so its running state is copied too.</summary>
+    public bool Split { get; init; }
+
+    /// <summary>How many sessions' history the sheets keep; <see cref="SequelHistory.All"/> for all of it.</summary>
+    public int History { get; init; } = SequelHistory.Kept;
+}
 
 /// <summary>
 /// Reads the command line of <c>dmc campaign</c> the way <c>dmc digest</c> and <c>dmc pdf</c> do (see <see cref="Argparse"/>): an
@@ -109,13 +128,13 @@ internal static class CampaignArguments
     const string NeedVerb = "give export, import, show, standard, backups, backup, verify, compare, restore, close, links, check or sequel (try dmc campaign --help)";
 
     /// <summary>The message for a <c>sequel</c> without exactly one form (exit code 2).</summary>
-    internal const string NeedForm = "give one of --start, --list, --check, --sample or --place";
+    internal const string NeedForm = "give one of --start, --list, --check, --sample, --place, --gaps or --history";
 
     /// <summary>The message for an <c>--as</c> that is not a valid campaign name (exit code 2); <see cref="CampaignImporter"/> says the same when it is called with one.</summary>
     internal const string AsMessage = "--as must be lowercase letters, digits and hyphens, starting with a letter or digit";
 
     /// <summary>The options that take no value.</summary>
-    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample", "--play-logs"];
+    static readonly string[] Flags = ["--force", "--init", "--list", "--all", "--yes", "--start", "--check", "--sample", "--play-logs", "--gaps", "--split"];
 
     /// <summary>The options each verb accepts.</summary>
     static string[] OptionsOf(string verb) => verb switch
@@ -128,7 +147,7 @@ internal static class CampaignArguments
         Compare => ["--help", "--with", "--all"],
         Restore => ["--help", "--from", "--yes"],
         Close => ["--help", "--yes"],
-        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--backup", "--place"],
+        Sequel => ["--help", "--start", "--list", "--all", "--check", "--sample", "--round", "--backup", "--place", "--gaps", "--carry", "--split", "--history"],
         _ => ["--help"],
     };
 
@@ -216,7 +235,7 @@ internal static class CampaignArguments
 
         string Value(string option) => values.GetValueOrDefault(option)!;
         if (verb == Sequel)
-            return SequelOf(target!, flags, Value("--round"), Value("--backup"), Value("--place"));
+            return SequelOf(target!, flags, Value);
         return verb switch
         {
             Export => new ExportRequest(target!, Value("--out"), flags.Contains("--force")),
@@ -235,30 +254,45 @@ internal static class CampaignArguments
     }
 
     /// <summary>
-    /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c>, <c>--sample</c> and
-    /// <c>--place FILE</c>; <c>--all</c> only with <c>--list</c>; <c>--round N</c>, N of 1 or more, only with <c>--sample</c>;
-    /// <c>--backup FILE</c> only with <c>--start</c>.
+    /// The <c>sequel</c> request: exactly one of <c>--start</c>, <c>--list</c>, <c>--check</c>, <c>--sample</c>,
+    /// <c>--place FILE</c>, <c>--gaps</c> and <c>--history all|N</c>; <c>--all</c> only with <c>--list</c> or <c>--gaps</c>; <c>--round N</c>, N of 1
+    /// or more, only with <c>--sample</c>; <c>--backup FILE</c>, <c>--carry NAMES</c> and <c>--split</c> only with <c>--start</c>, which takes
+    /// <c>--history</c> too.
     /// </summary>
     /// <param name="name">The sequel's name.</param>
     /// <param name="flags">The flags given.</param>
-    /// <param name="round">The value of <c>--round</c>, or null.</param>
-    /// <param name="backup">The value of <c>--backup</c>, or null.</param>
-    /// <param name="place">The value of <c>--place</c>, or null.</param>
+    /// <param name="value">The value of an option; null when it was not given.</param>
     /// <exception cref="DmcException">A usage mistake, exit code 2.</exception>
-    static SequelRequest SequelOf(string name, HashSet<string> flags, string? round, string? backup, string? place)
+    static SequelRequest SequelOf(string name, HashSet<string> flags, Func<string, string?> value)
     {
+        string? round = value("--round"), backup = value("--backup"), place = value("--place"), carry = value("--carry"), history = value("--history");
         var forms = new (bool Given, SequelForm Form)[]
         {
             (flags.Contains("--start"), SequelForm.Start), (flags.Contains("--list"), SequelForm.List), (flags.Contains("--check"), SequelForm.Check),
             (flags.Contains("--sample"), SequelForm.Sample), (place is not null, SequelForm.Place),
+            (flags.Contains("--gaps"), SequelForm.Gaps), (history is not null && !flags.Contains("--start"), SequelForm.History),
         }.Where(f => f.Given).ToList();
         if (forms.Count != 1)
             throw Argparse.Usage(NeedForm);
         var form = forms[0].Form;
-        if (flags.Contains("--all") && form != SequelForm.List)
-            throw Argparse.Usage("argument --all: only with --list");
+        if (flags.Contains("--all") && form is not (SequelForm.List or SequelForm.Gaps))
+            throw Argparse.Usage("argument --all: only with --list or --gaps");
         if (backup is not null && form != SequelForm.Start)
             throw Argparse.Usage("argument --backup: only with --start");
+        if (carry is not null && form != SequelForm.Start)
+            throw Argparse.Usage("argument --carry: only with --start");
+        if (flags.Contains("--split") && form != SequelForm.Start)
+            throw Argparse.Usage("argument --split: only with --start");
+        if (flags.Contains("--split") && carry is null)
+            throw Argparse.Usage("argument --split: give --carry too, with everyone the story goes on with");
+        string[]? carried = carry?.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (carried is [])
+            throw Argparse.Usage("argument --carry: give the characters' names, separated by ;");
+        int kept = SequelHistory.Kept;
+        if (history == "all")
+            kept = SequelHistory.All;
+        else if (history is not null && (!int.TryParse(history, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out kept) || kept < 1))
+            throw Argparse.Usage($"argument --history: must be all or a whole number of sessions, 1 or more, not {Maps.Py.Repr(history)}");
         int number = 1;
         if (round is not null)
         {
@@ -267,7 +301,7 @@ internal static class CampaignArguments
             if (!int.TryParse(round, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out number) || number < 1)
                 throw Argparse.Usage($"argument --round: must be a whole number of 1 or more, not {Maps.Py.Repr(round)}");
         }
-        return new SequelRequest(name, form, flags.Contains("--all"), number, backup, place);
+        return new SequelRequest(name, form, flags.Contains("--all"), number, backup, place) { Carry = carried, Split = flags.Contains("--split"), History = kept };
     }
 
     /// <summary>What <c>--help</c> does: null, which means "print the help text". A value written after "=" is an error, as in argparse.</summary>

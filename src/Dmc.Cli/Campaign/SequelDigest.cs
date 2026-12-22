@@ -246,19 +246,23 @@ internal static partial class SequelDigest
     /// closing backup's session logs, and a byte-for-byte copy of each digest the closed campaign holds; copies the closed
     /// campaign's minor table into the sequel's <c>records/</c> when the sequel has none (<see cref="CopyMinor"/>) and its
     /// ledger of open-ended promises likewise (<see cref="CopyPromises"/>), and each place record the sequel lacks
-    /// (<see cref="CopyPlaces"/>); then returns the started line, the parts plan, the minor table's line, the ledger's and
-    /// the places'.
+    /// (<see cref="CopyPlaces"/>); then the carried characters' records, the secrets and, for a split, the running state
+    /// (<see cref="SequelCarry"/>, plan 399); then returns the started line, the parts plan and a line for each copy.
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
     /// <param name="backup">Where the player says the closing backup is (<c>--backup</c>, spec 062); null when not given.</param>
+    /// <param name="carry">The characters to carry over (<c>--carry</c>), written on the index's Carried line; null to keep that line.</param>
+    /// <param name="split">Whether the story goes on where the closed campaign stopped (<c>--split</c>).</param>
+    /// <param name="history">How many sessions' history the carried sheets keep (<c>--history</c>).</param>
     /// <returns>The lines; only the <c>ask:</c> line when the closing backup is missing and <paramref name="backup"/> is null.</returns>
     /// <exception cref="DmcException">A refusal of <see cref="Open"/>, or the digest's folder holds another campaign's digest.</exception>
-    public static List<string> Start(string root, string sequel, string? backup = null)
+    public static List<string> Start(string root, string sequel, string? backup = null, IReadOnlyList<string>? carry = null, bool split = false, int history = SequelHistory.Kept)
     {
         if (Find(root, sequel, backup, out string? ask, mayAsk: true) is not { } source)
             return [ask!];
         ClosedCampaign.Refuse(root, source.SequelFolder);
+        var people = SequelCarry.People(source, carry ?? []);
         string folder = source.DigestFolder;
         string index = Path.Combine(folder, IndexFile);
         string? carried = null;
@@ -273,7 +277,7 @@ internal static partial class SequelDigest
         var chain = Chain(source);
         var (spine, sessions, scenes) = Spine(source);
         Directory.CreateDirectory(folder);
-        WriteText(index, IndexText(source, chain, carried));
+        WriteText(index, IndexText(source, chain, people.Count == 0 ? carried : CarriedLine(string.Join(", ", people.Select(p => p.Title)))));
         WriteText(Path.Combine(folder, SpineFile), spine);
         foreach (string held in chain)
         {
@@ -294,11 +298,17 @@ internal static partial class SequelDigest
                 $"started {source.DigestLabel} (spine: {sessions} sessions, {scenes} scenes; chain: {(chain.Count == 0 ? "none" : string.Join(", ", chain))})"),
         };
         output.AddRange(Plan(source.Files));
-        if (CopyMinor(source) is { } minor)
+        var links = SceneLinks.Of(root, source.SequelFolder);
+        if (CopyMinor(source, links) is { } minor)
             output.Add(minor);
-        if (CopyPromises(source) is { } promises)
+        if (CopyPromises(source, links) is { } promises)
             output.Add(promises);
-        output.AddRange(CopyPlaces(root, source, chain));
+        output.AddRange(CopyPlaces(source, links));
+        var files = new SequelCarry(root, source, links);
+        output.AddRange(files.Records(people, history));
+        output.AddRange(files.Ledgers());
+        if (split)
+            output.AddRange(files.State());
         return output;
     }
 
@@ -314,18 +324,19 @@ internal static partial class SequelDigest
     /// replaced. A closed campaign without a table copies nothing.
     /// </summary>
     /// <param name="source">The closed campaign and the sequel.</param>
+    /// <param name="links">Names the campaign of each scene.</param>
     /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
-    static string? CopyMinor(ClosedSource source)
+    static string? CopyMinor(ClosedSource source, SceneLinks links)
     {
         if (!source.Files.TryGetValue(MinorPath, out byte[]? bytes))
             return null;
         string target = Path.Combine(source.SequelFolder, PersonRecords.RecordFiles.Folder, PersonRecords.RecordArchives.MinorFile);
         if (File.Exists(target) && !IsEmptyTable(File.ReadAllText(target, Encoding.UTF8)))
             return $"{MinorPath} exists in {source.Sequel}: left as it is";
-        if (LinkScenes(bytes, source.Name, "minor", ["met", "source"]) is not { } linked)
+        if (links.Json(Text(bytes), source.Name, ["minor"], ["met"], sourced: false) is not { } linked)
             return null;
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.WriteAllBytes(target, linked);
+        WriteText(target, linked);
         return $"copied {source.Name}'s {MinorPath} to {source.Sequel}";
     }
 
@@ -338,21 +349,22 @@ internal static partial class SequelDigest
     /// ledger that does not read is not copied, and the line says why. A closed campaign without a ledger copies nothing.
     /// </summary>
     /// <param name="source">The closed campaign and the sequel.</param>
+    /// <param name="links">Names the campaign of each scene.</param>
     /// <returns>The line <c>--start</c> prints, or null when nothing was copied.</returns>
-    static string? CopyPromises(ClosedSource source)
+    static string? CopyPromises(ClosedSource source, SceneLinks links)
     {
         string label = Retrieval.Promises.Label;
         if (!source.Files.TryGetValue(label, out byte[]? bytes))
             return null;
         if (Retrieval.Promises.Parse(Encoding.UTF8.GetString(bytes), out _) is { } bad)
             return $"{source.Name}'s {label} does not read, not copied: {bad}";
-        if (LinkScenes(bytes, source.Name, "promises", ["source"]) is not { } linked)
+        if (links.Json(Text(bytes), source.Name, ["promises"], []) is not { } linked)
             return null;
         string target = Retrieval.Promises.PathIn(source.SequelFolder);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (!File.Exists(target) || Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out var held) is null && held.Count == 0)
         {
-            File.WriteAllBytes(target, linked);
+            WriteText(target, linked);
             return $"copied {source.Name}'s {label} to {source.Sequel}";
         }
         if (Retrieval.Promises.Parse(File.ReadAllText(target, Encoding.UTF8), out held) is not null)
@@ -386,22 +398,16 @@ internal static partial class SequelDigest
     /// campaign's name on its scenes (<see cref="LinkScenesIn"/>) and no <c>map</c>, since a sequel gets no maps. A
     /// closed campaign with no place record copies nothing.
     /// </summary>
-    /// <param name="root">The DMC folder.</param>
     /// <param name="source">The closed campaign and the sequel.</param>
-    /// <param name="chain">The campaigns whose digests the closed one holds.</param>
+    /// <param name="links">Names the campaign of each scene.</param>
     /// <returns>The lines <c>--start</c> prints: one for each record that does not read, then the count; empty when there is no record.</returns>
-    static List<string> CopyPlaces(string root, ClosedSource source, IReadOnlyList<string> chain)
+    static List<string> CopyPlaces(ClosedSource source, SceneLinks links)
     {
         var lines = new List<string>();
         var held = Retrieval.PlaceRecords.Read(source.SequelFolder);
         string folder = Retrieval.PlaceRecords.PathIn(source.SequelFolder);
-        string[] campaigns = [source.Name, .. chain, .. new DirectoryInfo(Path.Combine(root, "adventures")).EnumerateDirectories().Select(d => d.Name)];
-        // A bare scene may be of a campaign before the closed one, whose fact the record carries, so it is linked only when
-        // the closed campaign has that session (0 is its setup).
-        var sessions = source.Files.Keys.Where(IsLog).Select(SessionNumber).Append("0").ToHashSet(StringComparer.Ordinal);
-        string Linked(string text) => LinkScenesIn(text, source.Name, campaigns, sessions);
-        string Source(string text) => Linked(SetupPart().Replace(text, m => $"{m.Groups[1].Value}{source.Name} setup"));
-        Retrieval.PlaceRecords.Sourced Fact(Retrieval.PlaceRecords.Sourced fact) => new(Linked(fact.Text), Source(fact.Source));
+        string Source(string text) => links.Text(SetupPart().Replace(text, m => $"{m.Groups[1].Value}{source.Name} setup"), source.Name);
+        Retrieval.PlaceRecords.Sourced Fact(Retrieval.PlaceRecords.Sourced fact) => new(links.Text(fact.Text, source.Name, fact.Source), Source(fact.Source));
         int copied = 0;
         var there = new List<string>();
         foreach (string path in source.Files.Keys.Where(Retrieval.PlaceRecords.IsRecordPath).Order(StringComparer.Ordinal))
@@ -426,7 +432,7 @@ internal static partial class SequelDigest
             WriteText(target, Retrieval.PlaceRecords.Json(record! with
             {
                 Kind = record.Kind is { } kind ? Fact(kind) : null,
-                Neighbours = [.. record.Neighbours.Select(w => w with { Direction = Linked(w.Direction), Travel = Linked(w.Travel), Source = Source(w.Source) })],
+                Neighbours = [.. record.Neighbours.Select(w => w with { Direction = links.Text(w.Direction, source.Name, w.Source), Travel = links.Text(w.Travel, source.Name, w.Source), Source = Source(w.Source) })],
                 Here = [.. record.Here.Select(Fact)],
                 NotHere = [.. record.NotHere.Select(Fact)],
                 Map = null,
@@ -446,7 +452,7 @@ internal static partial class SequelDigest
 
     /// <summary>A scene, <c>sN</c> or <c>sN.M</c>, inside a text; group 1 is its session.</summary>
     [GeneratedRegex(@"(?<![\p{L}\p{N}_-])s(\d+)(?:\.\d+)?(?![\p{L}\p{N}_])", RegexOptions.CultureInvariant)]
-    private static partial Regex SceneInText();
+    internal static partial Regex SceneInText();
 
     /// <summary>
     /// A text with the closed campaign's name before the first scene of its own in each <c>;</c> part, unless a campaign is
@@ -457,7 +463,7 @@ internal static partial class SequelDigest
     /// <param name="closed">The closed campaign's folder name.</param>
     /// <param name="campaigns">Every campaign folder name a text may give.</param>
     /// <param name="sessions">The closed campaign's session numbers; a scene of another session is left alone.</param>
-    static string LinkScenesIn(string text, string closed, IReadOnlyList<string> campaigns, IReadOnlySet<string> sessions) =>
+    internal static string LinkScenesIn(string text, string closed, IReadOnlyList<string> campaigns, IReadOnlySet<string> sessions) =>
         string.Join(';', text.Split(';').Select(part =>
         {
             foreach (Match scene in SceneInText().Matches(part))
@@ -477,7 +483,7 @@ internal static partial class SequelDigest
     /// </summary>
     /// <param name="text">The text before the scene.</param>
     /// <param name="campaign">The campaign's folder name.</param>
-    static bool EndsWithCampaign(string text, string campaign)
+    internal static bool EndsWithCampaign(string text, string campaign)
     {
         static bool EndsWithWord(string text, string word) => text.EndsWith(word, StringComparison.Ordinal)
             && (text.Length == word.Length || !char.IsLetterOrDigit(text[^(word.Length + 1)]) && text[^(word.Length + 1)] != '-');
@@ -490,45 +496,6 @@ internal static partial class SequelDigest
     /// <param name="text">The table's text.</param>
     static bool IsEmptyTable(string text) =>
         PersonRecords.RecordArchives.ParseMinor(text, out var table) is null && table is { Rows.Count: 0 };
-
-    /// <summary>A scene of this campaign alone, <c>sN</c> or <c>sN.M</c>, with no campaign before it.</summary>
-    [GeneratedRegex(@"^s\d+(\.\d+)?$", RegexOptions.CultureInvariant)]
-    private static partial Regex OwnScene();
-
-    /// <summary>
-    /// A closed campaign's JSON file (the minor table, the promises ledger) with each entry's <paramref name="keys"/> that
-    /// name one of its own scenes prefixed by its folder name; everything else as it was. Null when the file is not a
-    /// JSON object.
-    /// </summary>
-    /// <param name="bytes">The file from the closing backup.</param>
-    /// <param name="closed">The closed campaign's folder name.</param>
-    /// <param name="list">The key of the object's list of entries.</param>
-    /// <param name="keys">The keys of an entry that may name a scene.</param>
-    static byte[]? LinkScenes(byte[] bytes, string closed, string list, string[] keys)
-    {
-        System.Text.Json.Nodes.JsonNode? root;
-        try
-        {
-            root = System.Text.Json.Nodes.JsonNode.Parse(bytes);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            return null;
-        }
-        if (root is not System.Text.Json.Nodes.JsonObject table)
-            return null;
-        if (table[list] is System.Text.Json.Nodes.JsonArray rows)
-            foreach (var row in rows.OfType<System.Text.Json.Nodes.JsonObject>())
-                foreach (string key in keys)
-                    if (row[key] is System.Text.Json.Nodes.JsonValue value && value.TryGetValue(out string? text) && OwnScene().IsMatch(text.Trim()))
-                        row[key] = $"{closed} {text.Trim()}";
-        using var stream = new MemoryStream();
-        using (var writer = new System.Text.Json.Utf8JsonWriter(stream, new System.Text.Json.JsonWriterOptions
-               { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
-            table.WriteTo(writer);
-        stream.WriteByte((byte)'\n');
-        return stream.ToArray();
-    }
 
     /// <summary><c>--list</c>: each unaccounted unit, at most 40 without <paramref name="all"/>, or <c>nothing unaccounted</c>.</summary>
     /// <param name="root">The DMC folder.</param>
@@ -549,10 +516,37 @@ internal static partial class SequelDigest
     }
 
     /// <summary>
+    /// <c>--gaps</c> (plan 399): what the sequel's own files leave out of the campaigns before it (<see cref="CarryOver"/>),
+    /// at most 40 without <paramref name="all"/>, or <c>nothing left behind</c>. It reads the sequel's folder only, so it
+    /// needs no closing backup.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <param name="sequel">The sequel's name.</param>
+    /// <param name="all">Print every gap.</param>
+    /// <exception cref="DmcException">No campaign has that name.</exception>
+    public static List<string> Gaps(string root, string sequel, bool all)
+    {
+        string adventures = Path.Combine(root, "adventures");
+        var found = CarryOver.Find(CarryOver.Files(Path.Combine(adventures, CampaignExporter.FindCampaign(adventures, sequel))));
+        string[] open = [.. found.Problems, .. found.Open.Select(g => g.Line)];
+        if (open.Length == 0)
+            return [$"nothing left behind{SettledCount(found)}"];
+        var lines = (all ? open : open.Take(Cap)).ToList();
+        if (!all && open.Length > Cap)
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"(+{open.Length - Cap} more: --all)"));
+        return lines;
+    }
+
+    /// <summary>The words that count the settled gaps, <c> (12 settled)</c>; empty for none.</summary>
+    /// <param name="found">What <see cref="CarryOver.Find"/> found.</param>
+    static string SettledCount(CarryOver.Result found) =>
+        found.Settled == 0 ? "" : string.Create(CultureInfo.InvariantCulture, $" ({found.Settled} settled)");
+
+    /// <summary>
     /// <c>--check</c>: the accounting is complete and valid, each chain copy is byte-identical to the closing backup's, the
     /// index's lines are there and its checksum is the backup's, no file is over the near-cap margin, no subject heading
-    /// is twice in its kind, and everyone who had a sheet and was not carried has a record or a minor row, each with
-    /// pronouns (<see cref="RowProblems"/>).
+    /// is twice in its kind, everyone who had a sheet and was not carried has a record or a minor row, each with
+    /// pronouns (<see cref="RowProblems"/>), and the sequel's own files leave nothing behind (<see cref="CarryOver"/>).
     /// </summary>
     /// <param name="root">The DMC folder.</param>
     /// <param name="sequel">The sequel's name.</param>
@@ -585,6 +579,10 @@ internal static partial class SequelDigest
         }
         problems.AddRange(HeadingProblems(source, files));
         problems.AddRange(RowProblems(source));
+        var left = CarryOver.Find(CarryOver.Files(source.SequelFolder));
+        problems.AddRange(left.Problems);
+        if (left.Open.Count > 0)
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"left behind: {left.Open.Count} places, people and links (dmc campaign sequel {source.Sequel} --gaps)"));
 
         if (problems.Count > 0)
         {
@@ -598,7 +596,7 @@ internal static partial class SequelDigest
         int merged = statuses.Count(s => s.Status == UnitStatus.Merged);
         int dropped = statuses.Count(s => s.Status == UnitStatus.Dropped);
         return ([string.Create(CultureInfo.InvariantCulture,
-            $"checked {label}: {units.Count:N0} units ({copied:N0} copied, {merged:N0} merged, {dropped:N0} dropped), {files.Count} files, largest {Measurement.FormatTokens(largest)} tokens")], null);
+            $"checked {label}: {units.Count:N0} units ({copied:N0} copied, {merged:N0} merged, {dropped:N0} dropped), {files.Count} files, largest {Measurement.FormatTokens(largest)} tokens; nothing left behind{SettledCount(left)}")], null);
     }
 
     /// <summary>
@@ -733,7 +731,7 @@ internal static partial class SequelDigest
     /// holds a sheet.
     /// </summary>
     /// <param name="files">The campaign's files, from its closing backup.</param>
-    static List<string> SheetPeople(IReadOnlyDictionary<string, byte[]> files)
+    internal static List<string> SheetPeople(IReadOnlyDictionary<string, byte[]> files)
     {
         var titles = new List<string>();
         foreach (var (path, bytes) in files.OrderBy(f => f.Key, StringComparer.Ordinal))
@@ -752,7 +750,7 @@ internal static partial class SequelDigest
 
     /// <summary>A title or name as two files may each give it: without a quoted nickname or a bracket, its spaces single.</summary>
     /// <param name="title">The title, such as <c>Shalefire "Shale" Stoutheart</c>.</param>
-    static string PlainTitle(string title) =>
+    internal static string PlainTitle(string title) =>
         string.Join(' ', NicknameOrBracket().Replace(title, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>A quoted nickname or a bracketed part of a title.</summary>
@@ -859,49 +857,46 @@ internal static partial class SequelDigest
         PersonRecords.RecordFiles.Parse("", path[(PersonRecords.RecordFiles.Folder.Length + 1)..], Text(bytes), out var record) is null
         && record!.Sheet is not null && record.HasSheetContent;
 
+    /// <summary>The top-level lists of a file in <c>records/</c> whose entries are units: a record's facts and lists, an archive's lists, the minor table's rows.</summary>
+    static readonly string[] UnitLists = ["facts", "lists", "minor"];
+
     /// <summary>
-    /// The units of a record that holds a sheet: one for each fact and list entry, on its line of the file (the record format
-    /// puts one a line), worded as the record's print words it (<see cref="PersonRecords.RecordSheet.Print"/>):
+    /// The units of a record that holds a sheet: one for each fact and list entry, on the line of the file it starts on,
+    /// however the file is laid out (plan 399: a campaign may hold an entry written over several lines), worded as the
+    /// record's print words it (<see cref="PersonRecords.RecordSheet.Print"/>):
     /// <c>**Key**: value</c> for a fact, the text for an entry of a list named as its section, <c>**List**: text</c> for any
     /// other. So a digest line copied from the sheet matches its unit as a Markdown sheet's would. Rows and limits are not
     /// units, as they were not at standard 10.
     /// </summary>
     /// <param name="text">The record's text.</param>
     /// <param name="archive">True for an archive, whose entries print as bullets of their text (spec 036 T041).</param>
-    internal static List<(int Line, string Unit)> RecordUnits(string text, bool archive = false)
+    /// <returns>Each unit with its line and its entry's own <c>source</c>; none when the text does not read.</returns>
+    internal static List<(int Line, string Unit, string? Source)> RecordUnits(string text, bool archive = false)
     {
-        var units = new List<(int, string)>();
-        string[] lines = text.Split('\n');
-        for (int i = 0; i < lines.Length; i++)
-        {
-            string line = lines[i].Trim().TrimEnd(',').Trim();
-            if (!line.StartsWith('{') || !line.EndsWith('}') || i == 0)
-                continue;
-            string? worded = null;
-            try
+        var units = new List<(int Line, string, string?)>();
+        foreach (string list in UnitLists)
+            foreach (var span in PersonRecords.RecordSplice.Entries(text, list, out _) ?? [])
             {
-                using var doc = System.Text.Json.JsonDocument.Parse(line);
+                using var doc = System.Text.Json.JsonDocument.Parse(PersonRecords.RecordSplice.Of(text, span));
                 var item = doc.RootElement;
+                if (item.ValueKind != System.Text.Json.JsonValueKind.Object)
+                    continue;
                 string? Field(string name) => item.TryGetProperty(name, out var v)
                     ? v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetRawText() : null
                     : null;
+                string? worded = null;
                 if (Field("key") is { } key && Field("value") is { } value)
                     worded = $"**{key.Trim()}**: {value.Trim()}";
-                else if (Field("list") is { } list && Field("text") is { } entry)
-                    worded = Field("section") is { } section && section.Trim().Equals(list.Trim(), StringComparison.OrdinalIgnoreCase)
+                else if (Field("list") is { } name && Field("text") is { } entry)
+                    worded = Field("section") is { } section && section.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
                         || Field("card") is null && Field("section") is null && archive
-                        ? entry.Trim() : $"**{list.Trim()}**: {entry.Trim()}";
-                else if (Field("name") is { } name)
-                    worded = "| " + string.Join(" | ", new[] { name, Field("role"), Field("where"), Field("trait"), Field("attitude"), Field("met") }.Select(c => (c ?? "").Trim())) + " |";
+                        ? entry.Trim() : $"**{name.Trim()}**: {entry.Trim()}";
+                else if (Field("name") is { } person)
+                    worded = "| " + string.Join(" | ", new[] { person, Field("role"), Field("where"), Field("trait"), Field("attitude"), Field("met") }.Select(c => (c ?? "").Trim())) + " |";
+                if (worded is not null && ContentUnits.Split(worded) is [var unit])
+                    units.Add((text.AsSpan(0, span.Start).Count('\n') + 1, unit, Field("source")));
             }
-            catch (System.Text.Json.JsonException)
-            {
-                continue;
-            }
-            if (worded is not null && ContentUnits.Split(worded) is [var unit])
-                units.Add((i + 1, unit));
-        }
-        return units;
+        return [.. units.OrderBy(u => u.Line)];
     }
 
     /// <summary>True for a markdown file in <c>character-sheets/</c>, at any depth.</summary>
@@ -932,22 +927,55 @@ internal static partial class SequelDigest
     /// then any other by name.
     /// </summary>
     /// <param name="source">The closed campaign.</param>
-    static List<string> Chain(ClosedSource source)
+    static List<string> Chain(ClosedSource source) => Nearest(
+        [.. source.Files.Keys.Where(p => p.StartsWith(FolderName + "/", StringComparison.Ordinal) && p.Count(c => c == '/') >= 2).Select(p => p.Split('/')[1]).Distinct(StringComparer.Ordinal)],
+        source.Name, path => source.Files.TryGetValue(path, out var bytes) ? Text(bytes) : null);
+
+    /// <summary>The digests an open campaign's folder holds, nearest first, as <see cref="Chain"/> orders a closed one's.</summary>
+    /// <param name="folder">The campaign's folder.</param>
+    /// <param name="name">Its name.</param>
+    internal static List<string> HeldDigests(string folder, string name)
     {
-        var held = source.Files.Keys
-            .Where(p => p.StartsWith(FolderName + "/", StringComparison.Ordinal) && p.Count(c => c == '/') >= 2)
-            .Select(p => p.Split('/')[1])
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToList();
+        string digests = Path.Combine(folder, FolderName);
+        return !Directory.Exists(digests) ? [] : Nearest([.. new DirectoryInfo(digests).EnumerateDirectories().Select(d => d.Name)], name,
+            path => File.Exists(Path.Combine(folder, path)) ? File.ReadAllText(Path.Combine(folder, path), Encoding.UTF8) : null);
+    }
+
+    /// <summary>A session log a digest's spine names; group 1 is its number without leading zeros.</summary>
+    [GeneratedRegex(@"\(session-0*(\d+)\.md\)", RegexOptions.CultureInvariant)]
+    private static partial Regex SpineSession { get; }
+
+    /// <summary>The numbers of the sessions a digest's spine names, in play order; none when the campaign has no such digest.</summary>
+    /// <param name="folder">The campaign's folder.</param>
+    /// <param name="digest">The digested campaign.</param>
+    internal static List<string> SpineSessions(string folder, string digest)
+    {
+        string spine = Path.Combine(folder, FolderName, digest, SpineFile);
+        return File.Exists(spine) ? [.. SpineSession.Matches(File.ReadAllText(spine, Encoding.UTF8)).Select(m => m.Groups[1].Value)] : [];
+    }
+
+    /// <summary>The numbers of an open campaign's own session logs, in play order.</summary>
+    /// <param name="folder">The campaign's folder.</param>
+    internal static IEnumerable<string> OwnSessions(string folder)
+    {
+        string logs = Path.Combine(folder, "story", "sessions");
+        return !Directory.Exists(logs) ? [] : new DirectoryInfo(logs).EnumerateFiles().Select(f => "story/sessions/" + f.Name).Where(IsLog)
+            .Select(SessionNumber).OrderBy(n => n.Length).ThenBy(n => n, StringComparer.Ordinal);
+    }
+
+    /// <summary>Puts a campaign's digests in order: the one of the campaign it continues, then that digest's own Chain, then any other by name.</summary>
+    /// <param name="digests">The digested campaigns.</param>
+    /// <param name="campaign">The campaign that holds them.</param>
+    /// <param name="read">The text of a file of that campaign; null for one it lacks.</param>
+    static List<string> Nearest(IEnumerable<string> digests, string campaign, Func<string, string?> read)
+    {
+        var held = digests.Order(StringComparer.Ordinal).ToList();
         var order = new List<string>();
-        string? options = source.Files.TryGetValue("player-options.md", out var bytes) ? Text(bytes) : null;
-        if (options is not null && CampaignLinks.ContinuesOf(options, source.Name) is { } nearest
+        if (read("player-options.md") is { } options && CampaignLinks.ContinuesOf(options, campaign) is { } nearest
             && held.FirstOrDefault(h => h.Equals(nearest, StringComparison.OrdinalIgnoreCase)) is { } first)
         {
             order.Add(first);
-            if (source.Files.TryGetValue($"{FolderName}/{first}/{IndexFile}", out var index)
-                && ReadIndex(Text(index)).TryGetValue("Chain", out var chain))
+            if (read($"{FolderName}/{first}/{IndexFile}") is { } index && ReadIndex(index).TryGetValue("Chain", out var chain))
             {
                 foreach (string name in chain.Value.Split(',').Select(n => n.Trim()))
                 {
@@ -1033,8 +1061,12 @@ internal static partial class SequelDigest
         $"- **Campaign**: {source.Name}\n" +
         $"- **Closing backup**: {source.BackupFile} sha256:{source.Sha256}\n" +
         $"- **Chain**: {(chain.Count == 0 ? "none" : string.Join(", ", chain))} <!-- the digests copied with it, nearest first -->\n" +
-        (carried ?? "- **Carried**: none <!-- the characters this sequel carried over, as the closed campaign's sheets title them -->") + "\n" +
+        (carried ?? CarriedLine("none")) + "\n" +
         $"- **Files**: {FilesValue}\n";
+
+    /// <summary>The index's Carried line.</summary>
+    /// <param name="names">The names, or <c>none</c>.</param>
+    static string CarriedLine(string names) => $"- **Carried**: {names} <!-- the characters this sequel carried over, as the closed campaign's sheets title them -->";
 
     /// <summary>The <c>- **Name**: value</c> lines of an index, the first of each name: the value without comments, and the raw line.</summary>
     /// <param name="text">The index's text.</param>
@@ -1256,5 +1288,5 @@ internal static partial class SequelDigest
     /// <summary>Writes UTF-8 text with no byte-order mark.</summary>
     /// <param name="path">The file.</param>
     /// <param name="text">What it holds.</param>
-    static void WriteText(string path, string text) => File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(text));
+    internal static void WriteText(string path, string text) => File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(text));
 }

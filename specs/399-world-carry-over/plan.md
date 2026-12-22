@@ -1,6 +1,6 @@
-# Plan 398: the old world travels into each sequel, and a long campaign splits by its size
+# Plan 399: the old world travels into each sequel, and a long campaign splits by its size
 
-Issue #405. Lines are of `main` at 0a2d346.
+Issue #405. Lines are of `main` at 0a2d346. Number 398 was taken by #403.
 
 ## Goal
 

@@ -265,9 +265,9 @@ internal static partial class ReadSet
     /// except the <see cref="HistoryFileSuffix"/> archives, each read whole, one part a file, the PC's first. A sheet's part
     /// keeps the span its budget counts (<see cref="SheetPart"/>) and costs the whole file: the Markdown, or for a sheet a
     /// record holds (spec 036) the record's JSON. A record of rows alone (a campaign at standard 10, whose Markdown sheets
-    /// remain), a record that does not read, and the minor tables are read whole with no budget, <c>minor-npcs.json</c> in
-    /// parts when it is near the Read cap (plan 399). A companion block under
-    /// Party status with no sheet is <see cref="EntryState.NotFound"/>.
+    /// remain), a record that does not read, and the minor tables are read whole with no budget. Any of these files is read
+    /// in parts when it is near the Read cap (plan 402). A companion block under Party status with no sheet is
+    /// <see cref="EntryState.NotFound"/>.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     /// <param name="gameState">The lines of <c>game-state.md</c> (empty when it is missing).</param>
@@ -284,7 +284,7 @@ internal static partial class ReadSet
             // The bit parts of a campaign before records (an archive is never read, so ReadFiles leaves it out).
             if (!PersonRecords.RecordFiles.IsPersonSheet(file))
             {
-                others.Add(new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines));
+                others.Add(Unbudgeted(shown, lines));
                 continue;
             }
             var first = lines.FirstOrDefault(l => l.Text.StartsWith("# ", StringComparison.Ordinal));
@@ -306,10 +306,7 @@ internal static partial class ReadSet
         }
         foreach (string file in ReadFiles(recordsFolder, "*.json").Where(f => !printedFiles.Contains(f)))
         {
-            var lines = Measurement.ReadLines(Path.Combine(recordsFolder, file));
-            string shown = $"{PersonRecords.RecordFiles.Folder}/{file}";
-            int extra = shown == PersonRecords.MinorTable.Label ? ExtraReads(lines) : 0;
-            others.Add(new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, extra == 0 ? null : InParts(extra), lines, ExtraCalls: extra));
+            others.Add(Unbudgeted($"{PersonRecords.RecordFiles.Folder}/{file}", Measurement.ReadLines(Path.Combine(recordsFolder, file))));
         }
         // Who is a companion: their sheet's budget is its play card, and one with no card is flagged for the full save. The
         // titles are matched in file-name order, as MatchCompanion and the migration checks take them, so an npc- sheet that
@@ -332,6 +329,23 @@ internal static partial class ReadSet
         result.AddRange(others);
         return result;
     }
+
+    /// <summary>A person file with no budget: a minor table, a record of rows alone, or one that does not read.</summary>
+    /// <param name="shown">Its path in the campaign.</param>
+    /// <param name="lines">Its lines.</param>
+    static Part Unbudgeted(string shown, IReadOnlyList<Line> lines)
+    {
+        int extra = ExtraReads(lines);
+        return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, extra == 0 ? null : InParts(extra), lines, ExtraCalls: extra);
+    }
+
+    /// <summary>
+    /// Whether a part is a person's file, in <c>records/</c> or <c>character-sheets/</c>: read whole at any size, in parts when
+    /// it is large. Its history never leaves it (plan 402), so nothing asks a full save to make it smaller for the Read cap.
+    /// </summary>
+    /// <param name="path">The part's path in the campaign.</param>
+    internal static bool IsPersonFile(string path) =>
+        path.StartsWith(PersonRecords.RecordFiles.Folder + "/", StringComparison.Ordinal) || path.StartsWith("character-sheets/", StringComparison.Ordinal);
 
     /// <summary>
     /// The files of a folder the resume reads, in name order: those matching a pattern, except the
@@ -483,7 +497,8 @@ internal static partial class ReadSet
     /// <see cref="PlayCardHeading"/> section: from the top through the card, against <see cref="Budgets.PlayCard"/> (spec
     /// 013 FR-004). Any other sheet, and a companion's with no card (marked so the full save writes one): down to its
     /// history, the lines before its last <c>## </c> heading when that is a history heading; the whole sheet otherwise
-    /// (history in the middle counts). Its cost and its near-cap line count are the whole file's (<see cref="Sheet.ReadFile"/>).
+    /// (history in the middle counts). Its cost is the whole file's (<see cref="Sheet.ReadFile"/>), and so are the Read calls it
+    /// takes in parts.
     /// </summary>
     /// <param name="sheet">The sheet, with its lines.</param>
     /// <param name="companion">True when the sheet is a companion's (a block under Party status).</param>
@@ -491,11 +506,13 @@ internal static partial class ReadSet
     {
         var lines = sheet.Lines;
         var read = sheet.ReadFile;
+        int extra = ExtraReads(read ?? lines);
+        string whole = extra == 0 ? "whole" : InParts(extra)["read ".Length..];
         // The source marks among the first n lines: the print with sources and without them match line for line.
         long Marks(int n) => sheet.Unmarked is { } bare ? lines.Take(n).Sum(l => (long)l.Characters) - bare.Take(n).Sum(l => (long)l.Characters) : 0;
         if (companion && PlayCardEnd(lines) is { } cardEnd)
             return new Part(sheet.Shown, PartKind.ToPlayCard, EntryState.Measured, BudgetKind.PlayCard,
-                lines.GetRange(0, cardEnd), "whole; budget to its play card", lines, ReadFile: read, MarkCharacters: Marks(cardEnd));
+                lines.GetRange(0, cardEnd), whole + "; budget to its play card", lines, ReadFile: read, MarkCharacters: Marks(cardEnd), ExtraCalls: extra);
         int last = -1;
         for (int i = 0; i < lines.Count; i++)
             if (Measurement.IsSectionHeading(lines[i].Text))
@@ -503,10 +520,10 @@ internal static partial class ReadSet
         string shown = sheet.Shown;
         var budget = sheet.Pc ? BudgetKind.PcSheet : BudgetKind.OtherSheet;
         if (last >= 0 && HistoryHeadings.Contains(lines[last].Text[3..].Trim(), StringComparer.OrdinalIgnoreCase))
-            return new Part(shown, PartKind.ToHistory, EntryState.Measured, budget, lines.GetRange(0, last), "whole; budget to its history", lines,
-                ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(last));
-        return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, "whole", lines,
-            ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(lines.Count));
+            return new Part(shown, PartKind.ToHistory, EntryState.Measured, budget, lines.GetRange(0, last), whole + "; budget to its history", lines,
+                ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(last), ExtraCalls: extra);
+        return new Part(shown, PartKind.Whole, EntryState.Measured, budget, lines, whole, lines,
+            ReadFile: read, NoPlayCard: companion, MarkCharacters: Marks(lines.Count), ExtraCalls: extra);
     }
 
     /// <summary>
@@ -585,8 +602,7 @@ internal static partial class ReadSet
 
     /// <summary>
     /// Canon, read whole (plan 381): in one Read, or by line range in parts when it is near the Read cap, one more call for
-    /// each <see cref="Budgets.NearCapTokens"/> it holds. Its limit (<see cref="Budgets.CanonLimit"/>) sends the full save
-    /// to archive it.
+    /// each <see cref="Budgets.NearCapTokens"/> it holds. It has no limit: nothing leaves it to save room (plan 402).
     /// </summary>
     /// <param name="root">The campaign folder.</param>
     static Part Canon(string root)

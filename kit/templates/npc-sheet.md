@@ -65,4 +65,4 @@
 
 ## History
 
-<!-- Keep this the last section. Dated notes, oldest first: meetings, favors, slights, promises in either direction. The full save moves old entries to the person's archive, records/<name>-history.json. -->
+<!-- Keep this the last section. Dated notes, oldest first: meetings, favors, slights, promises in either direction. -->

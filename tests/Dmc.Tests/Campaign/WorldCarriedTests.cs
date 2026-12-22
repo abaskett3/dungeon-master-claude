@@ -8,7 +8,7 @@ namespace Dmc.Tests.Campaign;
 
 /// <summary>
 /// What plan 399 (issue #405) adds to <c>dmc campaign sequel</c>: <c>--gaps</c> and its line in <c>--check</c>; the kinds of
-/// <c>--place</c> that write to the sequel's own files; what <c>--start</c> copies with <c>--carry</c> and <c>--split</c>; and
+/// <c>--place</c> that write to the sequel's own files; what <c>--start</c> copies with <c>--carry</c>; and
 /// <c>--history</c>, out and back. Run in this process on the sequel fixture of spec 011.
 /// </summary>
 [TestClass]
@@ -284,7 +284,7 @@ public sealed class WorldCarriedTests
         StringAssert.StartsWith(Passes("--gaps", "--text").Single(), "digests/settled.tsv line 1: give a kind");
     }
 
-    // ---------- --start --carry and --split ----------
+    // ---------- --start --carry ----------
 
     /// <summary>Gives the closed campaign records for Rook, with an archive, two secrets and a settled gap, in place of Rook's Markdown sheet.</summary>
     /// <param name="closed">The closed campaign's folder.</param>
@@ -356,43 +356,6 @@ public sealed class WorldCarriedTests
         CollectionAssert.AreEqual(before, Snapshot());
     }
 
-    /// <summary>
-    /// <c>--split</c> copies the running state over the untouched templates, at session 1 with no full save, its scenes linked
-    /// but those in a template's comment, and names each clock set on a session never played; a file already filled stays.
-    /// </summary>
-    [TestMethod]
-    public void SplitCopiesTheRunningState()
-    {
-        const string Notes = "# DM notes\n\n<!-- Give each next move\na session (`by s2`). -->\n\n- Marta tells the watch by s5; she knows since s2.1.\n- The bell rings (s1.1).\n- Stage two: current since s2, about 4 sessions.\n";
-        WriteSequel(_root, beforeClose: closed =>
-        {
-            Recorded(closed);
-            File.WriteAllText(Path.Combine(closed, "game-state.md"), "# Game state\n\n- **Current session**: 3 <!-- the number only -->\n- **Last full save**: 2026-01-01 10:00, session 3, through scene 1 <!-- when -->\n\n- Rook's arm is broken (s2.3).\n");
-            File.WriteAllText(Path.Combine(closed, "story", "dm-notes.md"), Notes);
-            Directory.CreateDirectory(Path.Combine(closed, "maps"));
-            File.WriteAllText(Path.Combine(closed, "maps", "live.json"), "{}");
-        });
-        foreach (string file in new[] { "game-state.md", "story/dm-notes.md" })
-        {
-            string template = Path.Combine(_root.Folder, "templates", "campaign", file);
-            Directory.CreateDirectory(Path.GetDirectoryName(template)!);
-            File.WriteAllText(template, "# A template\r\n");
-            _root.Write(file, "# A template\n", SequelName);
-        }
-        _root.Write("module-progress.md", "# Another module\n", SequelName);
-        string[] lines = Passes("--start", "--carry", "Rook", "--split");
-        CollectionAssert.IsSubsetOf(new[]
-        {
-            "copied grey-tarn's game-state.md to ember-gate", "copied grey-tarn's story/dm-notes.md to ember-gate", "module-progress.md exists in ember-gate: left as it is",
-            "copied grey-tarn's maps/live.json to ember-gate", "restate: story/dm-notes.md:6 names s5, a session grey-tarn never played",
-            "restate: story/dm-notes.md:8 says current since s2, a session of grey-tarn",
-        }, lines, string.Join("\n", lines));
-        Assert.AreEqual(2, lines.Count(l => l.StartsWith("restate:", StringComparison.Ordinal)));
-        Assert.AreEqual("# Game state\n\n- **Current session**: 1 <!-- the number only -->\n- **Last full save**: never <!-- when -->\n\n- Rook's arm is broken (grey-tarn s2.3).\n", _root.Read("game-state.md", SequelName));
-        Assert.AreEqual(Notes.Replace("since s2.1", "since grey-tarn s2.1", StringComparison.Ordinal).Replace("(s1.1)", "(grey-tarn s1.1)", StringComparison.Ordinal).Replace("since s2,", "since grey-tarn s2,", StringComparison.Ordinal), _root.Read("story/dm-notes.md", SequelName));
-        Assert.AreEqual("# Another module\n", _root.Read("module-progress.md", SequelName));
-    }
-
     // ---------- --history ----------
 
     /// <summary>
@@ -417,30 +380,36 @@ public sealed class WorldCarriedTests
         CollectionAssert.AreEqual(new[] { "Rang the bell; \"once\".", "Undated.", "Rested." }, records.Archives.Single().Entries.Select(l => l.Text).ToArray());
         Assert.AreEqual("npc-isolde-history.md", records.Archives.Single().Archive);
         CollectionAssert.AreEqual(new[] { "no history older than the last 2 sessions in ember-gate" }, Passes("--history", "2"));
-        StringAssert.StartsWith(Passes("--history", "all")[0], "put back 3 history entries in ember-gate: Isolde Vane 3 (");
+        StringAssert.StartsWith(Passes("--history", "all")[0], "put back 3 archived entries in ember-gate: Isolde Vane 3 (");
         Assert.AreEqual(written, _root.Read("records/isolde.json", SequelName));
         Assert.IsFalse(_root.Has("records/isolde-history.json", SequelName));
         CollectionAssert.AreEqual(new[] { "no archived history to put back in ember-gate" }, Passes("--history", "all"));
     }
 
-    /// <summary>An archive that also holds lines of another section keeps them when its history goes back, and one that does not read is named and left alone.</summary>
+    /// <summary>
+    /// <c>--history all</c> puts back every entry of an archive, under its own section, and finds an archive by the person it
+    /// names when its file is named otherwise (plan 402, the code review of PR #410). One that does not read, or that is of
+    /// no one with a sheet, is named and left alone.
+    /// </summary>
     [TestMethod]
-    public void OnlyHistoryGoesBackAndABadArchiveIsLeftAlone()
+    public void EveryArchivedEntryGoesBackAndWhatIsLeftIsNamed()
     {
         WriteSequel(_root, digest: true);
         _root.Write("records/isolde.json", Record("Isolde Vane", "npc-isolde.md", ("Who", "A bell-ringer.", "setup")), SequelName);
-        _root.Write("records/isolde-history.json", """{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "Rumours", "text": "Is a ghost.", "source": "setup" }, { "list": "History", "text": "Rang.", "source": "setup" }] }""", SequelName);
+        _root.Write("records/isolde-vane-history.json", """{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "What has happened", "text": "Is a ghost.", "source": "setup" }, { "list": "History", "text": "Rang.", "source": "setup" }] }""", SequelName);
         _root.Write("records/odo.json", Record("Odo", "npc-odo.md", ("History", "Rowed.", "grey-tarn s1")), SequelName);
         _root.Write("records/odo-history.json", "{", SequelName);
+        _root.Write("records/perrin-history.json", """{ "person": "Perrin", "archive": "npc-perrin-history.md", "lists": [{ "list": "History", "text": "Baked.", "source": "setup" }] }""", SequelName);
         string[] lines = Passes("--history", "all");
-        Assert.HasCount(2, lines);
+        Assert.HasCount(3, lines, string.Join("\n", lines));
         StringAssert.StartsWith(lines[0], "records/odo-history.json: not valid JSON");
-        StringAssert.Contains(lines[1], "put back 1 history entries in ember-gate: Isolde Vane 1 (");
-        StringAssert.Contains(_root.Read("records/isolde.json", SequelName), "\"text\": \"Rang.\", \"source\": \"setup\", \"section\": \"History\"");
-        Assert.AreEqual("""{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "Rumours", "text": "Is a ghost.", "source": "setup" }] }""", _root.Read("records/isolde-history.json", SequelName));
-        Passes("--history", "1");
-        Assert.AreEqual("{", _root.Read("records/odo-history.json", SequelName), "a file that does not read is DMC's to mend");
-        StringAssert.Contains(_root.Read("records/odo.json", SequelName), "Rowed.");
+        Assert.AreEqual("left: records/perrin-history.json, 1 entries: no sheet in records/ is Perrin's", lines[1]);
+        StringAssert.StartsWith(lines[2], "put back 2 archived entries in ember-gate: Isolde Vane 2 (");
+        string sheet = _root.Read("records/isolde.json", SequelName);
+        StringAssert.Contains(sheet, "\"text\": \"Is a ghost.\", \"source\": \"setup\", \"section\": \"What has happened\"");
+        StringAssert.Contains(sheet, "\"text\": \"Rang.\", \"source\": \"setup\", \"section\": \"History\"");
+        Assert.IsFalse(_root.Has("records/isolde-vane-history.json", SequelName));
+        Assert.IsTrue(_root.Has("records/perrin-history.json", SequelName));
     }
 
     /// <summary>A closed campaign's history is never moved, nor is that of a campaign whose sheets are Markdown.</summary>

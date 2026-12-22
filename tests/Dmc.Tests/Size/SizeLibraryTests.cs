@@ -118,8 +118,7 @@ public sealed class SizeLibraryTests
 
     /// <summary>
     /// Every budget a full save trims to is under the near-cap mark, so no file inside its budget is cut at resume. Canon
-    /// is the exception by design: within its limit it is read whole, in two reads when it must be, and never flagged near
-    /// the cap (spec 021 research R5).
+    /// has none, and a person's file has one only down to its history: both are read in parts at any size (plan 402).
     /// </summary>
     [TestMethod]
     public void EveryBudgetSitsWellUnderTheReadCap()
@@ -127,8 +126,6 @@ public sealed class SizeLibraryTests
         int[] budgets = [Budgets.GameState, Budgets.DmNotes, Budgets.Summary, Budgets.PcSheet, Budgets.OtherSheet, Budgets.Legacy];
         foreach (int budget in budgets)
             Assert.IsLessThan(Budgets.NearCapTokens, budget, "every budget is under the near-cap mark, so no file is paged at resume");
-        Assert.IsGreaterThan(Budgets.NearCapTokens, Budgets.CanonLimit, "canon's limit is past the mark, which is why canon is left out of the flag");
-        Assert.IsLessThan(Budgets.CanonLimit, Budgets.CanonArchiveMark);
         Assert.IsLessThan(Budgets.ReadCapTokens, Budgets.NearCapTokens);
     }
 
@@ -270,16 +267,24 @@ public sealed class SizeLibraryTests
         Assert.AreEqual("character-sheets/npc-mara.md", FlagsOf(FlagKind.NoPlayCard).Single().Path, "Mara is a companion with no play card");
     }
 
-    /// <summary>A sheet whose whole file reaches the line mark is flagged near the Read cap, though the span its budget counts is short (plan 381, the code review of PR #386).</summary>
+    /// <summary>
+    /// A person's file is read whole at any size, in parts, and never flagged near the Read cap: its history stays on it, so
+    /// a flag would ask for what no save may do (plan 402). Its budget still counts it down to its history.
+    /// </summary>
     [TestMethod]
-    public void ASheetIsFlaggedNearTheCapByTheLinesOfItsWholeFile()
+    public void ALargePersonFileIsReadInPartsAndNotFlagged()
     {
-        string sheet = Sheet("Ada Stone", history: null) + "## History\n\n" + string.Concat(Enumerable.Range(1, Budgets.NearCapLines).Select(i => $"- s{i}\n"));
+        string sheet = Sheet("Ada Stone", history: null) + "## History\n\n" + Filler(TokenSizes.Chars(Budgets.NearCapTokens));
         Write(_root, "character-sheets/pc-ada-stone.md", sheet);
+        Write(_root, "records/ada-stone.json", "{\n  \"person\": \"Ada Stone\",\n  \"rows\": [],\n  \"limits\": [\n"
+            + string.Join(",\n", Enumerable.Repeat($$"""    { "text": "{{new string('x', 400)}}", "source": "setup" }""", 230)) + "\n  ]\n}\n");
         var part = PartOf("character-sheets/pc-ada-stone.md");
         Assert.AreEqual(PartKind.ToHistory, part.Kind);
-        Assert.IsLessThan(Budgets.NearCapLines, part.Lines.Count, "the budget's span is short");
-        Assert.AreEqual("character-sheets/pc-ada-stone.md", FlagsOf(FlagKind.NearCap).Single().Path);
+        Assert.IsLessThan(Budgets.PcSheet, part.BudgetTokens, "its budget stops at the history");
+        Assert.AreEqual("whole, in 2 parts; budget to its history", part.Note);
+        Assert.AreEqual(2, part.Calls);
+        Assert.AreEqual("read whole, in 3 parts", PartOf("records/ada-stone.json").Note);
+        Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
     }
 
     /// <summary>A sheet is one part, however many ways the game state names its character.</summary>
@@ -398,7 +403,7 @@ public sealed class SizeLibraryTests
     [TestMethod]
     public void CanonIsReadWholeAtAnySizeInOneReadForEachEighteenThousandTokens()
     {
-        foreach (var (tokens, calls) in new[] { (4_000, 1), (Budgets.NearCapTokens - 10, 1), (Budgets.NearCapTokens, 2), (Budgets.CanonLimit + 2_000, 2), (2 * Budgets.NearCapTokens, 3) })
+        foreach (var (tokens, calls) in new[] { (4_000, 1), (Budgets.NearCapTokens - 10, 1), (Budgets.NearCapTokens, 2), (32_000, 2), (2 * Budgets.NearCapTokens, 3) })
         {
             Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(tokens)));
             var canon = PartOf("story/canon.md");
@@ -420,15 +425,6 @@ public sealed class SizeLibraryTests
         long before = PartOf("story/canon.md").Characters;
         Write(_root, "game-state.md", GameState([]).Replace("- **Location**: a road", "- **Location**: the Marrow ford, Oswin's hut"));
         Assert.AreEqual(before, PartOf("story/canon.md").Characters);
-    }
-
-    /// <summary>Canon over the archive limit is still flagged for the full save, and read whole as below it.</summary>
-    [TestMethod]
-    public void CanonOverItsLimitIsFlaggedForTheArchiveAndStillReadWhole()
-    {
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit)));
-        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind);
-        Assert.HasCount(1, FlagsOf(FlagKind.CanonOverLimit));
     }
 
     /// <summary>Canon counts its long lines across the whole file, which the resume reads.</summary>
@@ -623,21 +619,18 @@ public sealed class SizeLibraryTests
     }
 
     /// <summary>
-    /// Canon within its limit is read whole past the near-cap mark, in two reads by line range when the Read tool says it
-    /// is too large, so it is not flagged near the cap: the flag would send the full save to trim canon below its limit
-    /// (spec 021 research R5). The table shows no near-cap note for it either.
+    /// Canon is read whole past the near-cap mark, in parts by line range, and has no limit (plan 402): no flag asks a full
+    /// save to make it smaller, however long it is. The table shows no limit and no near-cap note for it either.
     /// </summary>
     [TestMethod]
-    public void CanonWithinItsLimitIsNotFlaggedNearTheCap()
+    public void CanonOfAnySizeIsNotFlagged()
     {
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit) - 5));
-        var canon = PartOf("story/canon.md");
-        Assert.AreEqual(PartKind.Whole, canon.Kind, "read whole at any size since plan 381");
-        Assert.IsGreaterThan(Budgets.NearCapTokens, canon.FileTokens, "the file is past the near-cap mark");
-        Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
-        Assert.IsEmpty(FlagsOf(FlagKind.CanonOverLimit));
+        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(100_000)));
+        Assert.AreEqual(PartKind.Whole, PartOf("story/canon.md").Kind, "read whole at any size since plan 381");
+        Assert.IsFalse(Measure().Flags.Any(f => f.Path == "story/canon.md" && f.Kind != FlagKind.PricesSection), string.Join("\n", Measure().Flags.Select(f => f.Line)));
         string row = SizeReport.FullReport(Measure()).Single(l => l.TrimStart().StartsWith("story/canon.md ", StringComparison.Ordinal));
         Assert.DoesNotContain("near the Read cap", row);
+        Assert.DoesNotContain("limit", row);
     }
 
     [TestMethod]
@@ -782,12 +775,12 @@ public sealed class SizeLibraryTests
     }
 
     [TestMethod]
-    public void FlagsComeInKindOrderWithCanonFirst()
+    public void FlagsComeInKindOrder()
     {
         Write(_root, "game-state.md", Filler(TokenSizes.Chars(Budgets.GameState) + 400));
-        Write(_root, "story/canon.md", CanonOf(TokenSizes.Chars(Budgets.CanonLimit) + 400));
+        Write(_root, "story/dm-notes.md", NotesOfSize(TokenSizes.ReadChars(Budgets.NearCapTokens)));
         var kinds = Measure().Flags.Select(f => f.Kind).ToArray();
-        Assert.AreEqual(FlagKind.CanonOverLimit, kinds[0]);
+        Assert.AreEqual(FlagKind.NearCap, kinds[0]);
         CollectionAssert.AreEqual(kinds.Order().ToArray(), kinds);
     }
 
@@ -802,28 +795,22 @@ public sealed class SizeLibraryTests
     }
 
     /// <summary>
-    /// The mark on the resume as a whole (plan 399): nothing under it; at it, the first line offers a split; before the
-    /// campaign's fifteenth session it says a split would not help. It reads no level or chapter, so a homebrew campaign has it too.
+    /// The mark on the resume as a whole (plan 402): nothing under it; at it, the first line says what to tell the player, and
+    /// the save trims nothing for it.
     /// </summary>
     [TestMethod]
-    public void AResumeAtTheMarkOffersASplitUnlessTheCampaignIsYoung()
+    public void AVeryLargeResumeIsSaidToThePlayer()
     {
-        for (int i = 1; i < Budgets.SplitSessions; i++)
-            Write(_root, $"story/sessions/session-{i:000}.md", $"# Session {i}\n");
-        Assert.IsEmpty(FlagsOf(FlagKind.SplitDue));
-        // Many places, each under the Read cap: the resume reads every record's sheet whole.
+        Assert.IsEmpty(FlagsOf(FlagKind.ResumeLarge));
         for (int i = 0; i < 20; i++)
-            Write(_root, $"character-sheets/npc-{i}.md", Sheet($"Person {i}", history: null) + "## History\n\n" + Filler(TokenSizes.Chars(15_000)));
-        Assert.IsGreaterThanOrEqualTo(Budgets.ResumeSplit, Measure().Total);
-        var young = Measure().Flags[0];
-        Assert.AreEqual(FlagKind.SplitDue, young.Kind);
-        StringAssert.Contains(young.Line, "after 14 sessions: a split would not help");
-        Write(_root, $"story/sessions/session-{Budgets.SplitSessions:000}.md", "# Session 15\n");
-        string due = Flags.CheckLines(Measure().Flags, Name)[0];
-        StringAssert.StartsWith(due, "split due: a resume reads ");
-        StringAssert.EndsWith(due, "at or over the 300k mark, so offer the player a split (dmc-close-campaign § A split) (not the full save's to trim)");
+            Write(_root, $"character-sheets/npc-{i}.md", Sheet($"Person {i}", history: null) + "## History\n\n" + Filler(TokenSizes.Chars(26_000)));
+        Assert.IsGreaterThanOrEqualTo(Budgets.ResumeLarge, Measure().Total);
+        string large = Flags.CheckLines(Measure().Flags, Name)[0];
+        StringAssert.StartsWith(large, "resume large: a resume reads ");
+        StringAssert.Contains(large, "at or over the 500k mark, so tell the player");
+        StringAssert.EndsWith(large, "(not the full save's to trim)");
         Assert.IsFalse(Measure().Flags[0].HoldsTheSave);
-        Assert.IsNull(Flags.Split(Budgets.ResumeSplit - 1, 100));
+        Assert.IsNull(Flags.Large(Budgets.ResumeLarge - 1));
     }
 
     /// <summary>The minor table grows with the people a story leaves behind (plan 399): near the Read cap it is read in parts, one row a line, and is not flagged, since no save trims it.</summary>

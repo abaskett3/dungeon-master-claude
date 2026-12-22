@@ -47,30 +47,23 @@ internal static class RecordHistory
     }
 
     /// <summary>
-    /// Puts an archive's history back at the top of the record's: every entry, one that an earlier full save moved too. An
-    /// entry with no section gains its list's, which a record needs to print it where it was.
+    /// Puts an archive's entries back before the record's history: every one, whatever section it came from and whoever moved
+    /// it, so nothing stays where no resume reads it (plan 402). An entry with no section gains its list's, which a record
+    /// needs to print it where it was.
     /// </summary>
     /// <param name="record">The record, as read from <paramref name="json"/>.</param>
     /// <param name="json">The record's text.</param>
     /// <param name="archive">The archive, as read from <paramref name="archiveJson"/>.</param>
     /// <param name="archiveJson">The archive's text.</param>
-    /// <returns>Both texts, the archive null when nothing is left in it, and how many entries came back.</returns>
-    public static (string Json, string? Archive, int Moved) Restore(PersonRecord record, string json, ArchiveRecord archive, string archiveJson)
+    /// <returns>The record's text; the archive has nothing left in it.</returns>
+    public static string Restore(PersonRecord record, string json, ArchiveRecord archive, string archiveJson)
     {
-        var history = Indexes(archive.Entries);
-        if (history.Count == 0)
-            return (json, archiveJson, 0);
-        foreach (int i in history.Where(i => archive.Entries[i].Section is null && !archive.Entries[i].Card))
-            archiveJson = RecordSplice.Set(archiveJson, "lists", i, "section", archive.Entries[i].List!);
-        var spans = RecordSplice.Entries(archiveJson, "lists", out _)!;
-        string[] entries = [.. history.Select(i => RecordSplice.Of(archiveJson, spans[i]))];
+        for (int i = 0; i < archive.Entries.Count; i++)
+            if (archive.Entries[i].Section is null && !archive.Entries[i].Card)
+                archiveJson = RecordSplice.Set(archiveJson, "lists", i, "section", archive.Entries[i].List!);
+        string[] entries = [.. RecordSplice.Entries(archiveJson, "lists", out _)!.Select(s => RecordSplice.Of(archiveJson, s))];
         var held = Indexes(record.Lists);
-        json = RecordSplice.Insert(json, "lists", held.Count > 0 ? held[0] : record.Lists.Count, entries);
-        if (history.Count == archive.Entries.Count)
-            return (json, null, history.Count);
-        foreach (int i in Enumerable.Reverse(history))
-            archiveJson = RecordSplice.Remove(archiveJson, "lists", i, 1);
-        return (json, archiveJson, history.Count);
+        return RecordSplice.Insert(json, "lists", held.Count > 0 ? held[0] : record.Lists.Count, entries);
     }
 
     /// <summary>The indexes of the history entries of a list.</summary>

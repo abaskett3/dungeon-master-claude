@@ -1209,7 +1209,9 @@ public sealed partial class ToolkitTests
         }
         string save = Read("kit/skills/dmc-campaign-full-save/SKILL.md");
         StringAssert.Contains(save, "with targeted reads");
-        StringAssert.Contains(save, "never one Edit per line");
+        StringAssert.Contains(save, "Its history stays on it, however old", "plan 402: nothing leaves the resume to save room");
+        StringAssert.Contains(save, "none leaves canon because it is old or canon is long");
+        Assert.DoesNotContain("canon-archive", save);
         Assert.DoesNotContain("Read every file this save changed again", save);
     }
 
@@ -1817,8 +1819,6 @@ public sealed partial class ToolkitTests
             ("a PC's sheet, down to its history", Budgets.PcSheet),
             ("any other sheet, down to its history", Budgets.OtherSheet),
             ("a companion's sheet, through its play card", Budgets.PlayCard),
-            ("`story/canon.md`: a full save archives above", Budgets.CanonLimit),
-            ("`story/canon.md`: a full save archives down to", Budgets.CanonArchiveMark),
             ("`legacy.md`", Budgets.Legacy),
         ];
         foreach (var (what, value) in rows)

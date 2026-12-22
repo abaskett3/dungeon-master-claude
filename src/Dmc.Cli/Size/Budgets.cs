@@ -43,12 +43,6 @@ internal static class Budgets
     /// </summary>
     public const int PlayCard = 1600;
 
-    /// <summary>A full save archives canon over this size (it replaced "about 230 lines"). From spec 013's canon rollback to spec 051 it was also the size under which the resume read canon whole; since plan 381 the resume reads canon whole at any size.</summary>
-    public const int CanonLimit = 30400;
-
-    /// <summary>A full save that finds canon over <see cref="CanonLimit"/> archives it down below this, so the next session's additions do not push it straight back over (it replaced "about 200 lines").</summary>
-    public const int CanonArchiveMark = 25600;
-
     /// <summary>The <b>Prices, debts and promises</b> section of canon above this suggests paid debts or kept promises that were not deleted.</summary>
     public const int CanonPricesSection = 4800;
 
@@ -56,14 +50,11 @@ internal static class Budgets
     public const int Legacy = 4800;
 
     /// <summary>
-    /// The whole resume at this size is the mark for a split: the story goes on in a new campaign that opens small (plan
-    /// 399; the maintainer's ruling of 2026-12-21, "one mark, 300k"). An offer, never a cap: nothing is left unread over it.
-    /// It counts tokens and no level, chapter or part, so it is the same for every module and for none.
+    /// The whole resume at this size is the mark for a word to the player (plan 402): a conversation holds about a million
+    /// tokens, the toolkit's own and a session of play among them, and nothing leaves a resume to save room. At the pace
+    /// measured it comes about 40 sessions before the campaign no longer fits, time enough to end a story. Never a cap.
     /// </summary>
-    public const int ResumeSplit = 300_000;
-
-    /// <summary>Under this many sessions since the campaign began, a split would open near the mark again: the mark itself then needs a decision (plan 399).</summary>
-    public const int SplitSessions = 15;
+    public const int ResumeLarge = 500_000;
 
     /// <summary>The Read tool returns about this many real tokens in one call; used only to say so in the near-cap line.</summary>
     public const int ReadCapTokens = 25000;
@@ -135,6 +126,6 @@ internal enum BudgetKind
     /// <summary><see cref="Budgets.Legacy"/>: a file other campaigns read, outside this campaign's resume total.</summary>
     Legacy,
 
-    /// <summary>Canon, which has a limit (<see cref="Budgets.CanonLimit"/>) a full save archives it under, not a budget; the resume reads it whole at any size (plan 381).</summary>
+    /// <summary>Canon, which has no budget and no limit: the resume reads it whole at any size (plan 381), and nothing leaves it to save room (plan 402).</summary>
     Canon,
 }

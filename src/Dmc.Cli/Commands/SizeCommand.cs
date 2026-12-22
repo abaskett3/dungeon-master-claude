@@ -33,7 +33,7 @@ usage: dmc size [NAME] [--check | --arc] [--folder PATH]
 Measures what a resume of a campaign reads: each file dmc-resume-campaign reads, the part of it the resume reads, and
 its size in tokens (estimated at 2 for 5 characters, which matches what Claude Code counts within a few percent), with
 the total of what reading them costs, the largest sections and anything to trim (a file near the Read tool's cap, over
-its budget, canon over its limit, leftovers the full save should clear). It changes nothing.
+its budget, leftovers the full save should clear), and a line when the whole has grown very large. It changes nothing.
 
   NAME      a campaign folder in adventures/ (default: the active campaign)
   --check   print only what to act on, one line each, and nothing when all is well (the form DMC runs in play):

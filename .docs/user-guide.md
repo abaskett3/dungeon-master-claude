@@ -486,16 +486,13 @@ reading (`dmc recall`, `dmc lookup`, `dmc campaign show` and `export`), but noth
 `exports/` for a campaign closed before this change. To go on with its characters, start a sequel (see
 [Starting a sequel](#starting-a-sequel)): DMC imports the closed campaign into the new one, and never writes to it.
 
-### Splitting a long campaign
+### How long a campaign can last
 
-A long campaign's files grow with every session, and DMC reads them all when you sit down. When that reaches 300,000
-tokens, the full save tells you and offers a split: it closes the campaign, and a new one goes on from the same moment,
-with your characters, the running plot, the fight or the scene you were in and DMC's plans. It works by size alone, so it
-is the same for a homebrew story and for a published module at any level or chapter. Say no and nothing changes; DMC offers it again at the
-next full save. If you would rather finish the chapter first, say so.
-
-You do three things: say yes, then type `/clear` and `/dmc-new-campaign` and say "split from <campaign>", then type
-`/clear` again and play on. The import takes a while on a long campaign.
+A campaign's files grow with every session, and DMC reads them all when you sit down: everyone's sheet and history, the
+canon, every place. Nothing is left out to save room, because what DMC does not read is what it gets wrong. What it reads
+has to fit one conversation. A busy campaign, played for hundreds of sessions, gets near that size in the end: the full
+save tells you when DMC reads 500,000 tokens at each start, which leaves some dozens of sessions to bring the story to its
+end. Then close the campaign and [start a sequel](#starting-a-sequel): the same world and people, with a small start.
 
 ### Linked campaigns
 

@@ -41,7 +41,7 @@ internal static class SequelHistory
     /// <param name="name">Its name.</param>
     /// <param name="keep">How many sessions' history stays; <see cref="All"/> to put it back.</param>
     /// <param name="only">The records' file names to change; null for every record.</param>
-    /// <returns>The lines to print: a line for each archive that does not read, then who had how many entries moved and the tokens each resume saves or gains.</returns>
+    /// <returns>The lines to print: a line for each archive that does not read, for each that <c>all</c> left (its shape is wrong, or no sheet is that person's), then who had how many entries moved and the tokens each resume saves or gains.</returns>
     public static List<string> Apply(string folder, string name, int keep, IReadOnlyCollection<string>? only)
     {
         var loaded = RecordFiles.Read(folder);
@@ -55,35 +55,48 @@ internal static class SequelHistory
         long characters = 0;
         foreach (var record in loaded.Records.Where(r => r.Sheet is not null && (only is null || only.Contains(r.FileName))))
         {
+            // An archive is found by its file's name, or by the person it names: DMC wrote the first ones, and named some otherwise.
             string file = RecordHistory.ArchiveOf(record.FileName);
-            var archive = loaded.Archives.FirstOrDefault(a => a.FileName == file);
+            var archive = loaded.Archives.FirstOrDefault(a => a.FileName == file)
+                ?? loaded.Archives.FirstOrDefault(a => string.Equals(a.Person?.Trim(), record.Person?.Trim(), StringComparison.OrdinalIgnoreCase));
+            file = archive?.FileName ?? file;
             string path = Path.Combine(folder, RecordFiles.Folder, record.FileName);
             string archivePath = Path.Combine(folder, RecordFiles.Folder, file);
             if (archive is null && File.Exists(archivePath))
                 continue; // It does not read: its error is printed above, and it is DMC's to mend.
             string json = SequelDigest.Text(File.ReadAllBytes(path));
             string? held = archive is null ? null : SequelDigest.Text(File.ReadAllBytes(archivePath));
-            var (after, rest, count) = keep != All ? RecordHistory.Archive(record, json, held, IsOld)
-                : archive is null ? (json, held, 0) : RecordHistory.Restore(record, json, archive, held!);
-            if (count == 0)
-                continue;
-            // The archive is written first when entries go to it and last when they leave it, so a run cut short may double an entry and never loses one.
+            string after;
+            int count;
+            // The archive is written first when entries go to it and goes last when they leave it, so a run cut short may double an entry and never loses one.
             if (keep != All)
-                SequelDigest.WriteText(archivePath, rest!);
-            SequelDigest.WriteText(path, after);
-            if (keep == All && rest is null)
+            {
+                (after, held, count) = RecordHistory.Archive(record, json, held, IsOld);
+                if (count == 0)
+                    continue;
+                SequelDigest.WriteText(archivePath, held!);
+                SequelDigest.WriteText(path, after);
+            }
+            else
+            {
+                if (archive is null || archive.Problems.Count > 0)
+                    continue;
+                (after, count) = (RecordHistory.Restore(record, json, archive, held!), archive.Entries.Count);
+                SequelDigest.WriteText(path, after);
                 File.Delete(archivePath);
-            else if (keep == All)
-                SequelDigest.WriteText(archivePath, rest!);
+            }
             entries += count;
             characters += Math.Abs(after.Length - json.Length);
             moved.Add(string.Create(CultureInfo.InvariantCulture, $"{record.Person} {count}"));
         }
+        if (keep == All && only is null)
+            lines.AddRange(loaded.Archives.Where(a => File.Exists(Path.Combine(folder, RecordFiles.Folder, a.FileName)))
+                .Select(a => string.Create(CultureInfo.InvariantCulture, $"left: {a.Label}, {a.Entries.Count} entries: {a.Problems.FirstOrDefault() ?? $"no sheet in {RecordFiles.Folder}/ is {a.Person}'s"}")));
         string tokens = Measurement.FormatTokens(Measurement.Tokens(characters));
         lines.Add(entries == 0
             ? keep == All ? $"no archived history to put back in {name}" : string.Create(CultureInfo.InvariantCulture, $"no history older than the last {keep} sessions in {name}")
             : keep == All
-                ? string.Create(CultureInfo.InvariantCulture, $"put back {entries} history entries in {name}: {string.Join(", ", moved)} ({tokens} tokens more at each resume)")
+                ? string.Create(CultureInfo.InvariantCulture, $"put back {entries} archived entries in {name}: {string.Join(", ", moved)} ({tokens} tokens more at each resume)")
                 : string.Create(CultureInfo.InvariantCulture, $"moved {entries} history entries older than the last {keep} sessions to {RecordFiles.Folder}/<name>-history.json: {string.Join(", ", moved)} ({tokens} tokens less at each resume; undo: dmc campaign sequel {name} --history all)"));
         return lines;
     }

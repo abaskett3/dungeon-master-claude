@@ -729,4 +729,18 @@ public sealed class MigrationChecksTests
             ["records/mara-quill.json"] = PersonRecord("Mara Quill", null),
             ["records/minor-npcs.json"] = "{ \"notes\": [], \"minor\": [ { \"name\": \"Old Tob\", \"role\": \"Ferryman\" }, { \"name\": \"Nell\", \"pronouns\": \"she/her\" } ] }\n",
         }));
+
+    // ---------- canon-stays-whole ----------
+
+    /// <summary>Migration 021's check: canon's opening no longer says that a full save moves lines out; the same words on a canon line are not its business.</summary>
+    [TestMethod]
+    public void CanonStaysWholeReadsCanonsOpening()
+    {
+        const string old = "The full save moves subjects that can no longer come up to `canon-archive.md`, which is searched, not read.";
+        string[] Canon(string text) => Run("canon-stays-whole", now: new() { ["story/canon.md"] = text });
+        CollectionAssert.AreEqual(new[] { "canon-stays-whole: story/canon.md's opening still says a full save moves lines out of it" }, Canon($"# Canon\n\n{old}\n\n## Rulings\n"));
+        Assert.IsEmpty(Canon($"# Canon\n\n## Rulings\n\n- {old}\n"));
+        Assert.IsEmpty(Canon(File.ReadAllText(Path.Combine(Support.TestEnv.Root, "kit", "templates", "campaign", "story", "canon.md"))));
+        Assert.IsEmpty(Run("canon-stays-whole"));
+    }
 }

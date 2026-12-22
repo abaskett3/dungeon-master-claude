@@ -173,18 +173,33 @@ internal static partial class RecordArchives
         {
             var entry = archive.Entries[i];
             string where = $"{archive.Label} list {i + 1}" + (entry.List is { } l ? $" (\"{l}\")" : "");
-            foreach (string problem in entry.Problems)
+            foreach (string problem in Shape(entry))
                 yield return $"{where}: {problem}";
-            if (string.IsNullOrWhiteSpace(entry.List))
-                yield return $"{where}: no list (the section it was moved from, such as History)";
-            if (string.IsNullOrWhiteSpace(entry.Text))
-                yield return $"{where}: no text";
             if (RecordRules.SourceError(scenes, entry.Source) is { } source)
                 yield return $"{where}: {source}";
             if (RecordDates.Error(entry.Text, scenes.Calendar) is { } date)
                 yield return $"{where}: {date}";
         }
     }
+
+    /// <summary>What is wrong with the shape of an archive's entry: a bad key or field, no list, no text.</summary>
+    /// <param name="entry">The entry.</param>
+    static IEnumerable<string> Shape(ListEntry entry)
+    {
+        foreach (string problem in entry.Problems)
+            yield return problem;
+        if (string.IsNullOrWhiteSpace(entry.List))
+            yield return "no list (the section it was moved from, such as History)";
+        if (string.IsNullOrWhiteSpace(entry.Text))
+            yield return "no text";
+    }
+
+    /// <summary>The first thing that keeps an archive's entries from going back on a sheet; null when they can.</summary>
+    /// <param name="archive">The archive.</param>
+    public static string? Broken(ArchiveRecord archive) =>
+        archive.Problems.FirstOrDefault()
+        ?? (archive.Entries.Count == 0 ? "it has no entries"
+            : archive.Entries.SelectMany((e, i) => Shape(e).Select(problem => $"list {i + 1}: {problem}")).FirstOrDefault());
 
     /// <summary>
     /// The breaks of the minor table: each entry's name and source, one entry a name, full dates in every column, and no

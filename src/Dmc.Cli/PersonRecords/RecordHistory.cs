@@ -51,9 +51,9 @@ internal static class RecordHistory
     /// it, so nothing stays where no resume reads it (plan 402). An entry with no section gains its list's, which a record
     /// needs to print it where it was.
     /// </summary>
-    /// <param name="record">The record, as read from <paramref name="json"/>.</param>
-    /// <param name="json">The record's text.</param>
-    /// <param name="archive">The archive, as read from <paramref name="archiveJson"/>.</param>
+    /// <param name="record">The record, as read before any archive went back.</param>
+    /// <param name="json">The record's text, with any other archive of the person already back.</param>
+    /// <param name="archive">The archive, as read from <paramref name="archiveJson"/>; not one that is <see cref="RecordArchives.Broken"/>.</param>
     /// <param name="archiveJson">The archive's text.</param>
     /// <returns>The record's text; the archive has nothing left in it.</returns>
     public static string Restore(PersonRecord record, string json, ArchiveRecord archive, string archiveJson)

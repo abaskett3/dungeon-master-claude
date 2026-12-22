@@ -1,9 +1,9 @@
 {
   "notes": [],
   "minor": [
-    { "name": "Rook", "pronouns": "they/them", "role": "a PC of grey-tarn", "source": "grey-tarn s1" },
-    { "name": "Sela Frostborn", "pronouns": "she/her", "role": "a PC of grey-tarn", "source": "grey-tarn s1" },
-    { "name": "Brannoc Ashby", "pronouns": "he/him", "role": "of grey-tarn", "source": "grey-tarn s1" },
-    { "name": "The Ember Witch", "pronouns": "she/her", "role": "of grey-tarn", "source": "grey-tarn s1" }
+    { "name": "Rook", "pronouns": "they/them", "role": "a PC of grey-tarn", "met": "grey-tarn s1; “s2: killed the Ember Witch; took the Ember Key.” (grey-tarn s2)", "source": "grey-tarn s1" },
+    { "name": "Sela Frostborn", "pronouns": "she/her", "role": "a PC of grey-tarn", "met": "grey-tarn s1; “**Backstory**: apprenticed to Brannoc in Tarnhold until she was sixteen” (grey-tarn)", "source": "grey-tarn s1" },
+    { "name": "Brannoc Ashby", "pronouns": "he/him", "role": "of grey-tarn", "met": "grey-tarn s1; “Brannoc Ashby is the smith of Tarnhold and Sela's old teacher. (grey-tarn s1.1)”", "source": "grey-tarn s1" },
+    { "name": "The Ember Witch", "pronouns": "she/her", "role": "of grey-tarn", "met": "grey-tarn s2; “**Status**: dead (grey-tarn s2.2), killed by Rook and Sela in her hut”", "source": "grey-tarn s1" }
   ]
 }

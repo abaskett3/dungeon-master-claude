@@ -57,11 +57,12 @@ internal sealed partial class SceneLinks(IReadOnlyList<string> campaigns, Func<s
     public string? Unplayed(string text, string closed) => SequelDigest.SceneInText().Matches(text)
         .FirstOrDefault(m => !SessionsOf(closed).Contains(m.Groups[1].Value) && !campaigns.Any(c => SequelDigest.EndsWithCampaign(text[..m.Index], c)))?.Value;
 
-    /// <summary>A source with its campaign's name; the player's own words, <c>setup</c> and <c>inference</c> stay as they are.</summary>
+    /// <summary>A source with its campaign's name; one that names a campaign, the player's own words, <c>setup</c> and <c>inference</c> stay as they are.</summary>
     /// <param name="source">The source.</param>
     /// <param name="closed">The campaign it comes from.</param>
     public string Source(string source, string closed) =>
-        OwnScene().IsMatch(source.Trim()) ? $"{closed} {source.Trim()}" : source.TrimStart().StartsWith("player:", StringComparison.Ordinal) ? source : Text(source, closed);
+        OwnScene().IsMatch(source.Trim()) ? $"{closed} {source.Trim()}"
+            : CampaignOf(source) is not null || source.TrimStart().StartsWith("player:", StringComparison.Ordinal) ? source : Text(source, closed);
 
     /// <summary>The first scene a linked text names, with its campaign; null for none.</summary>
     /// <param name="text">The text, its scenes linked.</param>

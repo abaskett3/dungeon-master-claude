@@ -801,6 +801,46 @@ public sealed class SizeLibraryTests
         Assert.IsEmpty(Flags.CheckLines([], Name));
     }
 
+    /// <summary>
+    /// The mark on the resume as a whole (plan 399): nothing under it; at it, the first line offers a split; before the
+    /// campaign's fifteenth session it says a split would not help. It reads no level or chapter, so a homebrew campaign has it too.
+    /// </summary>
+    [TestMethod]
+    public void AResumeAtTheMarkOffersASplitUnlessTheCampaignIsYoung()
+    {
+        for (int i = 1; i < Budgets.SplitSessions; i++)
+            Write(_root, $"story/sessions/session-{i:000}.md", $"# Session {i}\n");
+        Assert.IsEmpty(FlagsOf(FlagKind.SplitDue));
+        // Many places, each under the Read cap: the resume reads every record's sheet whole.
+        for (int i = 0; i < 20; i++)
+            Write(_root, $"character-sheets/npc-{i}.md", Sheet($"Person {i}", history: null) + "## History\n\n" + Filler(TokenSizes.Chars(15_000)));
+        Assert.IsGreaterThanOrEqualTo(Budgets.ResumeSplit, Measure().Total);
+        var young = Measure().Flags[0];
+        Assert.AreEqual(FlagKind.SplitDue, young.Kind);
+        StringAssert.Contains(young.Line, "after 14 sessions: a split would not help");
+        Write(_root, $"story/sessions/session-{Budgets.SplitSessions:000}.md", "# Session 15\n");
+        string due = Flags.CheckLines(Measure().Flags, Name)[0];
+        StringAssert.StartsWith(due, "split due: a resume reads ");
+        StringAssert.EndsWith(due, "at or over the 300k mark, so offer the player a split (dmc-close-campaign § A split) (not the full save's to trim)");
+        Assert.IsFalse(Measure().Flags[0].HoldsTheSave);
+        Assert.IsNull(Flags.Split(Budgets.ResumeSplit - 1, 100));
+    }
+
+    /// <summary>The minor table grows with the people a story leaves behind (plan 399): near the Read cap it is read in parts, one row a line, and is not flagged, since no save trims it.</summary>
+    [TestMethod]
+    public void ALargeMinorTableIsReadInPartsAndNotFlagged()
+    {
+        string Rows(int count) => "{\n  \"minor\": [\n" + string.Join(",\n", Enumerable.Range(1, count).Select(i => $$"""    { "name": "Person {{i}}", "met": "{{new string('x', 400)}}" }""")) + "\n  ]\n}\n";
+        Write(_root, "records/minor-npcs.json", Rows(20));
+        Assert.IsNull(PartOf("records/minor-npcs.json").Note);
+        Write(_root, "records/minor-npcs.json", Rows(130));
+        var minor = PartOf("records/minor-npcs.json");
+        Assert.IsGreaterThan(Budgets.NearCapTokens, minor.ReadCost);
+        Assert.AreEqual("read whole, in 2 parts", minor.Note);
+        Assert.AreEqual(2, minor.Calls);
+        Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
+    }
+
     // ---------- the module files ----------
 
     /// <summary>Makes the fixture a module campaign: a <c>module-progress.md</c> naming <c>modules/lmop/</c> and the digest section, and the module's files.</summary>

@@ -279,7 +279,7 @@ public sealed class SequelDigestTests
         WriteSequel(root, digest: true);
         var result = Sequel("--check");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        Assert.AreEqual($"checked digests/{ClosedName}/: 109 units (75 copied, 0 merged, 34 dropped), 9 files, largest 1.4k tokens", result.StdoutLines.Single());
+        Assert.AreEqual($"checked digests/{ClosedName}/: 109 units (75 copied, 0 merged, 34 dropped), 9 files, largest 1.4k tokens; nothing left behind", result.StdoutLines.Single());
     }
 
     /// <summary>

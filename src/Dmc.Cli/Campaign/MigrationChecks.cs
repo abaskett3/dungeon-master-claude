@@ -28,9 +28,6 @@ internal static partial class MigrationChecks
     /// <summary>The canon, whose Timeline gets a line per finished fight.</summary>
     const string Canon = "story/canon.md";
 
-    /// <summary>The headings a sheet's history goes under: the current one and the two older ones.</summary>
-    static readonly string[] HistoryHeadings = ["History", "Notes", "History with the PC"];
-
     /// <summary>The registry: each check's name and function.</summary>
     static readonly Dictionary<string, Func<CheckInput, IEnumerable<string>>> Registry = new(StringComparer.Ordinal)
     {
@@ -55,6 +52,7 @@ internal static partial class MigrationChecks
         ["places-in-place"] = PlacesInPlace,
         ["pronouns-filled"] = PronounsFilled,
         ["promises-in-place"] = PromisesInPlace,
+        ["world-carried"] = WorldCarried,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -222,7 +220,7 @@ internal static partial class MigrationChecks
         foreach (var (path, text) in SheetsOf(input.New, npcOnly: false))
         {
             var headings = SectionHeadings(text);
-            bool IsHistory(string h) => HistoryHeadings.Contains(h, StringComparer.OrdinalIgnoreCase);
+            bool IsHistory(string h) => PersonRecords.RecordHistory.IsHistory(h);
             int history = headings.FindIndex(IsHistory);
             // Everything from the first history section on is history: two history-like sections may end a sheet together.
             if (history >= 0 && headings.Skip(history).FirstOrDefault(h => !IsHistory(h)) is { } after)
@@ -689,6 +687,17 @@ internal static partial class MigrationChecks
         if (input.New.TryGetValue(Canon, out string? canon) && RawSection(canon, Size.ReadSet.Prices) is { } section
             && !GuidanceCurrent(section, "Never archived", "promises.json"))
             yield return $"{Canon}'s {Size.ReadSet.Prices} has an older template comment";
+    }
+
+    /// <summary>
+    /// <c>world-carried</c> (migration 020, plan 399): the campaign's own files leave out nothing the digests say much about
+    /// (<see cref="CarryOver.Find"/>), or <see cref="CarryOver.SettledPath"/> settles it. A campaign with no digest passes.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> WorldCarried(CheckInput input)
+    {
+        var found = CarryOver.Find(input.New);
+        return [.. found.Problems, .. found.Open.Select(g => g.Line)];
     }
 
     /// <summary>

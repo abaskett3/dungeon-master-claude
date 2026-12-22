@@ -87,16 +87,24 @@ campaign. Before the first scene, DMC:
    new campaign's own files go what play needs at once: open threads, house rules and your standing requests, rulings,
    prices, debts and promises still open (one with no end, such as a standing vow, goes in a list DMC is reminded of
    when someone it concerns is in the scene), the record of each place that matters, copied as it stands so every town
-   keeps its place on the map, and a sheet for each character who carries over, built from their own history (an
-   elf who lost her resistance to charms keeps it lost). Everything else goes into a digest in the new campaign's
+   keeps its place on the map, the whole sheet of each character who carries over (an elf who lost her resistance to
+   charms keeps it lost), and what still matters about the places you kept coming back to and the people you knew there:
+   who runs the bakery, who is whose neighbour, what was promised. Everything else goes into a digest in the new campaign's
    `digests/` folder, which DMC searches when a subject comes back but never reads at the start of a session. Each
    helper only says where each line goes; `dmc` copies the lines word for word from the closing backup;
-3. checks that no line of the earlier campaign was lost (`dmc` compares the digest with the closing backup), and tests
-   it: a helper that has seen only the digest answers questions about 20 facts and 5 people, and DMC compares the
+3. checks that no line of the earlier campaign was lost (`dmc` compares the digest with the closing backup) and that
+   no place or person the story often came back to is missing from the new campaign's own files, and tests it: a helper that has seen only the digest answers questions about 20 facts and 5 people, and DMC compares the
    answers with the earlier campaign's files. A miss is fixed and tested again with a new draw.
 
 Only then does the first scene open. The import can take a while on a long campaign; if it is interrupted, ask DMC to
 continue it, and it picks up where it stopped (`import/progress.md`). The earlier campaign is never changed.
+
+**Older history.** A character's dated history from more than 10 sessions before the new campaign goes to an archive DMC
+searches but does not read at each resume. If DMC seems to forget old things and you want it all back on the sheets, run
+`dmc campaign sequel <campaign> --history all`, at any time; `--history 10` moves it out again. Nothing is lost either way.
+
+**Bringing an older sequel up to date.** The update to standard 20 (see [below](#bringing-a-campaign-up-to-date))
+fills in what a sequel you are already playing left behind. On a story of hundreds of sessions DMC reads a lot once for it.
 
 ### Resuming
 
@@ -477,6 +485,17 @@ reading (`dmc recall`, `dmc lookup`, `dmc campaign show` and `export`), but noth
 <campaign>` (or `compare`) says whether any file differs from its closing backup, found in `exports/backups/`, or in
 `exports/` for a campaign closed before this change. To go on with its characters, start a sequel (see
 [Starting a sequel](#starting-a-sequel)): DMC imports the closed campaign into the new one, and never writes to it.
+
+### Splitting a long campaign
+
+A long campaign's files grow with every session, and DMC reads them all when you sit down. When that reaches 300,000
+tokens, the full save tells you and offers a split: it closes the campaign, and a new one goes on from the same moment,
+with your characters, the running plot, the fight or the scene you were in and DMC's plans. It works by size alone, so it
+is the same for a homebrew story and for a published module at any level or chapter. Say no and nothing changes; DMC offers it again at the
+next full save. If you would rather finish the chapter first, say so.
+
+You do three things: say yes, then type `/clear` and `/dmc-new-campaign` and say "split from <campaign>", then type
+`/clear` again and play on. The import takes a while on a long campaign.
 
 ### Linked campaigns
 

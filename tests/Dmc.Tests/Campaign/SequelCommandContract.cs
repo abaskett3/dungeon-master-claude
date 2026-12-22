@@ -269,8 +269,9 @@ public abstract partial class SequelCommandContract
         StringAssert.Contains(File.ReadAllText(Path.Combine(root.Campaign(SequelName), "places", "pinebrook.json")), "\"source\": \"3-kingdoms s2; 3-kingdoms setup\"");
     }
 
-    /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>
+    /// <summary><c>--list</c>, <c>--check</c>, <c>--sample</c> and <c>--gaps</c> write nothing.</summary>
     [TestMethod]
+    [DataRow("--gaps")]
     [DataRow("--list")]
     [DataRow("--check")]
     [DataRow("--sample")]
@@ -294,7 +295,7 @@ public abstract partial class SequelCommandContract
         Assert.AreEqual("nothing unaccounted\n", list.Stdout);
         var check = Sequel("--check");
         Assert.AreEqual(0, check.ExitCode, check.ToString());
-        StringAssert.Matches(check.StdoutLines.Single(), new Regex(@"^checked digests/grey-tarn/: [\d,]+ units \([\d,]+ copied, [\d,]+ merged, [\d,]+ dropped\), \d+ files, largest [\d.]+k? tokens$"));
+        StringAssert.Matches(check.StdoutLines.Single(), new Regex(@"^checked digests/grey-tarn/: [\d,]+ units \([\d,]+ copied, [\d,]+ merged, [\d,]+ dropped\), \d+ files, largest [\d.]+k? tokens; nothing left behind$"));
     }
 
     /// <summary><c>--list</c> stops at 40 lines, then <c>(+N more: --all)</c>; <c>--all</c> prints them all.</summary>
@@ -393,12 +394,21 @@ public abstract partial class SequelCommandContract
 
     /// <summary>A usage mistake is one line and exit 2.</summary>
     [TestMethod]
-    [DataRow("sequel ember-gate", "give one of --start, --list, --check, --sample or --place")]
-    [DataRow("sequel ember-gate --start --check", "give one of --start, --list, --check, --sample or --place")]
-    [DataRow("sequel ember-gate --check --place import/part-2.tsv", "give one of --start, --list, --check, --sample or --place")]
+    [DataRow("sequel ember-gate", "give one of --start, --list, --check, --sample, --place, --gaps or --history")]
+    [DataRow("sequel ember-gate --start --check", "give one of --start, --list, --check, --sample, --place, --gaps or --history")]
+    [DataRow("sequel ember-gate --check --place import/part-2.tsv", "give one of --start, --list, --check, --sample, --place, --gaps or --history")]
     [DataRow("sequel ember-gate --place", "argument --place: expected one argument")]
-    [DataRow("sequel ember-gate --place import/part-2.tsv --all", "argument --all: only with --list")]
-    [DataRow("sequel ember-gate --check --all", "argument --all: only with --list")]
+    [DataRow("sequel ember-gate --place import/part-2.tsv --all", "argument --all: only with --list or --gaps")]
+    [DataRow("sequel ember-gate --check --history 5", "give one of --start, --list, --check, --sample, --place, --gaps or --history")]
+    [DataRow("sequel ember-gate --gaps --carry Rook", "argument --carry: only with --start")]
+    [DataRow("sequel ember-gate --check --split", "argument --split: only with --start")]
+    [DataRow("sequel ember-gate --start --split", "argument --split: give --carry too, with everyone the story goes on with")]
+    [DataRow("sequel ember-gate --start --carry ;", "argument --carry: give the characters' names, separated by ;")]
+    [DataRow("sequel ember-gate --history 0", "argument --history: must be all or a whole number of sessions, 1 or more, not '0'")]
+    [DataRow("sequel ember-gate --history some", "argument --history: must be all or a whole number of sessions, 1 or more, not 'some'")]
+    [DataRow("sequel ember-gate --check --all", "argument --all: only with --list or --gaps")]
+    [DataRow("sequel ember-gate --list --text", "argument --text: only with --gaps, without --all")]
+    [DataRow("sequel ember-gate --gaps --text --all", "argument --text: only with --gaps, without --all")]
     [DataRow("sequel ember-gate --list --round 2", "argument --round: only with --sample")]
     [DataRow("sequel ember-gate --sample --round 0", "argument --round: must be a whole number of 1 or more, not '0'")]
     [DataRow("sequel ember-gate --sample --round two", "argument --round: must be a whole number of 1 or more, not 'two'")]
@@ -414,13 +424,13 @@ public abstract partial class SequelCommandContract
         Assert.AreEqual($"dmc campaign: {message}", result.Stderr.TrimEnd());
     }
 
-    /// <summary><c>dmc campaign sequel --help</c> shows the five forms, and names the placement file's columns (plan 357).</summary>
+    /// <summary><c>dmc campaign sequel --help</c> shows its forms (plan 399 added two), and names the placement file's columns (plan 357).</summary>
     [TestMethod]
-    public void HelpNamesTheFiveForms()
+    public void HelpNamesTheForms()
     {
         var result = Campaign("sequel", "--help");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE" })
+        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE", "sequel NAME --gaps [--all | --text]", "sequel NAME --history all|N" })
             StringAssert.Contains(result.Stdout, "dmc campaign " + form);
         StringAssert.Contains(result.Stdout, "path:N or path:N-M");
         StringAssert.Contains(result.Stdout, "world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last");
@@ -472,7 +482,7 @@ public abstract partial class SequelCommandContract
         string[] before = DmcFolders.SnapshotAll(root.Folder);
         var result = Sequel("--place", "import/part-2.tsv");
         Assert.AreEqual(1, result.ExitCode, result.ToString());
-        CollectionAssert.AreEqual(new[] { "refused: line 2: npcs is not a kind (give people, places, factions, items, world, secrets)" }, result.StdoutLines);
+        CollectionAssert.AreEqual(new[] { "refused: line 2: npcs is not a kind (give people, places, factions, items, world, secrets, here, met, knows)" }, result.StdoutLines);
         Assert.AreEqual("dmc campaign: place refused: 1 line", result.Stderr.TrimEnd());
         CollectionAssert.AreEqual(before, DmcFolders.SnapshotAll(root.Folder));
     }

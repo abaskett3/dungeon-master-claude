@@ -380,30 +380,36 @@ public sealed class WorldCarriedTests
         CollectionAssert.AreEqual(new[] { "Rang the bell; \"once\".", "Undated.", "Rested." }, records.Archives.Single().Entries.Select(l => l.Text).ToArray());
         Assert.AreEqual("npc-isolde-history.md", records.Archives.Single().Archive);
         CollectionAssert.AreEqual(new[] { "no history older than the last 2 sessions in ember-gate" }, Passes("--history", "2"));
-        StringAssert.StartsWith(Passes("--history", "all")[0], "put back 3 history entries in ember-gate: Isolde Vane 3 (");
+        StringAssert.StartsWith(Passes("--history", "all")[0], "put back 3 archived entries in ember-gate: Isolde Vane 3 (");
         Assert.AreEqual(written, _root.Read("records/isolde.json", SequelName));
         Assert.IsFalse(_root.Has("records/isolde-history.json", SequelName));
         CollectionAssert.AreEqual(new[] { "no archived history to put back in ember-gate" }, Passes("--history", "all"));
     }
 
-    /// <summary>An archive that also holds lines of another section keeps them when its history goes back, and one that does not read is named and left alone.</summary>
+    /// <summary>
+    /// <c>--history all</c> puts back every entry of an archive, under its own section, and finds an archive by the person it
+    /// names when its file is named otherwise (plan 402, the code review of PR #410). One that does not read, or that is of
+    /// no one with a sheet, is named and left alone.
+    /// </summary>
     [TestMethod]
-    public void OnlyHistoryGoesBackAndABadArchiveIsLeftAlone()
+    public void EveryArchivedEntryGoesBackAndWhatIsLeftIsNamed()
     {
         WriteSequel(_root, digest: true);
         _root.Write("records/isolde.json", Record("Isolde Vane", "npc-isolde.md", ("Who", "A bell-ringer.", "setup")), SequelName);
-        _root.Write("records/isolde-history.json", """{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "Rumours", "text": "Is a ghost.", "source": "setup" }, { "list": "History", "text": "Rang.", "source": "setup" }] }""", SequelName);
+        _root.Write("records/isolde-vane-history.json", """{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "What has happened", "text": "Is a ghost.", "source": "setup" }, { "list": "History", "text": "Rang.", "source": "setup" }] }""", SequelName);
         _root.Write("records/odo.json", Record("Odo", "npc-odo.md", ("History", "Rowed.", "grey-tarn s1")), SequelName);
         _root.Write("records/odo-history.json", "{", SequelName);
+        _root.Write("records/perrin-history.json", """{ "person": "Perrin", "archive": "npc-perrin-history.md", "lists": [{ "list": "History", "text": "Baked.", "source": "setup" }] }""", SequelName);
         string[] lines = Passes("--history", "all");
-        Assert.HasCount(2, lines);
+        Assert.HasCount(3, lines, string.Join("\n", lines));
         StringAssert.StartsWith(lines[0], "records/odo-history.json: not valid JSON");
-        StringAssert.Contains(lines[1], "put back 1 history entries in ember-gate: Isolde Vane 1 (");
-        StringAssert.Contains(_root.Read("records/isolde.json", SequelName), "\"text\": \"Rang.\", \"source\": \"setup\", \"section\": \"History\"");
-        Assert.AreEqual("""{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "Rumours", "text": "Is a ghost.", "source": "setup" }] }""", _root.Read("records/isolde-history.json", SequelName));
-        Passes("--history", "1");
-        Assert.AreEqual("{", _root.Read("records/odo-history.json", SequelName), "a file that does not read is DMC's to mend");
-        StringAssert.Contains(_root.Read("records/odo.json", SequelName), "Rowed.");
+        Assert.AreEqual("left: records/perrin-history.json, 1 entries: no sheet in records/ is Perrin's", lines[1]);
+        StringAssert.StartsWith(lines[2], "put back 2 archived entries in ember-gate: Isolde Vane 2 (");
+        string sheet = _root.Read("records/isolde.json", SequelName);
+        StringAssert.Contains(sheet, "\"text\": \"Is a ghost.\", \"source\": \"setup\", \"section\": \"What has happened\"");
+        StringAssert.Contains(sheet, "\"text\": \"Rang.\", \"source\": \"setup\", \"section\": \"History\"");
+        Assert.IsFalse(_root.Has("records/isolde-vane-history.json", SequelName));
+        Assert.IsTrue(_root.Has("records/perrin-history.json", SequelName));
     }
 
     /// <summary>A closed campaign's history is never moved, nor is that of a campaign whose sheets are Markdown.</summary>

@@ -202,6 +202,8 @@ public sealed class WorldCarriedTests
     [DataRow("- **Rook** owes her 40 gp for the crossing (s1.2).", "40 gp for the crossing", "Marta Greel: “**Rook** owes her 40 gp for the crossing (grey-tarn s1.2).”")]
     [DataRow("| Marta Greel | ferrywoman; counts twice | the ferry | s1.2 |", "ferrywoman; counts twice", "Marta Greel: “ferrywoman; counts twice” (grey-tarn s1.2)")]
     [DataRow("- s1.2: LONG kept the ferry running all winter LONG.", "kept the ferry running all winter", "Marta Greel: “…kept the ferry running all winter…” (grey-tarn s1.2)")]
+    [DataRow("- s1.2: lit the lamp. s2.1: sold the boat. She wept for a whole week afterwards. End.", "She wept for a whole week", "Marta Greel: “She wept for a whole week afterwards.” (grey-tarn s2.1)")]
+    [DataRow("- s1.1: She said “I will go. Come with me to the old mill at dawn.” and left. Then rain.", "Come with me to the old mill", "Marta Greel: “grey-tarn s1.1: She said \"I will go. Come with me to the old mill at dawn.\" and left.”")]
     public void APartIsCopiedAsWholeSentencesThatSayWhomTheyAreAbout(string line, string words, string expected)
     {
         WriteSequel(_root, digest: true);
@@ -210,6 +212,42 @@ public sealed class WorldCarriedTests
         Assert.AreEqual(0, placed.ExitCode, placed.ToString());
         string met = RecordFiles.Read(_root.Campaign(SequelName)).Minor!.Rows.Single(r => r.Name == "The Ember Witch").Met!;
         StringAssert.EndsWith(met, "; " + expected);
+    }
+
+    /// <summary>A line under the heading of someone whose name only holds the other's says whose it is; one under the person's own heading, a place after a comma, does not.</summary>
+    [TestMethod]
+    [DataRow("The Ember Witch's mother", "The Ember Witch's mother: “Broke the rope with one pull (grey-tarn s1.1).”")]
+    [DataRow("Ember Witch, the hut", "“Broke the rope with one pull (grey-tarn s1.1).”")]
+    public void ANameInsideAnotherIsAnotherPerson(string heading, string expected)
+    {
+        WriteSequel(_root, digest: true);
+        _root.Write("digests/grey-tarn/people.md", $"# People\n\n## {heading}\n\n- Broke the rope with one pull (s1.1).\n", SequelName);
+        var placed = Place("digests/grey-tarn/people.md:5\tmet\tThe Ember Witch");
+        Assert.AreEqual(0, placed.ExitCode, placed.ToString());
+        StringAssert.EndsWith(RecordFiles.Read(_root.Campaign(SequelName)).Minor!.Rows.Single(r => r.Name == "The Ember Witch").Met, "; " + expected);
+    }
+
+    /// <summary>A mistake already in a person's history does not refuse a fact that goes in before it, and stays the full save's to mend.</summary>
+    [TestMethod]
+    public void AnOldMistakeOnARecordDoesNotRefuseANewFact()
+    {
+        WriteSequel(_root, digest: true);
+        _root.Write("records/isolde.json", Record("Isolde Vane", "npc-isolde.md", ("Who", "A bell-ringer.", "setup"), ("History", "s99.9: rang.", "s99.9")), SequelName);
+        var placed = Place("digests/grey-tarn/people.md:68\tknows\tIsolde Vane");
+        Assert.AreEqual(0, placed.ExitCode, placed.ToString());
+        Assert.AreEqual("Relationships", RecordFiles.Read(_root.Campaign(SequelName)).Records.Single(r => r.Person == "Isolde Vane").Lists[1].List);
+    }
+
+    /// <summary>A placement file with nothing to place places nothing.</summary>
+    [TestMethod]
+    public void AFileOfCommentsPlacesNothing()
+    {
+        WriteSequel(_root, digest: true);
+        string[] before = Snapshot();
+        var placed = Place("# nothing yet", "");
+        Assert.AreEqual(0, placed.ExitCode, placed.ToString());
+        StringAssert.StartsWith(placed.StdoutLines[0], "placed digests/grey-tarn/: 0 lines");
+        CollectionAssert.AreEqual(before, Snapshot());
     }
 
     // ---------- --gaps --text ----------
@@ -292,6 +330,20 @@ public sealed class WorldCarriedTests
         CollectionAssert.AreEqual(before, Snapshot());
     }
 
+    /// <summary>An archive of the closed campaign with a comma too many still has each of its entries accounted for.</summary>
+    [TestMethod]
+    public void AnArchiveThatDoesNotReadIsStillAccounted()
+    {
+        WriteSequel(_root, beforeClose: closed =>
+        {
+            Recorded(closed);
+            string archive = Path.Combine(closed, "records", "rook-history.json");
+            File.WriteAllText(archive, File.ReadAllText(archive).Replace("\"s1.1\" }", "\"s1.1\" },", StringComparison.Ordinal));
+        });
+        Passes("--start");
+        Assert.IsTrue(Passes("--list", "--all").Any(l => l.EndsWith("records/rook-history.json:5 | s1.1: came in from the rain.", StringComparison.Ordinal)));
+    }
+
     /// <summary>A name no sheet has is refused with the names there are, before anything is written.</summary>
     [TestMethod]
     public void CarryRefusesANameThatHasNoSheet()
@@ -311,7 +363,7 @@ public sealed class WorldCarriedTests
     [TestMethod]
     public void SplitCopiesTheRunningState()
     {
-        const string Notes = "# DM notes\n\n<!-- Give each next move\na session (`by s2`). -->\n\n- Marta tells the watch by s5; she knows since s2.1.\n- The bell rings (s1.1).\n";
+        const string Notes = "# DM notes\n\n<!-- Give each next move\na session (`by s2`). -->\n\n- Marta tells the watch by s5; she knows since s2.1.\n- The bell rings (s1.1).\n- Stage two: current since s2, about 4 sessions.\n";
         WriteSequel(_root, beforeClose: closed =>
         {
             Recorded(closed);
@@ -333,10 +385,11 @@ public sealed class WorldCarriedTests
         {
             "copied grey-tarn's game-state.md to ember-gate", "copied grey-tarn's story/dm-notes.md to ember-gate", "module-progress.md exists in ember-gate: left as it is",
             "copied grey-tarn's maps/live.json to ember-gate", "restate: story/dm-notes.md:6 names s5, a session grey-tarn never played",
+            "restate: story/dm-notes.md:8 says current since s2, a session of grey-tarn",
         }, lines, string.Join("\n", lines));
-        Assert.AreEqual(1, lines.Count(l => l.StartsWith("restate:", StringComparison.Ordinal)));
+        Assert.AreEqual(2, lines.Count(l => l.StartsWith("restate:", StringComparison.Ordinal)));
         Assert.AreEqual("# Game state\n\n- **Current session**: 1 <!-- the number only -->\n- **Last full save**: never <!-- when -->\n\n- Rook's arm is broken (grey-tarn s2.3).\n", _root.Read("game-state.md", SequelName));
-        Assert.AreEqual(Notes.Replace("since s2.1", "since grey-tarn s2.1", StringComparison.Ordinal).Replace("(s1.1)", "(grey-tarn s1.1)", StringComparison.Ordinal), _root.Read("story/dm-notes.md", SequelName));
+        Assert.AreEqual(Notes.Replace("since s2.1", "since grey-tarn s2.1", StringComparison.Ordinal).Replace("(s1.1)", "(grey-tarn s1.1)", StringComparison.Ordinal).Replace("since s2,", "since grey-tarn s2,", StringComparison.Ordinal), _root.Read("story/dm-notes.md", SequelName));
         Assert.AreEqual("# Another module\n", _root.Read("module-progress.md", SequelName));
     }
 

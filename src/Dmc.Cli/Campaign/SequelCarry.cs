@@ -34,6 +34,10 @@ internal sealed partial class SequelCarry(string root, ClosedSource source, Scen
     /// <summary>The files <c>--split</c> copies byte for byte.</summary>
     static readonly string[] StateCopies = ["calendar.json", "maps/" + Maps.MapRedraw.LiveFile];
 
+    /// <summary>A clock in the game state or the DM notes: the stage's start or the session a move happens by.</summary>
+    [GeneratedRegex(@"\b(?:current since|by) s\d+\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex Clock();
+
     /// <summary>The game state's session number; group 1 is the line up to it.</summary>
     [GeneratedRegex(@"^(- \*\*Current session\*\*:[ \t]*)\d+", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex CurrentSession();
@@ -125,9 +129,9 @@ internal sealed partial class SequelCarry(string root, ClosedSource source, Scen
     }
 
     /// <summary>
-    /// <c>--split</c>: copies the running state. The game state opens session 1 with no full save yet. A scene of a session the
-    /// closed campaign never played is a clock (<c>by s20</c>), which counts sessions the new campaign starts over: each is printed
-    /// for DMC to restate.
+    /// <c>--split</c>: copies the running state. The game state opens session 1 with no full save yet. A clock counts sessions,
+    /// which the new campaign starts over: a scene of a session the closed campaign never played (<c>by s20</c>), or one it did
+    /// play that a clock counts from or to (<c>current since s8</c>). Each is printed for DMC to restate.
     /// </summary>
     /// <returns>The lines to print.</returns>
     public List<string> State()
@@ -152,9 +156,12 @@ internal sealed partial class SequelCarry(string root, ClosedSource source, Scen
                 comment = text[i].LastIndexOf("<!--", StringComparison.Ordinal) is var open && text[i].LastIndexOf("-->", StringComparison.Ordinal) is var close && (open > close || comment && close < 0);
                 if (skip)
                     continue;
+                string? clock = Clock().Match(text[i]) is { Success: true } counted ? counted.Value : null;
                 text[i] = links.Text(text[i], source.Name);
                 if (links.Unplayed(text[i], source.Name) is { } scene)
                     clocks.Add(string.Create(CultureInfo.InvariantCulture, $"restate: {path}:{i + 1} names {scene}, a session {source.Name} never played"));
+                if (clock is not null && links.Unplayed(clock, source.Name) is null)
+                    clocks.Add(string.Create(CultureInfo.InvariantCulture, $"restate: {path}:{i + 1} says {clock}, a session of {source.Name}"));
             }
             string written = string.Join('\n', text);
             Write(path, path == GameState ? LastSave().Replace(CurrentSession().Replace(written, "${1}1"), "${1}never ") : written);

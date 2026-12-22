@@ -49,9 +49,9 @@ internal static partial class CopiedWords
         {
             char c = line[i];
             bool spaced = i + 1 < line.Length && line[i + 1] == ' ';
-            if (c == '"')
+            if (c is '"' or '“' or '”')
             {
-                quoted = !quoted;
+                quoted = c == '“' || c == '"' && !quoted;
                 // A quotation that ends its own sentence ends the one around it when a capital follows.
                 if (!quoted && depth == 0 && spaced && line[i - 1] is '.' or '!' or '?' && i + 2 < line.Length && char.IsUpper(line[i + 2]))
                     Edge(i + 1, i + 2);

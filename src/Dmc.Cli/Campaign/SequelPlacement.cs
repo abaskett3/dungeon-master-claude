@@ -137,7 +137,7 @@ internal static partial class SequelPlacement
         string path = Path.Combine(folder, file);
         string? text = File.Exists(path) ? SequelDigest.Text(File.ReadAllBytes(path)) : null;
         ClosedSource? source = null;
-        if (text is null || !Lines(text).All(l => LivePlacement.IsFromDigest(l.Text)))
+        if (text is null || !Lines(text).Any() || !Lines(text).All(l => LivePlacement.IsFromDigest(l.Text)))
         {
             source = SequelDigest.Open(root, sequel);
             if (!File.Exists(Path.Combine(source.DigestFolder, SequelDigest.IndexFile)))

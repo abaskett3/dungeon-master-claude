@@ -29,6 +29,10 @@ internal sealed partial class LivePlacement(string root, string sequel, string f
     [GeneratedRegex(@"\s*\([^()]*\)", RegexOptions.CultureInvariant)]
     private static partial Regex Bracketed();
 
+    /// <summary>The number of an entry of a record's list in a rule's message.</summary>
+    [GeneratedRegex(@" list \d+(?= )", RegexOptions.CultureInvariant)]
+    private static partial Regex EntryNumber();
+
     /// <summary>A fact on a place's record.</summary>
     const string Here = "here";
 
@@ -197,7 +201,8 @@ internal sealed partial class LivePlacement(string root, string sequel, string f
             owner = text.Split('\n').FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal))?[2..];
         static string Plain(string? heading) => Bracketed().Replace(heading ?? "", "").Trim();
         (owner, name) = (Plain(owner), Plain(name));
-        if (owner.Contains(name, StringComparison.OrdinalIgnoreCase) || name.Contains(owner, StringComparison.OrdinalIgnoreCase))
+        // "The bakery, Baker's Row" is the bakery; a name that is only part of another is not the same person.
+        if (PlaceWays.SameName(owner.Split(',')[0], name.Split(',')[0]))
             owner = "";
         string opening = from > 0 ? Plain(CopiedWords.Opening(unit).Name) : "";
         return string.Join(", ", new[] { owner, opening }.Where(p => p.Length > 0 && !Same(p, name)).Distinct(StringComparer.OrdinalIgnoreCase));
@@ -359,7 +364,10 @@ internal sealed partial class LivePlacement(string root, string sequel, string f
         return null;
     }
 
-    /// <summary>The rules this run's changes break: the breaks of the records and the minor table that were not there before.</summary>
+    /// <summary>
+    /// The rules this run's changes break: the breaks of the records and the minor table that were not there before. An entry
+    /// that goes in moves those after it, so an old break is known without its number in the list.
+    /// </summary>
     /// <param name="before">The sequel's records as they were.</param>
     IEnumerable<string> Broken(RecordFiles.Loaded before)
     {
@@ -376,8 +384,12 @@ internal sealed partial class LivePlacement(string root, string sequel, string f
         var table = before.Minor;
         if (_changed.TryGetValue(MinorTable.Label, out string? rows))
             RecordArchives.ParseMinor(rows, out table);
-        return Errors(after, table).Except(Errors(before.Records, before.Minor), StringComparer.Ordinal);
+        return Errors(after, table).ExceptBy(Errors(before.Records, before.Minor).Select(Unnumbered), Unnumbered);
     }
+
+    /// <summary>A rule's message without the entry's number in its list, <c>list 12 ("History")</c>.</summary>
+    /// <param name="error">The message.</param>
+    static string Unnumbered(string error) => EntryNumber().Replace(error, " list ");
 
     /// <summary>Whether a name is a record's person, by their name or their sheet's title.</summary>
     /// <param name="record">The record.</param>

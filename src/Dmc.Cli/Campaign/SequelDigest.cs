@@ -925,29 +925,53 @@ internal static partial class SequelDigest
     internal static List<(int Line, string Unit, string? Source)> RecordUnits(string text, bool archive = false)
     {
         var units = new List<(int Line, string, string?)>();
-        foreach (string list in UnitLists)
-            foreach (var span in PersonRecords.RecordSplice.Entries(text, list, out _) ?? [])
-            {
-                using var doc = System.Text.Json.JsonDocument.Parse(PersonRecords.RecordSplice.Of(text, span));
-                var item = doc.RootElement;
-                if (item.ValueKind != System.Text.Json.JsonValueKind.Object)
-                    continue;
-                string? Field(string name) => item.TryGetProperty(name, out var v)
-                    ? v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetRawText() : null
-                    : null;
-                string? worded = null;
-                if (Field("key") is { } key && Field("value") is { } value)
-                    worded = $"**{key.Trim()}**: {value.Trim()}";
-                else if (Field("list") is { } name && Field("text") is { } entry)
-                    worded = Field("section") is { } section && section.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
-                        || Field("card") is null && Field("section") is null && archive
-                        ? entry.Trim() : $"**{name.Trim()}**: {entry.Trim()}";
-                else if (Field("name") is { } person)
-                    worded = "| " + string.Join(" | ", new[] { person, Field("role"), Field("where"), Field("trait"), Field("attitude"), Field("met") }.Select(c => (c ?? "").Trim())) + " |";
-                if (worded is not null && ContentUnits.Split(worded) is [var unit])
-                    units.Add((text.AsSpan(0, span.Start).Count('\n') + 1, unit, Field("source")));
-            }
+        foreach (var (line, json) in EntriesOf(text))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var item = doc.RootElement;
+            if (item.ValueKind != System.Text.Json.JsonValueKind.Object)
+                continue;
+            string? Field(string name) => item.TryGetProperty(name, out var v)
+                ? v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetRawText() : null
+                : null;
+            string? worded = null;
+            if (Field("key") is { } key && Field("value") is { } value)
+                worded = $"**{key.Trim()}**: {value.Trim()}";
+            else if (Field("list") is { } name && Field("text") is { } entry)
+                worded = Field("section") is { } section && section.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
+                    || Field("card") is null && Field("section") is null && archive
+                    ? entry.Trim() : $"**{name.Trim()}**: {entry.Trim()}";
+            else if (Field("name") is { } person)
+                worded = "| " + string.Join(" | ", new[] { person, Field("role"), Field("where"), Field("trait"), Field("attitude"), Field("met") }.Select(c => (c ?? "").Trim())) + " |";
+            if (worded is not null && ContentUnits.Split(worded) is [var unit])
+                units.Add((line, unit, Field("source")));
+        }
         return [.. units.OrderBy(u => u.Line)];
+    }
+
+    /// <summary>
+    /// The entries of the <see cref="UnitLists"/> of a file in <c>records/</c>, each with the line it starts on. A closed
+    /// campaign's file is never mended, so of one that does not read (a comma too many) each entry on a line of its own still counts.
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    static List<(int Line, string Json)> EntriesOf(string text)
+    {
+        static bool Reads(string json)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                return true;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return false;
+            }
+        }
+        if (Reads(text))
+            return [.. UnitLists.SelectMany(list => PersonRecords.RecordSplice.Entries(text, list, out _) ?? [])
+                .Select(span => (text.AsSpan(0, span.Start).Count('\n') + 1, PersonRecords.RecordSplice.Of(text, span)))];
+        return [.. text.Split('\n').Select((l, i) => (Line: i + 1, Json: l.Trim().TrimEnd(',').TrimEnd())).Where(l => l.Json.StartsWith('{') && Reads(l.Json))];
     }
 
     /// <summary>True for a markdown file in <c>character-sheets/</c>, at any depth.</summary>

@@ -64,13 +64,21 @@ internal sealed partial class SceneLinks(IReadOnlyList<string> campaigns, Func<s
         OwnScene().IsMatch(source.Trim()) ? $"{closed} {source.Trim()}"
             : CampaignOf(source) is not null || source.TrimStart().StartsWith("player:", StringComparison.Ordinal) ? source : Text(source, closed);
 
-    /// <summary>The scenes a linked text names, in order, each with its campaign.</summary>
+    /// <summary>
+    /// The scenes a linked text names, in order, each with its campaign. Only the first scene of a part has the name written
+    /// before it (<see cref="SequelDigest.LinkScenesIn"/>), so a later one is of the campaign named last, when that one had the session.
+    /// </summary>
     /// <param name="text">The text, its scenes linked.</param>
     public IEnumerable<string> Scenes(string text)
     {
+        string? last = null;
         foreach (Match scene in SequelDigest.SceneInText().Matches(text))
-            if (campaigns.FirstOrDefault(c => SequelDigest.EndsWithCampaign(text[..scene.Index], c)) is { } named)
-                yield return $"{named} {scene.Value}";
+        {
+            string? named = campaigns.FirstOrDefault(c => SequelDigest.EndsWithCampaign(text[..scene.Index], c));
+            last = named ?? last;
+            if (named is not null || last is not null && SessionsOf(last).Contains(scene.Groups[1].Value))
+                yield return $"{last} {scene.Value}";
+        }
     }
 
     /// <summary>

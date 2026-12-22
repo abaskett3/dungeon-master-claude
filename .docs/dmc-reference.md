@@ -760,8 +760,8 @@ sheet is still Markdown is named to carry by hand (`carry by hand: <title> …`)
 the last 10 sessions goes to their archive as `--history 10` below moves it; `--history all` or another number changes that.
 **`--split`**, for a campaign that goes on from the same moment (`dmc-close-campaign` § A split), needs `--carry` and copies OTHER's `game-state.md` (its session
 set to 1, its last full save to `never`), `story/dm-notes.md`, `module-progress.md`, `calendar.json` and `maps/live.json` as well; a file
-that still is the template is replaced, one with anything in it is left. It prints `restate: <file>:<line> names sN, a session OTHER never played` for each clock
-(`by s34`) DMC must give a session of NAME.
+that still is the template is replaced, one with anything in it is left. It prints a line for each clock DMC must give a session of NAME:
+`restate: <file>:<line> names s34, a session OTHER never played`, or `restate: <file>:<line> says current since s28, a session of OTHER`.
 
 ```
 $ dmc campaign sequel rorns-landing --start

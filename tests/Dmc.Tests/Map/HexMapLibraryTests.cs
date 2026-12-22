@@ -145,17 +145,37 @@ public sealed class HexMapLibraryTests
         }
     }
 
+    /// <summary>
+    /// The walls on a line across hexes (plan 398). C1 to C3 runs straight down the edge that B2 and C2 share: one wall
+    /// beside it is only touched, two leave no gap.
+    /// </summary>
+    [TestMethod]
+    public void WallsOnALineAcrossHexes()
+    {
+        static string Walls(string from, string to, params string[] grid)
+        {
+            var m = Hexed(("grid", Arr(grid)));
+            return Distances.MeasureText(m, Cells.Parse(from, m.Cols, m.Rows, "from"), Cells.Parse(to, m.Cols, m.Rows, "to")).Split("line, ")[1];
+        }
+        Assert.AreEqual("through walls: C1)", Walls("A1", "E1", "..#..", ".....", "....."));
+        Assert.AreEqual("through walls: A2, B3)", Walls("A1", "C5", ".....", "##...", ".#...", ".....", "....."));
+        Assert.AreEqual("no wall on it)", Walls("C1", "C3", ".....", "..#..", "....."));
+        Assert.AreEqual("no wall on it)", Walls("C1", "C3", ".....", ".#...", "....."));
+        Assert.AreEqual("through walls: B2, C2)", Walls("C1", "C3", ".....", ".##..", "....."));
+    }
+
     /// <summary><c>--measure</c> and the distance list count hexes, and differ from squares where hex geometry does.</summary>
     [TestMethod]
     public void DistancesAreCountedInHexes()
     {
-        Assert.AreEqual("A1 to F1: 5 hexes, 25 ft (straight line, walls ignored)", Distances.MeasureText((0, 0), (5, 0), 5, hex: true));
-        Assert.AreEqual("A1 to C5: 4 hexes, 20 ft (straight line, walls ignored)", Distances.MeasureText((0, 0), (2, 4), 5, hex: true));
-        Assert.AreEqual("A1 to B1: 1 hex, 5 ft (straight line, walls ignored)", Distances.MeasureText((0, 0), (1, 0), 5, hex: true));
-        Assert.AreEqual("A1 to A1: same hex (within 30 ft)", Distances.MeasureText((0, 0), (0, 0), 30, hex: true));
+        var hexes = Hexed(Floor(6, 5));
+        Assert.AreEqual("A1 to F1: 5 hexes, 25 ft (straight line, no wall on it)", Distances.MeasureText(hexes, (0, 0), (5, 0)));
+        Assert.AreEqual("A1 to C5: 4 hexes, 20 ft (straight line, no wall on it)", Distances.MeasureText(hexes, (0, 0), (2, 4)));
+        Assert.AreEqual("A1 to B1: 1 hex, 5 ft (straight line, no wall on it)", Distances.MeasureText(hexes, (0, 0), (1, 0)));
+        Assert.AreEqual("A1 to A1: same hex (within 30 ft)", Distances.MeasureText(Hexed(Floor(6, 5), ("cell_ft", 30)), (0, 0), (0, 0)));
         // The same two cells on squares: four rows down is four squares too, but C5 to F1 differs.
-        Assert.AreEqual("C5 to F1: 4 squares, 20 ft (straight line, walls ignored)", Distances.MeasureText((2, 4), (5, 0), 5));
-        Assert.AreEqual("C5 to F1: 5 hexes, 25 ft (straight line, walls ignored)", Distances.MeasureText((2, 4), (5, 0), 5, hex: true));
+        Assert.AreEqual("C5 to F1: 4 squares, 20 ft (straight line, no wall on it)", Distances.MeasureText(Checked(Floor(6, 5)), (2, 4), (5, 0)));
+        Assert.AreEqual("C5 to F1: 5 hexes, 25 ft (straight line, no wall on it)", Distances.MeasureText(hexes, (2, 4), (5, 0)));
         var lines = Distances.DistanceLines(Hexed(("tokens", SceneTokens())));
         StringAssert.Contains(lines[1], "15 ft"); // B2 to E2: three hexes along the row
     }

@@ -126,12 +126,13 @@ no `name`, and a view range that is off the grid, reversed, or not like `"C-R"` 
 
 ## Distances
 
-Distances are between the nearest cells of two creatures, in a straight line; walls are not taken into account. At 5
+Distances are between the nearest cells of two creatures, in a straight line, and do not count the way round a wall. At 5
 and 30 ft they count squares the 5e way (a diagonal step costs the same as a straight one). Above 5 ft they are
 approximate: "about 90 ft", and "same square (within 30 ft)" for one cell. On a mile-scale map they are the true
 straight-line distance between cell centres, to the nearest mile ("about 25 miles"). A run prints one line for each
 pair of creatures under a heading that gives the scale; `--measure` prints one line, for example
-`B2 to E4: 3 squares, 15 ft (straight line, walls ignored)`.
+`B2 to E4: 3 squares, 15 ft (straight line, no wall on it)`, or `(straight line, through walls: C3)`. The line runs
+between the two cells' centres; a wall it only touches is not on it, unless it passes between two walls that meet.
 
 ## Hex maps
 

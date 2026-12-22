@@ -218,7 +218,7 @@ public abstract partial class MapCommandContract
     {
         var result = Map(_scene, "--measure", "b2", "E4");
         Assert.AreEqual(0, result.ExitCode, result.Stderr);
-        Assert.AreEqual("B2 to E4: 3 squares, 15 ft (straight line, walls ignored)", result.Stdout.Trim());
+        Assert.AreEqual("B2 to E4: 3 squares, 15 ft (straight line, no wall on it)", result.Stdout.Trim());
         CollectionAssert.AreEqual(Array.Empty<string>(), Outputs());
     }
 
@@ -226,7 +226,7 @@ public abstract partial class MapCommandContract
     public void MeasureSaysOneSquareNotOneSquares()
     {
         var result = Map(_scene, "--measure", "B2", "C3");
-        Assert.AreEqual("B2 to C3: 1 square, 5 ft (straight line, walls ignored)", result.Stdout.Trim());
+        Assert.AreEqual("B2 to C3: 1 square, 5 ft (straight line, no wall on it)", result.Stdout.Trim());
     }
 
     [TestMethod]
@@ -234,13 +234,13 @@ public abstract partial class MapCommandContract
     {
         var lines = new Dictionary<int, (string Apart, string Same)>
         {
-            [5] = ("B2 to E4: 3 squares, 15 ft (straight line, walls ignored)",
-                   "B2 to B2: 0 squares, 0 ft (straight line, walls ignored)"),
-            [30] = ("B2 to E4: 3 squares, about 90 ft (straight line, walls ignored)",
+            [5] = ("B2 to E4: 3 squares, 15 ft (straight line, no wall on it)",
+                   "B2 to B2: 0 squares, 0 ft (straight line, no wall on it)"),
+            [30] = ("B2 to E4: 3 squares, about 90 ft (straight line, no wall on it)",
                     "B2 to B2: same square (within 30 ft)"),
-            [31680] = ("B2 to E4: about 22 miles (straight line, walls ignored)",
+            [31680] = ("B2 to E4: about 22 miles (straight line, no wall on it)",
                        "B2 to B2: same square (within 6 miles)"),
-            [5280] = ("B2 to E4: about 4 miles (straight line, walls ignored)",
+            [5280] = ("B2 to E4: about 4 miles (straight line, no wall on it)",
                       "B2 to B2: same square (within 1 mile)"),
         };
         foreach (var (cellFt, (apart, same)) in lines)
@@ -249,6 +249,15 @@ public abstract partial class MapCommandContract
             Assert.AreEqual(apart, Map(_scene, "--measure", "B2", "e4").Stdout.Trim(), $"cell_ft {cellFt}");
             Assert.AreEqual(same, Map(_scene, "--measure", "B2", "b2").Stdout.Trim(), $"cell_ft {cellFt}");
         }
+    }
+
+    [TestMethod]
+    public void MeasureNamesTheWallsOnTheLine()
+    {
+        Write("goblin-hall.json", With(Place(), ("grid", Arr("##########", "#..#.....#", "+..#o...>#", "#........#", "##########"))));
+        var result = Map(_scene, "--measure", "B2", "F2");
+        Assert.AreEqual(0, result.ExitCode, result.Stderr);
+        Assert.AreEqual("B2 to F2: 4 squares, 20 ft (straight line, through walls: D2)", result.Stdout.Trim());
     }
 
     [TestMethod]
@@ -276,7 +285,7 @@ public abstract partial class MapCommandContract
         string scene = SceneOn("overland");
         var result = Map(scene, "--measure", "B2", "E5");
         Assert.AreEqual(0, result.ExitCode, result.Stderr);
-        Assert.AreEqual("B2 to E5: about 25 miles (straight line, walls ignored)", result.Stdout.Trim());
+        Assert.AreEqual("B2 to E5: about 25 miles (straight line, no wall on it)", result.Stdout.Trim());
         CollectionAssert.AreEqual(Array.Empty<string>(), Outputs());
     }
 

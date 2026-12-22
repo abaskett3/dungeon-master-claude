@@ -4,7 +4,7 @@ Issue #405. Lines are of `main` at 0a2d346.
 
 ## Goal
 
-A world played for hundreds of sessions stays consistent (Core 1), its resume near one mark. The player gains a world that remembers and a long module that can go on (Core 2). Done: the issue's boxes.
+A world played for hundreds of sessions stays consistent (Core 1), its resume near one mark. The player gains a world that remembers and a module that can go on (Core 2). Done: the issue's boxes.
 
 ## Measured (scripts, no model, 2026-12-21, the maintainer's four linked campaigns; private files, so not reproducible from the repo)
 
@@ -38,14 +38,15 @@ A split is a close and a sequel whose story goes on, by today's import.
 6. **`Size/Budgets.cs`, `Flags.cs:6`, `SizeReport.Measure` (`:81`).** One mark, 300,000 tokens of resume, printed first by `--check`: `split due: …`. It reads no level, chapter or part, so any campaign works. Under 15 sessions into a campaign it says instead that a split will not help and the maintainer's mark needs a decision. Full-save step 7 calls it an offer, not text to trim.
 7. **`dmc-close-campaign` § A split.** Offered at that save, or at the end of the chapter being played if the player prefers, and again at each save. Open secrets get the outcome `open`; § How it ended says where the story stopped. Then `/clear`, the import (§ 1c), `/clear`, resume.
 8. **`SequelDigest.Start` (`:257`) copies more**, from the closing backup, scenes linked; a filled file is left as it is, an empty template replaced, and each copy is printed.
-   - Every sequel: `--carry "A; B"` writes the Carried line and copies those records, retyped by a model today (`dmc-new-campaign/SKILL.md:54`). `History` entries older than the last 10 sessions go to the person's archive, `records/<name>-history.json`, with their count printed. Also `story/secrets.json` and `settled.tsv`.
+   - Every sequel: `--carry "A; B"` writes the Carried line and copies those records, retyped by a model today (`dmc-new-campaign/SKILL.md:54`). `History` entries older than the last 10 sessions go, unchanged, to the person's archive, `records/<name>-history.json`, with their count printed; an undated one stays. Also `story/secrets.json` and `settled.tsv`.
+   - **The way back:** `dmc campaign sequel NAME --history all` returns every archived `History` entry to its record, at any time in an open campaign, and `--history 10` moves them out again. `--start` takes it too, so the rule can be left off without a release.
    - With `--split`: `game-state.md`, `story/dm-notes.md`, `module-progress.md` and the current scene's map. `dmc` sets the session to 1; DMC restates clocks that name a session. This amends `.docs/decisions.md:595`, which leaves game state and DM plans out because a sequel never asks for them. A split does. § 1a and session zero are skipped.
 9. **`RecordUnits` (`:871`) reads the JSON, not its layout.** It skips an entry written over several lines, as `LinkScenes` (`:507`) writes them: 34 of campaign 4's 90 rows are invisible to the next import. `LinkScenes` uses `LinkScenesIn` for `met`.
 
 ## Simpler ways considered (Development 8)
 
 - **A command that copies the whole folder** (this plan's first version): it keeps too much, reopens closed campaigns and breaks links.
-- **Trim in place:** resets even less, and the maintainer ruled that long modules split across campaigns.
+- **Trim in place:** resets even less, and the maintainer wants long modules split across campaigns.
 - **DMC writes the carried facts itself:** it invents some (#262).
 - **A shared world folder:** closing and backup work on one campaign folder.
 
@@ -54,7 +55,7 @@ A split is a close and a sequel whose story goes on, by today's import.
 - `kit/dm-rules.md` 0 bytes. Estimates: `dmc-close-campaign` +550, its description +50 (every session); `dmc-campaign-full-save` +130; `dmc-new-campaign` +600; migration 020 3 KB, read once.
 - Part A: 18k to 39k tokens on campaign 4's resume. Over 30k, fewer lines are chosen.
 - An import per split takes hours: over three for 98 sessions (`.docs/decisions.md:1618`, `:1622`).
-- Install and update: no step.
+- Install, update: no step.
 
 ## Migration (Development 2)
 
@@ -62,19 +63,19 @@ A split is a close and a sequel whose story goes on, by today's import.
 
 ## Tests
 
-1. **Unit.** Lists: a shared surname, visits spread over campaigns, settled items. Kinds: a record's line, quotes, dates, no backup. The mark, and under 15 sessions. `--carry`, `--split`, a rerun. Entries over several lines. Migration 020.
+1. **Unit.** Lists: a shared surname, visits spread over campaigns, settled items. Kinds: a record's line, quotes, dates, no backup. The mark, and under 15 sessions. `--carry`, `--split`, a rerun. `--history 10`, then `all`, leaves every record's entries as they were. Entries over several lines. Migration 020.
 2. **Scripts on copies of the real campaigns, no model.** The lists hold the three facts known to be missing, stay under 200, and false pairs are counted. After `--start --carry --split` on campaign 3, every JSON entry of a carried person is in the sequel. A miss stops the work.
 3. **One Claude run** on a copy of campaign 4 fills the lists and passes as the issue says. A miss stops Part A.
 4. **The first real split** prints its opening size.
 
-No slip trial. That slips fall is unverified; expect 1 or 2 fewer in 17 sessions.
+No slip trial. Unverified: that slips fall, by 1 or 2 in 17 sessions.
 
 ## Documents
 
 `.docs/`: `dmc-reference`, `campaign-files`, `architecture`, `user-guide`, `decisions`, `roadmap`; `--help`; `records-format.md`.
 
-## Decisions for the maintainer
+## The maintainer's rulings (2026-12-21, in the project thread)
 
-1. **One mark, 300k?** Recommended. With 43k of kit and 150k of play before a break is offered, a sitting stays near 500k. At 400k the range is sessions 185 to 580 and a sitting nears 590k. Corrections rose from 4.5% to 8.5% between 140k and 300k (#237), with other causes mixed in. "No cap on the total" (`.docs/decisions.md:1629`) stands: this is an offer.
-2. **Older dated history goes to the archive at a sequel or split?** Recommended: 10 sessions carry, and `knows` brings forward what is still true. The resume skips the archive and DMC seldom searches, so the rest is as good as forgotten. Keeping it all makes parts much shorter.
-3. **Fuller rows for people who did not carry over?** Recommended. Amends 2026-12-14 (`.docs/decisions.md:1684`): still rows, of about 250 tokens, not 100.
+1. **One mark, 300k.** A sitting then stays near 500k. "No cap on the total" (`.docs/decisions.md:1629`) stands: this is an offer.
+2. **Older dated history goes to the archive at a sequel or split, as a trial that must be easy to undo:** `--history` above. On campaign 4 today, 19k of its 32.5k tokens of history would move.
+3. **Fuller rows for people who did not carry over,** about 250 tokens, not 100. Amends 2026-12-14 (`.docs/decisions.md:1684`). No pointer to a file is added: each copied line already names its scene, and hints to look something up were followed 17 times in 716.

@@ -12,7 +12,7 @@ Play in a browser, on a computer or phone, from your own server (Core 2). Done w
 - .NET starts a program as another Linux account (`ProcessStartInfo.UserName`); `claude` and `dmc install` run as one, an older one over a newer too.
 - A web project using `Dmc.Cli` builds and runs.
 
-Unverified: the image, the compose file, and a real sign-in there.
+Unverified: the image, the compose file, a real sign-in there.
 
 ## Changes
 

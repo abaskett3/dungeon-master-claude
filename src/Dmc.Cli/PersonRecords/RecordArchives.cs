@@ -194,12 +194,11 @@ internal static partial class RecordArchives
             yield return "no text";
     }
 
-    /// <summary>The first thing that keeps an archive's entries from going back on a sheet; null when they can.</summary>
+    /// <summary>The first thing wrong with an archive's shape, which keeps its entries from going back on a sheet; null when nothing is.</summary>
     /// <param name="archive">The archive.</param>
     public static string? Broken(ArchiveRecord archive) =>
         archive.Problems.FirstOrDefault()
-        ?? (archive.Entries.Count == 0 ? "it has no entries"
-            : archive.Entries.SelectMany((e, i) => Shape(e).Select(problem => $"list {i + 1}: {problem}")).FirstOrDefault());
+        ?? archive.Entries.SelectMany((e, i) => Shape(e).Select(problem => $"list {i + 1}: {problem}")).FirstOrDefault();
 
     /// <summary>
     /// The breaks of the minor table: each entry's name and source, one entry a name, full dates in every column, and no

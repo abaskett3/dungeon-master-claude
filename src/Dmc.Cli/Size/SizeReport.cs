@@ -72,7 +72,8 @@ internal static class SizeReport
 
     /// <summary>
     /// Measures a campaign: its read set (<see cref="ReadSet.Build"/>), then the files measured outside the total
-    /// (<see cref="ReadSet.OutsideTheTotal"/>), the flags of both (<see cref="Flags.Find"/>), and, for an unfinished
+    /// (<see cref="ReadSet.OutsideTheTotal"/>), the flags of both (<see cref="Flags.Find"/>) after the one on the whole
+    /// (<see cref="Flags.Split"/>), and, for an unfinished
     /// module campaign, the module's check (<see cref="ModuleLine"/>). Writes nothing.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder.</param>
@@ -82,7 +83,9 @@ internal static class SizeReport
     {
         var parts = ReadSet.Build(dmcFolder, campaign);
         parts.AddRange(ReadSet.OutsideTheTotal(dmcFolder, campaign));
-        return new SizeResult(campaign, parts, Flags.Find(parts), ModuleLine(dmcFolder, campaign));
+        var result = new SizeResult(campaign, parts, Flags.Find(parts), ModuleLine(dmcFolder, campaign));
+        int sessions = Campaign.SequelDigest.OwnSessions(Path.Combine(dmcFolder, "adventures", campaign)).Count();
+        return Flags.Split(result.Total, sessions) is { } split ? result with { Flags = [split, .. result.Flags] } : result;
     }
 
     /// <summary>

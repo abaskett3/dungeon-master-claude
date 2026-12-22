@@ -55,6 +55,16 @@ internal static class Budgets
     /// <summary><c>legacy.md</c>, what changed in the shared world, which linked campaigns read once at resume (spec 011 FR-025): about a few pages of change lines. Its own resume never reads it.</summary>
     public const int Legacy = 4800;
 
+    /// <summary>
+    /// The whole resume at this size is the mark for a split: the story goes on in a new campaign that opens small (plan
+    /// 399; the maintainer's ruling of 2026-12-21, "one mark, 300k"). An offer, never a cap: nothing is left unread over it.
+    /// It counts tokens and no level, chapter or part, so it is the same for every module and for none.
+    /// </summary>
+    public const int ResumeSplit = 300_000;
+
+    /// <summary>Under this many sessions since the campaign began, a split would open near the mark again: the mark itself then needs a decision (plan 399).</summary>
+    public const int SplitSessions = 15;
+
     /// <summary>The Read tool returns about this many real tokens in one call; used only to say so in the near-cap line.</summary>
     public const int ReadCapTokens = 25000;
 

@@ -54,7 +54,7 @@ public sealed partial class ToolkitTests
     public void TheSequelSectionNamesSheetTitlesAndReadsOnlyLines()
     {
         string section = SequelSection();
-        StringAssert.Contains(section, "Carried line as the closed campaign's sheets title them");
+        StringAssert.Contains(section, "the names as the closed campaign's sheets title them");
         StringAssert.Contains(section, "a person's heading being the title of their sheet");
         StringAssert.Contains(section, "never read a whole file of the closed campaign or of the digest into this conversation");
         StringAssert.Contains(section, "dmc recall <folder> <words>");

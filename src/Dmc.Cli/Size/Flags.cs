@@ -2,9 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace Dmc.Size;
 
-/// <summary>The kinds of flag, in the order their lines are printed: canon over its limit first.</summary>
+/// <summary>The kinds of flag, in the order their lines are printed: the resume as a whole, then canon over its limit first.</summary>
 internal enum FlagKind
 {
+    /// <summary>The whole resume is at or over <see cref="Budgets.ResumeSplit"/> (<see cref="Flags.Split"/>).</summary>
+    SplitDue,
+
     /// <summary>Canon is at or over <see cref="Budgets.CanonLimit"/>, so the full save archives it.</summary>
     CanonOverLimit,
 
@@ -71,6 +74,19 @@ internal static partial class Flags
     /// <summary>A line that starts, after list marks and bold, with "Last played".</summary>
     [GeneratedRegex(@"^[\s\-*>]*Last played\b", RegexOptions.IgnoreCase)]
     private static partial Regex LastPlayedLine();
+
+    /// <summary>
+    /// The one flag on the resume as a whole (plan 399): at <see cref="Budgets.ResumeSplit"/> the full save offers the player
+    /// to go on in a new campaign; within <see cref="Budgets.SplitSessions"/> sessions of the campaign's start a split would
+    /// not help, and the line says that instead. Null under the mark.
+    /// </summary>
+    /// <param name="total">What the resume reads (<see cref="SizeResult.Total"/>).</param>
+    /// <param name="sessions">The campaign's session logs.</param>
+    public static Flag? Split(long total, int sessions) => total < Budgets.ResumeSplit ? null
+        : new Flag(FlagKind.SplitDue, "", $"split due: a resume reads {Fmt(total)} tokens, at or over the {Fmt(Budgets.ResumeSplit)} mark, "
+            + (sessions >= Budgets.SplitSessions ? "so offer the player a split (dmc-close-campaign § A split)"
+                : $"after {Count(sessions, "session")}: a split would not help, so record it with dmc-record-feedback for the toolkit's maintainer")
+            + " " + NotTheSaves, false);
 
     /// <summary>Every flag of a read set, in <see cref="FlagKind"/> order, then the read set's order.</summary>
     /// <param name="parts">The read set, measured.</param>
@@ -161,11 +177,12 @@ internal static partial class Flags
     /// file since plan 381, a record's JSON) at or over <see cref="Budgets.NearCapLines"/>. Canon is left
     /// out: within its limit it is read whole, in parts by line range when the Read tool says it is too large
     /// (<c>dmc-resume-campaign</c> step 7), and a flag would send the full save to trim it below its limit; over its limit
-    /// it has the archive flag (spec 021 research R5). The flag and the full report's note both use this.
+    /// it has the archive flag (spec 021 research R5). The minor table is left out too (plan 399): one row a line, so it reads
+    /// in parts, and nothing trims it. The flag and the full report's note both use this.
     /// </summary>
     /// <param name="part">A measured part.</param>
     internal static bool IsNearCap(Part part) =>
-        part.Budget != BudgetKind.Canon
+        part.Budget != BudgetKind.Canon && part.Path != PersonRecords.MinorTable.Label
         && (part.ReadCost >= Budgets.NearCapTokens || part.ReadLineCount >= Budgets.NearCapLines);
 
     /// <summary>

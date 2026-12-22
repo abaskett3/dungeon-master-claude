@@ -282,7 +282,7 @@ public sealed class SequelPlacementTests
             "refused: line 6: story/canon.md:9-7: the range runs backwards",
             "refused: line 7: story/canon.md:2: no line to copy there",
             "refused: line 8: story/canon.md:5 is a heading: copy it in a range with its lines, or account it",
-            "refused: line 9: lore is not a kind (give people, places, factions, items, world, secrets)",
+            "refused: line 9: lore is not a kind (give people, places, factions, items, world, secrets, here, met, knows)",
             "refused: line 10: no heading",
             "refused: line 11: give the heading without its #",
             "refused: line 12: a secret needs its outcome in the last column (revealed sN, never revealed, abandoned)",

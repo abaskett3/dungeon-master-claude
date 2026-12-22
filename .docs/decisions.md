@@ -595,6 +595,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** The closing backup is the record that a closed campaign cannot change; checking it means a hand edit to the closed folder after closing can never pass as accounted. Every line of every sheet counts, so a returning character's appearance, voice and names, and a sheet's own secrets, are proved too, not only their history. DM plans and game state are left out: the brief carries what still matters of them, and accounting each would cost thousands of lines for nothing a sequel asks.
 - **Rejected:** Accounting every line of every file; accounting only a sheet's history (the first plan).
 - **Source:** Issue #179; `specs/011-linked-campaigns/` (spec FR-021 to FR-023, research R9).
+- **Amended 2026-12-21** (issue #405, plan 399): the running state still is not accounted, but a split copies it. `--start --split` copies `game-state.md`, the DM notes, the module progress, the calendar and the map on screen, because a story that goes on from the same moment asks for all of it.
 
 ## A digest's accounting says `merged` (issue #179, Phase B)
 
@@ -1694,6 +1695,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** 018, `records/` only, check `pronouns-filled`: pronouns from the files, one question to the player for any they leave open (they/them if still open), and in a sequel a row for each returning person.
 - **Limits:** Whether `last_assistant_message` holds text written before a tool call is unverified; DMC writes its reply after its tool calls, so the check reads what the player reads. Migration 018 was not run live with a model: `claude` cannot sign in inside the build container. Only he and she as subjects are checked. The issue stays open: after 5 sessions a comment counts the pronoun and name-form `Slip:` lines.
 - **Source:** Issue #382 and its comments; `specs/384-reply-check/plan.md`; the Highharvestide closing backup and play logs, Rorn's Landing and the Silver Egg session logs, and `feedback/traces/` (the replay); Claude Code's hooks reference, "Stop" (code.claude.com/docs/en/hooks).
+- **Amended 2026-12-21** (issue #405, plan 399): a row may be fuller, about 250 tokens and not 100, for the people a story keeps coming back to. A row that says only when someone was met gave DMC nothing to be consistent with.
 
 ## No code review in CI; the build workflow reviews again after a merge (issue #392)
 
@@ -1796,3 +1798,31 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` +193 bytes (31,766 to 31,959, cap raised to that), paid every turn; `dmc-draw-map/SKILL.md` +114 and `map-format.md` +175 when read. One `--measure` for each ranged attack not measured already, up to one for each cell of a bigger creature while the line stays blocked. It is a prompt rule, so it can still be missed.
 - **Migration:** none. No campaign file changes shape; a map drawn without its walls reports none.
 - **Source:** Issue #385 and its comments; `specs/398-wall-line/plan.md`; `session-013.md` and the session's feedback traces in the maintainer's DMC folder; 2024 DMG ch. 2, "Line of Sight", p. 45.
+
+## The old world travels into each sequel, and a long campaign splits by its size (issue #405, plan 399)
+
+- **Date:** 2026-12-22
+- **Decision:** `dmc campaign sequel NAME --gaps` lists what a sequel's own files leave out of the campaigns before it (`no-place`, `thin-row`, `no-link`), and `--check` and migration 020 (standard 20, check `world-carried`) pass only when each item is filled or settled in `digests/settled.tsv`. `--place` gains the kinds `here`, `met` and `knows`, which copy digest lines word for word into the files every resume reads. `--start --carry` copies the carried characters' records, the secrets and the settled items; their history older than 10 sessions goes to the archive, and `--history all` puts it back. At a resume of 300,000 tokens `dmc size --check` offers a split: a close and, with `--start --split`, a sequel that goes on from the same moment with the running state.
+- **The maintainer's rulings (2026-12-21, in the project thread):**
+  - The split goes by size only: "that would be different per module, if it exisits at all", of levels and chapters.
+  - One mark, 300,000 tokens. "No cap on the total" (plan 381) stands: the mark is an offer, and nothing is trimmed or hidden for it.
+  - Old history to the archive, as a trial: "we can try this but I want to be able to roll it back easy". Hence `--history all` at any time, and `--start --history all` to leave the rule off.
+  - Fuller rows for people who did not carry over, and no pointer to a file beside them: hints to look something up were followed 17 times in 716.
+  - No slim resume ("we proved in Campaign 4 it caused way to many problems"), no second Claude in play, and no slip trial.
+- **Reason:** A resume never reads a digest, so a fact that went only there was gone in play unless DMC thought to search for it. In the maintainer's fourth linked campaign, 80 of 90 minor rows said only in which scene the person was met, and 21 places seen in 3 or more sessions had no record; three slips the player reported were on those lists. Growth is the other half: 1,800 to 3,750 tokens a session, whatever the module.
+- **What the runs on copies of the real campaigns found (scripts, and two runs of the migration by Claude):**
+  - Carrying 8 characters over by `--carry` brought all 566 entries of their records, none changed. Moving 114 history entries out of one campaign took 20.5k tokens off its resume, and `--history all` put every one back.
+  - **The first Claude run passed the check and still failed the purpose.** It cut the lines it read, so facts were copied as half sentences, and a line about one person, copied to another's row, read as if the other had done it. So `dmc` now copies whole sentences and writes whom or what each is about before it, `--gaps --text` prints the lines whole a page at a time, and the migration gives a shop or a house a record of its own.
+  - The second run, on 20 of the 143 items, those with the reported slips among them, placed 41 facts (4.0k tokens), each word for word in the digests, and each reported slip's facts are there.
+- **Decisions taken:**
+  - A shared surname names nobody, or a family would hide its own missing links.
+  - The scenes in a copied entry belong to the campaign of the entry's own `source`. By its words alone, `s16` in a fact carried twice would have been linked to the wrong campaign. **Added to the plan.**
+  - A line over 400 characters needs the words to copy, in a fourth column. **Added to the plan.**
+  - An undated history entry that stands among old ones moves with them, and `--history all` also puts back what a full save had archived: the program cannot tell the two apart, and more on a sheet is the safe side. **Changed from the plan.**
+  - `--split` needs `--carry`, copies the calendar too, and prints `restate:` for each clock: one that names a session never played, and a `current since sN` or `by sN` of a played one. **Added to the plan.**
+  - `records/minor-npcs.json` near the Read cap is read in parts and no longer flagged: no save trims it, and the flag told the player one would. **Added to the plan.**
+- **Rejected:** a command that copies the whole campaign folder (it keeps too much and reopens what is closed); trimming in place (resets less); DMC writing the carried facts itself (it invents some, #262); a shared folder for the world (closing, backup and restore each work on one campaign folder); splitting at a level or a chapter (above).
+- **Cost:** `kit/dm-rules.md` 0 bytes. The old campaign's resume grows by what is placed, an estimated 10k to 30k tokens on the fourth campaign's 185k; the migration reads about 250k tokens once there. `dmc-close-campaign`'s description, read every session, +139 bytes. An import at each split takes an hour or more.
+- **Migration:** 020 for the carry-over; an open sequel fills its lists, and any other campaign passes. None for the split: no file changes shape.
+- **Limits:** The lists find what the digests say often, not what matters: a shop mentioned twice is not on them. Which line is copied stays DMC's judgment, and no check reads it. Whether slips fall is unverified; the estimate is 1 or 2 fewer in 17 sessions. Where a split falls in a long campaign is a projection (parts of 71, 60, 51 and 44 sessions at 3,400 tokens a session) until the first one.
+- **Source:** Issue #405 and its comments; `specs/399-world-carry-over/plan.md`; the maintainer's messages in the project thread, 2026-12-21; copies of the maintainer's four linked campaigns, read by script.

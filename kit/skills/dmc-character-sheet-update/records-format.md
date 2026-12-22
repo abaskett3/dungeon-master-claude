@@ -130,9 +130,9 @@ The hook prints a promise once a session part, when someone or something in its 
 
 ## A sheet's archive and the minor table
 
-The older history the full save moves off a sheet is the person's archive, `records/<name>-history.json`, which
+The older history the full save, or the start of a sequel, moves off a sheet is the person's archive, `records/<name>-history.json`, which
 `dmc records show <campaign> <name> --history` prints as the `-history.md` file it replaces. The resume never reads
-it; `dmc recall` searches it. Each line is one list entry, its list the section it came from:
+it; `dmc recall` searches it, and `dmc campaign sequel <campaign> --history all` puts it all back. Each line is one list entry, its list the section it came from:
 
 ```json
 {
@@ -155,6 +155,9 @@ Minor NPCs are one entry each in `records/minor-npcs.json`, which `dmc records s
   ]
 }
 ```
+
+In a sequel, a row's `met` also holds a line or two of what happened with them in the campaigns before, copied word for word by
+`dmc campaign sequel <campaign> --place` inside “ ”, each with its scene. Keep them when you change the row; add to them only what play did.
 
 `dmc` checks both after each edit as it checks a record: a source for every entry, full dates, one entry a name, and no
 minor entry for a person whose record holds their sheet (on promotion, move the entry into their record).

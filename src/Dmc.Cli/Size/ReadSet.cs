@@ -265,7 +265,8 @@ internal static partial class ReadSet
     /// except the <see cref="HistoryFileSuffix"/> archives, each read whole, one part a file, the PC's first. A sheet's part
     /// keeps the span its budget counts (<see cref="SheetPart"/>) and costs the whole file: the Markdown, or for a sheet a
     /// record holds (spec 036) the record's JSON. A record of rows alone (a campaign at standard 10, whose Markdown sheets
-    /// remain), a record that does not read, and the minor tables are read whole with no budget. A companion block under
+    /// remain), a record that does not read, and the minor tables are read whole with no budget, <c>minor-npcs.json</c> in
+    /// parts when it is near the Read cap (plan 399). A companion block under
     /// Party status with no sheet is <see cref="EntryState.NotFound"/>.
     /// </summary>
     /// <param name="root">The campaign folder.</param>
@@ -306,7 +307,9 @@ internal static partial class ReadSet
         foreach (string file in ReadFiles(recordsFolder, "*.json").Where(f => !printedFiles.Contains(f)))
         {
             var lines = Measurement.ReadLines(Path.Combine(recordsFolder, file));
-            others.Add(new Part($"{PersonRecords.RecordFiles.Folder}/{file}", PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, null, lines));
+            string shown = $"{PersonRecords.RecordFiles.Folder}/{file}";
+            int extra = shown == PersonRecords.MinorTable.Label ? ExtraReads(lines) : 0;
+            others.Add(new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.None, lines, extra == 0 ? null : InParts(extra), lines, ExtraCalls: extra));
         }
         // Who is a companion: their sheet's budget is its play card, and one with no card is flagged for the full save. The
         // titles are matched in file-name order, as MatchCompanion and the migration checks take them, so an npc- sheet that
@@ -593,10 +596,18 @@ internal static partial class ReadSet
         if (!File.Exists(path))
             return Part.Absent(shown, EntryState.Missing, BudgetKind.Canon, "missing");
         var lines = Measurement.ReadLines(path);
-        int extra = (int)(Measurement.TokensOf(lines) / Budgets.NearCapTokens);
+        int extra = ExtraReads(lines);
         return new Part(shown, PartKind.Whole, EntryState.Measured, BudgetKind.Canon, lines,
-            extra == 0 ? "read whole" : $"read whole, in {extra + 1} parts", lines, ExtraCalls: extra);
+            extra == 0 ? "read whole" : InParts(extra), lines, ExtraCalls: extra);
     }
+
+    /// <summary>The Read calls beyond its first of a file read whole by line range: one for each <see cref="Budgets.NearCapTokens"/> it holds.</summary>
+    /// <param name="lines">Its lines.</param>
+    static int ExtraReads(IReadOnlyList<Line> lines) => (int)(Measurement.TokensOf(lines) / Budgets.NearCapTokens);
+
+    /// <summary>The report's note on a file read whole by line range.</summary>
+    /// <param name="extra">Its <see cref="ExtraReads"/>.</param>
+    static string InParts(int extra) => $"read whole, in {extra + 1} parts";
 
     /// <summary>
     /// The place records, every <c>places/*.json</c> in name order (plan 182), each read whole after canon with no budget

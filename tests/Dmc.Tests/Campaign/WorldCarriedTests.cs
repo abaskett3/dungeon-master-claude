@@ -125,7 +125,7 @@ public sealed class WorldCarriedTests
         Assert.AreEqual("grey-tarn s1", witch.Source, "the row's source stays");
         var isolde = records.Records.Single(r => r.Person == "Isolde Vane");
         CollectionAssert.AreEqual(new[] { "Who", "Relationships", "History" }, isolde.Lists.Select(l => l.List).ToArray(), "history stays last");
-        Assert.AreEqual("“Old Hesketh warned them that the ferry stops running”", isolde.Lists[1].Text);
+        Assert.AreEqual("Old Hesketh: “Old Hesketh warned them that the ferry stops running after the first deep snow.”", isolde.Lists[1].Text, "the whole sentence, and whose line it is");
         Assert.AreEqual("grey-tarn s2.1", isolde.Lists[1].Source, "the scene is the whole line's");
         string[] before = Snapshot();
         StringAssert.Contains(Place(lines).StdoutLines[0], "3 facts (0 here, 0 met, 0 knows, 3 already there), 0 tokens more");
@@ -188,6 +188,62 @@ public sealed class WorldCarriedTests
         Assert.AreEqual(0, placed.ExitCode, placed.ToString());
         StringAssert.Contains(_root.Read("records/minor-npcs.json", SequelName), "“s2.1: hid Hesketh from the watch.” (old-bell s2.1)");
         Assert.AreEqual("old-bell s2.1", Dmc.Retrieval.PlaceRecords.Read(_root.Campaign(SequelName))[0].Record.Here[0].Source);
+    }
+
+    /// <summary>
+    /// A part of a line is copied as the whole sentences around it, with what the line opens with and whose heading it is
+    /// under before it, so a fact on another person's row still says whom it is about; the scene is the nearest before it.
+    /// Sentences too long for a line give way to the clause between two semicolons, and that to the words alone, their cuts marked.
+    /// </summary>
+    [TestMethod]
+    [DataRow("- **At the well** (s1.1): kept watch; froze the rope with a hiccup; Rook laughed. Then rain.", "froze the rope with a", "Marta Greel, At the well: “kept watch; froze the rope with a hiccup; Rook laughed.” (grey-tarn s1.1)")]
+    [DataRow("- **At the well** (s1.1): LONG; froze the rope with a hiccup; Rook laughed.", "froze the rope with a", "Marta Greel, At the well: “froze the rope with a hiccup” (grey-tarn s1.1)")]
+    [DataRow("- s1.2: lit the lamp. s2.1: sold the boat to Mr. Crane for \"a song. And a hat\" (cheap). Slept.", "sold the boat to Mr. Crane", "Marta Greel: “grey-tarn s2.1: sold the boat to Mr. Crane for \"a song. And a hat\" (cheap).”")]
+    [DataRow("- **Rook** owes her 40 gp for the crossing (s1.2).", "40 gp for the crossing", "Marta Greel: “**Rook** owes her 40 gp for the crossing (grey-tarn s1.2).”")]
+    [DataRow("| Marta Greel | ferrywoman; counts twice | the ferry | s1.2 |", "ferrywoman; counts twice", "Marta Greel: “ferrywoman; counts twice” (grey-tarn s1.2)")]
+    [DataRow("- s1.2: LONG kept the ferry running all winter LONG.", "kept the ferry running all winter", "Marta Greel: “…kept the ferry running all winter…” (grey-tarn s1.2)")]
+    public void APartIsCopiedAsWholeSentencesThatSayWhomTheyAreAbout(string line, string words, string expected)
+    {
+        WriteSequel(_root, digest: true);
+        _root.Write("digests/grey-tarn/people.md", $"# People\n\n## Marta Greel (the ferry)\n\n{line.Replace("LONG", string.Join(' ', Enumerable.Repeat("snow", 90)), StringComparison.Ordinal)}\n", SequelName);
+        var placed = Place($"digests/grey-tarn/people.md:5\tmet\tThe Ember Witch\t{words}");
+        Assert.AreEqual(0, placed.ExitCode, placed.ToString());
+        string met = RecordFiles.Read(_root.Campaign(SequelName)).Minor!.Rows.Single(r => r.Name == "The Ember Witch").Met!;
+        StringAssert.EndsWith(met, "; " + expected);
+    }
+
+    // ---------- --gaps --text ----------
+
+    /// <summary>
+    /// <c>--gaps --text</c> prints the first gaps with their digest lines whole, as many as fit in one answer, and says how
+    /// many are left; a gap longer than an answer is alone in it, cut between two lines, and says where to read on. It
+    /// writes nothing, and says <c>nothing left behind</c> when the list is empty.
+    /// </summary>
+    [TestMethod]
+    public void GapsPrintTheirLinesAPageAtATime()
+    {
+        WriteSequel(_root, digest: true);
+        CollectionAssert.AreEqual(new[] { "nothing left behind" }, Passes("--gaps", "--text"));
+        static string Row(string name) => $$"""{ "name": "{{name}}", "pronouns": "she/her", "met": "grey-tarn s1", "source": "setup" }""";
+        _root.Write("records/minor-npcs.json", $$"""{ "minor": [{{Row("Ada Fenn")}}, {{Row("Bess Oake")}}, {{Row("Cora Pell")}}] }""", SequelName);
+        string filler = new('x', 9_000);
+        _root.Write("digests/grey-tarn/people.md", "# People\n\n## Ada Fenn\n\n- s1: one.\n\n- s2: two.\n\n## Bess Oake\n\n"
+            + string.Concat(Enumerable.Range(1, 4).Select(i => $"- s{i}: {filler}\n")) + "\n## Cora Pell\n\n- s1: three.\n", SequelName);
+        string[] before = Snapshot();
+        CollectionAssert.AreEqual(new[]
+        {
+            "thin-row: Ada Fenn (met: grey-tarn s1)", "digests/grey-tarn/people.md:5: - s1: one.", "digests/grey-tarn/people.md:7: - s2: two.",
+            "(2 more: place or settle these, then run it again)",
+        }, Passes("--gaps", "--text"));
+        CollectionAssert.AreEqual(before, Snapshot());
+        _root.Write("digests/settled.tsv", "thin-row\tAda Fenn\tgone\n", SequelName);
+        var page = Passes("--gaps", "--text");
+        Assert.HasCount(5, page);
+        Assert.AreEqual($"digests/grey-tarn/people.md:12: - s2: {filler}", page[2]);
+        Assert.AreEqual("(the rest does not fit here: read digests/grey-tarn/people.md:13-14 with the Read tool)", page[3]);
+        Assert.AreEqual("(1 more: place or settle these, then run it again)", page[4]);
+        _root.Write("digests/settled.tsv", "no-such\tAda Fenn\tgone\n", SequelName);
+        StringAssert.StartsWith(Passes("--gaps", "--text").Single(), "digests/settled.tsv line 1: give a kind");
     }
 
     // ---------- --start --carry and --split ----------

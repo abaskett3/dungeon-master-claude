@@ -826,6 +826,21 @@ public sealed class SizeLibraryTests
         Assert.IsNull(Flags.Split(Budgets.ResumeSplit - 1, 100));
     }
 
+    /// <summary>The minor table grows with the people a story leaves behind (plan 399): near the Read cap it is read in parts, one row a line, and is not flagged, since no save trims it.</summary>
+    [TestMethod]
+    public void ALargeMinorTableIsReadInPartsAndNotFlagged()
+    {
+        string Rows(int count) => "{\n  \"minor\": [\n" + string.Join(",\n", Enumerable.Range(1, count).Select(i => $$"""    { "name": "Person {{i}}", "met": "{{new string('x', 400)}}" }""")) + "\n  ]\n}\n";
+        Write(_root, "records/minor-npcs.json", Rows(20));
+        Assert.IsNull(PartOf("records/minor-npcs.json").Note);
+        Write(_root, "records/minor-npcs.json", Rows(130));
+        var minor = PartOf("records/minor-npcs.json");
+        Assert.IsGreaterThan(Budgets.NearCapTokens, minor.ReadCost);
+        Assert.AreEqual("read whole, in 2 parts", minor.Note);
+        Assert.AreEqual(2, minor.Calls);
+        Assert.IsEmpty(FlagsOf(FlagKind.NearCap));
+    }
+
     // ---------- the module files ----------
 
     /// <summary>Makes the fixture a module campaign: a <c>module-progress.md</c> naming <c>modules/lmop/</c> and the digest section, and the module's files.</summary>

@@ -537,6 +537,57 @@ internal static partial class SequelDigest
         return lines;
     }
 
+    /// <summary>
+    /// <c>--gaps --text</c> (plan 399): the first gaps with every line their addresses name, whole, as many as fit in one
+    /// answer (<see cref="GapPage"/>). A gap leaves the list once it is filled or settled, so the next run prints the next
+    /// ones, and none is judged from a cut line.
+    /// </summary>
+    /// <param name="root">The DMC folder.</param>
+    /// <param name="sequel">The sequel's name.</param>
+    /// <exception cref="DmcException">No campaign has that name.</exception>
+    public static List<string> GapTexts(string root, string sequel)
+    {
+        string adventures = Path.Combine(root, "adventures");
+        var files = CarryOver.Files(Path.Combine(adventures, CampaignExporter.FindCampaign(adventures, sequel)));
+        var found = CarryOver.Find(files);
+        if (found.Problems.Count > 0 || found.Open.Count == 0)
+            return found.Problems.Count > 0 ? [.. found.Problems] : [$"nothing left behind{SettledCount(found)}"];
+        var lines = new List<string>();
+        int printed = 0, room = GapPage;
+        foreach (var gap in found.Open)
+        {
+            var texts = gap.At.SelectMany((address, index) =>
+            {
+                var (path, from, to) = SequelPlacement.ReadAddress(address)!.Value;
+                return files[path].Split('\n').Skip(from - 1).Take(to - from + 1).Select((l, i) => (Path: path, Line: from + i, To: to, Index: index, Text: l.TrimEnd()));
+            }).Where(l => l.Text.Length > 0).ToList();
+            var written = texts.Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Path}:{l.Line}: {l.Text}")).ToList();
+            int size = written.Sum(t => t.Length + 1);
+            if (printed > 0 && size > room)
+                break;
+            lines.Add($"{gap.Kind}: {gap.Names} ({gap.Why})");
+            // Only a gap longer than a page by itself is cut, and it says where the rest is.
+            int fits = 0;
+            for (int left = room; fits < written.Count && (left -= written[fits].Length + 1) >= 0;)
+                fits++;
+            lines.AddRange(written.Take(fits));
+            if (fits < texts.Count)
+            {
+                var (path, line, to, index, _) = texts[fits];
+                string rest = string.Join(", ", gap.At.Skip(index + 1).Prepend(string.Create(CultureInfo.InvariantCulture, $"{path}:{line}-{to}")));
+                lines.Add($"(the rest does not fit here: read {rest} with the Read tool)");
+            }
+            printed++;
+            room -= size;
+        }
+        if (printed < found.Open.Count)
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"({found.Open.Count - printed} more: place or settle these, then run it again)"));
+        return lines;
+    }
+
+    /// <summary>The characters one <c>--gaps --text</c> prints at most: a longer answer of a command reaches DMC cut.</summary>
+    const int GapPage = 25_000;
+
     /// <summary>The words that count the settled gaps, <c> (12 settled)</c>; empty for none.</summary>
     /// <param name="found">What <see cref="CarryOver.Find"/> found.</param>
     static string SettledCount(CarryOver.Result found) =>

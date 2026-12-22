@@ -64,14 +64,13 @@ internal sealed partial class SceneLinks(IReadOnlyList<string> campaigns, Func<s
         OwnScene().IsMatch(source.Trim()) ? $"{closed} {source.Trim()}"
             : CampaignOf(source) is not null || source.TrimStart().StartsWith("player:", StringComparison.Ordinal) ? source : Text(source, closed);
 
-    /// <summary>The first scene a linked text names, with its campaign; null for none.</summary>
+    /// <summary>The scenes a linked text names, in order, each with its campaign.</summary>
     /// <param name="text">The text, its scenes linked.</param>
-    public string? FirstScene(string text)
+    public IEnumerable<string> Scenes(string text)
     {
         foreach (Match scene in SequelDigest.SceneInText().Matches(text))
             if (campaigns.FirstOrDefault(c => SequelDigest.EndsWithCampaign(text[..scene.Index], c)) is { } named)
-                return $"{named} {scene.Value}";
-        return null;
+                yield return $"{named} {scene.Value}";
     }
 
     /// <summary>

@@ -42,7 +42,7 @@ usage: dmc campaign export NAME [--out PATH] [--force]
        dmc campaign sequel NAME --check
        dmc campaign sequel NAME --sample [--round N]
        dmc campaign sequel NAME --place FILE
-       dmc campaign sequel NAME --gaps [--all]
+       dmc campaign sequel NAME --gaps [--all | --text]
        dmc campaign sequel NAME --history all|N
 
 Moves a whole campaign in and out of one ZIP file: a backup, a copy under another name, or a move to another computer.
@@ -120,6 +120,8 @@ closed campaign it continues.
   --all         verify, sequel --list and --gaps: print every line, not the first 40; compare: every difference
   --start, --check, --sample, --gaps
                 sequel: start the digest, check it, draw the sample test, or list what was left behind
+  --text        sequel --gaps: print the digest lines themselves, whole, for as many as fit; place or settle those, then run
+                it again for the next
   --carry       sequel --start: the characters who carry over, "Name; Name", as the closed campaign titles their sheets
   --split       sequel --start: the story goes on where the closed campaign stopped, so its game state, DM notes, module
                 progress, calendar and the map on screen are copied too
@@ -468,7 +470,7 @@ A published module is not exported; ingest it again from your own copy.
                 lines = SequelHistory.Run(root, request.Name, request.History);
                 break;
             case SequelForm.Gaps:
-                lines = SequelDigest.Gaps(root, request.Name, request.All);
+                lines = request.Text ? SequelDigest.GapTexts(root, request.Name) : SequelDigest.Gaps(root, request.Name, request.All);
                 break;
             default:
                 lines = SampleDraw.Run(root, request.Name, request.Round);

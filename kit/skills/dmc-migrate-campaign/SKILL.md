@@ -72,8 +72,8 @@ Run `dmc campaign verify <campaign>`.
 
 - **It passes** (`verified ...`): tell the player the files are up to date, where the backup is, and that
   `dmc campaign restore <campaign> --yes` puts them back as they were. Then run `dmc size <campaign> --check`. Say each
-  line it prints, in a sentence, as something the next full save will trim, not as a problem with the migration;
-  nothing printed means nothing to say. If it fails, say so in one line: the migration still stands.
+  line it prints, in a sentence, as something the next full save will trim, not as a problem with the migration, and a
+  line that ends `(not the full save's to trim)` as only something to know; nothing printed means nothing to say. If it fails, say so in one line: the migration still stands.
 - **It fails**: name what it lists in plain words, say the backup is untouched, and offer
   `dmc campaign restore <campaign>` (it shows what would change; `--yes` does it). Do not go on with play until the
   player has chosen to restore, or to let you fix what it lists and verify again.

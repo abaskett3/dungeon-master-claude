@@ -177,11 +177,12 @@ internal static partial class Flags
     /// file since plan 381, a record's JSON) at or over <see cref="Budgets.NearCapLines"/>. Canon is left
     /// out: within its limit it is read whole, in parts by line range when the Read tool says it is too large
     /// (<c>dmc-resume-campaign</c> step 7), and a flag would send the full save to trim it below its limit; over its limit
-    /// it has the archive flag (spec 021 research R5). The flag and the full report's note both use this.
+    /// it has the archive flag (spec 021 research R5). The minor table is left out too (plan 399): one row a line, so it reads
+    /// in parts, and nothing trims it. The flag and the full report's note both use this.
     /// </summary>
     /// <param name="part">A measured part.</param>
     internal static bool IsNearCap(Part part) =>
-        part.Budget != BudgetKind.Canon
+        part.Budget != BudgetKind.Canon && part.Path != PersonRecords.MinorTable.Label
         && (part.ReadCost >= Budgets.NearCapTokens || part.ReadLineCount >= Budgets.NearCapLines);
 
     /// <summary>

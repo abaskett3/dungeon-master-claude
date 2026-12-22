@@ -367,11 +367,13 @@ dmc campaign restore NAME [--from FILE] [--yes]
 dmc campaign close NAME [--yes]
 dmc campaign links [NAME]
 dmc campaign check [NAME]
-dmc campaign sequel NAME --start [--backup FILE]
+dmc campaign sequel NAME --start [--backup FILE] [--carry NAMES [--split]] [--history all|N]
 dmc campaign sequel NAME --list [--all]
 dmc campaign sequel NAME --check
 dmc campaign sequel NAME --sample [--round N]
 dmc campaign sequel NAME --place FILE
+dmc campaign sequel NAME --gaps [--all | --text]
+dmc campaign sequel NAME --history all|N
 ```
 
 Moves a whole campaign in and out of one file: a backup, a copy under another name, or a move to another computer. `export`, `import` and `show` work on one campaign and never delete or overwrite anything that was already there, except a file named by `--out` with `--force`. `standard`, `backups`, `backup`, `verify` and `restore` are the exact steps of bringing a campaign's files up to the kit's standard; see [Migrations](#migrations) below. `compare` checks a campaign against any export of it and writes nothing; see [Comparing a campaign with an export](#comparing-a-campaign-with-an-export). `close` closes a finished campaign for good; see [Closing a campaign](#closing-a-campaign). `links` lists the campaigns linked to one; see [Linked campaigns](#linked-campaigns). `check` measures whether the story has stalled; see [Checking a campaign's story](#checking-a-campaigns-story). `sequel` is the exact parts of a sequel's import of the closed campaign it continues; see [A sequel's import](#a-sequels-import).
@@ -708,11 +710,12 @@ adventures/ (there are: …)`); a usage mistake exits 2.
 Added in release 0.4.0 (spec 011, issue #179, Phase B, PR 2). `sequel` works on a digest of the closed campaign that NAME's Continues
 line names, in `adventures/NAME/digests/<closed>/` ([campaign-files.md](campaign-files.md#a-digest) has its shape).
 `dmc-new-campaign` § 1c runs it; the judgments (which subject a line goes under, what is merged or dropped) are DMC's.
-Only `--start` and `--place` write: `--start` only under `adventures/NAME/digests/` and to `adventures/NAME/records/minor-npcs.json` and `adventures/NAME/story/promises.json`, `--place` only the digest's subject and secrets files; nothing is ever written to the closed campaign. Every
-form takes exactly one of `--start`, `--list`, `--check`, `--sample` and `--place FILE`; `--all` goes only with `--list`, and
-`--round N` (1 or more, default 1) only with `--sample`.
+Only `--start`, `--place` and `--history` write, and only in `adventures/NAME/`; nothing is ever written to the closed campaign. Every
+form takes exactly one of `--start`, `--list`, `--check`, `--sample`, `--place FILE`, `--gaps` and `--history all|N`; `--all` goes only with `--list` and `--gaps`, `--text` only
+with `--gaps`, `--round N` (1 or more, default 1) only with `--sample`, and `--backup`, `--carry` and `--split` only with `--start`, which takes `--history` too.
 
-Every form first checks, and refuses with one line and exit 1, in this order:
+`--gaps`, `--history` and a `--place` whose lines all come from a digest into NAME's own files read and write NAME alone, so they work with no closing backup.
+Every other run first checks, and refuses with one line and exit 1, in this order:
 
 | Message | When |
 |---|---|
@@ -750,6 +753,16 @@ gains it too. `map` is left out, since a sequel gets no maps. It prints `copied 
 `(already there: <names>)` when NAME had some, or `NAME has OTHER's place records: left as they are`; one that does not read is
 not copied (`OTHER's places/<file> does not read, not copied: <why>`). The records stay accounted lines of the digest.
 
+Since plan 399 `--start` also copies OTHER's `story/secrets.json` and `digests/settled.tsv`, each scene of OTHER's gaining its name, and
+**`--carry "Name; Name"`**, the characters who carry over as OTHER's sheets title them (a wrong name is refused with the names there are), writes the index's
+Carried line and copies each one's record and archive whole, `of` naming OTHER. The scenes an entry names are linked to the campaign of its own `source`, which may be an earlier one. A character whose
+sheet is still Markdown is named to carry by hand (`carry by hand: <title> …`). A file NAME already has is left as it is. Their dated history older than
+the last 10 sessions goes to their archive as `--history 10` below moves it; `--history all` or another number changes that.
+**`--split`**, for a campaign that goes on from the same moment (`dmc-close-campaign` § A split), needs `--carry` and copies OTHER's `game-state.md` (its session
+set to 1, its last full save to `never`), `story/dm-notes.md`, `module-progress.md`, `calendar.json` and `maps/live.json` as well; a file
+that still is the template is replaced, one with anything in it is left. It prints `restate: <file>:<line> names sN, a session OTHER never played` for each clock
+(`by s34`) DMC must give a session of NAME.
+
 ```
 $ dmc campaign sequel rorns-landing --start
 started digests/the-silver-egg/ (spine: 46 sessions, 169 scenes; chain: none)
@@ -770,9 +783,10 @@ One placement a line, its columns separated by tabs (empty columns at the end ar
 |---|---|
 | `<path>:<n>` or `<path>:<n>-<m>`, kind, heading | Each line of the range, worded as its unit (as `--list` prints it), written `- <unit>`; a heading in a range written `### <unit>`. `<path>` is an accounted file of OTHER, `<n>` and `<m>` its line numbers in the closing backup (as `--list` and Read show them); a record's line is its fact or entry, worded as its print words it |
 | `text`, kind, heading, line | The line as given, written `- <line>`: a fact that lives only in a session log, or a merged or cut line, which the accounting then names |
-| either, then the outcome, for kind `secrets` | The line, then ` Outcome: <outcome>` (`revealed sN`, `never revealed`, `abandoned`) |
+| either, then the outcome, for kind `secrets` | The line, then ` Outcome: <outcome>` (`revealed sN`, `never revealed`, `abandoned`, or `open` in a split) |
+| an address, `here`, `met` or `knows`, the place or person, and optionally words of the line | A fact in NAME's own files, which every resume reads (plan 399): below |
 
-The kind is one of `people`, `places`, `factions`, `items`, `world` and `secrets`; the heading is the subject's, without
+The kind is one of `people`, `places`, `factions`, `items`, `world` and `secrets`, or one of the three below; the heading is the subject's, without
 `## `. Every line is checked before anything is written. Each bad one prints `refused: line N: <reason>` (at most 40,
 then `(+N more)`) and the command exits 1 with `place refused: N lines`, writing nothing. A line is refused when it has
 fewer than three columns or too many; its address is not `path:N`, `path:N-M` or `text`, names a file that is not
@@ -798,6 +812,39 @@ new: people.md: Marta Greel
 moved: people.md to people-2.md: Brannoc Ashby
 ```
 
+**The kinds of NAME's own files** (plan 399). A digest is searched and never read at a resume, so what must be known when a place or person comes up goes into
+the files a resume reads: `here` adds a fact to that place's record, making the record when none has the name; `met` adds to the `met` of that person's row in
+`records/minor-npcs.json`, whose `source` stays; `knows` adds a `Relationships` entry to that carried person's record. The address is a line or range of OTHER as above, or of a digest NAME holds
+(`digests/<campaign>/<file>.md:<n>`), never `text`: DMC chooses the line, and `dmc` copies it.
+The copy stands inside “ ” with its scenes linked, and gives its scene as the entry's source: the record's own for a line that came from one, else the scene in the
+copied words, else the nearest one before them. Before it stands what it is about, when that is not the place or person it goes to: the digest heading or the sheet it is under and the
+name the line opens with (`Marta Greel, At the well: “kept watch; froze the rope with a hiccup.” (grey-tarn s1.1)`).
+A line over 400 characters needs a fourth column: 20 characters or more of its words, exactly. `dmc` then copies the whole sentences around them; of sentences that are together over 400
+characters, the clauses between their semicolons; and of clauses still too long, the words alone with `…` where they are cut.
+A line is refused when it is not of a subject's file (a `secrets` file never), does not hold the words, names a person with no row or no record, or would break a rule of the record or place check; `knows` also needs a scene.
+A fact already there is skipped. It prints:
+
+```
+placed in ember-gate's own files: 11 facts (8 here, 2 met, 1 knows, 0 already there), 1.2k tokens more at each resume
+new: places/the-heron-inn.json
+```
+
+**`--gaps`** (plan 399) lists what NAME's own files leave out of the campaigns before it, read from its digests, `places/` and `records/`; at most 40 lines without `--all`, or `nothing left behind`:
+
+| Line | What is missing |
+|---|---|
+| `no-place: <place> (N sessions, no place record): <addresses>` | A heading of the digests' `places*.md` whose lines cite 3 or more sessions, with no place record of that name or alias |
+| `thin-row: <person> (met: <met>): <addresses>` | A row whose `met` gives a campaign or a scene and at most 3 words more, for a person with a digest heading |
+| `no-link: <person> + <person> (N lines name both, neither file does): <addresses>` | A person with a record and one with a row whom 20 or more digest lines name together, neither one's file naming the other |
+
+An item leaves the list when a `--place` fills it, or when `digests/settled.tsv` holds its line: the kind, the name or names as listed and the reason, separated by tabs.
+**`--gaps --text`** prints the first items with every digest line they name, whole and with its address, as many as fit in 25,000 characters (a longer answer reaches DMC cut), then `(N more: place or settle these, then run it again)`.
+Only an item longer than that by itself is cut, between two lines, and it names the rest to read.
+
+**`--history all|N`** (plan 399) moves the dated history on the sheets of NAME's records, word for word, to each person's archive (`records/<name>-history.json`), which recall searches and no resume reads,
+except what the last N sessions of the whole story wrote; an undated entry among old ones goes with them. `--history all` puts every archived `History` entry back in its place,
+at any time in an open campaign, also one a full save archived. It prints who had how many entries moved, the tokens each resume saves or gains, and the command that undoes it.
+
 **The accounted lines** are read from the closing backup, never the live folder: every line of `story/canon.md`,
 `story/canon-archive.md`, `module-progress.md` and every file in `character-sheets/`, the lines under § Secrets of
 `story/dm-notes.md` and § How it ended of `story/summary.md`, and each line of the print of a place record in
@@ -819,7 +866,7 @@ unaccounted: 7c1e09a2b4f6 story/canon-archive.md:212 | Kibil fell through the ic
 with `check failed: N problems`:
 
 ```
-checked digests/the-silver-egg/: 2,841 units (2,610 copied, 148 merged, 83 dropped), 9 files, largest 18.2k tokens
+checked digests/the-silver-egg/: 2,841 units (2,610 copied, 148 merged, 83 dropped), 9 files, largest 18.2k tokens; nothing left behind (12 settled)
 ```
 
 | Line | Problem |
@@ -832,6 +879,7 @@ checked digests/the-silver-egg/: 2,841 units (2,610 copied, 148 merged, 83 dropp
 | `heading twice: digests/<OTHER>/<kind>: <heading>` | A subject heading twice across `people*`, `places*`, `factions*`, `items*` or `world*` |
 | `no-row: <title> (give them a record, or a row of records/minor-npcs.json in NAME, with their pronouns)` | A person who had a sheet in OTHER (a `character-sheets/` person sheet's `# ` title, or a record that holds a sheet), is not on the index's Carried line, and has no record or minor-table row in NAME, compared without a quoted nickname or a bracket (plan 384). People with no sheet are the import's to give a row: `dmc` cannot tell a person's heading from a group's |
 | `no-pronouns: <record>` or `no-pronouns: records/minor-npcs.json: <name>` | A record or minor-table row of NAME that gives no `pronouns` (plan 384) |
+| `left behind: N places, people and links (dmc campaign sequel NAME --gaps)` | The `--gaps` list holds something (plan 399) |
 
 **`--sample`** draws the sample test: 20 fact lines of the digest's subject files (`people*`, `places*`, `factions*`,
 `items*`, `world*`; not headings or comments), split between copied lines and session-only lines in proportion,
@@ -887,7 +935,7 @@ Measures what a resume of a campaign reads, in tokens (estimated at 2 for 5 char
 
 **What it reads.** Both player-options files, `game-state.md`, `story/summary.md`, `story/dm-notes.md` from its top to the line before its first heading that starts `## Secrets`, then its sections that start `## Foreshadowing` and `## About this player`, a Read each (whole when it has no such Secrets heading, or when `## Arc plan`, `## Antagonists` or `## Opposition` comes after it; spec 051; its budget and long lines are measured over the whole file, which the full save trims); every file of `character-sheets/` and `records/` whole, the PC's first, except the `-history` archives (plan 381): a sheet's cost is the whole file, or for a sheet its record prints the record's JSON, while its budget and long lines count the span the budget names, down to its history when that is its last section, and for a companion's sheet with a `## Play card` section from its top to the next `## ` heading after the card, against its own 1,600 budget (spec 013); a companion is a `###` block under Party status other than "With the party, not in it", or "With the party, not companions" before standard 14, matched to the sheet by its title, or by a first or last word of the title that is the block name's first or last word, so `The Kelderak treasure` names no Kelderak; the minor table, a record of rows alone (a campaign whose Markdown sheets remain) and a record that does not read have no budget; the latest `story/sessions/session-NNN.md` from its third-last scene, or whole when it has fewer than three or the last full save does not cover it; `story/canon.md`, whole at any size, one Read and one more for each 18,000 tokens it holds (shown `read whole, in N parts`; plan 381); each `places/*.json`, whole with no budget; and for a module campaign `module-progress.md`, the module's `index.md` and each digest section its "Digest to read before continuing" line names. That line names a chapter file and then one or more headings, each after `§` and separated by `;` (`chapters/05-hub.md § 12. The Well; § The Bell Tolls`), or, in the older forms, one section (`chapters/05-hub.md, section The Well`), a file alone (read whole) or `none` (any line that starts with the word `none`, in any case, prose after it included, names no digest even when the prose names a file; `nonesuch.md` is a file). When several headings are named and any of them misses, the chapter is measured whole once and one flag names every miss. Each heading is found by `dmc lookup`'s own matcher on that file (an exact heading, then one holding every word), so the part measured is the section the resume's lookup prints; several headings are one part each, `<file> § <heading>`, and a section named twice counts once. A heading that matches none or several measures the chapter whole and adds a flag that holds the save: `module-progress.md: no heading "<heading>" in <file> (nearest: …): name one`, or `… matches N headings in <file>: name one`. A missing file is listed and counts nothing. A toolkit test keeps these rules in step with the skill.
 
-**What it flags.** A part read of 18,000 tokens of Read cost or 1,600 lines (near the Read tool's cap; Read cost is the text's tokens and 160 for the call; canon within its limit is left out, since the resume reads it in two reads when it must); a file over its budget, or a section of `dm-notes.md` over its own; a companion whose sheet has no play card (`character-sheets/<file>: a companion with no play card: the full save writes one`); canon over its 30,400 limit, which the full save archives; more than one Last played line or a Mix tracker; Opposition rows with none left alive; DONE or RESOLVED lines outside the Arc plan; a Prices, debts and promises section over 4,800; and lines over 400 characters in a trimmed file's content (for canon, anywhere in the file, since the resume reads it whole). The campaign's own `legacy.md`, when it exists, is measured and flagged against its 4,800 budget but listed outside the total, since its own resume never reads it. The budgets are in [campaign-files.md](campaign-files.md#how-big-the-files-may-be).
+**What it flags.** First, a resume of 300,000 tokens or more as a whole (plan 399): `split due: a resume reads 301.2k tokens, at or over the 300k mark, so offer the player a split (dmc-close-campaign § A split) (not the full save's to trim)`; within 15 sessions of the campaign's start a split would not help, and the line says so and has DMC record it as feedback. Then a part read of 18,000 tokens of Read cost or 1,600 lines (near the Read tool's cap; Read cost is the text's tokens and 160 for the call; canon within its limit is left out, since the resume reads it in two reads when it must, and so is `records/minor-npcs.json`, one row a line, which it reads in parts); a file over its budget, or a section of `dm-notes.md` over its own; a companion whose sheet has no play card (`character-sheets/<file>: a companion with no play card: the full save writes one`); canon over its 30,400 limit, which the full save archives; more than one Last played line or a Mix tracker; Opposition rows with none left alive; DONE or RESOLVED lines outside the Arc plan; a Prices, debts and promises section over 4,800; and lines over 400 characters in a trimmed file's content (for canon, anywhere in the file, since the resume reads it whole). The campaign's own `legacy.md`, when it exists, is measured and flagged against its 4,800 budget but listed outside the total, since its own resume never reads it. The budgets are in [campaign-files.md](campaign-files.md#how-big-the-files-may-be).
 
 ```
 $ dmc size --check

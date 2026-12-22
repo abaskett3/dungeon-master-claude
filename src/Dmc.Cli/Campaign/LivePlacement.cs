@@ -11,7 +11,8 @@ namespace Dmc.Campaign;
 /// (plan 399, issue #405): <c>here</c>, a fact on a place's record, made when it is missing; <c>met</c>, added to what a
 /// person's minor row says of how they were met; and <c>knows</c>, a <c>Relationships</c> entry on a person's record. A fact is
 /// copied word for word from a digest of this campaign or from the closed campaign, inside “ ”, its scene named with its
-/// campaign; a fourth column may name the part of the line to copy. DMC chooses the line and never words the fact.
+/// campaign; a fourth column may name the part of the line to copy, and then the whole sentences around it are. What the words are about stands before them when it
+/// is not the place or person they go to (<see cref="Subject"/>). DMC chooses the line and never words the fact.
 /// </summary>
 /// <remarks>
 /// <see cref="Read"/> takes each line of the placement file; <see cref="Prepare"/> makes every change in memory and runs
@@ -22,8 +23,12 @@ namespace Dmc.Campaign;
 /// <param name="sequel">The sequel's name.</param>
 /// <param name="folder">The sequel's folder.</param>
 /// <param name="source">The closed campaign; null when every line comes from a digest, which needs no closing backup.</param>
-internal sealed class LivePlacement(string root, string sequel, string folder, ClosedSource? source)
+internal sealed partial class LivePlacement(string root, string sequel, string folder, ClosedSource? source)
 {
+    /// <summary>A bracketed part of a heading, with the space before it.</summary>
+    [GeneratedRegex(@"\s*\([^()]*\)", RegexOptions.CultureInvariant)]
+    private static partial Regex Bracketed();
+
     /// <summary>A fact on a place's record.</summary>
     const string Here = "here";
 
@@ -43,7 +48,7 @@ internal sealed class LivePlacement(string root, string sequel, string folder, C
     /// <param name="Line">The placement file's line number.</param>
     /// <param name="Kind">One of <see cref="Kinds"/>.</param>
     /// <param name="Name">The place or the person.</param>
-    /// <param name="Text">The copied words inside “ ”, their scenes named with their campaign.</param>
+    /// <param name="Text">The copied words inside “ ”, their scenes named with their campaign, after what they are about.</param>
     /// <param name="Campaign">The campaign the words come from.</param>
     /// <param name="Scene">The scene they come from, <c>grey-tarn s4.2</c>; null when nothing gives one.</param>
     sealed record Fact(int Line, string Kind, string Name, string Text, string Campaign, string? Scene);
@@ -86,7 +91,7 @@ internal sealed class LivePlacement(string root, string sequel, string folder, C
     /// <param name="address">The first column.</param>
     /// <param name="kind">One of <see cref="Kinds"/>.</param>
     /// <param name="name">The place or the person.</param>
-    /// <param name="words">The part of the line to copy; null for all of it.</param>
+    /// <param name="words">Words of the line, whose whole sentences are copied; null for all of it.</param>
     /// <returns>Null for a good line, else the reason it is refused.</returns>
     public string? Read(int number, string address, string kind, string name, string? words)
     {
@@ -119,14 +124,16 @@ internal sealed class LivePlacement(string root, string sequel, string folder, C
                 return $"the words to copy are too few: give {CampaignVerifier.ContainedFloor} characters or more";
             if (!units[0].Unit.Contains(part, StringComparison.Ordinal))
                 return $"{address} does not say \"{part}\": copy its words as they are";
-            var whole = units[0];
-            units = [(whole.Line, part, false)];
-            return Keep(number, kind, name, path, text, campaign, address, whole.Unit, units);
+            return Keep(number, kind, name, path, text, campaign, address, units[0], part);
         }
-        return Keep(number, kind, name, path, text, campaign, address, null, units);
+        return units.Select(unit => Keep(number, kind, name, path, text, campaign, address, unit, null)).FirstOrDefault(r => r is not null);
     }
 
-    /// <summary>Keeps the facts of a checked line.</summary>
+    /// <summary>
+    /// Keeps the fact of a checked line: the line, or the whole sentences around the words named. Sentences too long for a
+    /// line of a file give way to the clauses between their semicolons, and those to the words alone, with “…” where they
+    /// are cut.
+    /// </summary>
     /// <param name="number">The placement file's line number.</param>
     /// <param name="kind">The kind.</param>
     /// <param name="name">The place or the person.</param>
@@ -134,26 +141,66 @@ internal sealed class LivePlacement(string root, string sequel, string folder, C
     /// <param name="text">Its text.</param>
     /// <param name="campaign">Its campaign.</param>
     /// <param name="address">The address, for a refusal.</param>
-    /// <param name="whole">The whole line when a part of it is copied; null otherwise.</param>
-    /// <param name="units">The words to copy, each with its line.</param>
+    /// <param name="unit">The line, normalised, with its number.</param>
+    /// <param name="words">The words named; null to copy the line.</param>
     /// <returns>Null, or the reason the line is refused.</returns>
-    string? Keep(int number, string kind, string name, string path, string text, string campaign, string address, string? whole, List<(int Line, string Unit, bool Heading)> units)
+    string? Keep(int number, string kind, string name, string path, string text, string campaign, string address, (int Line, string Unit, bool Heading) unit, string? words)
     {
-        var facts = new List<Fact>();
-        foreach (var (line, unit, _) in units)
+        string whole = unit.Unit;
+        string? source = RecordedSource(path, text, unit.Line, whole, campaign);
+        // The quotation marks around the copy are curly, so those inside it are straight: the date check skips a quotation (RecordDates).
+        string Copy(int start, int end) => _links.Text(whole[start..end], campaign, source).Replace('“', '"').Replace('”', '"');
+        int at = words is null ? 0 : whole.IndexOf(words, StringComparison.Ordinal);
+        var (from, to) = words is null ? (0, whole.Length) : CopiedWords.Around(whole, at, words.Length, clauses: false);
+        string copy = Copy(from, to);
+        if (words is not null && copy.Length > Budgets.LongLineCharacters)
         {
-            string? source = RecordedSource(path, text, line, whole ?? unit, campaign);
-            // The quotation marks around the copy are curly, so those inside it are straight: the date check skips a quotation (RecordDates).
-            string copy = _links.Text(unit, campaign, source).Replace('“', '"').Replace('”', '"');
-            if (copy.Length > Budgets.LongLineCharacters)
-                return string.Create(CultureInfo.InvariantCulture, $"{path}:{line} is {copy.Length} characters: name the words to copy in a fourth column, {Budgets.LongLineCharacters} at most");
-            string? scene = source ?? _links.FirstScene(copy) ?? (whole is null ? null : _links.FirstScene(_links.Text(whole, campaign)));
-            if (kind == Knows && scene is null)
-                return $"{address}: no scene is known for it, and an entry of a record needs one: place it as {Met} on the other person's row, or choose another line";
-            facts.Add(new Fact(number, kind, name, $"“{copy}”", campaign, scene));
+            (from, to) = CopiedWords.Around(whole, at, words.Length, clauses: true);
+            copy = Copy(from, to);
         }
-        _facts.AddRange(facts);
+        if (words is not null && copy.Length > Budgets.LongLineCharacters)
+        {
+            copy = (from < at ? "…" : "") + Copy(at, at + words.Length) + (at + words.Length < to ? "…" : "");
+            from = at;
+        }
+        if (copy.Length > Budgets.LongLineCharacters)
+            return string.Create(CultureInfo.InvariantCulture, $"{path}:{unit.Line} is {copy.Length} characters: name the words to copy in a fourth column, {Budgets.LongLineCharacters} at most");
+        // The scene nearest before a part is its own: a line that tells several sessions names each before what happened.
+        string? scene = source ?? _links.Scenes(copy).FirstOrDefault() ?? _links.Scenes(Copy(0, from)).LastOrDefault() ?? _links.Scenes(Copy(0, whole.Length)).FirstOrDefault();
+        if (kind == Knows && scene is null)
+            return $"{address}: no scene is known for it, and an entry of a record needs one: place it as {Met} on the other person's row, or choose another line";
+        string about = _links.Text(Subject(path, text, unit.Line, whole, from, name), campaign, source);
+        _facts.Add(new Fact(number, kind, name, (about.Length == 0 ? "" : about + ": ") + $"“{copy}”", campaign, scene));
         return null;
+    }
+
+    /// <summary>
+    /// What the copied words are about, as the file they come from says it: whose sheet, record or digest heading they are
+    /// under, unless it is the place or person they go to; then the name the line opens with, unless it is copied too. Without
+    /// it, "froze it with a hiccup" on another person's row says that they did.
+    /// </summary>
+    /// <param name="path">The file the words come from.</param>
+    /// <param name="text">Its text.</param>
+    /// <param name="line">The line.</param>
+    /// <param name="unit">The whole line, normalised.</param>
+    /// <param name="from">Where the copied words start in it.</param>
+    /// <param name="name">The place or the person they go to.</param>
+    /// <returns>The names, a comma between them; empty when the words need none.</returns>
+    static string Subject(string path, string text, int line, string unit, int from, string name)
+    {
+        string? owner = null;
+        if (SequelDigest.IsRecord(path))
+            owner = RecordFiles.Parse("", path[(RecordFiles.Folder.Length + 1)..], text, out var record) is null ? record!.Person : null;
+        else if (path.StartsWith(SequelDigest.FolderName + "/", StringComparison.Ordinal))
+            owner = text.Split('\n').Take(line).LastOrDefault(Measurement.IsSectionHeading)?[3..];
+        else if (path.StartsWith("character-sheets/", StringComparison.Ordinal))
+            owner = text.Split('\n').FirstOrDefault(l => l.StartsWith("# ", StringComparison.Ordinal))?[2..];
+        static string Plain(string? heading) => Bracketed().Replace(heading ?? "", "").Trim();
+        (owner, name) = (Plain(owner), Plain(name));
+        if (owner.Contains(name, StringComparison.OrdinalIgnoreCase) || name.Contains(owner, StringComparison.OrdinalIgnoreCase))
+            owner = "";
+        string opening = from > 0 ? Plain(CopiedWords.Opening(unit).Name) : "";
+        return string.Join(", ", new[] { owner, opening }.Where(p => p.Length > 0 && !Same(p, name)).Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>

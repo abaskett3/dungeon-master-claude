@@ -77,7 +77,7 @@ internal enum EntryState
 /// record's JSON, where <paramref name="Lines"/> is the span its budget counts (plan 381); null when the resume reads
 /// <paramref name="Lines"/>. The cost and the near-cap line count use it.
 /// </param>
-/// <param name="ExtraCalls">Read calls the part takes beyond its first: for <c>dm-notes.md</c> read to its secrets, one for each section read after them (spec 051); for canon, one for each <see cref="Budgets.NearCapTokens"/> it holds, read by line range (plan 381); 0 otherwise.</param>
+/// <param name="ExtraCalls">Read calls the part takes beyond its first: for <c>dm-notes.md</c> read to its secrets, one for each section read after them (spec 051); for canon and the minor table, one for each <see cref="Budgets.NearCapTokens"/> they hold, read by line range (plans 381 and 399); 0 otherwise.</param>
 /// <param name="NoPlayCard">True for a companion's sheet that has no play card, which the full save writes (spec 013 FR-004).</param>
 /// <param name="MarkCharacters">
 /// For a sheet a record prints (spec 036), the characters of its source marks within <paramref name="Lines"/>, the print

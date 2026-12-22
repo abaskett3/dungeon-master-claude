@@ -407,6 +407,8 @@ public abstract partial class SequelCommandContract
     [DataRow("sequel ember-gate --history 0", "argument --history: must be all or a whole number of sessions, 1 or more, not '0'")]
     [DataRow("sequel ember-gate --history some", "argument --history: must be all or a whole number of sessions, 1 or more, not 'some'")]
     [DataRow("sequel ember-gate --check --all", "argument --all: only with --list or --gaps")]
+    [DataRow("sequel ember-gate --list --text", "argument --text: only with --gaps, without --all")]
+    [DataRow("sequel ember-gate --gaps --text --all", "argument --text: only with --gaps, without --all")]
     [DataRow("sequel ember-gate --list --round 2", "argument --round: only with --sample")]
     [DataRow("sequel ember-gate --sample --round 0", "argument --round: must be a whole number of 1 or more, not '0'")]
     [DataRow("sequel ember-gate --sample --round two", "argument --round: must be a whole number of 1 or more, not 'two'")]
@@ -428,7 +430,7 @@ public abstract partial class SequelCommandContract
     {
         var result = Campaign("sequel", "--help");
         Assert.AreEqual(0, result.ExitCode, result.ToString());
-        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE", "sequel NAME --gaps [--all]", "sequel NAME --history all|N" })
+        foreach (string form in new[] { "sequel NAME --start", "sequel NAME --list [--all]", "sequel NAME --check", "sequel NAME --sample [--round N]", "sequel NAME --place FILE", "sequel NAME --gaps [--all | --text]", "sequel NAME --history all|N" })
             StringAssert.Contains(result.Stdout, "dmc campaign " + form);
         StringAssert.Contains(result.Stdout, "path:N or path:N-M");
         StringAssert.Contains(result.Stdout, "world, secrets); the subject's heading; for text, the line to write; for secrets, its outcome last");

@@ -6,7 +6,8 @@ namespace Dmc.Retrieval;
 /// <summary>
 /// A campaign's place records, <c>places/&lt;name&gt;.json</c> (plan 182, issue #182): for each place that matters, where it
 /// sits, what kind of place it is, what play has fixed there and what play has ruled out, each with its source. The edit
-/// hook refuses a record that does not read (<see cref="Parse"/>); the prompt hook prints the record of a place the scene
+/// hook refuses a record that does not read (<see cref="Parse"/>) or whose ways disagree with the others' (<see
+/// cref="PlaceWays"/>); a sequel starts with the closed campaign's (<c>SequelDigest</c>); the prompt hook prints the record of a place the scene
 /// or the message names (<see cref="PlaceReminder"/>); recall and the sequel digest read it as its <see cref="Print"/>.
 /// The folder is not <c>records/</c>, which reads every JSON file as a person.
 /// </summary>
@@ -44,6 +45,10 @@ internal static class PlaceRecords
     {
         /// <summary>The name and the aliases.</summary>
         public IEnumerable<string> Names => Aliases.Prepend(Name);
+
+        /// <summary>Whether a name is the place's name or an alias, whole, ignoring case and a leading "the" (<see cref="PlaceWays.SameName"/>).</summary>
+        /// <param name="name">The name.</param>
+        public bool IsNamed(string name) => Names.Any(n => PlaceWays.SameName(n, name));
     }
 
     /// <summary>The folder's path in a campaign folder.</summary>
@@ -203,6 +208,38 @@ internal static class PlaceRecords
     public static string? MapLine(Record record) => record.Map is { Length: > 0 } map ? $"- map: {map}" : null;
 
     /// <summary>
+    /// A record as the JSON of its file, laid out as the <c>dmc-update-place</c> skill's example is, one fact a line, so it
+    /// costs no more to read than one DMC wrote. A key with nothing under it is left out.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    public static string Json(Record record)
+    {
+        static string Quoted(string text) =>
+            $"\"{JsonEncodedText.Encode(text, System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
+        static string Object(params (string Key, string Value)[] pairs) =>
+            "{ " + string.Join(", ", pairs.Where(p => p.Value.Length > 0).Select(p => $"\"{p.Key}\": {Quoted(p.Value)}")) + " }";
+        static string Fact(Sourced fact) => Object(("text", fact.Text), ("source", fact.Source));
+        static string List(IEnumerable<string> items) => "[\n    " + string.Join(",\n    ", items) + "\n  ]";
+        var keys = new List<string> { $"\"name\": {Quoted(record.Name)}" };
+        if (record.Aliases.Count > 0)
+            keys.Add($"\"aliases\": [{string.Join(", ", record.Aliases.Select(Quoted))}]");
+        if (record.Parent is { } parent)
+            keys.Add($"\"parent\": {Quoted(parent)}");
+        if (record.Kind is { } kind)
+            keys.Add($"\"kind\": {Fact(kind)}");
+        if (record.Neighbours.Count > 0)
+            keys.Add("\"neighbours\": " + List(record.Neighbours.Select(w =>
+                Object(("place", w.Place), ("direction", w.Direction), ("travel", w.Travel), ("source", w.Source)))));
+        if (record.Here.Count > 0)
+            keys.Add("\"here\": " + List(record.Here.Select(Fact)));
+        if (record.NotHere.Count > 0)
+            keys.Add("\"notHere\": " + List(record.NotHere.Select(Fact)));
+        if (record.Map is { } map)
+            keys.Add($"\"map\": {Quoted(map)}");
+        return "{\n  " + string.Join(",\n  ", keys) + "\n}\n";
+    }
+
+    /// <summary>
     /// The print's lines of a record's text, each with the line of the file that holds its fact: the line with
     /// <c>"name"</c> for the first, the line that holds a neighbour's place, a fact's text or <c>"map"</c> for the rest
     /// (1 when none does, as in a record written on one line). None when the text does not read.
@@ -231,8 +268,9 @@ internal static class PlaceRecords
 
     /// <summary>
     /// The full save's findings about places, for <c>dmc records check</c>: <c>invalid</c>, a place record that does not
-    /// read; and <c>place-in-canon</c>, a line of canon's § Places that opens with the name or an
-    /// alias of a place with a record, a fact with two homes, to move into the record.
+    /// read; <c>way-conflict</c> and <c>way-twice</c>, ways that cannot all be true or are written on two records
+    /// (<see cref="PlaceWays.Findings"/>, plan 397); and <c>place-in-canon</c>, a line of canon's § Places that opens with
+    /// the name or an alias of a place with a record, a fact with two homes, to move into the record.
     /// </summary>
     /// <param name="campaignFolder">The campaign folder.</param>
     public static List<string> Findings(string campaignFolder)
@@ -244,9 +282,11 @@ internal static class PlaceRecords
         foreach (string path in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
             if (Parse(Path.GetFileName(path), File.ReadAllText(path), out _) is { } bad)
                 findings.Add("invalid: " + bad);
+        var places = Read(campaignFolder);
+        findings.AddRange(PlaceWays.Findings(places));
         string canon = Path.Combine(campaignFolder, "story", "canon.md");
         if (File.Exists(canon))
-            findings.AddRange(CanonLinesToMove(Read(campaignFolder), File.ReadAllText(canon)));
+            findings.AddRange(CanonLinesToMove(places, File.ReadAllText(canon)));
         return findings;
     }
 

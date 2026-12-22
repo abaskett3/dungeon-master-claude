@@ -189,6 +189,90 @@ public sealed class PlaceRecordsTests
         Assert.AreEqual("", Decide("""{ "name": "Crow's Bend" }"""));
     }
 
+    /// <summary>
+    /// The edit hook refuses an edit that moves a place, whether it is given the file as it was or must undo the edit, and
+    /// a second copy of a way; the noted change stands, and so does putting the old direction back once the hook's refusal
+    /// is in the session's log, and only that (plan 397).
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheEditHookRefusesAMovedPlace(bool given)
+    {
+        string path = Path.Combine(Campaign, "places", "pinebrook.json");
+        string log = Path.Combine(_folder, "session.jsonl");
+        string Edit(string file, string old, string @new)
+        {
+            string was = File.ReadAllText(file);
+            StringAssert.Contains(was, old);
+            File.WriteAllText(file, was.Replace(old, @new, StringComparison.Ordinal));
+            var input = new Dictionary<string, object> { ["cwd"] = _folder, ["transcript_path"] = log, ["tool_name"] = "Edit", ["tool_input"] = new { file_path = file, old_string = old, new_string = @new } };
+            if (given)
+                input["tool_response"] = new { originalFile = was };
+            string refusal = RecordEdit.Decide(System.Text.Json.JsonSerializer.Serialize(input), null).Refusal ?? "";
+            if (refusal.Length > 0)
+                File.AppendAllText(log, System.Text.Json.JsonSerializer.Serialize(new { type = "attachment", attachment = new { type = "hook_blocking_error", blockingError = new { blockingError = "[command hook]: " + refusal + "\n" } } }) + "\n");
+            return refusal;
+        }
+        Assert.AreEqual("dmc records: places/pinebrook.json: Riverhold was north (s3) and is now south (s3): a place stays where play put it, and a change the player agreed to notes the old one in its source, \"s15 (was s3)\". Fix it now, or put it back as it was.",
+            Edit(path, "\"direction\": \"north\"", "\"direction\": \"south\""));
+        Assert.AreEqual("", Edit(path, "\"direction\": \"south\"", "\"direction\": \"north\""), "putting it back as the refusal says");
+        Assert.AreNotEqual("", Edit(path, "\"direction\": \"north\"", "\"direction\": \"south\""), "moving it again");
+        Assert.AreEqual("", Edit(path, "\"direction\": \"south\"", "\"direction\": \"north\""));
+        Assert.AreEqual("", Edit(path, "\"direction\": \"north\", \"travel\": \"a day on foot\", \"source\": \"s3\"", "\"direction\": \"south\", \"travel\": \"a day on foot\", \"source\": \"s15 (was s3)\""));
+        StringAssert.StartsWith(Edit(Path.Combine(Campaign, "places", "riverhold.json"), "\"neighbours\": null", "\"neighbours\": [{ \"place\": \"the village\", \"direction\": \"north\", \"source\": \"s16\" }]"),
+            "dmc records: way-twice: the way between Pinebrook and Riverhold is in places/pinebrook.json (\"south\", s15 (was s3)) and in places/riverhold.json (\"north\", s16)");
+    }
+
+    /// <summary>Mending a record that did not read is never refused for a way that was written twice before it broke (plan 397).</summary>
+    [TestMethod]
+    public void MendingABrokenRecordIsNotRefusedForAnOldFinding()
+    {
+        string path = Path.Combine(Campaign, "places", "riverhold.json");
+        const string twice = """{ "name": "Riverhold", "neighbours": [{ "place": "Pinebrook", "direction": "south", "source": "s9" }] }""";
+        string Decide(string was, string now)
+        {
+            File.WriteAllText(path, now);
+            return RecordEdit.Decide(System.Text.Json.JsonSerializer.Serialize(new { cwd = _folder, tool_name = "Write", tool_input = new { file_path = path, content = now }, tool_response = new { originalFile = was } }), null).Refusal ?? "";
+        }
+        StringAssert.Contains(Decide(twice, twice[..^1]), "not valid JSON");
+        Assert.AreEqual("", Decide(twice[..^1], twice));
+        StringAssert.Contains(Decide("", twice), "way-twice: ", "a new record is checked");
+    }
+
+    /// <summary>The hook prints a way from the other record, and the parent, when one of them leaves out the "the" of a name (plan 397).</summary>
+    [TestMethod]
+    public void AWayAndAParentAreFoundWithoutTheLeadingThe()
+    {
+        PlaceRecords.Record Place(string name, string? parent, params PlaceRecords.Neighbour[] ways) => new(name, [], parent, null, ways, [], [], null);
+        var lines = PlaceReminder.Lines([Place("The crypts", "Dales"), Place("Undercroft", null, new PlaceRecords.Neighbour("crypts", "south", "", "s10")), Place("the Dales", null)], "The crypts", "", new HashSet<string>());
+        CollectionAssert.Contains(lines, "- Undercroft's record: The crypts is south from Undercroft (s10)");
+        CollectionAssert.Contains(lines, "- inside: the Dales");
+    }
+
+    /// <summary>The full save's check names the ways that disagree (plan 397).</summary>
+    [TestMethod]
+    public void TheRecordsCheckNamesWaysThatDisagree()
+    {
+        File.WriteAllText(Path.Combine(Campaign, "places", "riverhold.json"), """{ "name": "Riverhold", "neighbours": [{ "place": "Pinebrook", "direction": "north", "source": "s9" }] }""");
+        var findings = PlaceRecords.Findings(Campaign);
+        Assert.HasCount(1, findings.Where(f => f.StartsWith("way-conflict: ", StringComparison.Ordinal)));
+        Assert.HasCount(1, findings.Where(f => f.StartsWith("way-twice: ", StringComparison.Ordinal)));
+    }
+
+    /// <summary>A record written as JSON reads back the same, in the layout the skill's example has.</summary>
+    [TestMethod]
+    public void ARecordsJsonReadsBack()
+    {
+        string json = PlaceRecords.Json(Record() with { Here = [new("Wenna's \"trinkets\" — cantrips only\nno more", "s12")] });
+        Assert.IsNull(PlaceRecords.Parse("pinebrook.json", json, out var again));
+        CollectionAssert.AreEqual(PlaceRecords.Print(Record()).Where(l => !l.StartsWith("- here", StringComparison.Ordinal)).ToList(),
+            PlaceRecords.Print(again!).Where(l => !l.StartsWith("- here", StringComparison.Ordinal)).ToList());
+        Assert.AreEqual("Wenna's \"trinkets\" — cantrips only\nno more", again!.Here[0].Text);
+        StringAssert.Contains(json, "\n    { \"place\": \"Riverhold\", \"direction\": \"north\", \"travel\": \"a day on foot\", \"source\": \"s3\" }\n");
+        Assert.AreEqual("{\n  \"name\": \"Riverhold\"\n}\n", PlaceRecords.Json(new PlaceRecords.Record("Riverhold", [], null, null, [], [], [], null)));
+    }
+
     /// <summary>The full save's check names a bad record and a canon § Places line about a place with a record.</summary>
     [TestMethod]
     public void TheRecordsCheckNamesABadRecordAndACanonLineToMove()

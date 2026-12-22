@@ -77,7 +77,7 @@ public static class Distances
 
     /// <summary>
     /// The wall cells on the straight line between the centres of two cells, the two cells themselves left out, in order
-    /// from the first (plan 397). A wall the line only touches, at a corner or along an edge, is not on it, unless it
+    /// from the first (plan 398). A wall the line only touches, at a corner or along an edge, is not on it, unless it
     /// passes between two walls that meet there.
     /// </summary>
     /// <param name="m">The map.</param>

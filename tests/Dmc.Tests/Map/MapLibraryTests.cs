@@ -393,7 +393,7 @@ public sealed class MapDistancesTests
         return string.Join(" ", walls.Select(w => Cells.CellName(w.Col, w.Row)));
     }
 
-    /// <summary>A clear line, a blocked one named in order from either end, and a line beside a wall (plan 397).</summary>
+    /// <summary>A clear line, a blocked one named in order from either end, and a line beside a wall (plan 398).</summary>
     [TestMethod]
     public void TheWallsOnALineAreNamedInOrder()
     {

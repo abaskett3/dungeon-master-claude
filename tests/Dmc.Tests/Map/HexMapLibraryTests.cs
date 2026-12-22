@@ -146,7 +146,7 @@ public sealed class HexMapLibraryTests
     }
 
     /// <summary>
-    /// The walls on a line across hexes (plan 397). C1 to C3 runs straight down the edge that B2 and C2 share: one wall
+    /// The walls on a line across hexes (plan 398). C1 to C3 runs straight down the edge that B2 and C2 share: one wall
     /// beside it is only touched, two leave no gap.
     /// </summary>
     [TestMethod]

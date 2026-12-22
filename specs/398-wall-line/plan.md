@@ -1,4 +1,4 @@
-# Plan 397: `dmc map --measure` names the walls on the line (#385)
+# Plan 398: `dmc map --measure` names the walls on the line (#385)
 
 ## Goal and done line
 

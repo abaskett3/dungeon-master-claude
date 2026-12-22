@@ -1455,7 +1455,7 @@ public sealed partial class ToolkitTests
     /// file at 31,734 (about 76 fewer tokens per turn).
     /// Plan 393 (issue #387) raises it by 47: a promise with no end goes to <c>story/promises.json</c>, leaving the file
     /// at 31,781 (about 12 more tokens per turn).
-    /// Plan 397 (issue #385) raises it by 178: a combat reply starts by measuring each ranged attack's line, and a wall on
+    /// Plan 398 (issue #385) raises it by 178: a combat reply starts by measuring each ranged attack's line, and a wall on
     /// it stops the attack (+193 on a file 15 bytes under the cap), leaving the file at 31,959.
     /// </summary>
     const int DmRulesBytesAllowed = 31_959;

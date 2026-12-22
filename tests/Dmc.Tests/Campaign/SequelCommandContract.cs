@@ -170,6 +170,105 @@ public abstract partial class SequelCommandContract
         Assert.IsFalse(File.Exists(Path.Combine(root.Campaign(SequelName), "story", "promises.json")));
     }
 
+    /// <summary>A closed campaign's place record with the source shapes play writes: compound, a chained campaign's, setup, a noted change, and scenes inside a text, one of a session the campaign has and one it has not.</summary>
+    const string ClosedPlace = """
+        {
+          "name": "Pinebrook",
+          "aliases": ["the village"],
+          "parent": null,
+          "kind": { "text": "a village; older than the war (s84), its mill burned in s1.2, s2; Old Mill s1 says so; the barn at the Old Mill (s3)", "source": "setup (the player); s2" },
+          "neighbours": [
+            { "place": "Riverhold", "direction": "north", "travel": "three days by wagon", "source": "player, 2026-12-12 (the gate book, s1.3)" }
+          ],
+          "here": [
+            { "text": "a north gate", "source": "s1.3 (the gate book); old-mill s43.1, s44" },
+            { "text": "the green", "source": "s3 (was s0)" }
+          ],
+          "map": "maps/pinebrook.json"
+        }
+        """;
+
+    /// <summary>Writes a closed campaign's place records.</summary>
+    /// <param name="campaign">The campaign's folder.</param>
+    /// <param name="files">Each record's file name and text.</param>
+    static void WritePlaces(string campaign, params (string File, string Text)[] files)
+    {
+        Directory.CreateDirectory(Path.Combine(campaign, "places"));
+        foreach (var (file, text) in files)
+            File.WriteAllText(Path.Combine(campaign, "places", file), text);
+    }
+
+    /// <summary>
+    /// Plan 397: <c>--start</c> copies the closed campaign's place records, the closed campaign named on its own scenes
+    /// and its setup, another campaign's scenes left alone, without the map; a second <c>--start</c> changes nothing.
+    /// </summary>
+    [TestMethod]
+    public void StartCopiesTheClosedCampaignsPlaces()
+    {
+        using var root = new MigrationRoot();
+        Directory.CreateDirectory(root.Campaign("old-mill"));
+        WriteSequel(root, beforeClose: campaign => WritePlaces(campaign, ("pinebrook.json", ClosedPlace), ("riverhold.json", """{ "name": "Riverhold" }""")));
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        Assert.AreEqual($"copied 2 of {ClosedName}'s place records to {SequelName}", result.StdoutLines[^1], result.Stdout);
+        string path = Path.Combine(root.Campaign(SequelName), "places", "pinebrook.json");
+        string copy = File.ReadAllText(path);
+        Assert.AreEqual($$"""
+            {
+              "name": "Pinebrook",
+              "aliases": ["the village"],
+              "kind": { "text": "a village; older than the war (s84), its mill burned in {{ClosedName}} s1.2, s2; Old Mill s1 says so; the barn at the Old Mill ({{ClosedName}} s3)", "source": "{{ClosedName}} setup (the player); {{ClosedName}} s2" },
+              "neighbours": [
+                { "place": "Riverhold", "direction": "north", "travel": "three days by wagon", "source": "player, 2026-12-12 (the gate book, {{ClosedName}} s1.3)" }
+              ],
+              "here": [
+                { "text": "a north gate", "source": "{{ClosedName}} s1.3 (the gate book); old-mill s43.1, s44" },
+                { "text": "the green", "source": "{{ClosedName}} s3 (was s0)" }
+              ]
+            }
+
+            """.Replace("\r\n", "\n"), copy);
+        var again = Sequel("--start");
+        Assert.AreEqual($"{SequelName} has {ClosedName}'s place records: left as they are", again.StdoutLines[^1], again.Stdout);
+        Assert.AreEqual(copy, File.ReadAllText(path));
+    }
+
+    /// <summary>Plan 397: a place the sequel has a record for, by the name of either, is kept; another place's file name is not taken for it; a closed record that does not read is not copied, and the line says why.</summary>
+    [TestMethod]
+    public void StartKeepsTheSequelsOwnPlaces()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign => WritePlaces(campaign, ("bad.json", "{}"), ("pinebrook.json", ClosedPlace), ("mill.json", """{ "name": "Old Mill" }"""), ("hall.json", """{ "name": "The Gilded Hall", "aliases": ["Guildhall"] }""")));
+        const string own = """{ "name": "the pinebrook", "here": [{ "text": "ash and one chimney", "source": "setup" }] }""";
+        WritePlaces(root.Campaign(SequelName), ("start.json", own), ("mill.json", """{ "name": "Tarn Mill" }"""), ("guildhall.json", """{ "name": "Guildhall" }"""));
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        CollectionAssert.AreEqual(new[]
+        {
+            $"{ClosedName}'s places/bad.json does not read, not copied: places/bad.json: has no name",
+            $"copied 1 of {ClosedName}'s place records to {SequelName} (already there: The Gilded Hall, Pinebrook)",
+        }, result.StdoutLines[^2..].ToList(), result.Stdout);
+        CollectionAssert.AreEquivalent(new[] { "guildhall.json", "mill.json", "mill-2.json", "start.json" },
+            Directory.EnumerateFiles(Path.Combine(root.Campaign(SequelName), "places")).Select(f => Path.GetFileName(f)).ToList());
+        Assert.AreEqual(own, File.ReadAllText(Path.Combine(root.Campaign(SequelName), "places", "start.json")));
+    }
+
+    /// <summary>Plan 397: a closed campaign whose folder name starts with a digit is named whole on a setup fact.</summary>
+    [TestMethod]
+    public void ANameThatStartsWithADigitIsCopiedWhole()
+    {
+        using var root = new MigrationRoot();
+        WriteSequel(root, beforeClose: campaign => WritePlaces(campaign, ("pinebrook.json", """{ "name": "Pinebrook", "here": [{ "text": "a green", "source": "s2; setup" }] }""")));
+        const string digits = "3-kingdoms";
+        Directory.Move(root.Campaign(ClosedName), root.Campaign(digits));
+        File.Delete(Path.Combine(root.Campaign(digits), ".closed"));
+        Assert.AreEqual(0, MigrationRoot.Run("close", digits, "--yes").ExitCode);
+        root.Write("player-options.md", SequelOptions.Replace(ClosedName, digits, StringComparison.Ordinal), SequelName);
+        var result = Sequel("--start");
+        Assert.AreEqual(0, result.ExitCode, result.ToString());
+        StringAssert.Contains(File.ReadAllText(Path.Combine(root.Campaign(SequelName), "places", "pinebrook.json")), "\"source\": \"3-kingdoms s2; 3-kingdoms setup\"");
+    }
+
     /// <summary><c>--list</c>, <c>--check</c> and <c>--sample</c> write nothing.</summary>
     [TestMethod]
     [DataRow("--list")]

@@ -28,7 +28,7 @@ A settlement or larger (a village, a town, a region), or a site the party return
 
 - `name` is required; the rest may be left out until play sets them. `parent` is the place it is inside, `map` its saved map.
 - Each fact has its `source`: the scene (`s12`, `s12.3`), `setup`, the module, or the player's words.
-- **A direction or a distance is written once**, on one of the two places' records, never on both: a copy is how two records come to disagree.
+- **A direction or a distance is written once**, on one of the two places' records, never on both: a copy is how two records come to disagree. A plain compass word, `up` or `down` says where the place lies, and the edit hook checks it against the other records; word an exit another way (`by the south door`).
 - **`notHere` holds only what play asked for there and was refused, or what lore or the module rules out.** Never a list made ahead of time.
 - Write the fact the moment it is spoken. A changed fact (by agreement with the player) replaces the old one and notes the change in its source, `s15 (was s3)`.
 

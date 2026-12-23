@@ -839,9 +839,9 @@ Only an item longer than that by itself is cut, between two lines, and it names 
 
 **`--history all|N`** (plan 399) moves the dated history on the sheets of NAME's records, word for word, to each person's archive (`records/<name>-history.json`), which recall searches and no resume reads,
 except what the last N sessions of the whole story wrote; an undated entry among old ones goes with them. `--history all` puts every archived entry back
-before the sheet's history, under its own section, and deletes the archive; at any time in an open campaign, also one a full save archived. An archive is found by its file's name, or by the
-person it names. It prints who had how many entries moved, the tokens each resume saves or gains, and, when it moved them out, the command that undoes it. An archive `--history all` did not put back is printed as
-`left: records/<name>-history.json, <n> entries: <why>`: its shape is wrong, or no sheet is that person's.
+before the sheet's history, under its own section, and deletes the archive; at any time in an open campaign, also one a full save archived. An archive goes to the record of the person it names (the one
+its file is named for, when there are two), else to the record its file is named for; a person's every archive goes back. It prints who had how many entries moved, the tokens each resume saves or gains, and, when it moved them out, the command that undoes it. An archive it left as it was is printed as
+`left: records/<name>-history.json, <n> entries: <why>`: its shape is wrong (as `dmc records check` says), or, with `all`, no sheet is that person's. `--history N` moves nothing into one whose shape is wrong. The other people's history moves all the same.
 
 **The accounted lines** are read from the closing backup, never the live folder: every line of `story/canon.md`,
 `story/canon-archive.md`, `module-progress.md` and every file in `character-sheets/`, the lines under § Secrets of

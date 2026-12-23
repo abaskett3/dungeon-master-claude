@@ -412,6 +412,59 @@ public sealed class WorldCarriedTests
         Assert.IsTrue(_root.Has("records/perrin-history.json", SequelName));
     }
 
+    /// <summary>
+    /// <c>--history all</c> leaves an archive whose shape is wrong and says why, puts back both archives of one person, the
+    /// one the sheet's file names last, and gives an archive to one record only: of the person it names, whatever its file's
+    /// name, and of two such the one it is named for. No case stops it, so the people after it get theirs.
+    /// </summary>
+    [TestMethod]
+    public void AnOddArchiveStopsNoOneElsesFromGoingBack()
+    {
+        static string Archive(string person, string entries) => $$"""{ "person": "{{person}}", "archive": "npc-x-history.md"{{entries}} }""";
+        static string Entry(string text) => $$""", "lists": [{ "list": "History", "text": "{{text}}", "source": "setup" }]""";
+        WriteSequel(_root, digest: true);
+        foreach (string name in new[] { "Abe", "Bea", "Cal", "Dot", "Zed" })
+            _root.Write($"records/{name.ToLowerInvariant()}.json", Record(name, $"npc-{name.ToLowerInvariant()}.md", ("History", "Now.", "setup")), SequelName);
+        _root.Write("records/dot-younger.json", Record("Dot", "npc-dot-younger.md", ("History", "Now.", "setup")), SequelName);
+        _root.Write("records/abe-history.json", Archive("Abe", ", \"lists\": [{ \"text\": \"Lost its list.\", \"source\": \"setup\" }]"), SequelName);
+        _root.Write("records/bea-history.json", Archive("Bea", ""), SequelName);
+        _root.Write("records/a-cal-history.json", Archive("Cal", Entry("First.")), SequelName);
+        _root.Write("records/cal-history.json", Archive("Cal", Entry("Second.")), SequelName);
+        _root.Write("records/dot-younger-history.json", Archive("Dot", Entry("The younger.")), SequelName);
+        _root.Write("records/zed-history.json", Archive("Zed", Entry("Last.")), SequelName);
+        _root.Write("records/zed-ash.json", Record("Zed Ash", "npc-zed-ash.md", ("History", "Now.", "setup")), SequelName);
+        _root.Write("records/bea-ash.json", Record("Bea Ash", "npc-bea-ash.md", ("History", "Now.", "setup")), SequelName);
+        _root.Write("records/bea-ash-history.json", Archive("Zed Ash", Entry("Not Bea's.")), SequelName);
+        string[] lines = Passes("--history", "all");
+        Assert.HasCount(2, lines, string.Join("\n", lines));
+        Assert.AreEqual("left: records/abe-history.json, 1 entries: list 1: no list (the section it was moved from, such as History)", lines[0]);
+        StringAssert.StartsWith(lines[1], "put back 5 archived entries in ember-gate: Cal 2, Dot 1, Zed Ash 1, Zed 1 (");
+        StringAssert.Contains(_root.Read("records/zed-ash.json", SequelName), "Not Bea's.");
+        string cal = _root.Read("records/cal.json", SequelName);
+        int[] places = [.. new[] { "First.", "Second.", "Now." }.Select(text => cal.IndexOf($"\"{text}\"", StringComparison.Ordinal))];
+        Assert.IsTrue(places[0] > 0 && places[0] < places[1] && places[1] < places[2], cal);
+        StringAssert.Contains(_root.Read("records/dot-younger.json", SequelName), "The younger.");
+        Assert.DoesNotContain("The younger.", _root.Read("records/dot.json", SequelName));
+        Assert.IsFalse(_root.Has("records/a-cal-history.json", SequelName) || _root.Has("records/cal-history.json", SequelName));
+    }
+
+    /// <summary><c>--history N</c> moves nothing into an archive whose shape is wrong, since <c>all</c> could not bring it back, and says so; a sequel's start says so too.</summary>
+    [TestMethod]
+    public void NoHistoryGoesIntoAnArchiveThatCannotGiveItBack()
+    {
+        const string Broken = """{ "person": "Isolde Vane", "archive": "npc-isolde-history.md", "lists": [{ "list": "History", "source": "setup" }] }""";
+        const string Left = "left: records/isolde-history.json, 1 entries: list 1: no text";
+        WriteSequel(_root, digest: true);
+        string sheet = Record("Isolde Vane", "npc-isolde.md", ("History", "Rang.", "grey-tarn s1"));
+        _root.Write("records/isolde.json", sheet, SequelName);
+        _root.Write("records/isolde-history.json", Broken, SequelName);
+        string[] lines = Passes("--history", "1");
+        CollectionAssert.Contains(lines, Left, string.Join("\n", lines));
+        Assert.AreEqual(sheet, _root.Read("records/isolde.json", SequelName));
+        Assert.AreEqual(Broken, _root.Read("records/isolde-history.json", SequelName));
+        CollectionAssert.Contains(SequelHistory.Apply(_root.Campaign(SequelName), SequelName, SequelHistory.All, ["isolde.json"]), Left);
+    }
+
     /// <summary>A closed campaign's history is never moved, nor is that of a campaign whose sheets are Markdown.</summary>
     [TestMethod]
     public void HistoryRefusesAClosedCampaignAndOneWithoutRecords()

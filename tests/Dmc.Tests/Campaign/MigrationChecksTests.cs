@@ -585,6 +585,60 @@ public sealed class MigrationChecksTests
             "fronts-and-clues-guidance-current: story/dm-notes.md has no ## Secrets section",
         }, RunFronts("# DM notes\n\n## The central conflict\n"));
 
+    // ---------- dated-plan-guidance-current (migration 022, plan 403) ----------
+
+    /// <summary>The Arc plan comment of standard 22, as far as the check reads it.</summary>
+    const string DatedArcComment = "<!-- The current arc of a homebrew campaign.\n- Shape: Five Commandments; what changes, the in-world date its danger comes, and a rough budget. -->\n";
+
+    /// <summary>The Antagonists comment of standard 22, as far as the check reads it.</summary>
+    const string DatedAntagonistsComment = "<!-- For each: what they want, their next move and its in-world date (`due: the 14th of Nightal`), three to five grim portents. -->\n";
+
+    /// <summary>Runs <c>dated-plan-guidance-current</c> over one <c>story/dm-notes.md</c>.</summary>
+    /// <param name="notes">The file's text.</param>
+    static string[] RunDated(string notes) =>
+        Run("dated-plan-guidance-current", now: new() { ["story/dm-notes.md"] = notes });
+
+    /// <summary>A campaign with neither file is not checked for dates.</summary>
+    [TestMethod]
+    public void ACampaignWithoutTheFilesIsNotCheckedForDates() =>
+        Assert.IsEmpty(Run("dated-plan-guidance-current", now: new() { ["game-state.md"] = "# Game state\n" }));
+
+    /// <summary>Both comments current pass, beside the DM's own notes and an antagonist still timed by a session, which the next full save restates.</summary>
+    [TestMethod]
+    public void DmNotesThatAskForDatesPass() =>
+        Assert.IsEmpty(RunDated($"# DM notes\n\n## Arc plan\n\n{DatedArcComment}<!-- My note: acts 2 and 3 can swap. -->\n\n## Antagonists\n\n{DatedAntagonistsComment}\n- Mara: next move, the bell, by s7.\n"));
+
+    /// <summary>Standard 21's comments fail, and so does one left beside the current one.</summary>
+    [TestMethod]
+    public void CommentsThatAskForSessionsFail()
+    {
+        string[] both =
+        [
+            "dated-plan-guidance-current: story/dm-notes.md's Arc plan comment does not ask for the date each danger comes",
+            "dated-plan-guidance-current: story/dm-notes.md's Antagonists comment does not ask for a due: date",
+        ];
+        CollectionAssert.AreEqual(both, RunDated($"# DM notes\n\n## Arc plan\n\n{CurrentArcComment}\n## Antagonists\n\n{FrontsAntagonistsComment}"));
+        CollectionAssert.AreEqual(both, RunDated($"# DM notes\n\n## Arc plan\n\n{DatedArcComment}{CurrentArcComment}\n## Antagonists\n\n{DatedAntagonistsComment}{FrontsAntagonistsComment}"),
+            "the older comment beside the current one");
+    }
+
+    /// <summary>Sections with no comment fail, since the step adds the template's; no Antagonists section fails too.</summary>
+    [TestMethod]
+    public void SectionsWithoutTheDatedCommentsFail()
+    {
+        Assert.HasCount(2, RunDated("# DM notes\n\n## Arc plan\n\n- Character arcs: Wren: a ferry.\n\n## Antagonists\n\n- Mara\n"));
+        CollectionAssert.AreEqual(new[] { "dated-plan-guidance-current: story/dm-notes.md has no ## Antagonists section" },
+            RunDated($"# DM notes\n\n## Arc plan\n\n{DatedArcComment}"));
+    }
+
+    /// <summary>The player options' older Story timeline comment fails; the current one, a removed one and a timeline the player set pass.</summary>
+    [TestMethod]
+    [DataRow("none set <!-- for example \"the campaign ends in-world on Day 7\". Size quests and scenes to it, as guidance and not a hard rule. -->", false)]
+    [DataRow("none set <!-- for example \"the campaign ends in-world by Midwinter\". The end date, not the pace. -->", true)]
+    [DataRow("two weeks, to the 21st. Size quests and scenes to it.", true)]
+    public void TheStoryTimelineCommentIsTheEndDate(string line, bool passes) =>
+        Assert.HasCount(passes ? 0 : 1, Run("dated-plan-guidance-current", now: new() { ["player-options.md"] = $"# Player options\n\n- **Story timeline**: {line}\n" }));
+
     // ---------- party-words-in-place (migration 014, spec 055) ----------
 
     /// <summary>The Arc plan comment of standard 14, as far as the check reads it.</summary>

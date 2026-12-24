@@ -1,6 +1,6 @@
 # Plan 403: a homebrew arc has a calendar
 
-Issue #413. Lines are of `main` at be57c35. Not built until the maintainer approves it on the issue.
+Issue #413. Lines are of `main` at be57c35. The maintainer approved it on 2026-12-23.
 
 ## Goal
 
@@ -72,9 +72,9 @@ The last four were not blind: the tester could see the maintainer's question.
 - **An early strike may crowd two dangers.** The player chose it.
 - **The lead is the cause, the attack rule the symptom** (the maintainer, 2026-12-23): in a test, and in the finished campaign, who the villain was and where he slept came out together. So the two leads come apart, and the attack rule gives way only in the lair.
 
-## Left for the maintainer
+## The maintainer's choice (2026-12-23, in the project thread)
 
-Which of the three designs to build. Recommended: this one. The choice that matters is between this and design A: whether a player who rushes the antagonist may win early, or the climax is protected. Also open: whether the first attack counts in a lair found early. Recommended: yes.
+This design, over design A: a player who rushes the antagonist may win early, and a first attack in a lair found early counts.
 
 ## Review
 

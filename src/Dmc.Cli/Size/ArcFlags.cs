@@ -26,9 +26,24 @@ internal static partial class ArcFlags
     [GeneratedRegex(@"about (\d+) sessions?\b", RegexOptions.IgnoreCase)]
     private static partial Regex Budget();
 
-    /// <summary>A next move's session: <c>by s14</c>.</summary>
-    [GeneratedRegex(@"\bby s\d+", RegexOptions.IgnoreCase)]
-    private static partial Regex BySession();
+    /// <summary>A next move's in-world date: <c>due: the 14th of Nightal</c>, in any calendar's words. A <c>due:</c> with nothing after it is none.</summary>
+    [GeneratedRegex(@"\bdue:[ \t]*(?<date>[\p{L}\p{N}][^`;\r\n]*)", RegexOptions.IgnoreCase)]
+    private static partial Regex DueDate();
+
+    /// <summary>
+    /// A planned encounter as <c>dmc-plan-encounter</c> writes it in the Arc plan, <c>`crisis: boss battle, stop the
+    /// ritual`</c>: a beat, a type and an objective in backticks. A <c>due:</c> or <c>close:</c> mark is none.
+    /// </summary>
+    [GeneratedRegex(@"`(?!\s*(?:due|close)\b)[^`:]+:[^`,]+,[^`]+`", RegexOptions.IgnoreCase)]
+    private static partial Regex PlannedEncounter();
+
+    /// <summary>The word played, on the line of an encounter that is over.</summary>
+    [GeneratedRegex(@"\bplayed\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Played();
+
+    /// <summary>The mark <c>close: &lt;why&gt;</c>, which keeps a danger near another on purpose.</summary>
+    [GeneratedRegex(@"\bclose:[ \t]*[\p{L}\p{N}]", RegexOptions.IgnoreCase)]
+    private static partial Regex CloseOnPurpose();
 
     /// <summary>DONE or RESOLVED as a whole word, in capitals, as <see cref="Flags"/> reads a finished line.</summary>
     [GeneratedRegex(@"\b(DONE|RESOLVED)\b")]
@@ -56,7 +71,7 @@ internal static partial class ArcFlags
 
     /// <summary>
     /// The Arc plan flags of a campaign, in the contract's order: a dead person named ahead (one line each), no current
-    /// stage, no budget on it, over its budget, and a living antagonist's next move with no session (one line each). None when
+    /// stage, no budget on it, over its budget, and a living antagonist's next move with no in-world date (one line each), then the dates of the plan's dangers (<see cref="DangerDates"/>; plan 403). None when
     /// the Arc plan holds no plan (see the class summary) or <c>dm-notes.md</c> is missing.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder.</param>
@@ -98,9 +113,51 @@ internal static partial class ArcFlags
 
         // A dead antagonist has no next move: the first flag already asks for the plan to drop them.
         foreach (var (name, block) in Entries(antagonists))
-            if (!dead.Any(t => NamesDead(name, t)) && !block.Any(l => BySession().IsMatch(l)))
-                lines.Add($"{Prefix}{name}'s next move has no session (by sN): add one (step 5, Clocks)");
+            if (!dead.Any(t => NamesDead(name, t)) && !block.Any(l => DueDate().IsMatch(l)))
+                lines.Add($"{Prefix}{name}'s next move has no in-world date (due: ...): add one (step 5, Clocks)");
+        lines.AddRange(DangerDates(plan, Dmc.Calendar.CalendarFile.Of(root).System));
         return lines;
+    }
+
+    /// <summary>
+    /// What the dates of the Arc plan's dangers show (plan 403, issue #413), so that a save sees it whatever it judges:
+    /// fewer dates than lines that plan an encounter (one line), a date the campaign's calendar cannot read (one line
+    /// each), and two dates a day or less apart (one line a pair), unless one of the two says <c>close:</c> and why. A
+    /// line marked DONE or played counts for none of them. A date with no year is read in the year the others give, and
+    /// may stand across the turn of the year from another.
+    /// </summary>
+    /// <param name="plan">The Arc plan's content lines.</param>
+    /// <param name="calendar">The campaign's calendar.</param>
+    static IEnumerable<string> DangerDates(IReadOnlyList<string> plan, Dmc.Calendar.CalendarSystem calendar)
+    {
+        var ahead = plan.Where(l => !DoneWord().IsMatch(l) && !Played().IsMatch(l)).ToList();
+        var due = ahead.SelectMany(l => DueDate().Matches(l).Select(m => (Text: m.Groups["date"].Value.Trim(), Close: CloseOnPurpose().IsMatch(l)))).ToList();
+        int encounters = ahead.Count(l => PlannedEncounter().IsMatch(l));
+        if (due.Count < encounters)
+            yield return $"{Prefix}{encounters} lines plan an encounter and {due.Count} dangers have an in-world date (due: ...): add the date each comes (step 5, Arc plan)";
+
+        var found = due.Select(d => (d.Text, d.Close, Date: calendar.Find(d.Text).Cast<Dmc.Calendar.CalendarSystem.Found?>().FirstOrDefault())).ToList();
+        int year = found.Select(f => f.Date?.Date?.Year).FirstOrDefault(y => y is not null) ?? 1;
+        var dated = new List<(string Text, bool Close, long Day, bool HasYear)>();
+        foreach (var (text, close, date) in found)
+        {
+            var read = date is not { } d ? null
+                : d.Date ?? (d.HasYear ? null : d.Festival is { } festival ? calendar.FromFestival(year, festival) : calendar.FromMonth(year, d.Month, d.Day));
+            if (read is { } day)
+                dated.Add((text, close, calendar.Absolute(day), date is { HasYear: true }));
+            else
+                yield return $"{Prefix}the calendar cannot read the date \"{text}\": write its day and month (step 5, Arc plan)";
+        }
+
+        for (int i = 0; i < dated.Count; i++)
+            for (int j = i + 1; j < dated.Count; j++)
+            {
+                long apart = Math.Abs(dated[i].Day - dated[j].Day);
+                if (!dated[i].HasYear || !dated[j].HasYear)
+                    apart = Math.Min(apart, Math.Abs(calendar.DaysIn(year) - apart));
+                if (apart <= 1 && !dated[i].Close && !dated[j].Close)
+                    yield return $"{Prefix}two dangers are a day or less apart ({dated[i].Text}; {dated[j].Text}): put ordinary life between them, or write close: and why on one (step 5, Revise)";
+            }
     }
 
     /// <summary>The texts of a section's lines outside HTML comments, its heading and blank lines left out.</summary>

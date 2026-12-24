@@ -1509,7 +1509,8 @@ public sealed partial class ToolkitTests
     /// <summary>
     /// Spec 014 (FR-001, FR-002): § Fun first of <c>kit/dm-rules.md</c> names "yes, and" and "no, but" as techniques, so a
     /// later cut to the always-loaded rules cannot drop them silently. Plan 067 (issue #367): the first-attack "no, but"
-    /// is given with no roll, and never in that NPC's boss battle.
+    /// is given with no roll, and never in that NPC's boss battle, nor (plan 403, issue #413), in a homebrew arc, in the lair
+    /// the party finds.
     /// </summary>
     [TestMethod]
     public void FunFirstNamesYesAndAndNoBut()
@@ -1522,7 +1523,7 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(section, "\"yes, and\"", "spec 014 FR-001");
         StringAssert.Contains(section, "\"no, but\"", "spec 014 FR-002");
         StringAssert.Contains(section, "\"no, but\", with no roll", "plan 067");
-        StringAssert.Contains(section, "never in their boss battle (`dmc-plan-encounter`) or the module's climax", "plan 067");
+        StringAssert.Contains(section, "never in their boss battle (`dmc-plan-encounter`; in a homebrew arc, also in the lair the party finds) or the module's climax", "plans 067 and 403");
     }
 
     /// <summary>
@@ -1627,7 +1628,7 @@ public sealed partial class ToolkitTests
     /// Secrets comment for three clues.
     /// </summary>
     [TestMethod]
-    public void TheDmNotesTemplatePlansArcsOnAStructureAndTimesAntagonistsInSessions()
+    public void TheDmNotesTemplatePlansArcsOnAStructureAndDatesTheirDangers()
     {
         string template = Read("kit/templates/campaign/story/dm-notes.md");
         string arc = SectionOf(template, "Arc plan");
@@ -1635,7 +1636,10 @@ public sealed partial class ToolkitTests
         StringAssert.Contains(arc, "`dmc-new-campaign` step 4a", "spec 015 FR-002");
         StringAssert.Contains(arc, "about 4 sessions", "spec 015 FR-006");
         StringAssert.Contains(arc, "or a victory of the same weight", "spec 015 FR-005");
+        StringAssert.Contains(arc, "the in-world date its danger comes", "plan 403");
         StringAssert.Contains(SectionOf(template, "Antagonists"), "next move", "spec 015 FR-004");
+        StringAssert.Contains(SectionOf(template, "Antagonists"), "`due:", "plan 403: dmc size --arc looks for it");
+        Assert.DoesNotContain("by s14", template, "plan 403: dates replaced session clocks");
         StringAssert.Contains(SectionOf(template, "Antagonists"), "grim portents", "plan 053");
         StringAssert.Contains(SectionOf(template, "Secrets"), "at least three clues", "plan 053");
     }

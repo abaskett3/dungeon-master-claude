@@ -533,6 +533,9 @@ for the next move; text outside comments does not count, and a template comment 
 current arc of a homebrew campaign" or "For each: what they want") left beside the current one fails it);
 `fronts-and-clues-guidance-current` (`story/dm-notes.md`'s `## Antagonists` comment names portents and its `## Secrets`
 comment names three clues; both sections must exist, and an older template comment left beside the current one fails it);
+`dated-plan-guidance-current` (migration 022: `story/dm-notes.md`'s Arc plan comment, when it has that section, asks for
+"the in-world date its danger comes", its `## Antagonists` section exists and its comment asks for a `due:` date, and no
+comment in `player-options.md` says "Size quests and scenes to it"; an older template comment beside the current one fails it);
 `wardrobe-sections-in-place` (each PC's sheet and each companion's, found as `companions-have-play-card` finds it,
 has one `## Wardrobe and keepsakes` section, spelled exactly, and no sheet has another `## ` or `### ` heading that
 starts with Wardrobe, in any case).
@@ -952,7 +955,12 @@ The full report has a header line, one line per file (path, tokens, budget, what
 - `arc: no current stage (current since sN): add it (step 5, Arc plan)`.
 - `arc: the current stage has no budget in sessions: add one (step 5, Arc plan)`: the line with `current since sN` has no `about N sessions`.
 - `arc: the current stage began at sN with a budget of B and this is sC: tighten or revise (step 5, Pace)`: C is past N + B.
-- `arc: <name>'s next move has no session (by sN): add one (step 5, Clocks)`: an Antagonists entry (a `###` block, or a top-level list item where there are none) with no `by sN`, unless the entry names someone dead.
+- `arc: <name>'s next move has no in-world date (due: ...): add one (step 5, Clocks)`: an Antagonists entry (a `###` block, or a top-level list item where there are none) with no `due:` followed by a date in any words (`due: the 14th of Nightal`), unless the entry names someone dead. A move timed only by a session (`by s14`), as plans were before plan 403, has none.
+- `arc: N lines plan an encounter and M dangers have an in-world date (due: ...): add the date each comes (step 5, Arc plan)`: the Arc plan has fewer `due:` dates than lines with an encounter as `dmc-plan-encounter` writes it (`` `crisis: elite team, hold the fort` ``).
+- `arc: the calendar cannot read the date "<date>": write its day and month (step 5, Arc plan)`: a `due:` date of the Arc plan with no day and month, or named day, of the campaign's calendar (`the 18th, midnight`). An antagonist's date may be in any words.
+- `arc: two dangers are a day or less apart (<date>; <date>): put ordinary life between them, or write close: and why on one (step 5, Revise)`: two `due:` dates of the Arc plan, one line a pair, unless one of their lines says `close:` and why (`close: Shale struck first`). A date with no year is read in the year of one that has it, and may lie across the turn of the year from another.
+
+The last three leave out lines marked DONE or played (plan 403).
 
 It prints nothing when the Arc plan holds only Character arcs and a Last played line, as a module campaign's does until its module is finished, or when `dm-notes.md` is missing. The full save fixes each line in `dm-notes.md` and runs it again; it never names them to the player, so they are not part of `--check`, whose leftover lines the resume and the save's report do name.
 

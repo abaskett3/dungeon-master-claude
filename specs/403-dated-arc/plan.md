@@ -30,8 +30,8 @@ Spec 015 timed antagonists by session because "a threat timed in in-world days n
 
 ## Simpler ways considered (Development 8)
 
-- **Dates added on top of today's rules** (design A): the same idea, but the session clocks stay beside it and DMC keeps two calendars. About 2.8 KB more.
-- **A rhythm with no dates**, danger then ordinary life (design B): nothing to check at a save, and "not ready yet" with no reason reads as stonewalling. About 3.7 KB more.
+- **A longer dated version** (design A): the same dates, with more cases spelled out, and at the climax an early party finds the place but not the antagonist. That protects the last fight, and can read as stonewalling. About 2.8 KB more. Not play-tested.
+- **A rhythm with no dates** (design B): each danger has a need and a rough number of days, counted from the end of the last one, and a skipped encounter is noted as owed. It follows the player's pace, but the antagonist has no calendar, so a save cannot tell that the story is late. About 3.7 KB more. Not play-tested.
 - **`dmc campaign check` printing in-world dates**: dropped. The plan's own dates show the save the same thing, and in-world time did not tell good stretches from bad ones when it was measured (`.docs/decisions.md:1495`).
 - **A quota of fights**: ruled out before (`.docs/decisions.md:1491`), and still.
 
@@ -69,7 +69,7 @@ A first round found and fixed: a trigger that padded every arc, a flag that misr
 
 ## Left for the maintainer
 
-Which of the three designs to build. Recommended: this one.
+Which of the three designs to build. Recommended: this one. The choice that matters is between this and design A: whether a player who rushes the antagonist may win early, or the climax is protected.
 
 ## Review
 

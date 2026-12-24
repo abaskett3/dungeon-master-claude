@@ -11,9 +11,9 @@ DMC's private plans. Nothing here is true in the game until it appears in play; 
 ## Arc plan
 
 <!--
-The current arc of a homebrew campaign, or the stretch after a module ends; in a module campaign, only Character arcs until then. Plan it when one starts, on a story structure as `dmc-new-campaign` step 4a says; the full save checks it and revises it when play makes it untrue. A plan, not a script: play decides what happens, the plan keeps the shape, and the arc still ends.
+The current arc of a homebrew campaign, or the stretch after a module ends; in a module campaign, only Character arcs until then. Plan it when one starts, on a story structure as `dmc-new-campaign` step 4a says; the full save checks it and revises it when play makes it untrue or thin. A plan, not a script: play decides what happens, the plan keeps the shape, and the arc still ends.
 
-- Shape: the structure, then its stages, each naming its beat (Five Commandments: inciting incident; progressive complication, over one to three stages; crisis; climax; resolution), what changes in the story, and a rough budget in sessions (`about 4 sessions`). The current stage says the session it began (`current since s9`).
+- Shape: the structure, then its stages, each naming its beat (Five Commandments: inciting incident; progressive complication, over one to three stages; crisis; climax; resolution), what changes in the story, the in-world date its danger comes (`due: the 14th of Nightal`), and a rough budget in sessions (`about 4 sessions`). The current stage says the session it began (`current since s9`).
 - Mix: for each stage, on its own line, the combat, exploration, puzzles and roleplay it holds, and each planned encounter as `<beat>: <type>, <objective>[, <objective>]`, `; ` between two (`crisis: boss battle, stop the ritual`; `dmc-plan-encounter`). A stage of talk alone is not a stage.
 - Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it. An ally gets one when the player builds it or asks for it, or when play opens one (a dream, a past that comes calling); once opened, it stays here until it resolves in play.
 - Side quests: two or three short ones tied to the main story, with a reward.
@@ -29,7 +29,7 @@ Mark a stage done when it ends, cut to one line (what changed), and a milestone 
 
 ## Antagonists
 
-<!-- For each: what they want (its impulse), what they are doing right now offscreen, their next move and the session by which it happens (`by s14`), three to five grim portents in order, the first being the next move, and the impending doom when the last lands, as `dmc-new-campaign` step 4a's Fronts say, what they know about the PC, and the names the party knows them by. Speak only those names to the player. -->
+<!-- For each: what they want (its impulse), what they are doing right now offscreen, their next move and its in-world date (`due: the 14th of Nightal`), three to five grim portents in order, the first being the next move, and the impending doom when the last lands, as `dmc-new-campaign` step 4a's Fronts say, what they know about the PC, and the names the party knows them by. Speak only those names to the player. -->
 
 ## Opposition
 

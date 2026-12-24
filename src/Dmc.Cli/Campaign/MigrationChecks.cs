@@ -54,6 +54,7 @@ internal static partial class MigrationChecks
         ["promises-in-place"] = PromisesInPlace,
         ["world-carried"] = WorldCarried,
         ["canon-stays-whole"] = CanonStaysWhole,
+        ["dated-plan-guidance-current"] = DatedPlanGuidanceCurrent,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -621,6 +622,31 @@ internal static partial class MigrationChecks
             yield return $"{DmNotes} has no ## {Secrets} section";
         else if (!GuidanceCurrent(secrets, "Things the player has not discovered", "three clues"))
             yield return $"{DmNotes}'s {Secrets} comment does not ask for three clues";
+    }
+
+    /// <summary>
+    /// <c>dated-plan-guidance-current</c> (migration 022, plan 403): the template's guidance asks for in-world dates. In
+    /// <c>story/dm-notes.md</c> the Arc plan's comment asks for the date each stage's danger comes and the
+    /// <c>## Antagonists</c> comment for a <c>due:</c> date on each next move, and no comment in <c>player-options.md</c>
+    /// still sizes quests and scenes to the story timeline. Only comments count, as in
+    /// <see cref="ArcPlanGuidanceCurrent"/>. A file the campaign lacks is not checked, and one with no Arc plan is left to
+    /// <c>dm-notes-have-arc-plan</c>.
+    /// </summary>
+    /// <param name="input">The migrated campaign.</param>
+    static IEnumerable<string> DatedPlanGuidanceCurrent(CheckInput input)
+    {
+        if (input.New.TryGetValue(DmNotes, out string? notes))
+        {
+            if (RawSection(notes, Flags.ArcPlan) is { } plan && !GuidanceCurrent(plan, "The current arc of a homebrew campaign", "the in-world date its danger comes"))
+                yield return $"{DmNotes}'s {Flags.ArcPlan} comment does not ask for the date each danger comes";
+            if (RawSection(notes, Antagonists) is not { } antagonists)
+                yield return $"{DmNotes} has no ## {Antagonists} section";
+            else if (!GuidanceCurrent(antagonists, "For each: what they want", "`due:"))
+                yield return $"{DmNotes}'s {Antagonists} comment does not ask for a due: date";
+        }
+        if (input.New.TryGetValue(PlayerOptions, out string? options)
+            && Comment.Matches(options).Any(c => c.Value.Contains("Size quests and scenes to it", StringComparison.OrdinalIgnoreCase)))
+            yield return $"{PlayerOptions}'s Story timeline comment still sizes quests and scenes to the timeline";
     }
 
     /// <summary>The Character arcs line of the Arc plan template's comment before spec 055, which migration 014 replaces.</summary>

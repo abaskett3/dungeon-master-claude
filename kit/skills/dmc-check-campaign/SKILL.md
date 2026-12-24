@@ -19,7 +19,7 @@ In at most four out-of-character lines, say what the counts show in plain words 
 
 Check each part. For each, propose what you would change, in one line the player can follow, without spoilers ("I'll give the north a move soon", "Kibil and Hala are behind the party's level"):
 
-- **The arc.** Fix each `--arc` line as the full save's step 5 says (Revise, Pace, Clocks). Make sure every living antagonist has a next move with a session, and that the next scene goes toward an unplayed beat (`CLAUDE.md` § Running the story). Where play has changed the story, revise the plan to fit play, never steer play back.
+- **The arc.** Do the full save's Revise, Pace and Clocks (step 5) over the whole arc, and fix each `--arc` line. Where play has changed the story, revise the plan to fit play, never steer play back.
 - **The characters.** Compare each party member's level with the PC's and with the Progression and milestone lines (full save step 5). A companion the player asked to level with the PC and who is behind is levelled with `dmc-character-sheet-update`. Anyone named on the Present lines of the last three logs with no sheet, record or row in `records/minor-npcs.json` gets one, from canon and the logs.
 - **The files.** Run `dmc size <campaign> --check` and trim what it names, as the full save's step 7 says. List the loose ends carried for many sessions and ask which to close.
 

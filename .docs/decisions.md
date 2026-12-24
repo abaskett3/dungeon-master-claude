@@ -247,6 +247,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Reason:** Each traced to something the prompts said, left out or made expensive: no rule on what to offer, no home for a timeline or a reserved item, "Edit or Write" with no guard, no marker separating out-of-character talk in the log, and the reply-last order stated only for combat. `CLAUDE.md` grows by about three lines, paid in every exchange; the reply-order rule replaces words in § Maps.
 - **Limits:** Whether Claude Code can hide diffs and commands is a display setting outside the toolkit and was not looked up. The cause of the out-of-character entry and of the overwritten `game-state.md` was inferred from the prompts, not from a transcript.
 - **Source:** `feedback/2026-10-18-dmc-offers-its-own-loose-ends-as-things-to-do.md`, `2026-10-17-quests-not-sized-to-story-timeline.md`, `2026-10-17-dmc-suggests-spending-an-item-the-player-is-saving.md`, `2026-10-17-game-state-overwritten-and-rebuilt.md`, `2026-10-17-ooc-statement-logged-as-in-fiction.md`, `2026-10-17-narration-split-by-tool-output.md`.
+- **Amended 2026-12-23** (issue #413, plan 403): a story timeline is the last date of the arc, no longer a size for quests and scenes. See "A homebrew arc has a calendar".
 
 ## Every resume starts a new session
 
@@ -790,6 +791,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** the Hero's Journey as the template's example (longer, and a hero's change rather than a party's arc); budgets or clocks filled in by the migration (it would invent plans); counting the comment in the Arc plan's budget (the full save deleted it to fit); raising that budget instead (the comment would still compete with the plan).
 - **Limits:** Checked headlessly (`specs/015-adaptive-arc-plan/quickstart.md` § Results). A new campaign met SC-001 on the second run, after the template split Money from Progression (the first put both on one 490-character line); its Arc plan measured 1.5k, at budget. Migration 008 verified on its fixture, live on it, and on a real campaign through 006 to 008. Two full saves on an overtaken plan (Rorn's Landing, Hush dead since s28, a session with no scene) revised nothing and filled in nothing: stages 3 and 4 still name Hush, and no budgets or clocks were written, though the second kept the comment. The maintainer chose to stop there and ship: the full save's revision is recorded as failing in play and left for #181 with cause 1 (DMC carries notes without acting on them), with `dmc size` flags for a plan missing its fields the likely next step. The five sessions of SC-003 and SC-004 were not played, so the clocks, milestones and the jump offer are untested in play. A session is one sitting (each resume starts one), so a stage's budget and an antagonist's clock run on sittings, whatever their length; a clock on story time needs its own spec, with #179's session counts. `dmc size` measures two `## Arc plan` sections together, and, as before this change, skips a line that opens or closes a comment and also holds content (both from the code review of PR #228). Fixture 007's `after/` keeps PR #221's comment, which a run of 007 now writes as the new one: a fixture records its own standard. Unverified: that the Five Commandments apply at every unit of a story (secondary sources), the three-act grouping of Vogler's stages, and the 5e DMG's milestone rules (no local rules reference). Causes 1 and 7 of #181 wait for sessions on the new release.
 - **Source:** `specs/015-adaptive-arc-plan/` (spec, research R1 to R15, contracts); Story Grid, "The Five Commandments of Storytelling"; Wikipedia, "The Writer's Journey"; the Dungeon World SRD's Fronts; Sly Flourish, "Fronts in D&D"; The Alexandrian, "Don't Prep Plots"; the maintainer's clarifications of 2026-11-15.
+- **Amended 2026-12-23** (issue #413, plan 403): an antagonist's next move is timed by an in-world date again, no longer by a session, and a revision may drop a beat not yet played. See "A homebrew arc has a calendar".
 
 ## Converge runs before the feature's PR, so a feature needs one PR
 
@@ -817,6 +819,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Rejected:** more wording in the full save's step 5 (what #228 tried); the arc lines in `--check` (they would reach the player through the resume and the save's report, and spoil the plan); the sheet lines once per session part (they would come just after the resume read the same sheets, and never at the 131k to 332k where the slips came); a shell `grep` for the out-of-character marker (untested, and it breaks on escaped quotes in the hook's JSON); a migration to re-file companions (a judgement no shape check can verify).
 - **Limits:** The arc check's "dead" test passes a stale line that says "dead" for another reason, and checks no clocks in a module campaign before its end. It names the dead by their whole title or their own name ("Brunna", "Hush"), not a surname alone, so "Kelderak Deep" does not name Warden Brunna Kelderak and a living relative never needs a false "dead"; a dead person called only by surname is missed. The hook costs about 48 ms more per message than `main` on the largest local log (6.8 MB, both built without AOT; release builds are AOT and were not measured), and its sheet part reads only the last 100,000 tokens of the log, so the cost no longer grows with the log. The sheet lines cover the Present line as DMC keeps it; a person DMC does not add there is not covered. SC-004's count of corrections waits for ten sessions on the release.
 - **Source:** Issue #181 and its evidence; `specs/016-feedback-round-181/` (spec, research R1 to R12, contracts); the play transcripts of Rorn's Landing; the maintainer's answers of 2026-11-15 and 2026-11-16.
+- **Amended 2026-12-23** (issue #413, plan 403): the arc check looks for an antagonist's `due:` date where it looked for `by sN`. See "A homebrew arc has a calendar".
 
 ## The constitution drops a model and effort for each skill (issue #219)
 
@@ -1374,6 +1377,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` from 212 lines and 32,503 bytes to 210 lines and 31,069 bytes, paid in every exchange, and its caps are lowered to that. The hook adds one line per minor NPC present, inside its existing cap. The per-turn cost of the standing check's `dmc recall` calls is unverified.
 - **Limits:** No slip test: the maintainer stopped the Slips trials (2026-12-07). The replay of the first attempt's failed moments, a check rather than a trial, costs money and waits on the maintainer's OK. Migration 014 was not run live with a model here; its golden fixture and check are tested.
 - **Source:** Issue #335 and its comments (the cut list, the vocabulary, the approval); `specs/055-dm-agency/plan.md`; the maintainer's rulings in the review thread, 2026-12-06 to 2026-12-07.
+- **Amended 2026-12-23** (issue #413, plan 403): antagonists act on in-world dates, "in-between beats" are ordinary life that keeps dangers apart, and a skipped encounter is replaced further ahead. See "A homebrew arc has a calendar".
 
 ## A campaign's calendar, chosen when it starts
 
@@ -1530,6 +1534,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** `kit/dm-rules.md` +88 bytes (31,837 to 31,925, cap raised to that; about 22 tokens a turn).
 - **Migration:** none.
 - **Source:** Issue #367; `specs/067-boss-first-attack/plan.md`.
+- **Amended 2026-12-23** (issue #413, plan 403): in a homebrew arc, the first attack is also rolled in the lair the party finds. See "A homebrew arc has a calendar".
 
 ## An encounter is sized for the members who will fight, each at its own level (issue #370, plan 068)
 
@@ -1850,3 +1855,35 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** 021 (standard 21, check `canon-stays-whole`): canon's opening paragraph said that a full save moves lines out.
 - **Limits:** It does nothing for a slip about a fact DMC had read. Whether slips fall is unverified.
 - **Source:** Issue #409; `specs/402-one-campaign/plan.md` and its one review; the maintainer's messages and choices in the project thread, 2026-12-22.
+
+## A homebrew arc has a calendar (issue #413, plan 403)
+
+- **Date:** 2026-12-23
+- **Decision:** In a homebrew arc, danger comes on in-world dates set by what the antagonist must do first.
+  - **Planning** (`dmc-new-campaign` step 4a, Dates and budgets): each stage's danger has a date and a "why not sooner" the party can find out. The player's timeline is the last date, not the pace; with none, DMC sets one. DMC counts the days and says before play when they do not hold what the player asked for.
+  - **Play** (`kit/dm-rules.md` § Running the story): the date binds the antagonist, not the party. A lead followed early is let in and finds things unready. When a stage's beats are done, DMC offers the jump to the next date. Ordinary life comes between dangers. A skipped encounter stands, and one of the same weight goes into a stage ahead, with another foe or of another kind.
+  - **Who and where come apart:** who the main antagonist is comes out by the middle, where they can be beaten comes last, from the crisis. A party that finds the lair early all the same has earned it, and the first attack there is rolled.
+  - **Backup** (`dmc-campaign-full-save` step 5): Revise fires on a thin plan too: a skip not replaced, dangers run together, a long run with none, no setback before the climax, the main antagonist unmet past the middle. Each stage's danger and each antagonist's next move ends with `due: <date>`.
+  - **The program's part** (`dmc size --arc`, run at every full save): it flags a next move with no date, a stage that plans an encounter and has no date, a date the calendar cannot place, and two dangers a day or less apart. `close:` and why on one of the two keeps them together. It reads the plan a stage at a time, by the stages' numbers; the first version compared line counts, and the code review of PR #414 found it both missed undated fights and called finished ones crowded.
+- **The maintainer's words (2026-12-23):** "No railroading and no stonewalling. Following a lead quickly should pay off", and "Prefer changing or replacing existing rules over adding more."
+- **Reason:** Two campaigns failed in opposite ways from one cause: nothing said when, in the story's own time, a danger comes. With a two-week timeline, all five fights of one fell within about three and a half in-world days after six sessions with none, and its main antagonist was known one session before the last fight. Without a timeline, another had nine fights in its first five in-world days and later eleven sessions with none. In both, play covered about a quarter of an in-world day a session, so a move due "in two sessions" was due the same night.
+- **What it takes back:** spec 015 timed next moves by session because a threat timed in days "never came while five sessions covered one day". Dates return with what was missing then: the offered jump, and a Pace check that brings a date nearer when the player plays the days out instead. Session budgets stay, as a measure of pace.
+- **What the play tests showed (single runs, in summary, Claude as DM and as a player who follows every lead):**
+  - The full save after the two-week campaign's first two fights changed nothing under the old rules, with three more dangers in the next two days. Under the new ones it moved the crisis and the climax 2 and 3 days out.
+  - A planned fight talked away was replaced the same day under the old rules, and the antagonist first spoke and was beaten the next evening. Under the new ones the replacement came later, with another foe.
+  - Planning the same brief, DMC said before play that the timeline was too tight, and offered a fix.
+  - Given a plan where DMC had let a skipped fight go, the save planned a replacement in 2 of 2 runs (0 of 1 under the old rules); after a long run with no danger it brought the next one nearer (1 run); a healthy plan it left alone (2 of 2). These runs were not blind: the tester could see the question.
+  - Three surprises (the villain's man hired, the party leaving town, the villain staked four days early) were each let happen, and the plan was changed within a reply or two.
+- **The maintainer's choice (2026-12-23):** this design, over one that protects the last fight from a player who arrives early.
+- **Decisions taken:**
+  - "Keep every beat not yet played" leaves Revising, so a player's early strike can end something.
+  - An early strike may put two dangers close together. The player chose it.
+  - The first attack on an antagonist the plot needs still gets its "no, but" (plan 067), except, in a homebrew arc, in their lair. It was the one refusal the tests met, and it took back what a lead had earned. A module keeps the rule as it was: its villain's home may be open from the start.
+  - The maintainer saw that the lead was the deeper cause: in a test, and in the two-week campaign, who the villain was and where he slept came out together.
+  - The date is a fixed mark, `due:`, because a date in any calendar's words cannot be told from other text.
+  - The flags for dangers close together were added when the maintainer asked "if the check will catch this if the DMC doesn't". The save's own judgment caught each planted fault in the tests, but spec 015's, which was judgment alone, revised nothing in two real saves.
+- **Rejected:** a longer dated version in which an early party finds the climax's place but not the antagonist (it protects the last fight, but can read as stonewalling; about 2.8 KB more); a rhythm of danger and ordinary life with no dates (the antagonist has no calendar, so a save cannot tell that the story is late; about 3.7 KB more), neither play-tested; in-world dates in `dmc campaign check` (in-world time did not tell good stretches from bad, "The campaign check measures beats, not fights"); a quota of fights (the same entry).
+- **Cost:** `kit/dm-rules.md` -2 bytes. The full save's skill +391, the campaign check's -133, the new campaign's +1,180, read when an arc is planned or revised. Templates +13.
+- **Migration:** 022 (standard 22, check `dated-plan-guidance-current`): the guidance comments only. The next full save dates the plan.
+- **Limits:** Play over many real sessions is untested. No program check sees that a skipped encounter was not replaced; the save's Revise has to. A planned setback can be won away by the player, and nothing replaces it but the next full save.
+- **Source:** Issue #413; `specs/403-dated-arc/plan.md`; the session logs of two of the maintainer's campaigns, private; the maintainer's messages in the project thread, 2026-12-23.

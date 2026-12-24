@@ -26,13 +26,13 @@ internal static partial class ArcFlags
     [GeneratedRegex(@"about (\d+) sessions?\b", RegexOptions.IgnoreCase)]
     private static partial Regex Budget();
 
-    /// <summary>A next move's session: <c>by s14</c>.</summary>
-    [GeneratedRegex(@"\bby s\d+", RegexOptions.IgnoreCase)]
-    private static partial Regex BySession();
+    /// <summary>The in-world date of a next move or a stage's danger: <c>due: the 14th of Nightal</c>, in any calendar's words. A <c>due:</c> with nothing after it is none.</summary>
+    [GeneratedRegex(@"\bdue:[ \t]*(?<date>[\p{L}\p{N}][^`;\r\n]*)", RegexOptions.IgnoreCase)]
+    internal static partial Regex DueDate();
 
     /// <summary>DONE or RESOLVED as a whole word, in capitals, as <see cref="Flags"/> reads a finished line.</summary>
     [GeneratedRegex(@"\b(DONE|RESOLVED)\b")]
-    private static partial Regex DoneWord();
+    internal static partial Regex DoneWord();
 
     /// <summary>The word dead, in any case.</summary>
     [GeneratedRegex(@"\bdead\b", RegexOptions.IgnoreCase)]
@@ -56,8 +56,9 @@ internal static partial class ArcFlags
 
     /// <summary>
     /// The Arc plan flags of a campaign, in the contract's order: a dead person named ahead (one line each), no current
-    /// stage, no budget on it, over its budget, and a living antagonist's next move with no session (one line each). None when
-    /// the Arc plan holds no plan (see the class summary) or <c>dm-notes.md</c> is missing.
+    /// stage, no budget on it, over its budget, a living antagonist's next move with no in-world date (one line each),
+    /// and what the dates of the plan's dangers show (<see cref="ArcDates"/>; plan 403). None when the Arc plan holds no
+    /// plan (see the class summary) or <c>dm-notes.md</c> is missing.
     /// </summary>
     /// <param name="dmcFolder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name in <c>adventures/</c>.</param>
@@ -93,13 +94,14 @@ internal static partial class ArcFlags
             int since = int.Parse(CurrentSince().Match(current).Groups[1].ValueSpan);
             int sessions = int.Parse(budget.Groups[1].ValueSpan);
             if (SessionNow(root) is { } now && now >= since + sessions)
-                lines.Add($"{Prefix}the current stage began at s{since} with a budget of {sessions} and this is s{now}: tighten or revise (step 5, Pace)");
+                lines.Add($"{Prefix}the current stage began at s{since} with a budget of {sessions} and this is s{now}: move it on and give it a new budget (step 5, Pace)");
         }
 
         // A dead antagonist has no next move: the first flag already asks for the plan to drop them.
         foreach (var (name, block) in Entries(antagonists))
-            if (!dead.Any(t => NamesDead(name, t)) && !block.Any(l => BySession().IsMatch(l)))
-                lines.Add($"{Prefix}{name}'s next move has no session (by sN): add one (step 5, Clocks)");
+            if (!dead.Any(t => NamesDead(name, t)) && !block.Any(l => DueDate().IsMatch(l)))
+                lines.Add($"{Prefix}{name}'s next move has no in-world date (due: ...): add one (step 5, Clocks)");
+        lines.AddRange(ArcDates.Find(plan, root));
         return lines;
     }
 

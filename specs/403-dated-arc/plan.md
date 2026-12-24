@@ -55,7 +55,7 @@ One run each unless it says more, in summary: they show direction, not a rate.
 | A healthy plan (2 runs) | not run | left alone, both times |
 | The villain's man hired; the party leaves town; the villain staked four days early | not run | each let happen, the plan changed within a reply or two |
 
-The last four were not blind: the tester could see the maintainer's question. A first round found and fixed: a trigger that padded every arc, a flag that misread history lines, a "nobody is home" for the early player, and wording that made DMC wait to be asked.
+The last four were not blind: the tester could see the maintainer's question.
 
 ## Tests
 
@@ -69,7 +69,7 @@ The last four were not blind: the tester could see the maintainer's question. A 
 
 - **Dates replace session clocks** for antagonists, reversing one point of spec 015; session budgets stay as a measure of pace.
 - **"Keep every beat not yet played" leaves Revising**, so an early strike can really end something.
-- **An early strike may crowd two dangers.** The player chose it; the rules do not stop it.
+- **An early strike may crowd two dangers.** The player chose it.
 - **The lead is the cause, the attack rule the symptom** (the maintainer, 2026-12-23): in a test, and in the finished campaign, who the villain was and where he slept came out together. So the two leads come apart, and the attack rule gives way only in the lair.
 
 ## Left for the maintainer
@@ -78,4 +78,4 @@ Which of the three designs to build. Recommended: this one. The choice that matt
 
 ## Review
 
-One reviewer on the draft wording, 2026-12-23: 3 blocking, 11 major, 10 minor. The blocking and major findings are fixed above; the wording was then replayed.
+One reviewer on the draft wording, 2026-12-23: 3 blocking, 11 major, 10 minor. The blocking and major ones are fixed; the wording was then replayed.

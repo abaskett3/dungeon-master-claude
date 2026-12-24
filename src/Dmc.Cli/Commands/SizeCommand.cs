@@ -44,8 +44,9 @@ its budget, leftovers the full save should clear), and a line when the whole has
             when a linked campaign is open whose story this one does not come after, with the lines to keep
   --arc     print only the Arc plan's flags, one "arc:" line each, and nothing when all is well (the form
             the full save runs; never shown to the player): a dead person the plan still names, no current
-            stage, no budget on it or over it, an antagonist's next move or a planned
-            encounter with no in-world date, two dangers a day or less apart
+            stage, no budget on it or over it, an antagonist's next move or a stage's
+            encounter with no in-world date, a date the calendar cannot place, two dangers a day
+            or less apart
   --folder  the DMC folder (default: the one dmc folder prints)
 """.Replace("\r\n", "\n");
 

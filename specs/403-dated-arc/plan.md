@@ -26,7 +26,7 @@ Spec 015 timed antagonists by session because "a threat timed in in-world days n
 3. **`kit/skills/dmc-campaign-full-save/SKILL.md` step 5** (`:44-47`): Revise also fires when the plan is thin (the issue's fifth box); "If nothing is untrue, change nothing" goes. Pace writes in the jump or brings the date nearer. Clocks: each next move ends with `due: <date>`, and `by s14` is restated.
 4. **`kit/skills/dmc-check-campaign/SKILL.md:22`** points at those three bullets and no longer repeats them.
 5. **Templates**: `story/dm-notes.md:14,16,32` ask for the date and `due:`; `player-options.md:35` calls the timeline "the end date, not the pace".
-6. **`src/Dmc.Cli/Size/ArcFlags.cs:94-102`**, run at every full save, so that a fault shows whatever DMC judges. It flags a living antagonist with no `due:` (an old `by s14` has none, so it is flagged once and restated); fewer dates than lines that plan an encounter; a date the campaign's calendar cannot read; and two dangers a day or less apart, unless one line says `close:` and why. Spec 016 added this command because wording alone failed (`.docs/decisions.md:814`).
+6. **`src/Dmc.Cli/Size/ArcFlags.cs:94-102`**, run at every full save, so that a fault shows whatever DMC judges. It flags a living antagonist with no `due:` (an old `by s14` has none, so it is flagged once and restated); a stage that plans an encounter and has no date; a date the campaign's calendar cannot place; and two dangers a day or less apart, unless one line says `close:` and why. Spec 016 added this command because wording alone failed (`.docs/decisions.md:814`).
 7. **Migration 022** (`story/dm-notes.md`, `player-options.md`): the three template comments, replaced only where they are the template's own, added where the section has none, as migration 013 does. Check `dated-plan-guidance-current` in `MigrationChecks.cs`. It dates nothing: the next full save does, with the story in front of it.
 
 ## Simpler ways considered (Development 8)
@@ -38,7 +38,7 @@ Spec 015 timed antagonists by session because "a threat timed in in-world days n
 
 ## Cost
 
-`kit/dm-rules.md` -2 bytes (31,957; cap 31,959). Full save +337. Check campaign -133. New campaign +1,180, read only when an arc is planned or revised. Templates +13. Each revision reads step 4a (about 3.3k tokens), and revisions become more frequent.
+`kit/dm-rules.md` -2 bytes (31,957; cap 31,959). Full save +391. Check campaign -133. New campaign +1,180, read only when an arc is planned or revised. Templates +13. Each revision reads step 4a (about 3.3k tokens), and revisions become more frequent.
 
 ## Play tests of the wording (2026-12-23, Claude as DM and as a player who follows every lead)
 

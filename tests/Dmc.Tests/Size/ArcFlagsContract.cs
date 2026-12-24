@@ -93,7 +93,7 @@ public abstract class ArcFlagsContract
     public void AStagePastItsBudgetFires()
     {
         Notes("- Stage 2 (current since s1, about 2 sessions): the tower.", Gloam);
-        CollectionAssert.AreEqual(new[] { "arc: the current stage began at s1 with a budget of 2 and this is s3: tighten or revise (step 5, Pace)" }, Arc(),
+        CollectionAssert.AreEqual(new[] { "arc: the current stage began at s1 with a budget of 2 and this is s3: move it on and give it a new budget (step 5, Pace)" }, Arc(),
             "s1 and s2 were its two sessions");
         Notes("- Stage 2 (current since s1, about 3 sessions): the tower.", Gloam);
         Assert.HasCount(0, Arc(), "s3 is the budget's last session, not past it");
@@ -184,35 +184,115 @@ public abstract class ArcFlagsContract
         CollectionAssert.AreEqual(new[] { "arc: two dangers are a day or less apart (the 16th of Nightal, dusk; the 17th of Nightal): put ordinary life between them, or write close: and why on one (step 5, Revise)" }, Arc());
     }
 
-    /// <summary>An encounter the plan holds with no date fires; one with a date, or already played, does not, and a stage with a date and no encounter is well.</summary>
+    /// <summary>
+    /// The dates are read a stage at a time (the code review of PR #414): a stage is done or played as a whole, wherever
+    /// its line says so; one day on both its line and its Mix line is one danger; <c>close:</c> on either counts; and a
+    /// date in another item of the plan, or in a list under a stage, is no other danger's.
+    /// </summary>
     [TestMethod]
-    [DataRow("- Stage 3: the door.\n  - Mix: `crisis: elite team, hold the fort`", 1)]
-    [DataRow("- Stage 3: the door. `due: the 18th of Nightal`\n  - Mix: `crisis: elite team, hold the fort`", 0)]
-    [DataRow("- Stage 3: the door. `due: the 18th of Nightal, dusk`; Mix: `crisis: elite team, hold the fort`\n- Stage 4: the tomb. Mix: `climax: boss battle, deathmatch`", 1)]
-    [DataRow("- Stage 3: the roofs.\n  - Mix: `complication: chase, capture`, played s2", 0)]
-    [DataRow("- Stage 3: the feast. `due: the 18th of Nightal`", 0)]
-    public void APlannedEncounterWithNoDateFires(string body, int flags)
+    [DataRow("- Stage 3: done (the raid). `due: the 16th of Nightal`\n- Stage 4: the door. `due: the 17th of Nightal`", 0)]
+    [DataRow("- **Shape**: Five Commandments.\n  3. **Done** (s5 to s7): the raid. `due: the 16th of Nightal`\n  4. The door. `due: the 17th of Nightal`", 0)]
+    [DataRow("- Stage 3, the raid: done\n  - It came `due: the 16th of Nightal`\n- Stage 4: the door. `due: the 17th of Nightal`", 0)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n  - Mix: `crisis: chase, capture`, played s2\n- Stage 4: the door. `due: the 17th of Nightal`", 0)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n  - Mix: `crisis: chase, capture`, played s2; `crisis: elite team, escort`\n- Stage 4: the door. `due: the 17th of Nightal`", 1)]
+    [DataRow("- Stage 3: a door done in oak, and the party played for fools. `due: the 16th of Nightal`\n- Stage 4: the door. `due: the 17th of Nightal`", 1)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n  - Mix: `crisis: chase, capture` `due: the 16th of Nightal, dusk`", 0)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n- Stage 4: the door. `due: the 17th of Nightal`\n- **Mix, stage 4:** a siege, `close: Shale struck first`", 0)]
+    [DataRow("- Stage 3: two raids. `due: the 16th of Nightal`\n  - Then the river, `due: the 17th of Nightal`", 1)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n- Side quests: the wedding, `due: the 17th of Nightal`", 0)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n- Side quests:\n  1. the wedding, `due: the 17th of Nightal`", 0)]
+    [DataRow("- Stage 3: the raid. `due: the 16th of Nightal`\n  1. the gate\n  2. the hall, `due: the 16th of Nightal`", 0)]
+    [DataRow("#### Stage 3: the raid\n\nIt comes `due: the 16th of Nightal`.\n\n#### Stage 4: the door\n\nIt comes `due: the 17th of Nightal`.", 1)]
+    public void DatesAreReadAStageAtATime(string body, int flags)
     {
         Plan(body);
         var arc = Arc();
         Assert.HasCount(flags, arc, body);
         foreach (string line in arc)
-            StringAssert.EndsWith(line, "have an in-world date (due: ...): add the date each comes (step 5, Arc plan)", body);
+            StringAssert.StartsWith(line, "arc: two dangers are a day or less apart (", body);
     }
 
     /// <summary>
-    /// A date the calendar cannot place fires, since no gap can be counted from it: one with no month, one its month does
-    /// not have, and one in no calendar's words. A named day reads.
+    /// A stage ahead that plans an encounter and has no date fires by its number, whatever another stage has; one with a
+    /// date, one whose encounters are played, and prose with a colon and a comma between two marks do not.
+    /// </summary>
+    [TestMethod]
+    [DataRow("- Stage 3: the door.\n  - Mix: `crisis: elite team, hold the fort`", "3")]
+    [DataRow("- Stage 3: the feast. `due: the 10th of Nightal`\n- Stage 4: the tomb. Mix: `climax: boss battle, deathmatch`", "4")]
+    [DataRow("- **Shape**: Five Commandments.\n  3. The feast. `due: the 10th of Nightal`\n  4. The tomb.\n- **Mix**:\n  3. A dance.\n  4. `climax: boss battle, deathmatch`", "4")]
+    [DataRow("- Stage 3: the roofs.\n  - Mix: `complication: chase, capture`, played s2; `crisis: boss battle, deathmatch`", "3")]
+    [DataRow("- Stage 3: the roofs.\n  - Mix: `complication: chase, capture, played s2; crisis: boss battle, deathmatch`", "3")]
+    [DataRow("- Stage 3: the door. `due: the 18th of Nightal`\n  - Mix: `crisis: elite team, hold the fort`", null)]
+    [DataRow("- **Shape**: Five Commandments.\n  4. The tomb. `due: the 18th of Nightal`\n- **Mix**:\n  4. `climax: boss battle, deathmatch`", null)]
+    [DataRow("- Stage 3: the roofs.\n  - Mix: `complication: chase, capture`, played s2", null)]
+    [DataRow("- Stage 3, crisis. `due: the 18th of Nightal` Why not sooner: four nights digging, a ship not yet in; `about 4 sessions`\n  - Mix: `crisis: elite team, hold the fort`", null)]
+    [DataRow("- Stage 3: the feast. Why not sooner: four nights, a ship; `about 4 sessions`, then: snow, ice; `about 2 days`", null)]
+    [DataRow("- Stage 3: the feast. `due: the 18th of Nightal`", null)]
+    public void AStageWithAnEncounterAndNoDateFires(string body, string? stage)
+    {
+        Plan(body);
+        CollectionAssert.AreEqual(stage is null ? [] : new[] { $"arc: stage {stage} plans an encounter and has no in-world date (due: ...): add the date its danger comes (step 5, Arc plan)" }, Arc(), body);
+    }
+
+    /// <summary>In a plan that numbers no stage, which date is whose cannot be told: an encounter fires only when no line has a date, and two close dates fire.</summary>
+    [TestMethod]
+    [DataRow("- The door.\n- Mix: `crisis: elite team, hold the fort`", "arc: the plan holds an encounter and no in-world date (due: ...): add the date each danger comes (step 5, Arc plan)")]
+    [DataRow("- The door. `due: the 16th of Nightal`\n- Mix: `crisis: elite team, hold the fort`", null)]
+    [DataRow("- The door. `due: the 16th of Nightal`\n- The tomb. `due: the 17th of Nightal`", "arc: two dangers are a day or less apart (the 16th of Nightal; the 17th of Nightal): put ordinary life between them, or write close: and why on one (step 5, Revise)")]
+    public void APlanWithNoStageNumbersIsReadLineByLine(string body, string? flag)
+    {
+        Notes("- The tower goes up (current since s2, about 4 sessions).\n" + body, Gloam);
+        CollectionAssert.AreEqual(flag is null ? [] : new[] { flag }, Arc(), body);
+    }
+
+    /// <summary>
+    /// A date the calendar cannot place fires, since no gap can be counted from it: one with no month, one in no
+    /// calendar's words, and one that only starts from a date ("ten days after"). A named day and a leading "The" read.
     /// </summary>
     [TestMethod]
     [DataRow("the 18th, midnight", 1)]
-    [DataRow("the 31st of Nightal", 1)]
     [DataRow("the first frost", 1)]
+    [DataRow("ten days after Highharvestide", 1)]
     [DataRow("the Feast of the Moon", 0)]
+    [DataRow("The 18th of Nightal, dusk", 0)]
     public void ADateTheCalendarCannotReadFires(string date, int flags)
     {
         Plan($"- Stage 3: the door. `due: {date}`");
-        CollectionAssert.AreEqual(flags == 0 ? [] : new[] { $"arc: the calendar cannot read the date \"{date}\": write its day and month (step 5, Arc plan)" }, Arc());
+        CollectionAssert.AreEqual(flags == 0 ? [] : new[] { $"arc: the calendar cannot read the date \"{date}\": start it with its day and month, like \"the 1st of Nightal\" (step 5, Arc plan)" }, Arc());
+    }
+
+    /// <summary>
+    /// A day the calendar does not have fires as such. A leap day with no year is read in the year of the game state,
+    /// or the next, and fires when neither has it (Harptos has Shieldmeet every fourth year).
+    /// </summary>
+    [TestMethod]
+    [DataRow("the 31st of Nightal", 1492, 1)]
+    [DataRow("Shieldmeet", 1492, 0)]
+    [DataRow("Shieldmeet", 1491, 0)]
+    [DataRow("Shieldmeet", 1493, 1)]
+    [DataRow("Shieldmeet, 1496 DR", 1493, 0)]
+    public void ADateTheCalendarDoesNotHaveFires(string date, int year, int flags)
+    {
+        Write(_root, "game-state.md", GameState([]) + $"\n- **In-world date and time**: the 1st of Hammer, {year} DR, dawn\n");
+        Plan($"- Stage 3: the door. `due: {date}`");
+        CollectionAssert.AreEqual(flags == 0 ? [] : new[] { $"arc: the calendar has no such date as \"{date}\": correct it (step 5, Arc plan)" }, Arc());
+    }
+
+    /// <summary>
+    /// The dates are read in the campaign's own calendar. A <c>calendar.json</c> that cannot be read is named itself, in
+    /// one line, and no date is called wrong for it.
+    /// </summary>
+    [TestMethod]
+    public void ABrokenCalendarFileIsNamedAndItsDatesAreNot()
+    {
+        Plan("- Stage 3: the door. `due: the 5th of Planting`\n- Stage 4: the tomb. `due: the 6th of Planting`");
+        Write(_root, "calendar.json", "{ \"calendar\": \"greyhawk\" }");
+        CollectionAssert.AreEqual(new[] { "arc: two dangers are a day or less apart (the 5th of Planting; the 6th of Planting): put ordinary life between them, or write close: and why on one (step 5, Revise)" }, Arc());
+        Write(_root, "calendar.json", "{ \"calendar\": \"greyhawk\" ");
+        var arc = Arc();
+        Assert.HasCount(1, arc);
+        StringAssert.StartsWith(arc[0], "arc: the plan's dates cannot be checked, calendar.json: not JSON (");
+        StringAssert.EndsWith(arc[0], "): mend that file (step 5, Arc plan)");
     }
 
     /// <summary><c>--check</c> prints no arc line, and <c>--check</c> with <c>--arc</c> is refused.</summary>

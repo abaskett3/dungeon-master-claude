@@ -201,13 +201,13 @@ internal static partial class SheetReminder
         return found;
     }
 
-    /// <summary>Whether a line is a field line with this label and some text after the label's colon.</summary>
+    /// <summary>Whether a line is a field line with this label, ignoring case as the sheet check does, and some text after the label's colon.</summary>
     /// <param name="line">A sheet line, comments removed.</param>
     /// <param name="label">The field's label, as written between <c>**</c>.</param>
     static bool HasValue(string line, string label)
     {
         string start = $"- **{label}**";
-        if (!line.StartsWith(start, StringComparison.Ordinal))
+        if (!line.StartsWith(start, StringComparison.OrdinalIgnoreCase))
             return false;
         int colon = line.IndexOf(':', start.Length);
         return colon >= 0 && InlineComment().Replace(line[(colon + 1)..], "").Trim().Length > 0;

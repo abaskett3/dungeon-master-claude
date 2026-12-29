@@ -196,6 +196,8 @@ internal static class RecordSheet
         lines.AddRange(table);
         // A score or save prints in the table; with no table (saves and no scores), as a line, so nothing is lost.
         var facts = items.Where(i => i.IsFact && !(table.Count > 0 && CheckedKeys.InAbilityTable(i.Name))).ToList();
+        if (section is not null && section.Equals("Stat block", StringComparison.OrdinalIgnoreCase))
+            ScoresOnOneLine(facts, sources);
         bool combat = section is not null && section.Equals("Combat", StringComparison.OrdinalIgnoreCase);
         var lists = items.Where(i => !i.IsFact).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
         // A list printed on a line of its own whose label a fact has joins the fact's line: a label prints once (plan 404).
@@ -287,6 +289,23 @@ internal static class RecordSheet
             lines.Add("| Save | " + string.Join(" | ", saves) + " |");
         lines.Add("");
         return lines;
+    }
+
+    /// <summary>
+    /// Puts the six score facts of an NPC's <c>## Stat block</c> on the one line its template has for them, where the
+    /// first stood, each value with its source mark (plan 404). With a score missing they stay a line each.
+    /// </summary>
+    /// <param name="facts">The section's facts, changed in place.</param>
+    /// <param name="sources">True to print sources.</param>
+    static void ScoresOnOneLine(List<Item> facts, bool sources)
+    {
+        var scores = CheckedKeys.Abilities.Select(a => facts.Find(f => f.Name.Equals(a, StringComparison.OrdinalIgnoreCase))).OfType<Item>().ToList();
+        string label = string.Join(" / ", CheckedKeys.Abilities);
+        if (scores.Count < CheckedKeys.Abilities.Count || facts.Exists(f => f.Name.Equals(label, StringComparison.OrdinalIgnoreCase)))
+            return;
+        int at = facts.FindIndex(scores.Contains);
+        facts.RemoveAll(scores.Contains);
+        facts.Insert(at, scores[0] with { Name = label, Text = string.Join(" / ", scores.Select(s => s.Text + Mark(s, sources))), Source = null });
     }
 
     /// <summary>An attack entry as a table row: its cells as written between <c>|</c>, or the whole text in the first cell.</summary>

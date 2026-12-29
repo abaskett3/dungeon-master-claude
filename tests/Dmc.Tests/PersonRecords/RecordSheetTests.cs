@@ -300,6 +300,27 @@ public sealed class RecordSheetTests
         CollectionAssert.Contains(marked, "- **Gear**: needles. (s1.2)", "a fact alone prints as before");
     }
 
+    /// <summary>An NPC's six scores, kept as a fact each, print on the one line the template has (plan 404); fewer stay a line each.</summary>
+    [TestMethod]
+    public void SixScoresOfAStatBlockPrintOnTheTemplatesLine()
+    {
+        const string str = "{ \"key\": \"STR\", \"value\": 10, \"section\": \"Stat block\", \"source\": \"setup\" }";
+        string With(params (string Key, int Value)[] more) => SheetFixtures.Hessa.Replace(str, str + string.Concat(more.Select(m =>
+            $",\n    {{ \"key\": \"{m.Key}\", \"value\": {m.Value}, \"section\": \"Stat block\", \"source\": \"s1.2\" }}")));
+        SheetFixtures.Put(_folder, "hessa-kettering.json", With(("DEX", 12), ("CON", 11), ("INT", 13), ("WIS", 14), ("CHA", 9)));
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: false), "- **STR / DEX / CON / INT / WIS / CHA**: 10 / 12 / 11 / 13 / 14 / 9");
+        CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true),
+            "- **STR / DEX / CON / INT / WIS / CHA**: 10 (setup) / 12 (s1.2) / 11 (s1.2) / 13 (s1.2) / 14 (s1.2) / 9 (s1.2)");
+        SheetFixtures.Put(_folder, "hessa-kettering.json", With(("DEX", 12)));
+        CollectionAssert.IsSubsetOf(new[] { "- **STR**: 10", "- **DEX**: 12" }, RecordSheet.Print(Record("Hessa Kettering"), sources: false));
+    }
+
+    /// <summary>The hook finds a joined line whatever the case of the record's label (plan 404).</summary>
+    [TestMethod]
+    public void TheHookFindsALabelInAnyCase() =>
+        CollectionAssert.AreEqual(new[] { "- **looks**: tall; grey shawl" },
+            Dmc.Retrieval.SheetReminder.FieldLines(Dmc.Size.Measurement.Split("- **looks**: tall; grey shawl\n"u8.ToArray())));
+
     /// <summary>What prints in a shape of its own is never joined to a fact's line (plan 404): the attack table, a section's own bullets, and a list named as a score the ability table holds.</summary>
     [TestMethod]
     public void TheAttackTableASectionsBulletsAndAScoreAreNotJoined()

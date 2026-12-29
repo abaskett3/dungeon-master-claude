@@ -1891,7 +1891,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## A layout problem never hides a party member's sheet (issue #415, plan 404)
 
 - **Date:** 2026-12-29
-- **Decision:** Where a record has a fact and a list with one label in one section, `RecordSheet` prints one line, the fact first. The map page shows a party member's sheet that has findings of the sheet check, with a note that something may be missing, that nothing is lost from the files, and that DMC can fix it. `dmc records check` prints those findings as `sheet-layout`, at most 12 lines.
+- **Decision:** Where a record has a fact and a list with one label in one section, `RecordSheet` prints one line, the fact first; an NPC's six scores kept as a fact each print on the template's one line. The map page shows a party member's sheet that has findings of the sheet check, with a note that something may be missing, that nothing is lost from the files, and that DMC can fix it. `dmc records check` prints those findings as `sheet-layout`, at most 12 lines.
 - **Reason:** In play, the page hid the player character's sheet with "the sheet needs fixing first", and nothing had told DMC. In that campaign 21 findings then hid five more sheets. 17 of them were `dmc`'s own print: it wrote a fact and a list as two lines, and its check refused the second.
 - **What it takes back:** plan 394's "a sheet off its template is left off and named". Its aim, that one bad sheet never stops the rest, stays. Only a sheet that follows neither template, or a file with no section of one, is still left off.
 - **Decisions taken:**

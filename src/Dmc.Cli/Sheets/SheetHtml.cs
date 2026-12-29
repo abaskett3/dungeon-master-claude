@@ -141,7 +141,7 @@ internal static class SheetHtml
 
     /// <summary>
     /// The eighteen skills, each with its ability, the bonus as written, whether it is proficient (and expertise) and the
-    /// note beside it. A skill the sheet does not write prints <see cref="None"/>; the check has refused such a sheet first.
+    /// note beside it. A skill the sheet does not write prints <see cref="None"/>; <c>dmc sheet</c> refuses such a sheet first, the map page shows it with a note (plan 404).
     /// </summary>
     /// <param name="sheet">The character.</param>
     /// <param name="card">True for a companion whose play card may hold the skills instead.</param>

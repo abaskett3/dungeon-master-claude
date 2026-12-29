@@ -24,7 +24,7 @@ The player sees every party member's sheet, whatever its layout (Core 2), and DM
 3. **`src/Dmc.Cli/Maps/MapPage.cs`**
    - A partial sheet, under its tiles and on the Sheets tab, says: "Something may be missing here, because this sheet's layout needs a fix. Nothing is lost from the files: ask DMC to fix it." It holds for a line left off and for a blank field. Data with no `partial` (written by 0.15.0) counts as none.
    - The two "needs fixing first" messages (`:558`, `:623`), now rare, say: "Not shown yet: <name>. Nothing is lost from the files: ask DMC to fix the sheet's layout."
-4. **`src/Dmc.Cli/PersonRecords/RecordCheck.cs`, `Records`** adds a `sheet-layout: <finding>` line for each finding of `SheetCheck.Run` on `SheetExport.Party(...).Sheets`. Each finding already says what to do. At most 12 lines, then how many more, as `dmc sheet` caps the same findings (`SheetExport.Capped`): one bare sheet can have over 30. Warnings are left out: they do not stop a sheet.
+4. **`src/Dmc.Cli/PersonRecords/RecordCheck.cs`, `Records`** adds a `sheet-layout: <finding>` line for each finding of `SheetCheck.Run` on `SheetExport.Party(...).Sheets`. Each finding already says what to do. At most 12 lines, the last saying how many more, as `dmc sheet` caps the same findings (`SheetExport.Capped`): one bare sheet can have over 30. Warnings are left out: they do not stop a sheet.
 
 `dmc sheet` still refuses to write a printed page from a sheet with findings: DMC runs it, reads why, and can fix it there.
 
@@ -39,7 +39,7 @@ The player sees every party member's sheet, whatever its layout (Core 2), and DM
 
 - `kit/dm-rules.md` and every skill: 0 bytes. No kit file changes.
 - A resume reads a record's JSON, not its print, so its size does not change. The hook's sheet lines grow by the list text they missed. Their cap stays, but it leaves out a person whose lines do not all fit (`SheetReminder.cs:234`), so in a full scene someone may wait for a later message.
-- `dmc records check` prints at most 13 more lines, at a full save, a rewind and migration 010, and each costs an edit once: 4 for the campaign above.
+- `dmc records check` prints at most 12 more lines, at a full save, a rewind and migration 010, and each costs an edit once: 4 for the campaign above.
 - Install and update gain no step (Development 3).
 
 ## Migration (Development 2)

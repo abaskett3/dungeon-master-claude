@@ -229,7 +229,30 @@ public sealed class MapPageTests : PageTest
         await Page.Locator("#strip .pcard", new() { HasText = "Bad" }).ClickAsync(new() { Position = new Position { X = 20, Y = 20 } });
         await Expect(Page.Locator("#strip .pcard.on h3")).ToHaveTextAsync("Bad");
         await Expect(Page.Locator("#map g[data-token].sel")).ToHaveCountAsync(0, new() { Timeout = 1000 });
-        await Expect(Page.Locator("#sheet .note")).ToContainTextAsync("needs fixing first: Bad");
+        await Expect(Page.Locator("#sheet .note")).ToContainTextAsync("Not shown yet: Bad. Nothing is lost");
+    }
+
+    /// <summary>A sheet dmc marked as partial shows with a note under its title, on both tabs; the others have none (plan 404).</summary>
+    [TestMethod]
+    public async Task APartialSheetShowsWithANote()
+    {
+        string url = Draw();
+        WriteParty("one", Member("Thorin", sheet: 0), Member("Wren", sheet: 1));
+        string data = Path.Combine(_folder, "live-party.js");
+        File.WriteAllText(data, File.ReadAllText(data).Replace("\"notShown\": [\"Bad\"]", "\"partial\": [0], \"notShown\": []"));
+        await Page.GotoAsync(url);
+        await Strip();
+        await Page.Locator("#strip .pcard", new() { HasText = "Thorin" }).Locator("button.stretch").ClickAsync();
+        await Expect(Page.Locator("#sheet section.sheet h1")).ToHaveTextAsync("Pip");
+        await Expect(Page.Locator("#sheet .note")).ToContainTextAsync("Nothing is lost from the files");
+        await Expect(Page.Locator("#sheet .tile b")).ToHaveTextAsync("15");
+        await Page.Locator("#strip .pcard", new() { HasText = "Wren" }).Locator("button.stretch").ClickAsync();
+        await Expect(Page.Locator("#sheet section.sheet h1")).ToHaveTextAsync("Wren");
+        await Expect(Page.Locator("#sheet .note")).ToHaveCountAsync(0);
+
+        await Page.Locator("#tabs button", new() { HasText = "Sheets" }).ClickAsync();
+        await Expect(Page.Locator("#sheets .note")).ToHaveCountAsync(1);
+        await Expect(Page.Locator("#sheets section.sheet", new() { HasText = "Pip" }).Locator(".note")).ToBeVisibleAsync();
     }
 
     /// <summary>On load, in a fight, the top row, the highest initiative, is selected (the maintainer's answer on issue #401); a redraw keeps the player's pick.</summary>

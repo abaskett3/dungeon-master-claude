@@ -68,6 +68,7 @@ public sealed class PartyPageTests
         Assert.IsTrue(sheets.All(s => s.Split("<section class=\"sheet\">").Length == 2));
         Assert.DoesNotContain("exported", string.Concat(sheets), "a live page has no export date");
         Assert.IsEmpty((List<object?>)data["notShown"]!);
+        Assert.IsEmpty((List<object?>)data["partial"]!);
         CollectionAssert.AreEqual(new object?[] { 0L, 1L, 2L }, members.Select(m => m["sheet"]).ToArray(), "each card points at its own sheet");
         Assert.IsTrue(members.All(m => (bool)m["failed"]! == false));
         CollectionAssert.AreEqual(new object[] { "Ana Reed", "Ana Reed", "pc-ana" }, (List<object?>)ana["names"]!);
@@ -104,20 +105,37 @@ public sealed class PartyPageTests
     }
 
     [TestMethod]
-    public void ASheetOffItsTemplateIsNamedNotShown()
+    public void ASheetWithALayoutProblemIsShownAndMarked()
     {
-        Edit(_root, "character-sheets/pc-ana.md", "- **Speed**: 30 ft", "- **Speed**:");
+        // Plan 404: a blank field, a label and a section the template does not have. Nothing of the last two is on the page.
+        Edit(_root, "character-sheets/pc-ana.md", "- **Speed**: 30 ft", "- **Speed**:\n- **Growth**: SPOILER-LABEL");
+        File.AppendAllText(Path.Combine(Campaign, "character-sheets", "pc-ana.md"), "\n## Secrets\n\n- SPOILER-SECTION\n");
         var data = Build();
-        CollectionAssert.AreEqual(new object[] { "Ana Reed" }, (List<object?>)data["notShown"]!);
-        var sheets = Sheets(data);
-        Assert.HasCount(2, sheets, "Bram and Cora");
-        Assert.DoesNotContain("Ana Reed", string.Concat(sheets));
+        Assert.HasCount(3, Sheets(data));
+        CollectionAssert.AreEqual(new object[] { 0L }, (List<object?>)data["partial"]!, "Ana's sheet alone is marked");
+        Assert.IsEmpty((List<object?>)data["notShown"]!);
+        var ana = Members(data)[0];
+        Assert.AreEqual(0L, ana["sheet"]);
+        Assert.AreEqual(false, ana["failed"]);
+        var tiles = ((List<object?>)ana["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => (string)t["label"]!).ToList();
+        CollectionAssert.Contains(tiles, "AC");
+        CollectionAssert.DoesNotContain(tiles, "Speed", "a blank field gives no tile");
+        Assert.DoesNotContain(Spoiler, File.ReadAllText(DataPath));
+    }
+
+    [TestMethod]
+    public void AFileThatIsNoSheetIsNamedNotShown()
+    {
+        File.WriteAllText(Path.Combine(Campaign, "character-sheets", "pc-ana.md"), "# Ana Reed\n\nnot a sheet at all\n");
+        File.WriteAllText(Path.Combine(Campaign, "character-sheets", "npc-bram.md"), "# Bram\n\n## Notes\n\n- follows no template\n");
+        var data = Build();
+        CollectionAssert.AreEqual(new object[] { "Ana Reed", "Bram" }, (List<object?>)data["notShown"]!);
+        Assert.HasCount(1, Sheets(data), "Cora");
+        Assert.IsEmpty((List<object?>)data["partial"]!);
         var members = Members(data);
-        Assert.HasCount(3, members, "Ana's card still shows");
-        Assert.IsNull(members[0]["sheet"]);
-        Assert.AreEqual(true, members[0]["failed"], "the page says her sheet needs fixing");
-        Assert.IsEmpty((List<object?>)members[0]["tiles"]!, "no tile is read from a sheet that fails the check");
-        CollectionAssert.AreEqual(new object?[] { 0L, 1L }, new[] { members[1]["sheet"], members[2]["sheet"] });
+        Assert.HasCount(3, members, "Ana's and Bram's cards still show");
+        Assert.IsTrue(members.Take(2).All(m => m["sheet"] is null && (bool)m["failed"]! && ((List<object?>)m["tiles"]!).Count == 0));
+        Assert.AreEqual(0L, members[2]["sheet"]);
     }
 
     [TestMethod]

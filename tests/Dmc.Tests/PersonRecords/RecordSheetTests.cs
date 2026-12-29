@@ -283,6 +283,35 @@ public sealed class RecordSheetTests
         CollectionAssert.Contains(RecordSheet.Print(Record("Hessa Kettering"), sources: true), "- **Looks**: Grey shawl (s1.2); a net needle (s1.3); walks with a stick (s2.1).");
     }
 
+    /// <summary>A fact and a list with one label in one section are one line, the fact first (plan 404).</summary>
+    [TestMethod]
+    public void AFactAndAListWithOneLabelPrintOneLine()
+    {
+        SheetFixtures.Put(_folder, "hessa-kettering.json", SheetFixtures.Hessa
+            .Replace("\"facts\": [", "\"facts\": [\n    { \"key\": \"Attacks\", \"value\": \"Net hook +3, 1d4.\", \"card\": true, \"source\": \"setup\" },\n    { \"key\": \"Gear\", \"value\": \"needles.\", \"section\": \"Stat block\", \"source\": \"s1.2\" },")
+            .Replace("\"lists\": [", "\"lists\": [\n    { \"list\": \"attacks\", \"text\": \"Thrown net\", \"card\": true, \"source\": \"s2.1\" },\n    { \"list\": \"attacks\", \"text\": \"Oar +2\", \"card\": true, \"source\": \"s2.2\" },\n    { \"list\": \"Attacks\", \"text\": \"in another section\", \"section\": \"Stat block\", \"source\": \"s2.3\" },"));
+        var plain = RecordSheet.Print(Record("Hessa Kettering"), sources: false);
+        CollectionAssert.Contains(plain, "- **Attacks**: Net hook +3, 1d4. Thrown net; Oar +2");
+        CollectionAssert.Contains(plain, "- **Attacks**: in another section", "another section's list keeps its own line");
+        CollectionAssert.Contains(plain, "- **Gear**: needles.");
+        Assert.AreEqual(2, plain.Count(l => l.StartsWith("- **Attacks**", StringComparison.OrdinalIgnoreCase)));
+        var marked = RecordSheet.Print(Record("Hessa Kettering"), sources: true);
+        CollectionAssert.Contains(marked, "- **Attacks**: Net hook +3, 1d4 (setup). Thrown net (s2.1); Oar +2 (s2.2)");
+        CollectionAssert.Contains(marked, "- **Gear**: needles. (s1.2)", "a fact alone prints as before");
+    }
+
+    /// <summary>What prints in a shape of its own is never joined to a fact's line (plan 404): the attack table, a section's own bullets, and a list named as a score the ability table holds.</summary>
+    [TestMethod]
+    public void TheAttackTableASectionsBulletsAndAScoreAreNotJoined()
+    {
+        SheetFixtures.Put(_folder, "benno-kettering.json", SheetFixtures.Benno
+            .Replace("\"facts\": [", "\"facts\": [\n    { \"key\": \"Attacks\", \"value\": \"two a turn\", \"section\": \"Combat\", \"source\": \"s6.1\" },\n    { \"key\": \"Relationships\", \"value\": \"few\", \"section\": \"Relationships\", \"source\": \"s6.1\" },")
+            .Replace("\"lists\": [", "\"lists\": [\n    { \"list\": \"STR\", \"text\": \"weaker when wet\", \"section\": \"Abilities\", \"source\": \"s6.1\" },\n    { \"list\": \"Relationships\", \"text\": \"Pim, his sister\", \"section\": \"Relationships\", \"source\": \"s6.1\" },"));
+        var print = RecordSheet.Print(Record("Benno Kettering"), sources: false);
+        foreach (string line in new[] { "- **Attacks**: two a turn", "| Boathook | +5 | 1d8+3 piercing | reach 10 ft |", "- **Relationships**: few", "- Pim, his sister", "- **STR**: weaker when wet" })
+            CollectionAssert.Contains(print, line);
+    }
+
     /// <summary>Hessa's record with three Looks entries on the card in place of her one, with these texts and sources.</summary>
     /// <param name="sources">True to print with sources.</param>
     /// <param name="entries">Each entry's text and source.</param>

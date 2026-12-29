@@ -25,7 +25,7 @@ internal static partial class RecordCheck
     [GeneratedRegex(@"[A-Za-z']{3,}", RegexOptions.CultureInvariant)]
     private static partial Regex Word();
 
-    /// <summary>The findings for a campaign's records, its sheets' sample lines, and its place records (plan 182).</summary>
+    /// <summary>The findings for a campaign's records, its sheets' sample lines, its place records (plan 182), and the layout of its party's sheets (plan 404).</summary>
     /// <param name="dmcFolder">The DMC folder.</param>
     /// <param name="campaign">The campaign's folder name.</param>
     public static List<string> Records(string dmcFolder, string campaign)
@@ -46,6 +46,8 @@ internal static partial class RecordCheck
         findings.AddRange(OtherAndRecord(root, loaded));
         // Place records and canon's place lines (plan 182).
         findings.AddRange(Retrieval.PlaceRecords.Findings(root));
+        // The layout of the party's sheets, which the map page shows with a note until it is fixed (plan 404).
+        findings.AddRange(Sheets.SheetExport.PartyFindings(dmcFolder, campaign).Select(f => "sheet-layout: " + f));
         return findings;
     }
 

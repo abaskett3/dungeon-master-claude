@@ -81,7 +81,7 @@ internal static class RecordSheet
     /// The record as a sheet's Markdown: the title; the opening fields; <c>## Play card</c> with the card's entries when
     /// it has any; then each section, the template's in its order, then any other in record order, History last. A fact
     /// prints <c>- **Key**: value</c>; the entries of a list named as its section print a bullet each; another list's
-    /// print on one line, <c>- **List**: …</c>, joined with <c>; </c>. With <paramref name="sources"/>, each entry ends with its source in
+    /// print on one line, <c>- **List**: …</c>, joined with <c>; </c>, on the line of the fact of that name when the section has one (plan 404). With <paramref name="sources"/>, each entry ends with its source in
     /// brackets; a table row never does. A PC's sheet (<c>pc-….md</c>) opens with the template's <c>Player character</c>
     /// marker, which the record does not hold (the player's ruling, 2026-11-28: the sheet's name says it).
     /// </summary>
@@ -195,10 +195,24 @@ internal static class RecordSheet
         var table = abilities ? AbilityTable(items) : [];
         lines.AddRange(table);
         // A score or save prints in the table; with no table (saves and no scores), as a line, so nothing is lost.
-        foreach (var fact in items.Where(i => i.IsFact && !(table.Count > 0 && CheckedKeys.InAbilityTable(i.Name))))
-            lines.Add($"- **{fact.Name}**: {fact.Text}{Mark(fact, sources)}");
+        var facts = items.Where(i => i.IsFact && !(table.Count > 0 && CheckedKeys.InAbilityTable(i.Name))).ToList();
+        if (section is not null && section.Equals("Stat block", StringComparison.OrdinalIgnoreCase))
+            ScoresOnOneLine(facts, sources);
         bool combat = section is not null && section.Equals("Combat", StringComparison.OrdinalIgnoreCase);
         var lists = items.Where(i => !i.IsFact).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        // A list printed on a line of its own whose label a fact has joins the fact's line: a label prints once (plan 404).
+        var joined = lists.Where(l => !(combat && l.Key.Equals(Attacks, StringComparison.OrdinalIgnoreCase))
+                && !(section is not null && l.Key.Equals(section, StringComparison.OrdinalIgnoreCase))
+                && facts.Any(f => f.Name.Equals(l.Key, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(l => l.Key, l => l.ToList(), StringComparer.OrdinalIgnoreCase);
+        lists.RemoveAll(l => joined.ContainsKey(l.Key));
+        foreach (var fact in facts)
+        {
+            string text = joined.TryGetValue(fact.Name, out var entries)
+                ? Joined(entries.Prepend(fact).Select(e => (e.Text, Mark(e, sources))))
+                : fact.Text + Mark(fact, sources);
+            lines.Add($"- **{fact.Name}**: {text}");
+        }
         foreach (var list in lists)
         {
             if (combat && list.Key.Equals(Attacks, StringComparison.OrdinalIgnoreCase))
@@ -275,6 +289,23 @@ internal static class RecordSheet
             lines.Add("| Save | " + string.Join(" | ", saves) + " |");
         lines.Add("");
         return lines;
+    }
+
+    /// <summary>
+    /// Puts the six score facts of an NPC's <c>## Stat block</c> on the one line its template has for them, where the
+    /// first stood, each value with its source mark (plan 404). With a score missing they stay a line each.
+    /// </summary>
+    /// <param name="facts">The section's facts, changed in place.</param>
+    /// <param name="sources">True to print sources.</param>
+    static void ScoresOnOneLine(List<Item> facts, bool sources)
+    {
+        var scores = CheckedKeys.Abilities.Select(a => facts.Find(f => f.Name.Equals(a, StringComparison.OrdinalIgnoreCase))).OfType<Item>().ToList();
+        string label = string.Join(" / ", CheckedKeys.Abilities);
+        if (scores.Count < CheckedKeys.Abilities.Count || facts.Exists(f => f.Name.Equals(label, StringComparison.OrdinalIgnoreCase)))
+            return;
+        int at = facts.FindIndex(scores.Contains);
+        facts.RemoveAll(scores.Contains);
+        facts.Insert(at, scores[0] with { Name = label, Text = string.Join(" / ", scores.Select(s => s.Text + Mark(s, sources))), Source = null });
     }
 
     /// <summary>An attack entry as a table row: its cells as written between <c>|</c>, or the whole text in the first cell.</summary>

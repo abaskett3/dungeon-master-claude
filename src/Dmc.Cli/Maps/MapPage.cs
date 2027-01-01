@@ -549,19 +549,26 @@ public static class MapPage
     detail.innerHTML = html;
   }
 
+  // A sheet, with a note under its title when dmc found its layout wrong. Data from before plan 404 has no list of them.
+  function sheetHtml(data, i) {
+    if (!data.partial || data.partial.indexOf(i) < 0) return data.sheets[i];
+    return data.sheets[i].replace('</header>', '</header><p class="note">Something may be missing here, because this sheet\'s layout needs a fix. '
+         + 'Nothing is lost from the files: ask DMC to fix it.</p>');
+  }
+
   // The selected member's sheet: its title, its stat tiles, then the sheet with its empty boxes folded into lines.
   function drawSheet() {
     var area = el('sheet');
     if (!party) { area.innerHTML = ''; return; }
     var member = pick.member !== null ? party.party[pick.member] : null;
     if (!member) { area.innerHTML = '<p class="empty">Pick a party member to see their sheet.</p>'; return; }
-    if (member.failed) { area.innerHTML = '<p class="note">Not shown, because the sheet needs fixing first: ' + member.name + '.</p>'; return; }
+    if (member.failed) { area.innerHTML = '<p class="note">Not shown yet: ' + member.name + '. Nothing is lost from the files: ask DMC to fix the sheet\'s layout.</p>'; return; }
     if (member.sheet === null) { area.innerHTML = '<p class="empty">No sheet names ' + member.name + ' yet.</p>'; return; }
     var tiles = member.tiles.map(function (t) {
       return '<div class="tile"><span class="tl">' + t.label + '</span>'
            + (t.value !== null ? '<b>' + t.value + '</b>' + (t.rest ? '<small>' + t.rest + '</small>' : '') : '<p>' + t.rest + '</p>') + '</div>';
     }).join('');
-    area.innerHTML = party.sheets[member.sheet];
+    area.innerHTML = sheetHtml(party, member.sheet);
     fold(area);
     var header = area.querySelector('section.sheet > header');
     if (tiles && header) header.insertAdjacentHTML('afterend', '<div class="tiles">' + tiles + '</div>');
@@ -620,8 +627,8 @@ public static class MapPage
     apply(first);
     var sheets = el('sheets');
     var keep = window.scrollY;
-    var note = data.notShown.length ? '<p class="note">Not shown, because the sheet needs fixing first: ' + data.notShown.join(', ') + '.</p>' : '';
-    sheets.innerHTML = '<div class="chips"></div>' + data.sheets.join('') + note;
+    var note = data.notShown.length ? '<p class="note">Not shown yet: ' + data.notShown.join(', ') + '. Nothing is lost from the files: ask DMC to fix the layout.</p>' : '';
+    sheets.innerHTML = '<div class="chips"></div>' + data.sheets.map(function (s, i) { return sheetHtml(data, i); }).join('') + note;
     fold(sheets);
     var list = sheets.querySelectorAll('section.sheet');
     if (list.length === 0) sheets.querySelector('.chips').outerHTML = '<p class="empty">No party sheet to show yet.</p>';

@@ -148,6 +148,26 @@ public sealed class RecordCheckTests
         Assert.IsFalse(findings.Any(f => f.StartsWith("ambiguous-no-speaker", StringComparison.Ordinal) || f.StartsWith("rows-disagree", StringComparison.Ordinal)), string.Join("\n", findings));
     }
 
+    /// <summary>
+    /// The layout of the party's sheets is reported, at most twelve lines of it, and an NPC's outside the party is not
+    /// (plan 404).
+    /// </summary>
+    [TestMethod]
+    public void ThePartysSheetLayoutIsReported()
+    {
+        List<string> Layout() => [.. RecordCheck.Records(_folder, RecordFixtures.Campaign).Where(f => f.StartsWith("sheet-layout: ", StringComparison.Ordinal))];
+        Assert.IsEmpty(Layout(), "nobody is in the party");
+        SheetFixtures.Put(_folder, "benno-kettering.json", SheetFixtures.Benno.Replace(
+            "\"facts\": [", "\"facts\": [\n    { \"key\": \"Growth\", \"value\": \"slow\", \"section\": \"Combat\", \"source\": \"s6.1\" },"));
+        File.AppendAllText(Path.Combine(_folder, "adventures", RecordFixtures.Campaign, "game-state.md"), "\n## Party status\n\n### Benno Kettering\n\n- **HP**: 20 / 28\n");
+        var found = Layout();
+        Assert.HasCount(12, found, "a thin sheet's findings are capped");
+        Assert.IsTrue(found.Take(11).All(f => f.StartsWith("sheet-layout: pc-benno-kettering.md: ", StringComparison.Ordinal)), string.Join("\n", found));
+        Assert.IsTrue(found.Any(f => f.Contains("\"- **Growth**: slow\" has no label", StringComparison.Ordinal)), string.Join("\n", found));
+        Assert.EndsWith("more: fix these and run it again", found[11]);
+        Assert.IsFalse(found.Any(f => f.Contains("warning", StringComparison.Ordinal)));
+    }
+
     /// <summary>A sample that says a longer word is not taken for a never-word inside it: "Nan Nettle" is not "Nan".</summary>
     [TestMethod]
     public void ANeverWordInsideALongerWordOfTheSampleIsNoFinding()

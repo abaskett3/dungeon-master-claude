@@ -63,7 +63,7 @@ internal static class PartyPage
     }
 
     /// <summary>
-    /// The data file's text: <c>dmcParty({"stamp", "asOf", "party", "sheets", "notShown"});</c>. <c>party</c> holds one
+    /// The data file's text: <c>dmcParty({"stamp", "asOf", "party", "sheets", "partial", "notShown"});</c>. <c>party</c> holds one
     /// entry per Party status block that has a field of the template, for the strip's cards (plan 396):
     /// <list type="bullet">
     /// <item><c>name</c>, and <c>names</c>, the block's name, its sheet's title and file name, for linking a map token to the card;</item>
@@ -72,16 +72,18 @@ internal static class PartyPage
     /// <item><c>fields</c>: each field of the template (<see cref="SheetLayouts.PartyLabels"/>) the block has, as its label, its value and its sub-items;</item>
     /// <item><c>parts</c>: Spell slots left and Class resources cut into their parts (<see cref="Parts"/>);</item>
     /// <item><c>tiles</c> and <c>ac</c>: the stat tiles of its sheet (<see cref="Tiles"/>) and the AC tile's number, or none and null;</item>
-    /// <item><c>sheet</c>: the index in <c>sheets</c> of its sheet, or null; <c>failed</c>: whether it has a sheet that fails the check.</item>
+    /// <item><c>sheet</c>: the index in <c>sheets</c> of its sheet, or null; <c>failed</c>: whether it has a sheet that cannot be shown (<see cref="Shows"/>).</item>
     /// </list>
-    /// <c>sheets</c> is the HTML of each sheet that passes <c>dmc sheet</c>'s check on its own, one string each;
-    /// <c>notShown</c> names the sheets that do not. Every text is escaped (<see cref="SheetMarkdown"/>). The stamp is a
+    /// <c>sheets</c> is the HTML of each sheet that can be shown (<see cref="Shows"/>), one string each; <c>partial</c> holds
+    /// the index in it of each that has a finding of <c>dmc sheet</c>'s check, which the page marks with a note (plan 404);
+    /// <c>notShown</c> names the other sheets. Every text is escaped (<see cref="SheetMarkdown"/>). The stamp is a
     /// hash of the rest, so the same party gives the same file.
     /// </summary>
     /// <param name="party">The party, read.</param>
     public static string Data(PartyRead party)
     {
-        var passed = party.Sheets.Where(s => SheetCheck.Run([s]).Findings.Count == 0).ToList();
+        var shownSheets = party.Sheets.Where(Shows).ToList();
+        var partial = shownSheets.Select((s, i) => (Sheet: s, At: (long)i)).Where(x => SheetCheck.Run([x.Sheet]).Findings.Count > 0);
         string asOf = SheetHtml.AsOfLine(party.AsOf);
         var members = new List<object?>();
         foreach (var (name, fields, sheet) in party.Blocks)
@@ -102,7 +104,7 @@ internal static class PartyPage
             }
             if (shown.Count == 0) // a block with none of the template's fields (shared supplies) has nothing to show
                 continue;
-            int index = sheet is null ? -1 : passed.IndexOf(sheet);
+            int index = sheet is null ? -1 : shownSheets.IndexOf(sheet);
             var tiles = index >= 0 ? Tiles(sheet!) : [];
             var names = new List<object?> { SheetMarkdown.Inline(name.Trim()) };
             if (sheet is not null)
@@ -128,13 +130,24 @@ internal static class PartyPage
         {
             ["asOf"] = asOf,
             ["party"] = members,
-            ["sheets"] = passed.Select(s => (object?)SheetHtml.Sections([s], asOf, history: false)).ToList(),
-            ["notShown"] = party.Sheets.Except(passed).Select(s => (object?)SheetMarkdown.Inline(s.Title)).ToList(),
+            ["sheets"] = shownSheets.Select(s => (object?)SheetHtml.Sections([s], asOf, history: false)).ToList(),
+            ["partial"] = partial.Select(x => (object?)x.At).ToList(),
+            ["notShown"] = party.Sheets.Except(shownSheets).Select(s => (object?)SheetMarkdown.Inline(s.Title)).ToList(),
         };
         string body = PyJson.Dumps(payload);
         string stamp = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)))[..16];
         return "dmcParty({\"stamp\": \"" + stamp + "\", " + body[1..] + ");\n";
     }
+
+    /// <summary>
+    /// Whether the page shows a sheet (plan 404): it has a kind, so a layout, and at least one section of its template.
+    /// A finding of the check does not hide it: the layout prints only the places it names, so what is off the template
+    /// never reaches the page, and a field with no value says so.
+    /// </summary>
+    /// <param name="sheet">The sheet.</param>
+    static bool Shows(CharacterSheet sheet) =>
+        sheet.Kind is { } kind && sheet.Sections.Any(s => s.Heading != SheetText.Top
+            && SheetLayouts.SectionsOf(kind).Contains(s.Heading, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>A part of a resource field that reads "LABEL N / M", such as "Second Wind 1 / 1" or "1st 3 / 4 (Shield)"; numbers with letters attached ("5d6 / 8d6") are not counts.</summary>
     static readonly Regex PipPattern = new(@"^(.*?)\s*(?<![\w/])(\d+)\s*/\s*(\d+)(?![\w/])(.*)$", RegexOptions.CultureInvariant);
@@ -211,7 +224,7 @@ internal static class PartyPage
     /// number, otherwise from "AC N", "HP N" and "speed N ft" in its play card's AC, max HP, speed, saves, senses field. A field with no number gives a tile with
     /// <c>value</c> null and the field's text, never a guessed number. Only fields <c>dmc sheet</c> prints are read.
     /// </summary>
-    /// <param name="sheet">A sheet that passed the check.</param>
+    /// <param name="sheet">A sheet the page shows; it may have findings.</param>
     internal static List<object?> Tiles(CharacterSheet sheet)
     {
         static PyDict Tile(string label, string? value, string rest) =>

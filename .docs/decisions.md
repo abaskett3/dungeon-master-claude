@@ -1887,3 +1887,19 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Migration:** 022 (standard 22, check `dated-plan-guidance-current`): the guidance comments only. The next full save dates the plan.
 - **Limits:** Play over many real sessions is untested. No program check sees that a skipped encounter was not replaced; the save's Revise has to. A planned setback can be won away by the player, and nothing replaces it but the next full save.
 - **Source:** Issue #413; `specs/403-dated-arc/plan.md`; the session logs of two of the maintainer's campaigns, private; the maintainer's messages in the project thread, 2026-12-23.
+
+## A layout problem never hides a party member's sheet (issue #415, plan 404)
+
+- **Date:** 2026-12-29
+- **Decision:** Where a record has a fact and a list with one label in one section, `RecordSheet` prints one line, the fact first; an NPC's six scores kept as a fact each print on the template's one line. The map page shows a party member's sheet that has findings of the sheet check, with a note that something may be missing, that nothing is lost from the files, and that DMC can fix it. `dmc records check` prints those findings as `sheet-layout`, at most 12 lines.
+- **Reason:** In play, the page hid the player character's sheet with "the sheet needs fixing first", and nothing had told DMC. In that campaign 21 findings then hid five more sheets. 17 of them were `dmc`'s own print: it wrote a fact and a list as two lines, and its check refused the second.
+- **What it takes back:** plan 394's "a sheet off its template is left off and named". Its aim, that one bad sheet never stops the rest, stays. Only a sheet that follows neither template, or a file with no section of one, is still left off.
+- **Decisions taken:**
+  - A label or section the template does not have stays off the page, though the feedback asked for it to be printed: it may hold a spoiler. The layout prints only the places it names, so this needs no new filter.
+  - The findings are reported at the full save, not at each edit: the player loses little meanwhile, and a refused edit would stop play.
+  - `dmc sheet` still refuses to write a page from a sheet with findings: DMC runs it, reads why, and can fix it there.
+  - "A key is any words" stays in `records-format.md`: a record may hold any key, and the check says where to move one the page has no place for.
+- **Rejected:** only joining the lines (two of the five sheets would stay hidden); accepting unknown labels in the check (nobody would learn that a line never reaches the player); a new step in the full save (more words in a skill for what `dmc records check` gives).
+- **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
+- **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
+- **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.

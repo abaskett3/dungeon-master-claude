@@ -120,6 +120,16 @@ internal static class SheetExport
         return new PartyRead(asOf.Length > 0 ? asOf : null, fields, sheets);
     }
 
+    /// <summary>
+    /// What <c>dmc sheet --check --party</c> finds out of shape in the party's sheets, without its warnings, for the full
+    /// save's <c>dmc records check</c> (plan 404): at most <see cref="Budgets.CheckLines"/> lines.
+    /// </summary>
+    /// <param name="dmcFolder">The DMC folder.</param>
+    /// <param name="campaign">The campaign's folder name under <c>adventures/</c>.</param>
+    /// <exception cref="DmcException">A file cannot be read.</exception>
+    public static List<string> PartyFindings(string dmcFolder, string campaign) =>
+        Capped([.. SheetCheck.Run(Party(dmcFolder, campaign).Sheets).Findings]);
+
     /// <summary>The sections of the campaign's <c>game-state.md</c>, comments removed; none when it is missing.</summary>
     /// <param name="root">The campaign folder.</param>
     /// <exception cref="DmcException">It cannot be read.</exception>

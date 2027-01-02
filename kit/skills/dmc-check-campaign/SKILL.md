@@ -21,7 +21,7 @@ Check each part. For each, propose what you would change, in one line the player
 
 - **The arc.** Do the full save's Revise, Pace and Clocks (step 5) over the whole arc, and fix each `--arc` line. Where play has changed the story, revise the plan to fit play, never steer play back.
 - **The characters.** Compare each party member's level with the PC's and with the Progression and milestone lines (full save step 5). A companion the player asked to level with the PC and who is behind is levelled with `dmc-character-sheet-update`. Anyone named on the Present lines of the last three logs with no sheet, record or row in `records/minor-npcs.json` gets one, from canon and the logs.
-- **The files.** Run `dmc size <campaign> --check` and trim what it names, as the full save's step 7 says. List the loose ends carried for many sessions and ask which to close.
+- **The files.** Run `dmc size <campaign> --check` and trim what it names, as the full save's step 7 says. For each loose end carried for many sessions, say in a plain sentence what it is and where it comes from, and propose an answer.
 
 ## 4. Write on the player's word
 

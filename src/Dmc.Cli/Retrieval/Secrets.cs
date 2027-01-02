@@ -89,7 +89,8 @@ internal static class Secrets
     /// <summary>
     /// Checks an edit of the ledger: the new file reads (<see cref="Parse"/>), and no one has left the <c>knownBy</c> of a
     /// secret, found in the new file by its text, or else at the same place in the list (so rewording a secret in the
-    /// same edit does not hide a dropped name). A name dropped by an edit is more likely a slip than a person forgetting.
+    /// same edit does not hide a dropped name). Whole entries may go (plan 407), but not in an edit that also rewords one:
+    /// which entry was reworded cannot be told then, so a dropped name could hide. A name dropped by an edit is more likely a slip than a person forgetting.
     /// Without the file as it was, or when it did not read, only the new file is checked.
     /// </summary>
     /// <param name="newText">The file after the edit.</param>
@@ -101,10 +102,13 @@ internal static class Secrets
             return bad;
         if (string.IsNullOrEmpty(oldText) || Parse(oldText, out var before) is not null)
             return null;
+        bool fewer = now.Count < before.Count;
+        if (fewer && now.Any(e => before.All(b => !string.Equals(b.Text, e.Text, StringComparison.Ordinal))))
+            return $"{Label}: this edit deletes a secret and rewords or adds another; put the file back first, then delete in one edit, reword or add in a second, with everyone who knew it still in knownBy";
         for (int i = 0; i < before.Count; i++)
         {
             var old = before[i];
-            var same = now.FirstOrDefault(e => string.Equals(e.Text, old.Text, StringComparison.Ordinal)) ?? (i < now.Count ? now[i] : null);
+            var same = now.FirstOrDefault(e => string.Equals(e.Text, old.Text, StringComparison.Ordinal)) ?? (!fewer && i < now.Count ? now[i] : null);
             if (same is null)
                 continue;
             if (old.KnownBy.FirstOrDefault(k => !same.KnownBy.Contains(k, StringComparer.OrdinalIgnoreCase)) is { } gone)

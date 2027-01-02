@@ -52,6 +52,8 @@ public abstract class CombatReminderContract
         Assert.AreEqual(line, Hook(Round + objective));
         Assert.AreEqual(line, Hook(Round + objective.Replace("**:", ":**")), "the colon inside the bold");
         Assert.AreEqual(line, Hook(Round + objective, "/dmc-resume-campaign"));
+        Assert.AreEqual(line, Hook(Round + objective, "/dmc-resume-campaign c"));
+        Assert.AreEqual(OocReminder.Line + "\n" + line, Hook(Round + objective, "I swing at the troll ((is he bloodied?))").ReplaceLineEndings("\n"), "an action with an aside is play");
     }
 
     /// <summary>A combat with no Objective line, or an empty one, asks for it.</summary>
@@ -69,6 +71,8 @@ public abstract class CombatReminderContract
         Assert.AreEqual("", Hook("No combat in progress.\n"));
         Assert.AreEqual("", Hook("<!--\n" + Round + "-->\n\nNo combat in progress.\n"));
         Assert.AreEqual(OocReminder.Line, Hook(Round, "ooc why is he not dead?"), "only the out-of-character line");
+        Assert.AreEqual(OocReminder.Line, Hook(Round, "((why is he\nnot dead?)) "), "a message that is one aside");
+        Assert.AreEqual("", Hook(Round, "/dmc-resume-campaign other"), "a resume of another campaign");
         Assert.AreEqual("", Hook(Round, "/dmc-campaign-full-save"));
     }
 

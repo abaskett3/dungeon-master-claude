@@ -17,13 +17,13 @@ The issue's "Done when" list. In short: while a combat runs, its objective is in
    `dmc-update-game-state/SKILL.md:23` names it: "round number; the objective;".
 2. **`dmc context-check` prints one line while a combat runs**, in a new `ContextCheck/CombatReminder.cs`. A combat runs when the tracker has a Round line outside comments, which `FightCheck.Read` tests with its private `RoundLine`; that one test is shared, not copied. The campaign is the active one (`CanonReminder.ActiveCampaign`), and a closed one prints nothing (`ClosedCampaign.IsClosed`), as in the other parts.
    - With an objective:
-     > Combat objective: <the line's value>. If it is already won or lost, say so and end the combat in this reply: no new enemies, no more orders.
+     > Combat objective: <the line's value>. If it is already won or lost, say so and end the combat in this reply (no new enemies, no more orders), unless that opens a new objective: then write that one on the line.
    - Without one:
      > The Combat tracker has no Objective line: add `- **Objective**: what wins it; what loses it`, and if it is already met, end the combat in this reply.
    - The value is cut at 200 characters. The line counts among the one-line parts that always print within `OutputCapBytes` (`ContextCheckCommand.cs`). Any failure prints nothing, as for every part.
    - It prints in a fresh log too, so that the message that resumes carries it. That the hook's output reaches DMC on a typed `/dmc-resume-campaign` is unverified: the build checks it in a play log, and if it does not, the line comes with the next message.
-   - **Not on a command other than the resume**: a save or a map request is not a turn of the combat.
-   - **Not on an out-of-character message.** `OocReminder.Line` says to change no file until the player agrees, and the two would contradict each other.
+   - **Not on a command other than the resume, or a resume that names another campaign**: a save or a map request is not a turn of the combat.
+   - **Not on a message wholly out of character** (an action with an aside in it still gets it). `OocReminder.Line` says to change no file until the player agrees, and the two would contradict each other.
 3. **`ReadSet.PresentText` leaves the Objective line out** (`ReadSet.cs:409-414`). It reads the tracker to learn who is present, so "save Nib" would otherwise count Nib as there.
 
 ## The simpler way considered

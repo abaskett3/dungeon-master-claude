@@ -1903,3 +1903,20 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
 - **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
 - **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.
+
+## Loose ends and secrets are settled before they reach a sequel (issue #419, plan 407)
+
+- **Date:** 2027-01-02
+- **Decision:**
+  - `dmc-close-campaign` lists the small loose ends in the message that asks to close, each with a proposed answer.
+  - `dmc-new-campaign` § 1c ends by asking when the sequel starts and, after a gap, proposing what became of each carried debt, promise and errand.
+  - `dmc-check-campaign` explains each old loose end and proposes an answer, in place of asking which to close.
+  - The full save deletes finished entries of `story/secrets.json`; the closing save deletes undiscovered ones with no clue seen and no more use, after giving each a line in the DM notes, which the digest keeps.
+  - `Secrets.CheckEdit` accepts an edit that only deletes entries, and refuses one that deletes some and brings a new text: it cannot tell then which entry was reworded, so a dropped name could hide.
+- **Reason:** A closed campaign's small open matters were copied into its sequel as still open though weeks had passed, and came up 30 sessions later as bare labels. Undiscovered secrets were carried through three sequels. Nothing ever removed a finished secret, and the edit check compared a deleted entry with the one after it and refused the edit.
+- **The maintainer's rulings:** the loose ends are part of this change (2027-01-02); the plan approved as posted, its added sentences in the skills included (2027-01-02).
+- **Rejected:** `--start` leaving secrets out (an entry has no outcome, and one would need a migration); asking only at the sequel (the player remembers small things best when the campaign closes).
+- **Limits:** an edit that deletes one entry and adds another, so that the count stays, can still be refused; two edits pass.
+- **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-close-campaign` +668, `dmc-new-campaign` +342, `dmc-campaign-full-save` +210, `dmc-check-campaign` +59, `records-format.md` +35.
+- **Migration:** none. No file changes shape; a campaign in play is cleared at its next full save.
+- **Source:** Issue #419; `specs/407-settle-before-a-sequel/plan.md`; the feedback entries of 2027-01-01, private; the maintainer's approval in the project thread, 2027-01-02.

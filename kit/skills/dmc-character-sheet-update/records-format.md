@@ -107,7 +107,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   full, as records do; someone with no record may be named too.
 - **`source`**: as a row's, or `brief` for the player's brief.
 - **When someone learns it in play**, add them to `knownBy` in the same reply. `dmc` refuses an edit that takes
-  anyone out of it.
+  anyone out of it. Deleting a whole entry is allowed.
 - **A new secret** (one you invent, or a backstory fact the files hold) gets an entry when it is set down.
 
 The hook prints, once a scene, what each person there does not know about the people, places or things in it.

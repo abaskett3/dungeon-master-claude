@@ -74,6 +74,27 @@ public sealed class SecretsTests
         Assert.IsNull(Secrets.CheckEdit(dropped, ""), "a new file");
     }
 
+    /// <summary>
+    /// Whole entries may be deleted, wherever they stand; a person dropped from one that stays is refused, and so is an edit
+    /// that deletes one and rewords another, which could hide a dropped name (plan 407).
+    /// </summary>
+    [TestMethod]
+    public void WholeEntriesMayBeDeletedButNotInAnEditThatRewords()
+    {
+        static string File(params (string Text, string[] KnownBy)[] entries) => System.Text.Json.JsonSerializer.Serialize(new
+        {
+            secrets = entries.Select(e => new { text = e.Text, about = new[] { "Hala" }, knownBy = e.KnownBy, source = "s1.1" }),
+        });
+        (string, string[]) a = ("A", ["Hala"]), b = ("B", ["Hala", "Perrin"]), c = ("C", ["Kibil"]);
+        string all = File(a, b, c);
+        foreach (string left in new[] { File(b, c), File(a, c), File(a, b), File(c), File() })
+            Assert.IsNull(Secrets.CheckEdit(left, all), left);
+        StringAssert.Contains(Secrets.CheckEdit(File(("B", ["Hala"]), c), all), "\"Perrin\" left the knownBy of \"B\"");
+        StringAssert.Contains(Secrets.CheckEdit(File(a, ("B, reworded", ["Hala"]), c), all), "\"Perrin\" left the knownBy of \"B\"");
+        foreach (string mixed in new[] { File(("B, reworded", ["Hala"]), c), File(("B, reworded", ["Hala", "Perrin"]), c) })
+            StringAssert.Contains(Secrets.CheckEdit(mixed, all), "delete in one edit, reword or add in a second", mixed);
+    }
+
     /// <summary>A person in the scene who is not in a secret's knownBy gets its line when someone it is about is there.</summary>
     [TestMethod]
     public void APersonInTheSceneWhoDoesNotKnowASecretAboutSomeoneThereGetsItsLine()

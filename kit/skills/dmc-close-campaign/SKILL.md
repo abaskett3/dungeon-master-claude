@@ -27,16 +27,23 @@ Tell the player, out of character, that closing is permanent: the campaign can n
 only way back to its story is a sequel. If a scene or a combat is still open, name it. Ask once and wait. Only a clear
 yes closes it; anything else closes nothing.
 
+In the same message, unless `story/summary.md` already has § How it ended, list the small loose ends in canon's **Prices,
+debts and promises** and in `story/promises.json` (debts, bets, things borrowed, errands), each in a plain sentence for
+someone who has forgotten it, with how you would settle it, or that it stays open. Write their answers in the closing
+save; if they don't close, write none.
+
 ## 3. The closing save
 
 Follow `dmc-campaign-full-save`, steps 1 to 8, with these differences and no others:
 
 - **Step 4, canon.** Prune and split as usual. Then sweep the
   canon for facts whose reason or means the sessions established, and put the reason and the means on the fact's line.
-  Write each loose end (a debt, a promise, an unanswered question, where someone was left) as a canon line in the
+  Write each loose end still open (a debt, a promise, an unanswered question, where someone was left) as a canon line in the
   character's terms, with its session; promises and debts go under **Prices, debts and promises**, or in `story/promises.json` when they have no end.
 - **Step 5, DM notes.** Gather every secret from `story/dm-notes-archive.md` back into § Secrets of `story/dm-notes.md`,
   and end each secret's line with its outcome: `revealed sN`, `never revealed` or `abandoned`. Move no secret out.
+  First give each entry of `story/secrets.json` that § Secrets lacks a line there, with its outcome. Then delete from that file each secret
+  `never revealed` that the player saw no clue to, unless it concerns someone or something that will matter again.
 - **Step 6, summary.** Replace § Where things stand in `story/summary.md` with § How it ended: how the story ended, in a
   short paragraph; the in-world date; one line per party member with their final level, condition and where they
   are; one line per recurring NPC with where they are; and, only if there is any, what in the campaign folder is not

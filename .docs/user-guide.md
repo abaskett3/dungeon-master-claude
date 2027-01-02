@@ -94,7 +94,9 @@ campaign. Before the first scene, DMC:
    helper only says where each line goes; `dmc` copies the lines word for word from the closing backup;
 3. checks that no line of the earlier campaign was lost (`dmc` compares the digest with the closing backup) and that
    no place or person the story often came back to is missing from the new campaign's own files, and tests it: a helper that has seen only the digest answers questions about 20 facts and 5 people, and DMC compares the
-   answers with the earlier campaign's files. A miss is fixed and tested again with a new draw.
+   answers with the earlier campaign's files. A miss is fixed and tested again with a new draw;
+4. asks when the new campaign starts. If time has passed since the last one ended, it lists the debts, promises and
+   errands that came along, with what probably became of each in between, for you to approve or change.
 
 Only then does the first scene open. The import can take a while on a long campaign; if it is interrupted, ask DMC to
 continue it, and it picks up where it stopped (`import/progress.md`). The earlier campaign is never changed.
@@ -472,7 +474,8 @@ when the main story ends, and once more when the last open thread is resolved; i
 
 1. **DMC checks it can be closed.** A campaign whose files are behind the current rules is brought up to date first.
 2. **DMC asks once.** Closing is permanent: the campaign can never be played or changed again, and the only way back
-   to its story is a sequel. Anything but a clear yes closes nothing.
+   to its story is a sequel. Anything but a clear yes closes nothing. With the question, DMC lists the small loose ends
+   (a debt, a bet, something borrowed), says how it would settle each, and lets you decide which stay open.
 3. **A last full save** that keeps everything a sequel will need: how the story ended and where everyone is, what
    became of every secret (revealed, never revealed or abandoned), and every loose end written down as a fact.
 4. **`dmc` closes it**: it writes one checked closing backup in `exports/backups/<campaign>/` (never removed when

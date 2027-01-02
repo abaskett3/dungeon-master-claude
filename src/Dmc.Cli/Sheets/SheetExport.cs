@@ -38,7 +38,8 @@ internal static class SheetExport
     /// <param name="File">The file name.</param>
     /// <param name="Title">Its <c># </c> title, or the file name without <c>.md</c>.</param>
     /// <param name="Lines">Its lines, comments removed.</param>
-    sealed record SheetFileText(string File, string Title, List<string> Lines)
+    /// <param name="Record">The record that prints it, or null for a Markdown sheet.</param>
+    sealed record SheetFileText(string File, string Title, List<string> Lines, PersonRecord? Record)
     {
         /// <summary>Whether this is a player character's sheet (<c>pc-*.md</c>).</summary>
         public bool Pc => File.StartsWith("pc-", StringComparison.Ordinal);
@@ -197,14 +198,14 @@ internal static class SheetExport
     /// <param name="root">The campaign folder.</param>
     static List<SheetFileText> SheetFiles(string root) =>
         [.. RecordSheet.Sheets(root).Select(s => SheetText.LinesWithoutComments(string.Join("\n", s.Lines)) is var lines
-            ? new SheetFileText(s.File, SheetText.Title(lines) ?? s.Record?.SheetTitle ?? Path.GetFileNameWithoutExtension(s.File), lines) : null!)];
+            ? new SheetFileText(s.File, SheetText.Title(lines) ?? s.Record?.SheetTitle ?? Path.GetFileNameWithoutExtension(s.File), lines, s.Record) : null!)];
 
     /// <summary>
     /// The <c>### </c> blocks under <c>## Party status</c>, in order, with their lines: every one but
     /// "With the party, not in it" (or its name before spec 055) and the template's bracketed placeholder.
     /// </summary>
     /// <param name="state">The sections of <c>game-state.md</c>.</param>
-    static List<(string Name, IReadOnlyList<string> Lines)> PartyBlocks(IReadOnlyList<SheetSection> state) =>
+    internal static List<(string Name, IReadOnlyList<string> Lines)> PartyBlocks(IReadOnlyList<SheetSection> state) =>
         SheetText.Find(state, "Party status") is { } party
             ? [.. party.Subsections.Where(s => s.Heading.Length > 0
                                               && !ReadSet.IsNotInParty(s.Heading)
@@ -234,11 +235,17 @@ internal static class SheetExport
     /// <summary>Whether a name or a block's heading names this sheet: its title or its file name, with or without <c>.md</c>, ignoring case.</summary>
     /// <param name="file">The sheet.</param>
     /// <param name="name">The name.</param>
-    static bool Names(SheetFileText file, string name)
+    static bool Names(SheetFileText file, string name) => Names(file.Title, file.File, name);
+
+    /// <summary>Whether a name or a block's heading names the sheet of this title and file, as <see cref="Names(SheetFileText, string)"/>.</summary>
+    /// <param name="title">The sheet's title.</param>
+    /// <param name="file">Its file name.</param>
+    /// <param name="name">The name.</param>
+    internal static bool Names(string title, string file, string name)
     {
         string n = name.Trim();
-        return file.Title.Equals(n, StringComparison.OrdinalIgnoreCase) || file.File.Equals(n, StringComparison.OrdinalIgnoreCase)
-               || Path.GetFileNameWithoutExtension(file.File).Equals(n, StringComparison.OrdinalIgnoreCase);
+        return title.Equals(n, StringComparison.OrdinalIgnoreCase) || file.Equals(n, StringComparison.OrdinalIgnoreCase)
+               || Path.GetFileNameWithoutExtension(file).Equals(n, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Which sheets an export prints, in order, each once.</summary>
@@ -319,7 +326,7 @@ internal static class SheetExport
             older = [.. SheetText.LinesWithoutComments(ReadText(historyPath)).Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
         else if (history && file.Pc && archives.Value.FirstOrDefault(p => p.File == Path.GetFileName(historyPath)) is { } archived)
             older = [.. archived.Lines.Where(l => !l.StartsWith("# ", StringComparison.Ordinal))];
-        return new CharacterSheet(file.File, file.Title, kind, sections, party, others, older, Limits(records, file.Title));
+        return new CharacterSheet(file.File, file.Title, kind, sections, party, others, older, Limits(records, file.Title)) { Record = file.Record };
     }
 
     /// <summary>

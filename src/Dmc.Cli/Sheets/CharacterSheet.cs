@@ -21,6 +21,9 @@ internal sealed record CharacterSheet(
     IReadOnlyList<SheetField>? Party, IReadOnlyList<string> PartyOthers, IReadOnlyList<string>? HistoryFile,
     IReadOnlyList<string> Limits)
 {
+    /// <summary>The record that prints the sheet, whose <c>combat</c> the map page draws (plan 405); null for a Markdown sheet.</summary>
+    public PersonRecords.PersonRecord? Record { get; init; }
+
     /// <summary>Whether the sheet has a <c>## Play card</c> section.</summary>
     public bool HasCard => SheetText.Find(Sections, SheetLayouts.PlayCard) is not null;
 

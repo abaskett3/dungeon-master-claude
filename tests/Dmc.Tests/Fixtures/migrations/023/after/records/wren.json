@@ -1,0 +1,33 @@
+{
+  "person": "Wren",
+  "pronouns": "she/her",
+  "sheet": "pc-wren.md",
+  "rows": [
+    { "kind": "name", "from": "anyone", "word": "Wren", "source": "setup" },
+    { "kind": "usage", "from": "Mara Quill", "word": "boss", "source": "s1.3" },
+    { "kind": "usage", "from": "Mara Quill", "word": "little fish", "when": "when she is worried", "source": "s1.3" }
+  ],
+  "limits": [],
+  "combat": {
+    "class": "Rogue 5", "ac": 15, "maxHp": 31, "initiative": "+4",
+    "saves": { "DEX": "+7" },
+    "attacks": [
+      { "name": "Ferry hook", "roll": "+7 to hit", "damage": "1d6+4 piercing", "range": "5 ft", "note": "Finesse" }
+    ],
+    "abilities": [
+      { "name": "Sneak Attack", "when": "On a hit", "text": "Once a turn, with advantage or an ally beside the target: 3d6 more." }
+    ]
+  },
+  "facts": [
+    { "key": "Species and background", "value": "halfling, urchin", "source": "setup" },
+    { "key": "DEX", "value": "18", "section": "Abilities", "source": "setup" },
+    { "key": "Stored elsewhere", "value": "at the ferry hut, her fishing nets (Mara's cloak: see her sheet)", "section": "Inventory", "source": "setup" },
+    { "key": "Long-term goals", "value": "a ferry of her own on the Marrow", "section": "Story", "source": "setup" }
+  ],
+  "lists": [
+    { "list": "Features and traits", "text": "AC from studded leather and Dex.", "section": "Features and traits", "source": "setup" },
+    { "list": "Features and traits", "text": "Sneak Attack: 3d6 more, once a turn, with advantage or an ally beside the target.", "section": "Features and traits", "source": "setup" },
+    { "list": "Wardrobe and keepsakes", "text": "none", "section": "Wardrobe and keepsakes", "source": "setup" },
+    { "list": "History", "text": "s1.3: pulled Mara from the sinkhole.", "section": "History", "source": "s1.3" }
+  ]
+}

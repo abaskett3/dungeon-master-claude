@@ -943,7 +943,22 @@ internal static partial class SequelDigest
             if (worded is not null && ContentUnits.Split(worded) is [var unit])
                 units.Add((line, unit, Field("source")));
         }
+        units.AddRange(CombatUnits(text));
         return [.. units.OrderBy(u => u.Line)];
+    }
+
+    /// <summary>
+    /// The units of a record's <c>combat</c> (plan 405): each label it prints, worded as the print words it, on the line its
+    /// key starts on. Its numbers have no source, as its entries have none. None for a file that is no readable record.
+    /// </summary>
+    /// <param name="text">The record's text.</param>
+    static IEnumerable<(int Line, string Unit, string? Source)> CombatUnits(string text)
+    {
+        if (PersonRecords.RecordFiles.Parse("", "", text, out var record) is not null || record!.Combat is null)
+            return [];
+        int line = Math.Max(0, text.Split('\n').ToList().FindIndex(l => l.Contains("\"combat\"", StringComparison.Ordinal))) + 1;
+        return PersonRecords.Combat.Printed(record).Where(l => l.Text != "none")
+            .Select(l => ContentUnits.Split(l.IsFact ? $"**{l.Label}**: {l.Text}" : $"| {l.Text} |")).OfType<List<string>>().Where(u => u.Count == 1).Select(u => (line, u[0], (string?)null));
     }
 
     /// <summary>

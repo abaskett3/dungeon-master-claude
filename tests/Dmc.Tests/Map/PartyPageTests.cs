@@ -1,14 +1,15 @@
 using Dmc.Maps;
+using Dmc.Tests.PersonRecords;
 using Dmc.Tests.Support;
 using static Dmc.Tests.Sheets.SheetFixtures;
 
 namespace Dmc.Tests.Map;
 
 /// <summary>
-/// <c>maps/live-party.js</c>, the map page's party cards, the sheet under them and the Sheets tab (plan 394, issue #395;
-/// plan 396, issue #401), built from the <c>dmc sheet</c> fixture campaign, whose every field that must not be shown holds
-/// a word starting <see cref="Spoiler"/>: what it holds (fields, resources as pips and chips, stat tiles, one sheet per
-/// member), what it never holds, a party with no sheets, a sheet off its template, and when it is built again.
+/// <c>maps/live-party.js</c>, the map page's party cards, the combat sheet under them and the Sheets tab (plans 394, 396 and
+/// 405), built from <see cref="CombatFixtures"/>, whose every text that is not combat holds a word starting
+/// <see cref="Spoiler"/>: what each part holds, the live counts, what the page never holds, a member with no
+/// <c>combat</c>, and when it is built again.
 /// </summary>
 [TestClass]
 public sealed class PartyPageTests
@@ -22,12 +23,13 @@ public sealed class PartyPageTests
     /// <summary>The data file's path.</summary>
     string DataPath => Path.Combine(Campaign, "maps", PartyPage.DataFile);
 
-    /// <summary>Copies the fixture campaign into a new DMC folder.</summary>
+    /// <summary>A new DMC folder with the two members of the fixture.</summary>
     [TestInitialize]
     public void MakeRoot()
     {
         _root = NewDmcFolder();
         Directory.CreateDirectory(Path.Combine(Campaign, "maps"));
+        CombatFixtures.Write(Campaign);
     }
 
     /// <summary>Deletes the DMC folder.</summary>
@@ -35,117 +37,183 @@ public sealed class PartyPageTests
     public void RemoveRoot() => DmcFolders.Delete(_root);
 
     /// <summary>Builds the data file and returns its payload, read back as JSON.</summary>
-    Dmc.Maps.PyDict Build()
+    PyDict Build()
     {
         PartyPage.Write(_root, Name);
         string text = File.ReadAllText(DataPath);
-        Assert.StartsWith("dmcParty({", text);
+        Assert.StartsWith("dmcParty({\"page\": \"" + MapPage.Version + "\"", text);
         Assert.EndsWith(");\n", text);
-        return (Dmc.Maps.PyDict)PyJson.Parse(text["dmcParty(".Length..^3])!;
+        return (PyDict)PyJson.Parse(text["dmcParty(".Length..^3])!;
     }
 
-    /// <summary>The sheets as the payload holds them, one HTML string each.</summary>
-    static List<string> Sheets(Dmc.Maps.PyDict data) => [.. ((List<object?>)data["sheets"]!).Cast<string>()];
+    /// <summary>A list of the payload.</summary>
+    static List<object?> List(object? value) => (List<object?>)value!;
 
     /// <summary>The party's members as the payload holds them.</summary>
-    static List<Dmc.Maps.PyDict> Members(Dmc.Maps.PyDict data) => [.. ((List<object?>)data["party"]!).Cast<Dmc.Maps.PyDict>()];
+    static List<PyDict> Members(PyDict data) => [.. List(data["party"]).Cast<PyDict>()];
+
+    /// <summary>A member's sheet.</summary>
+    static PyDict Sheet(PyDict member) => (PyDict)member["sheet"]!;
+
+    /// <summary>A part of the payload as JSON, to compare it whole.</summary>
+    static string Json(object? value) => PyJson.Dumps(value);
+
+    /// <summary>Writes a record of the campaign.</summary>
+    void Put(string file, string json) => File.WriteAllText(Path.Combine(Campaign, "records", file), json);
 
     [TestMethod]
-    public void EachPartyBlockGivesACardWithTheTemplateFieldsAndItsHp()
+    public void EachMemberHasACardWithTheirHpAndAc()
     {
         var data = Build();
         var members = Members(data);
-        CollectionAssert.AreEqual(new[] { "Ana Reed", "Bram", "Cora" }, members.Select(m => (string)m["name"]!).ToArray());
-        var ana = members[0];
-        CollectionAssert.AreEqual(new object[] { 21L, 24L, 0L }, (List<object?>)ana["hp"]!);
-        var fields = ((List<object?>)ana["fields"]!).Cast<List<object?>>().ToList();
-        Assert.HasCount(11, fields);
-        Assert.AreEqual("Gold", fields[9][0]);
-        Assert.AreEqual("<p>14 gp, 6 sp</p>", fields[9][1]);
+        CollectionAssert.AreEqual(new[] { "Ana Reed", "Bram" }, members.Select(m => (string)m["name"]!).ToArray(), "Shared supplies is no member");
+        Assert.AreEqual("[31, 47, 5]", Json(members[0]["hp"]));
+        Assert.AreEqual(17L, members[0]["ac"]);
+        Assert.AreEqual(47L, members[0]["maxHp"]);
+        Assert.AreEqual("[\"Ana Reed\", \"Ana Reed\", \"pc-ana\"]", Json(members[0]["names"]));
+        CollectionAssert.AreEqual(new object[] { true, false }, members.Select(m => m["pc"]).ToArray());
         Assert.Contains("3 Harvestmoon, late afternoon", (string)data["asOf"]!);
-        var sheets = Sheets(data);
-        Assert.HasCount(3, sheets, "Ana, Bram and Cora, one sheet each");
-        Assert.IsTrue(sheets.All(s => s.Split("<section class=\"sheet\">").Length == 2));
-        Assert.DoesNotContain("exported", string.Concat(sheets), "a live page has no export date");
-        Assert.IsEmpty((List<object?>)data["notShown"]!);
-        Assert.IsEmpty((List<object?>)data["partial"]!);
-        CollectionAssert.AreEqual(new object?[] { 0L, 1L, 2L }, members.Select(m => m["sheet"]).ToArray(), "each card points at its own sheet");
-        Assert.IsTrue(members.All(m => (bool)m["failed"]! == false));
-        CollectionAssert.AreEqual(new object[] { "Ana Reed", "Ana Reed", "pc-ana" }, (List<object?>)ana["names"]!);
-        CollectionAssert.AreEqual(new object[] { true, false, false }, members.Select(m => m["pc"]).ToArray());
     }
 
     [TestMethod]
-    public void NothingASheetLeavesOutReachesThePage()
+    public void TheSheetHoldsEachNumberInItsPlace()
     {
-        Edit(_root, "game-state.md", "- the miller's boy: fine", "- the miller's boy: SPOILER-GUEST");
-        Edit(_root, "game-state.md", "No fight in progress.", "- **Round**: 1\n\n| Init | Combatant | HP |\n|---|---|---|\n| 12 | SPOILER-FOE | 40/40 |");
-        Edit(_root, "game-state.md", "- **Rations**: 6 days", "- **Rations**: 6 days\n- **Note**: SPOILER-NOTE");
-        Build();
-        string text = File.ReadAllText(DataPath);
-        Assert.DoesNotContain(Spoiler, text);
-        Assert.DoesNotContain("miller", text, "With the party, not in it, and the Present line are never read");
+        var ana = Sheet(Members(Build())[0]);
+        Assert.AreEqual(true, ana["written"]);
+        Assert.AreEqual("Cleric 7, Light Domain", ana["class"]);
+        Assert.AreEqual("[[\"Conditions\", \"prone\"]]", Json(ana["state"]), "a field that says nothing is left off");
+        Assert.AreEqual("[[\"AC\", \"17\"], [\"Initiative\", \"-1\"], [\"Speed\", \"30 ft\"], [\"Spell save DC\", \"15\"], [\"Spell attack\", \"+7\"]]", Json(ana["tiles"]));
+        Assert.AreEqual("[[\"STR\", \"+2\", \"+2\", false], [\"DEX\", \"-1\", \"-1\", false], [\"CON\", \"+2\", \"+2\", false], [\"INT\", \"+0\", \"+0\", false], [\"WIS\", \"+4\", \"+7\", true], [\"CHA\", \"+1\", \"+4\", true]]",
+            Json(ana["abilities"]));
+        string facts = Json(ana["facts"]);
+        foreach (string fact in new[] { "<strong>Resists</strong> poison", "<strong>Darkvision</strong> 60 ft", "<strong>AC 18</strong> with Bram within 5 ft", "<strong>Passive Perception</strong> 14" })
+            Assert.Contains(fact, facts);
+        Assert.AreEqual("[\"Sacred Flame\", \"DEX save 15\", \"2d8 radiant\", \"60 ft\", \"Ignores cover\", null]", Json(List(ana["attacks"])[1]));
+        Assert.AreEqual(1, List(ana["items"]).Count);
 
-        // live-data.js (plan 396) is built from the map file alone, so nothing of game-state.md or the sheets reaches it
+        var bram = Sheet(Members(Build())[1]);
+        Assert.AreEqual("[]", Json(bram["state"]), "\"none\" with words after it is still none");
+        Assert.AreEqual("[\"Initiative\", \"\u2013\"]", Json(List(bram["tiles"])[1]).Replace("\\u2013", "\u2013"), "a number nobody wrote is a dash, never a guess");
+        Assert.Contains("<strong>Critical hit</strong> 19 or 20", Json(bram["facts"]), "a third stat joins the line");
+    }
+
+    [TestMethod]
+    public void TheCountsAreGameStatesOwn()
+    {
+        var ana = Sheet(Members(Build())[0]);
+        Assert.AreEqual("[1, 1]", Json(List(List(ana["attacks"])[2])[5]), "ready");
+        CollectionAssert.AreEqual(new[] { "\"At will\"", "[3, 4]", "[0, 3]", "[0, 1]" }, List(ana["spells"]).Select(s => Json(List(s)[1])).ToArray(), "cantrips, slots, spent; out-of-combat spells are left off");
+        var sections = List(ana["sections"]).Cast<PyDict>().ToList();
+        CollectionAssert.AreEqual(new[] { "Action", "Reaction" }, sections.Select(s => (string)s["title"]!).ToArray());
+        Assert.AreEqual("[\"Channel Divinity\", [1, 2], [[\"Divine Spark\", \"30 ft: heal 1d8+4.\"], [\"Turn Undead\", \"30 ft: WIS save 15 or frightened.\"]]]", Json(List(sections[0]["blocks"])[0]), "one resource at one time is one block");
+        Assert.AreEqual("[[\"Lay of the Land\", [2, 2]]]", Json(ana["others"]), "a resource nothing spends still shows");
+
+        var dice = (PyDict)List(Sheet(Members(Build())[1])["sections"])[0]!;
+        Assert.AreEqual("Superiority dice (d8)", dice["title"], "one resource at several times is a section of its own");
+        Assert.AreEqual("[4, 5]", Json(dice["count"]));
+        CollectionAssert.AreEqual(new[] { "Parry", "Precision Attack" }, List(dice["rows"]).Select(r => (string)List(r)[0]!).ToArray(), "in the order of their times");
+
+        Edit(_root, "game-state.md", "Channel Divinity 1 / 2", "Channel Divinity 0 / 2");
+        Assert.Contains("[\"Channel Divinity\", [0, 2]", Json(Sheet(Members(Build())[0])["sections"]), "the page follows the file");
+    }
+
+    [TestMethod]
+    public void NothingThatIsNotCombatReachesThePage()
+    {
+        string state = PathOf(_root, "game-state.md");
+        File.AppendAllText(state, "\n### With the party, not in it\n\n- the miller's boy: SPOILER-GUEST\n\n## Combat tracker\n\n| Init | Combatant | HP |\n|---|---|---|\n| 12 | SPOILER-FOE | 40/40 |\n");
+        Build();
+        Assert.DoesNotContain(Spoiler, File.ReadAllText(DataPath));
+
+        // live-data.js (plan 396) is built from the map file alone, so nothing of game-state.md or the records reaches it
         string map = Path.Combine(Campaign, "maps", MapRedraw.LiveFile);
         File.WriteAllText(map, "{\"title\": \"Yard\", \"grid\": [\"....\", \"....\"], \"tokens\": [{\"id\": \"@\", \"name\": \"Ana\", \"kind\": \"pc\", \"at\": \"A1\"}]}");
         MapRedraw.Draw(map, png: false);
         Assert.DoesNotContain(Spoiler, File.ReadAllText(Path.Combine(Campaign, "maps", MapRedraw.DataFile)));
     }
 
+    /// <summary>A record with no readable <c>combat</c>, or no record at all: the card, the state and the counts still show, and the gap says what to do.</summary>
     [TestMethod]
-    public void APartyWithNoSheetsStillHasItsCards()
+    public void AMemberWithNoCombatKeepsTheirCardAndIsAGap()
     {
-        Directory.Delete(Path.Combine(Campaign, "character-sheets"), recursive: true);
-        Directory.Delete(Path.Combine(Campaign, "records"), recursive: true);
-        var data = Build();
-        Assert.HasCount(3, Members(data), "Shared supplies has no field of the template, so no card");
-        Assert.IsEmpty(Sheets(data));
-        Assert.IsTrue(Members(data).All(m => m["sheet"] is null && (bool)m["failed"]! == false && ((List<object?>)m["tiles"]!).Count == 0 && m["ac"] is null));
+        Put("bram.json", CombatFixtures.Bram(combat: null));
+        File.WriteAllText(Path.Combine(Campaign, ".standard"), "23\n");
+        var bram = Members(Build())[1];
+        Assert.IsNull(bram["ac"]);
+        Assert.AreEqual(false, Sheet(bram)["written"]);
+        Assert.AreEqual("[[\"superiority dice (d8)\", [4, 5]], [\"Second Wind\", [2, 3]]]", Json(Sheet(bram)["others"]));
+        Assert.AreEqual("Bram: records/bram.json has no combat", PartyPage.Gaps(_root, Name).Single());
+
+        Put("bram.json", CombatFixtures.Bram("{ \"maxHp\": 68 }"));
+        Assert.StartsWith("Bram: records/bram.json combat: no \"ac\"", PartyPage.Gaps(_root, Name).Single());
+        File.Delete(PathOf(_root, "records/bram.json"));
+        Assert.AreEqual("Bram: no one sheet has this name as its title", PartyPage.Gaps(_root, Name).Single());
+        Assert.HasCount(2, Members(Build()));
+
+        File.WriteAllText(Path.Combine(Campaign, ".standard"), "22\n");
+        Assert.IsEmpty(PartyPage.Gaps(_root, Name), "a campaign that has not been migrated has no gaps to report");
+    }
+
+    /// <summary>A shared block with gold on it is no member: no card, and nothing for the hook to report (code review of plan 405).</summary>
+    [TestMethod]
+    public void ASharedBlockWithGoldIsNoMember()
+    {
+        Edit(_root, "game-state.md", "- **Rations**: 6 days", "- **Gold**: 120 gp\n- **Consumables**: rope");
+        File.WriteAllText(Path.Combine(Campaign, ".standard"), "23\n");
+        Assert.HasCount(2, Members(Build()));
+        Assert.IsEmpty(PartyPage.Gaps(_root, Name));
+    }
+
+    /// <summary>Two abilities of one name that spend nothing each stand alone, and never stop the page (code review of plan 405).</summary>
+    [TestMethod]
+    public void TwoAbilitiesOfOneNameStandAlone()
+    {
+        const string twice = "{ \"name\": \"Polearm Master\", \"when\": \"Reaction\", \"text\": \"One.\" }, { \"name\": \"Polearm Master\", \"when\": \"Reaction\", \"text\": \"Two.\" }, { \"name\": \"Polearm Master\", \"when\": \"Action\", \"text\": \"Three.\" }";
+        Put("bram.json", CombatFixtures.Bram("{ \"ac\": 19, \"maxHp\": 68, \"abilities\": [" + twice + "] }"));
+        var sections = List(Sheet(Members(Build())[1])["sections"]).Cast<PyDict>().ToList();
+        CollectionAssert.AreEqual(new[] { 1, 2 }, sections.Select(s => List(s["blocks"]).Count).ToArray());
     }
 
     [TestMethod]
-    public void ASheetWithALayoutProblemIsShownAndMarked()
+    [DataRow("Action Surge ready", 1L)]
+    [DataRow("Action Surge not used", 1L)]
+    [DataRow("Action Surge not yet spent", 1L)]
+    [DataRow("Action Surge used", 0L)]
+    [DataRow("Action Surge not ready", 0L)]
+    [DataRow("Action Surge not yet ready (dawn)", 0L)]
+    public void AWordForACountMeansWhatItSays(string part, long left)
     {
-        // Plan 404: a blank field, a label and a section the template does not have. Nothing of the last two is on the page.
-        Edit(_root, "character-sheets/pc-ana.md", "- **Speed**: 30 ft", "- **Speed**:\n- **Growth**: SPOILER-LABEL");
-        File.AppendAllText(Path.Combine(Campaign, "character-sheets", "pc-ana.md"), "\n## Secrets\n\n- SPOILER-SECTION\n");
-        var data = Build();
-        Assert.HasCount(3, Sheets(data));
-        CollectionAssert.AreEqual(new object[] { 0L }, (List<object?>)data["partial"]!, "Ana's sheet alone is marked");
-        Assert.IsEmpty((List<object?>)data["notShown"]!);
-        var ana = Members(data)[0];
-        Assert.AreEqual(0L, ana["sheet"]);
-        Assert.AreEqual(false, ana["failed"]);
-        var tiles = ((List<object?>)ana["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => (string)t["label"]!).ToList();
-        CollectionAssert.Contains(tiles, "AC");
-        CollectionAssert.DoesNotContain(tiles, "Speed", "a blank field gives no tile");
-        Assert.DoesNotContain(Spoiler, File.ReadAllText(DataPath));
+        var resource = Resource.Parse(Resource.Class, part).Single();
+        Assert.AreEqual("Action Surge", resource.Name);
+        Assert.AreEqual(left, resource.Left);
+        Assert.AreEqual(1L, resource.Max);
     }
 
     [TestMethod]
-    public void AFileThatIsNoSheetIsNamedNotShown()
+    public void ALevelWithNoOrdinalFindsItsSlotsByName()
     {
-        File.WriteAllText(Path.Combine(Campaign, "character-sheets", "pc-ana.md"), "# Ana Reed\n\nnot a sheet at all\n");
-        File.WriteAllText(Path.Combine(Campaign, "character-sheets", "npc-bram.md"), "# Bram\n\n## Notes\n\n- follows no template\n");
-        var data = Build();
-        CollectionAssert.AreEqual(new object[] { "Ana Reed", "Bram" }, (List<object?>)data["notShown"]!);
-        Assert.HasCount(1, Sheets(data), "Cora");
-        Assert.IsEmpty((List<object?>)data["partial"]!);
-        var members = Members(data);
-        Assert.HasCount(3, members, "Ana's and Bram's cards still show");
-        Assert.IsTrue(members.Take(2).All(m => m["sheet"] is null && (bool)m["failed"]! && ((List<object?>)m["tiles"]!).Count == 0));
-        Assert.AreEqual(0L, members[2]["sheet"]);
+        Edit(_root, "game-state.md", "1st 3 / 4, 2nd 0 / 3", "Level 1 3 / 4; Level 2 0 / 3");
+        Put("ana-reed.json", CombatFixtures.Ana().Replace("\"level\": \"1st\"", "\"level\": \"Level 1\"", StringComparison.Ordinal).Replace("\"level\": \"2nd\"", "\"level\": \"Level 2\"", StringComparison.Ordinal));
+        var ana = Sheet(Members(Build())[0]);
+        CollectionAssert.AreEqual(new[] { "[3, 4]", "[0, 3]" }, List(ana["spells"]).Skip(1).Take(2).Select(s => Json(List(s)[1])).ToArray());
     }
 
     [TestMethod]
-    public void ItIsBuiltAgainOnlyWhenAPartyFileChanged()
+    public void AUseThatNamesNoResourceIsAFinding()
+    {
+        File.WriteAllText(Path.Combine(Campaign, ".standard"), "23\n");
+        Assert.IsEmpty(PartyPage.Findings(_root, Name));
+        Edit(_root, "game-state.md", "Second Wind 2 / 3", "Wind 2 / 3");
+        Assert.AreEqual("uses-nothing: records/bram.json combat uses \"Second Wind\", which is not in Bram's Class resources or Spell slots left: give both the same name", PartyPage.Findings(_root, Name).Single());
+    }
+
+    [TestMethod]
+    public void ItIsBuiltAgainOnlyWhenAPartyFileOrThePageChanged()
     {
         Assert.IsTrue(PartyPage.Stale(Campaign), "no file yet");
         Build();
         Assert.IsFalse(PartyPage.Stale(Campaign));
-
-        foreach (string file in new[] { "game-state.md", "character-sheets/npc-bram.md", "records/bram.json" })
+        foreach (string file in new[] { "game-state.md", "records/bram.json" })
         {
             File.SetLastWriteTimeUtc(DataPath, DateTime.UtcNow.AddSeconds(-10));
             File.SetLastWriteTimeUtc(PathOf(_root, file), DateTime.UtcNow);
@@ -153,6 +221,8 @@ public sealed class PartyPageTests
             Build();
             Assert.IsFalse(PartyPage.Stale(Campaign), file + ", built again");
         }
+        File.WriteAllText(DataPath, File.ReadAllText(DataPath).Replace(MapPage.Version, "older", StringComparison.Ordinal));
+        Assert.IsTrue(PartyPage.Stale(Campaign), "built for another version of the page");
     }
 
     [TestMethod]
@@ -160,81 +230,25 @@ public sealed class PartyPageTests
     {
         Build();
         byte[] before = File.ReadAllBytes(DataPath);
-        Edit(_root, "game-state.md", "- **Conditions** (weather, light): rain", "- **Conditions** (weather, light): clear");
+        Edit(_root, "game-state.md", "SPOILER-GOLD", "9 gp");
         Build();
-        CollectionAssert.AreEqual(before, File.ReadAllBytes(DataPath), "the Scene's weather is not on the page");
-        Edit(_root, "game-state.md", "- **HP**: 21 / 24 (temp 0)", "- **HP**: 5 / 24 (temp 3)");
-        var data = Build();
-        CollectionAssert.AreNotEqual(before, File.ReadAllBytes(DataPath));
-        CollectionAssert.AreEqual(new object[] { 5L, 24L, 3L }, (List<object?>)Members(data)[0]["hp"]!);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(DataPath), "gold is not on the page");
+        Edit(_root, "game-state.md", "31 / 47 (temp 5)", "5 / 47");
+        Assert.AreEqual("[5, 47, 0]", Json(Members(Build())[0]["hp"]));
     }
-
-    /// <summary>The parts of a resource field of a member (plan 396): each part's text, and its pips left and max, or nulls for a chip.</summary>
-    static List<(string Text, object? Left, object? Max)> Parts(Dmc.Maps.PyDict member, string field) =>
-        [.. ((List<object?>)member["parts"]!).Cast<Dmc.Maps.PyDict>().Where(p => (string)p["field"]! == field)
-            .SelectMany(p => ((List<object?>)p["items"]!).Cast<Dmc.Maps.PyDict>()).Select(i => ((string)i["text"]!, i["left"], i["max"]))];
 
     [TestMethod]
     public void ResourcesAreCutIntoPipsAndChipsWithNothingLost()
     {
-        Edit(_root, "game-state.md", "- **Spell slots left**: 1st 1 / 2", "- **Spell slots left**: 1st 1 / 2, 2nd 0 / 1 (Shield, Misty Step); 9th 1 / 20");
-        Edit(_root, "game-state.md", "- **Class resources**: none", "- **Class resources**: Second Wind 3 / 3; Action Surge 1 / 1, Cold Breath ready; Hit Dice 5d6 / 8d6");
+        Edit(_root, "game-state.md", "1st 3 / 4, 2nd 0 / 3", "1st 1 / 2, 2nd 0 / 1 (Shield, Misty Step); 9th 1 / 20");
+        Edit(_root, "game-state.md", "superiority dice (d8) 4 / 5; Second Wind 2 / 3", "Second Wind 3 / 3; Action Surge 1 / 1, Cold Breath not ready; Hit Dice 5d6 / 8d6");
         var members = Members(Build());
-        var ana = members[0];
+        List<(string, object?, object?)> Parts(PyDict member, string field) =>
+            [.. List(member["parts"]).Cast<PyDict>().Where(p => (string)p["field"]! == field).SelectMany(p => List(p["items"]).Cast<PyDict>()).Select(i => ((string)i["text"]!, i["left"], i["max"]))];
         CollectionAssert.AreEqual(new (string, object?, object?)[] { ("1st", 1L, 2L), ("2nd (Shield, Misty Step)", 0L, 1L), ("9th 1 / 20", null, null) },
-            Parts(ana, "Spell slots left"), "a bracket keeps its commas; more than 12 is a chip");
-        CollectionAssert.AreEqual(new (string, object?, object?)[]
-            {
-                ("Second Wind", 3L, 3L), ("Action Surge", 1L, 1L), ("Cold Breath ready", null, null), ("Hit Dice 5d6 / 8d6", null, null),
-            }, Parts(ana, "Class resources"), "dice are not a count");
-        Assert.IsEmpty(Parts(members[1], "Spell slots left"), "\"none\" has no parts; the field still shows as text");
-        Assert.IsTrue(((List<object?>)members[1]["fields"]!).Cast<List<object?>>().Any(f => (string)f[0]! == "Spell slots left"));
-    }
-
-    [TestMethod]
-    public void TheTilesComeFromTheSheetsOwnFieldsOrThePlayCard()
-    {
-        var members = Members(Build());
-        static List<(string, object?, string)> Tiles(Dmc.Maps.PyDict m) =>
-            [.. ((List<object?>)m["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => ((string)t["label"]!, t["value"], (string)t["rest"]!))];
-        CollectionAssert.AreEqual(new (string, object?, string)[]
-        {
-            ("AC", "16", "(chain mail)"), ("Max HP", "24", ""), ("Speed", "30", "ft"), ("Initiative", "+2", ""), ("Passive Perception", "13", ""),
-        }, Tiles(members[0]), "a PC's own fields, the first number of each");
-        Assert.AreEqual("16", members[0]["ac"]);
-        CollectionAssert.AreEqual(new (string, object?, string)[] { ("AC", "14", ""), ("Max HP", "30", ""), ("Speed", "25 ft", "") },
-            Tiles(members[1]), "a companion's play card");
-        Assert.AreEqual("14", members[1]["ac"]);
-    }
-
-    [TestMethod]
-    public void ACompanionsStatBlockGivesItsTilesBeforeThePlayCard()
-    {
-        Edit(_root, "character-sheets/npc-bram.md", "- **Based on**: veteran", "- **Based on**: veteran\n- **AC**: 17 (plate)\n- **Max HP**: 52\n- **Speed**: on the play card");
-        var tiles = ((List<object?>)Members(Build())[1]["tiles"]!).Cast<Dmc.Maps.PyDict>().Select(t => ((string)t["label"]!, t["value"])).ToList();
-        CollectionAssert.AreEqual(new (string, object?)[] { ("AC", "17"), ("Max HP", "52") }, tiles,
-            "a stat block field that only points at the play card gives no tile");
-    }
-
-    [TestMethod]
-    public void APlayCardWithNoNumberToReadGivesOneTileOfItsText()
-    {
-        Edit(_root, "character-sheets/npc-bram.md", "AC 14, HP 30, speed 25 ft, Con +4, darkvision 60 ft", "tough as a door, quick on his feet");
-        var bram = Members(Build())[1];
-        var tile = ((List<object?>)bram["tiles"]!).Cast<Dmc.Maps.PyDict>().Single();
-        Assert.IsNull(tile["value"], "never a guessed number");
-        Assert.AreEqual("tough as a door, quick on his feet", tile["rest"]);
-        Assert.IsNull(bram["ac"]);
-    }
-
-    [TestMethod]
-    public void AFieldsSubItemsAreKeptApartFromItsValue()
-    {
-        Edit(_root, "game-state.md", "- **Gold**: 14 gp, 6 sp", "- **Gold**: 14 gp, 6 sp\n  - s3: paid the ferry 2 sp");
-        var fields = ((List<object?>)Members(Build())[0]["fields"]!).Cast<List<object?>>().ToList();
-        var gold = fields.Single(f => (string)f[0]! == "Gold");
-        Assert.AreEqual("<p>14 gp, 6 sp</p>", gold[1]);
-        Assert.Contains("paid the ferry 2 sp", (string)gold[2]!);
-        Assert.AreEqual("", fields.Single(f => (string)f[0]! == "HP")[2]);
+            Parts(members[0], "Spell slots left"), "a bracket keeps its commas; more than 12 is a chip");
+        CollectionAssert.AreEqual(new (string, object?, object?)[] { ("Second Wind", 3L, 3L), ("Action Surge", 1L, 1L), ("Cold Breath", 0L, 1L), ("Hit Dice 5d6 / 8d6", null, null) },
+            Parts(members[1], "Class resources"), "dice are not a count");
+        Assert.IsEmpty(Parts(members[1], "Spell slots left"), "\"none\" has no parts");
     }
 }

@@ -14,7 +14,7 @@ internal static partial class RecordFiles
     public const string Folder = "records";
 
     /// <summary>The keys a record may have.</summary>
-    static readonly string[] RecordKeys = ["person", "of", "sheet", "title", "pronouns", "rows", "limits", "facts", "lists"];
+    static readonly string[] RecordKeys = ["person", "of", "sheet", "title", "pronouns", "rows", "limits", "combat", "facts", "lists"];
 
     /// <summary>The keys a fact may have (spec 036).</summary>
     static readonly string[] FactKeys = ["key", "value", "section", "card", "source"];
@@ -142,7 +142,7 @@ internal static partial class RecordFiles
                 return $"{label}: must be a JSON object";
             if (String(root, "person") is not { } person || person.Trim().Length == 0)
                 return $"{label}: \"person\" must name the person";
-            var problems = UnknownKeys(root, RecordKeys, "a record has person, of, sheet, title, pronouns, rows, limits, facts, lists");
+            var problems = UnknownKeys(root, RecordKeys, "a record has person, of, sheet, title, pronouns, rows, limits, combat, facts, lists");
             if (root.TryGetProperty("of", out var of) && of.ValueKind != JsonValueKind.String)
                 problems.Add("\"of\" must be a campaign's folder name");
             if (root.TryGetProperty("sheet", out var sheet) && sheet.ValueKind != JsonValueKind.String)
@@ -174,6 +174,7 @@ internal static partial class RecordFiles
                 Sheet = String(root, "sheet"),
                 Title = String(root, "title"),
                 Pronouns = String(root, "pronouns"),
+                Combat = root.TryGetProperty("combat", out var combat) ? Combat.Read(combat) : null,
                 Facts = facts,
                 Lists = entries,
             };

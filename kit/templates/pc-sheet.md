@@ -8,7 +8,7 @@
 
 ## Play card
 
-<!-- An ally's or companion's only; leave it out for anyone else. It holds what a scene and a combat need, within the budget `dmc size` checks, and it is the only copy of each number on it. -->
+<!-- An ally's or companion's only; leave it out for anyone else. It holds what a scene and a combat need, within the budget `dmc size` checks, and it is the only copy of each number on it. A party member's numbers, attacks, limited abilities and items come from `combat` in their record, which prints here. -->
 
 - **Who**:
 - **Looks** (worn now):

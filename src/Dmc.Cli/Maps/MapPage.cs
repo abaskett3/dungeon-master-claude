@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Dmc.Maps;
@@ -6,19 +7,28 @@ namespace Dmc.Maps;
 /// The two files the player's browser tab is made of: <c>live.html</c>, the same every time, and
 /// <c>live-data.js</c>, the current picture and what the page lists beside it. The page is a static file opened from
 /// disk; it reloads the data file every 2 seconds, because a page opened from disk cannot fetch files. The page crops
-/// the picture to its grid and shows the key, the creatures, the party's cards and the selected member's sheet around it
-/// (plan 396); once <see cref="PartyPage.DataFile"/> loads, a tab bar adds the Sheets tab, the map staying the first.
+/// the picture to its grid and shows the key, the creatures, the party's cards and the selected member's combat sheet around it
+/// (plans 396 and 405); once <see cref="PartyPage.DataFile"/> loads, a tab bar adds the Sheets tab, the map staying the first.
 /// </summary>
 public static class MapPage
 {
-    /// <summary>The page. It never changes, so a tab left open keeps working across runs.</summary>
-    public static string Html { get; } = Shell
+    /// <summary>The page with its colours and font, its version still to be written in.</summary>
+    static readonly string Unversioned = Shell
         .Replace("\r\n", "\n") // a checkout with CRLF line endings makes the literal below CRLF too
         .Replace("@BG@", SvgDrawing.PageBg).Replace("@INK@", SvgDrawing.Ink)
         .Replace("@MUTED@", SvgDrawing.Muted).Replace("@FONT@", SvgDrawing.Font);
 
     /// <summary>
-    /// The data file: one <c>dmcMap({...});</c> call with the stamp, the clock time, the title, the picture and, under
+    /// The page's version, a hash of its text. Both data files carry it, and a page that loads one of another version
+    /// reloads itself, once a version, so a tab left open gets the page an update of <c>dmc</c> brought (plan 405).
+    /// </summary>
+    public static string Version { get; } = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Unversioned)))[..12];
+
+    /// <summary>The page, the same on every run of one version of <c>dmc</c>, so a tab left open keeps working across runs.</summary>
+    public static string Html { get; } = Unversioned.Replace("@VERSION@", Version);
+
+    /// <summary>
+    /// The data file: one <c>dmcMap({...});</c> call with the stamp, the page's version (<see cref="Version"/>), the clock time, the title, the picture and, under
     /// <c>map</c>, what the page lists beside the picture (plan 396): <c>notes</c>, <c>edges</c> (the captions drawn, by
     /// side), <c>scale</c>, <c>north</c> (the compass's turn in degrees, or null), <c>tokens</c> (each creature's
     /// <c>id</c>, <c>name</c>, <c>kind</c>, <c>color</c>, <c>cell</c>, <c>line</c>, the text after its name in the panel,
@@ -39,6 +49,7 @@ public static class MapPage
         var payload = new PyDict
         {
             ["stamp"] = stamp,
+            ["page"] = Version,
             ["time"] = now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
             ["title"] = model.Title,
             ["svg"] = svg,
@@ -94,12 +105,12 @@ public static class MapPage
         File.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(text));
 
     /// <summary>
-    /// The page before <see cref="Html"/> fills in its colours and font: the <c>@BG@</c>, <c>@INK@</c>, <c>@MUTED@</c> and
+    /// The page before <see cref="Html"/> fills in its colours, font and version: the <c>@BG@</c>, <c>@INK@</c>, <c>@MUTED@</c> and
     /// <c>@FONT@</c> markers stand for the values in <see cref="SvgDrawing"/>. Its layout (plan 396): the scene's title and
     /// notes; three columns, the key, the picture cropped to its grid (<c>data-grid</c>) with the edge captions, scale and
     /// compass around it, and the creatures with a detail card; under them the party's cards in a strip that scrolls
-    /// sideways, and the selected member's sheet. Clicking a creature on the map, its row or a card selects it in all three.
-    /// The Sheets tab shows every sheet. The strip, the sheet and the tabs show once <see cref="PartyPage.DataFile"/>
+    /// sideways, and the selected member's combat sheet (plan 405). Clicking a creature on the map, its row or a card selects it in all three.
+    /// The Sheets tab shows every member's, drawn by the same function. The strip, the sheet and the tabs show once <see cref="PartyPage.DataFile"/>
     /// loads; a <c>live-data.js</c> without a <c>map</c> entry (from an older <c>dmc</c>) shows the whole picture alone.
     /// </summary>
     const string Shell = """
@@ -201,7 +212,7 @@ public static class MapPage
   .bar .hp.low { background: #d39b2a; }
   .bar .hp.crit { background: #d0473f; }
   .bar .temp { background: #6fb1e0; }
-  .ac { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
+  .ac { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
   .tempchip { font-size: 11px; font-weight: 600; color: #9fd0f2; background: rgba(111, 177, 224, 0.14); border-radius: 5px; padding: 1px 6px; }
   /* The party strip */
   #party { display: none; margin-top: 18px; }
@@ -226,39 +237,75 @@ public static class MapPage
   .pcard dt { color: @MUTED@; }
   .pcard dd { margin: 0; overflow-wrap: anywhere; }
   .pcard dd p, .pcard dd ul { margin: 0; }
-  .pcard details { position: relative; z-index: 2; margin-top: 8px; font-size: 12px; }
-  .pcard summary { cursor: pointer; color: #9fd0f2; }
-  .pcard details h4 { margin: 6px 0 2px; font-size: 12px; color: @MUTED@; }
-  .pcard details ul { margin: 0; padding-left: 16px; }
-  .pcard details p { margin: 0; }
-  /* The sheet under the strip, and the Sheets tab */
+  /* The combat sheet, under the strip and on the Sheets tab. It sizes itself by its own width, not the window's. */
   #sheet { margin-top: 14px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 0 0 12px; max-width: 1100px; }
-  .tile { padding: 10px 12px; text-align: center; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08); }
-  .tile .tl { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: @MUTED@; }
-  .tile b { display: block; font-size: 22px; margin: 2px 0; }
-  .tile small { display: block; font-size: 11px; line-height: 1.35; }
-  .tile p { margin: 4px 0 0; font-size: 12px; text-align: left; }
-  .sheets .sheet { max-width: 1100px; }
   #sheets .sheet { display: none; }
   #sheets .sheet.on { display: block; }
-  .sheets header h1 { margin: 0; font-size: 22px; font-weight: 600; }
-  .sheets .kind, .sheets .asof { margin: 2px 0; color: @MUTED@; font-size: 12px; }
-  .sheets .folded { margin: 8px 0 0; color: @MUTED@; font-size: 12px; }
-  .sheets .panel { margin-top: 16px; }
-  .sheets h2 { font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.08em; color: @MUTED@; }
-  .sheets .boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-  .sheets .box { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px;
-                 padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
-  .sheets .box.wide { grid-column: 1 / -1; }
-  .sheets h3 { margin: 0 0 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: @MUTED@; }
-  .sheets h4 { margin: 6px 0 2px; font-size: 13px; }
-  .sheets .v p { margin: 0 0 3px; }
-  .sheets .v ul { margin: 0; padding-left: 16px; }
-  .sheets table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  .sheets th, .sheets td { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 2px 6px; text-align: left; vertical-align: top; }
-  .sheets th { font-size: 10px; text-transform: uppercase; color: @MUTED@; }
-  .sheets .ab { color: @MUTED@; font-size: 11px; }
+  .sheet { container-type: inline-size; max-width: 1200px; box-sizing: border-box; padding: 22px 26px; border-radius: 14px; background: #1d2126;
+           color: #f1f4f7; font: 16px/1.45 "Segoe UI", Inter, "Noto Sans", sans-serif; overflow-wrap: anywhere; }
+  .sheet header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  .sheet h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+  .sheet header span { color: #b3bdc7; font-size: 17px; }
+  .sheet .state { margin: 10px 0 0; padding: 8px 14px; border-radius: 10px; background: rgba(211, 155, 42, 0.16); color: #ffe2a8; }
+  .sheet .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+  .sheet .top > div { background: #2a3037; border-radius: 10px; padding: 10px 14px; }
+  .sheet .top .hpbox { grid-column: span 2; }
+  .sheet .top span.tl, .sheet .abil span { display: block; font-size: 13px; color: #b3bdc7; font-weight: 600; }
+  .sheet .top b { font-size: 24px; line-height: 1.25; }
+  .sheet .top b.long { font-size: 17px; }
+  .sheet .top .tempchip { font-size: 14px; margin-left: 8px; }
+  .sheet .top .bar { height: 10px; border-radius: 5px; margin: 6px 0 0; }
+  .sheet .abil { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .sheet .abil div { border: 1px solid #3a424b; border-radius: 10px; padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
+  .sheet .abil b { font-size: 20px; }
+  .sheet .abil small { margin-left: auto; font-size: 15px; color: #b3bdc7; white-space: nowrap; }
+  .sheet .abil .better { border-color: #6fb1e0; }
+  .sheet .abil .better small { color: #9fd0f2; font-weight: 700; }
+  .sheet .facts { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 0; color: #d5dce3; }
+  .sheet .facts li:not(:last-child)::after { content: "·"; margin: 0 10px; color: #77818b; }
+  .sheet .facts strong { color: #fff; }
+  .sheet h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 19px; margin: 22px 0 6px; color: #9fd0f2;
+              border-bottom: 2px solid #3a424b; padding-bottom: 4px; }
+  .sheet table { border-collapse: collapse; width: 100%; }
+  .sheet td, .sheet th { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid #31383f; vertical-align: top; }
+  .sheet th { font-size: 13px; color: #b3bdc7; padding: 4px 14px 4px 0; }
+  .sheet tr:last-child td { border-bottom: 0; }
+  .sheet td:last-child, .sheet th:last-child { padding-right: 0; }
+  .sheet .n { font-weight: 700; }
+  .sheet .n .pips { margin-left: 8px; }
+  .sheet .r, .sheet .d { font-weight: 700; }
+  .sheet .r { color: #ffd479; }
+  .sheet .t { color: #c6ced6; }
+  .sheet .spells .n, .sheet .rows .n, .sheet .rows .r { white-space: nowrap; }
+  .sheet .spells .c { white-space: nowrap; }
+  .sheet .spells .c .pips { flex-wrap: nowrap; }
+  .sheet .spells td:last-child, .sheet .rows td:last-child { width: 80%; }
+  .sheet .rows td:last-child { width: 62%; }
+  .sheet .cols { columns: 2; column-gap: 36px; }
+  .sheet .cols section { break-inside: avoid; overflow: hidden; }
+  .sheet .ab { margin: 10px 0 14px; }
+  .sheet .ab .h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 17px; }
+  .sheet .ab p { margin: 2px 0 0; color: #d5dce3; }
+  .sheet .ab p b { color: #fff; }
+  .sheet .list { margin: 10px 0 14px; padding-left: 20px; }
+  .sheet .list li { margin: 3px 0; }
+  .sheet .pips { display: inline-flex; flex-wrap: wrap; gap: 5px; vertical-align: -2px; letter-spacing: 0; }
+  .sheet .pips i { width: 15px; height: 15px; border-radius: 4px; background: #6fb1e0; display: block; box-sizing: border-box; }
+  .sheet .pips i.u { background: none; border: 2px solid #59636d; }
+  .sheet .count { color: #9fd0f2; font-weight: 700; }
+  .sheet .wait { margin: 18px 0 0; color: #b3bdc7; }
+  @container (max-width: 760px) {
+    .sheet .abil { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sheet .cols { columns: 1; }
+    .sheet table, .sheet tbody { display: block; }
+    .sheet tr { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 8px 0; border-bottom: 1px solid #31383f; }
+    .sheet tr:last-child { border-bottom: 0; }
+    .sheet tr.head { display: none; }
+    .sheet .spells .c .pips { flex-wrap: wrap; }
+    .sheet td, .sheet .rows td:last-child, .sheet .spells td:last-child { border: 0; padding: 0; width: auto; }
+    .sheet td:empty { display: none; }
+    .sheet .attacks .n, .sheet .attacks .t, .sheet .rows td:last-child, .sheet .spells td:last-child { flex-basis: 100%; }
+  }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
   .chips button { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: @MUTED@;
                   font: 13px @FONT@; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
@@ -278,9 +325,9 @@ public static class MapPage
     </section>
     <aside id="side"><div id="detail" class="box2"></div><div class="lists box2"><h2 class="label" id="rowsTitle">On the map</h2><ul id="rows"></ul></div></aside>
   </div>
-  <section id="party"><h2 class="label">Party</h2><div id="strip" data-strip></div><div id="sheet" class="sheets"></div></section>
+  <section id="party"><h2 class="label">Party</h2><div id="strip" data-strip></div><div id="sheet"></div></section>
 </div>
-<div id="sheets" class="sheets"></div>
+<div id="sheets"></div>
 <div id="stamp"></div>
 <script>
   // live-data.js and live-party.js are rewritten each time DMC redraws. Pages opened from disk cannot fetch files, so
@@ -292,13 +339,27 @@ public static class MapPage
   var pick = { token: null, member: null, name: null }; // the selection: a token id, a card index and that card's name
   var picked = false;                  // whether the player has picked anything; until then the list's top row is
   var auto = null;                     // the card picked for the player, so a redraw that keeps it leaves the strip alone
-  var sheetShown = null;               // the title of the sheet picked on the Sheets tab
+  var sheetShown = null;               // the name of the member whose sheet is picked on the Sheets tab
+  var PAGE = '@VERSION@';              // this page's version; a data file for another one means dmc was updated
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(id) { return document.getElementById(id); }
   function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
 
+  // Whether a data file is for another version of the page. It reloads the page then, once for each version: the address
+  // remembers all it has tried (the two files may name different ones), so a page that could not be replaced never reloads for ever.
+  function otherVersion(data) {
+    if (data.page === PAGE) return false;
+    var tried = location.hash.slice(2).split(',').filter(Boolean);
+    if (data.page && tried.indexOf(data.page) < 0) {
+      location.hash = 'v' + tried.concat(data.page).join(',');
+      location.reload();
+    }
+    return true;
+  }
+
   function dmcMap(data) {
     if (data.stamp === shown) return;
+    otherVersion(data); // a map from another version still shows until the page is replaced
     var first = shown === null;
     shown = data.stamp;
     mapData = data;
@@ -368,7 +429,7 @@ public static class MapPage
     if (!mapData || !mapData.map || !party) return;
     mapData.map.tokens.forEach(function (t, i) {
       if (t.kind !== 'pc' && t.kind !== 'party') return; // an enemy or a bystander never takes a member's card
-      var name = ' ' + words(t.name).join(' ') + ' ';
+      var name = ' ' + words(t.name.replace(/\s*\d+\s*\/\s*\d+\s*$/, '')).join(' ') + ' '; // a token may be named with its HP, "Bram 30/30"
       if (name.trim() === '') return;
       var found = [];
       party.party.forEach(function (member, n) {
@@ -393,6 +454,11 @@ public static class MapPage
     var left = now / max;
     return '<div class="bar' + (thin ? ' thin' : '') + '"><span class="hp' + (left <= 0.25 ? ' crit' : left <= 0.5 ? ' low' : '')
          + '" style="width:' + (now / total * 100) + '%"></span><span class="temp" style="width:' + (temp / total * 100) + '%"></span></div>';
+  }
+
+  // A member's HP as text: current and max, or the field as written when it does not start with them.
+  function hpLine(member) {
+    return member.hp ? 'HP ' + member.hp[0] + ' / ' + member.hp[1] : member.hpText || (member.maxHp !== null ? 'HP – / ' + member.maxHp : 'HP not recorded');
   }
 
   // The creatures, in turn order during a fight (the current turn marked), then the rest; one row each.
@@ -436,7 +502,7 @@ public static class MapPage
     apply(true);
   }
 
-  // The party's cards: every field of the block, Spell slots left and Class resources as pips and chips, sub-items folded.
+  // The party's cards: HP, spell slots and class resources as pips and chips, then the state of the fight's other fields.
   function drawCards() {
     var strip = el('strip');
     if (!party) return;
@@ -444,13 +510,7 @@ public static class MapPage
     var html = '';
     party.party.forEach(function (member, n) {
       var token = n in memberToken ? tokenOf(memberToken[n]) : null;
-      var hpField = null, rows = '', subs = '';
-      var parted = member.parts.map(function (p) { return p.field; });
-      member.fields.forEach(function (f) {
-        if (f[0] === 'HP') hpField = f;
-        else if (parted.indexOf(f[0]) < 0) rows += '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>';
-        if (f[2]) subs += '<h4>' + f[0] + '</h4>' + f[2];
-      });
+      var rows = member.fields.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + f[1] + '</dd>'; }).join('');
       var parts = member.parts.map(function (p) {
         return '<div><span class="pl">' + p.field + '</span><div class="items">' + p.items.map(function (item) {
           if (item.max === null) return '<span class="chip">' + item.text + '</span>';
@@ -463,16 +523,14 @@ public static class MapPage
       html += '<article class="pcard" data-member="' + n + '"><button class="stretch" aria-label="Select ' + member.name + '"></button>'
             + '<header><span class="dot" style="background:' + (token ? token.color : '#2e9e5b') + '">' + (token ? token.id : '') + '</span>'
             + '<h3>' + member.name + '</h3>' + temp + (member.ac !== null ? '<span class="ac">AC ' + member.ac + '</span>' : '') + '</header>'
-            + hpBar(member.hp) + (hpField ? '<div class="hpline">' + hpField[1] + '</div>' : '')
+            + hpBar(member.hp) + '<div class="hpline">' + hpLine(member) + '</div>'
             + (parts ? '<div class="parts">' + parts + '</div>' : '')
-            + (rows ? '<dl>' + rows + '</dl>' : '')
-            + (subs ? '<details><summary>History and notes</summary>' + subs + '</details>' : '') + '</article>';
+            + (rows ? '<dl>' + rows + '</dl>' : '') + '</article>';
     });
     strip.innerHTML = html || '<p class="empty">No one is recorded under Party status yet.</p>';
     strip.scrollLeft = keep;
   }
   el('strip').addEventListener('click', function (e) {
-    if (e.target.closest('details')) return; // History and notes opens without changing the selection
     var card = e.target.closest('.pcard');
     if (!card) return;
     var n = Number(card.getAttribute('data-member'));
@@ -541,63 +599,67 @@ public static class MapPage
              + (member && member.ac !== null ? '<span class="ac">AC ' + member.ac + '</span>' : '') + '</header>';
     if (t && t.line !== t.cell) html += '<p>' + t.line + '</p>';
     if (member) {
-      html += hpBar(member.hp);
+      html += hpBar(member.hp) + '<div class="fl">' + hpLine(member) + '</div>';
       member.fields.forEach(function (f) {
-        if (f[0] === 'HP' || f[0] === 'Conditions' || f[0] === 'Concentrating on') html += '<div class="fl"><span class="muted">' + f[0] + ':</span> ' + f[1] + '</div>';
+        if (f[0] === 'Conditions' || f[0] === 'Concentrating on') html += '<div class="fl"><span class="muted">' + f[0] + ':</span> ' + f[1] + '</div>';
       });
     }
     detail.innerHTML = html;
   }
 
-  // A sheet, with a note under its title when dmc found its layout wrong. Data from before plan 404 has no list of them.
-  function sheetHtml(data, i) {
-    if (!data.partial || data.partial.indexOf(i) < 0) return data.sheets[i];
-    return data.sheets[i].replace('</header>', '</header><p class="note">Something may be missing here, because this sheet\'s layout needs a fix. '
-         + 'Nothing is lost from the files: ask DMC to fix it.</p>');
+  // A count: squares, the used ones hollow; a count too long for squares as its numbers; nothing for none.
+  function pips(count) {
+    if (count === null) return '';
+    if (typeof count === 'string') return '<span class="count">' + count + '</span>';
+    var html = '';
+    for (var i = 0; i < count[1]; i++) html += i < count[0] ? '<i></i>' : '<i class="u"></i>';
+    return '<span class="pips" role="img" title="' + count[0] + ' of ' + count[1] + ' left" aria-label="' + count[0] + ' of ' + count[1] + ' left">' + html + '</span>';
   }
 
-  // The selected member's sheet: its title, its stat tiles, then the sheet with its empty boxes folded into lines.
+  // One member's combat sheet, the same layout for everyone: dmc decides what goes where, and this only draws it.
+  function sheetHtml(member) {
+    var s = member.sheet, max = member.hp ? member.hp[1] : member.maxHp;
+    function cells(row, classes) { return '<tr>' + row.map(function (c, i) { return '<td class="' + classes[i] + '">' + c + '</td>'; }).join('') + '</tr>'; }
+    function tile(t) { return '<div class="tile"><span class="tl">' + t[0] + '</span><b' + (plain(t[1]).length > 9 ? ' class="long"' : '') + '>' + t[1] + '</b></div>'; }
+    function block(title, count, body) { return '<section><h2>' + title + pips(count) + '</h2>' + body + '</section>'; }
+    var html = '<section class="sheet" data-name="' + member.name.replace(/<[^>]*>/g, '').replace(/"/g, '&quot;') + '"><header><h1>' + member.name + '</h1><span>' + s['class'] + '</span></header>'
+      + (s.state.length ? '<p class="state">' + s.state.map(function (x) { return '<b>' + x[0] + ':</b> ' + x[1]; }).join(' &nbsp;·&nbsp; ') + '</p>' : '')
+      + '<div class="top"><div class="hpbox"><span class="tl">Hit points</span><b>' + (member.hp ? member.hp[0] : '–') + ' / ' + (max === null ? '–' : max) + '</b>'
+      + (member.hp && member.hp[2] > 0 ? '<span class="tempchip">+' + member.hp[2] + ' temp</span>' : '') + hpBar(member.hp) + '</div>'
+      + (s.written ? s.tiles.map(tile).join('') : '') + '</div>';
+    if (s.written) {
+      html += '<div class="abil">' + s.abilities.map(function (a) {
+        return '<div' + (a[3] ? ' class="better"' : '') + '><span>' + a[0] + '</span><b>' + a[1] + '</b><small>save ' + a[2] + '</small></div>';
+      }).join('') + '</div>';
+      if (s.facts.length) html += '<ul class="facts">' + s.facts.map(function (f) { return '<li><span>' + f + '</span></li>'; }).join('') + '</ul>';
+      if (s.attacks.length) html += block('Attacks', null, '<table class="attacks"><tr class="head"><th>Attack</th><th>Roll</th><th>Damage</th><th>Range</th><th></th></tr>'
+        + s.attacks.map(function (a) { return cells([a[0] + pips(a[5]), a[1], a[2], a[3], a[4]], ['n', 'r', 'd', '', 't']); }).join('') + '</table>');
+      if (s.spells.length) html += block('Spell slots and spells', null, '<table class="spells">'
+        + s.spells.map(function (x) { return cells([x[0], pips(x[1]), x[2]], ['n', 'c', '']); }).join('') + '</table>');
+      html += s.sections.filter(function (x) { return x.rows; }).map(function (x) {
+        return block(x.title, x.count, '<table class="rows">' + x.rows.map(function (row) { return cells(row, ['n', 'r', '']); }).join('') + '</table>');
+      }).join('');
+    }
+    var cols = s.written ? s.sections.filter(function (x) { return x.blocks; }).map(function (x) {
+      return block(x.title, x.count, x.blocks.map(function (b) {
+        return '<div class="ab"><div class="h"><b>' + b[0] + '</b>' + pips(b[1]) + '</div>' + b[2].map(function (line) {
+          return '<p>' + (line[0] ? '<b>' + line[0] + ':</b> ' : '') + line[1] + '</p>';
+        }).join('') + '</div>';
+      }).join(''));
+    }).join('') : '';
+    if (s.others.length) cols += block(s.written ? 'Other resources' : 'Resources', null, s.others.map(function (o) {
+      return '<div class="ab"><div class="h"><b>' + o[0] + '</b>' + pips(o[1]) + '</div></div>';
+    }).join(''));
+    if (s.written && s.items.length) cols += block('Items', null, '<ul class="list">' + s.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>');
+    if (cols) html += '<div class="cols">' + cols + '</div>';
+    if (!s.written) html += '<p class="wait">The rest is being written.</p>';
+    return html + '</section>';
+  }
+
+  // The selected member's sheet, under the cards.
   function drawSheet() {
-    var area = el('sheet');
-    if (!party) { area.innerHTML = ''; return; }
-    var member = pick.member !== null ? party.party[pick.member] : null;
-    if (!member) { area.innerHTML = '<p class="empty">Pick a party member to see their sheet.</p>'; return; }
-    if (member.failed) { area.innerHTML = '<p class="note">Not shown yet: ' + member.name + '. Nothing is lost from the files: ask DMC to fix the sheet\'s layout.</p>'; return; }
-    if (member.sheet === null) { area.innerHTML = '<p class="empty">No sheet names ' + member.name + ' yet.</p>'; return; }
-    var tiles = member.tiles.map(function (t) {
-      return '<div class="tile"><span class="tl">' + t.label + '</span>'
-           + (t.value !== null ? '<b>' + t.value + '</b>' + (t.rest ? '<small>' + t.rest + '</small>' : '') : '<p>' + t.rest + '</p>') + '</div>';
-    }).join('');
-    area.innerHTML = sheetHtml(party, member.sheet);
-    fold(area);
-    var header = area.querySelector('section.sheet > header');
-    if (tiles && header) header.insertAdjacentHTML('afterend', '<div class="tiles">' + tiles + '</div>');
-  }
-
-  // Fold the boxes that hold only the page's own word ("none", "not recorded", "on the play card") into one line per
-  // word under each sheet's title.
-  function fold(root) {
-    var words = { 'none': 'Not recorded', 'not recorded': 'Not recorded', 'on the play card': 'On the play card' };
-    root.querySelectorAll('section.sheet').forEach(function (sheet) {
-      var folded = {};
-      sheet.querySelectorAll('.box').forEach(function (box) {
-        var v = box.querySelector('.v');
-        var only = v && v.children.length === 1 && v.firstElementChild.classList.contains('empty') ? v.textContent.trim() : '';
-        if (only in words) {
-          (folded[words[only]] = folded[words[only]] || []).push(box.querySelector('h3').textContent);
-          box.remove();
-        }
-      });
-      sheet.querySelectorAll('.panel').forEach(function (panel) { if (!panel.querySelector('.box')) panel.remove(); });
-      var after = sheet.querySelector('header');
-      Object.keys(folded).forEach(function (word) {
-        var line = document.createElement('p');
-        line.className = 'folded';
-        line.textContent = word + ': ' + folded[word].join(', ') + '.';
-        after.after(line);
-        after = line;
-      });
-    });
+    var member = party && pick.member !== null ? party.party[pick.member] : null;
+    el('sheet').innerHTML = !party ? '' : member ? sheetHtml(member) : '<p class="empty">Pick a party member to see their sheet.</p>';
   }
 
   // The tabs.
@@ -609,10 +671,10 @@ public static class MapPage
     b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
   });
 
-  // live-party.js: the party's cards and sheets, built by dmc from game-state.md and the sheets. Its first call shows
+  // live-party.js: the party's cards and sheets, built by dmc from game-state.md and the records. Its first call shows
   // the tabs, the strip and the sheet; a new stamp redraws them, keeping the selection and each place.
   function dmcParty(data) {
-    if (data.stamp === partyShown) return;
+    if (data.stamp === partyShown || otherVersion(data)) return; // another version's data has another shape
     var first = partyShown === null;
     partyShown = data.stamp;
     party = data;
@@ -627,19 +689,14 @@ public static class MapPage
     apply(first);
     var sheets = el('sheets');
     var keep = window.scrollY;
-    var note = data.notShown.length ? '<p class="note">Not shown yet: ' + data.notShown.join(', ') + '. Nothing is lost from the files: ask DMC to fix the layout.</p>' : '';
-    sheets.innerHTML = '<div class="chips"></div>' + data.sheets.map(function (s, i) { return sheetHtml(data, i); }).join('') + note;
-    fold(sheets);
-    var list = sheets.querySelectorAll('section.sheet');
-    if (list.length === 0) sheets.querySelector('.chips').outerHTML = '<p class="empty">No party sheet to show yet.</p>';
-    var titles = Array.prototype.map.call(list, function (s) { return s.querySelector('h1').textContent; });
-    if (titles.indexOf(sheetShown) < 0) sheetShown = titles[0] || null;
-    var chips = sheets.querySelector('.chips');
-    titles.forEach(function (t) {
+    var names = data.party.map(function (m) { return plain(m.name); });
+    if (names.indexOf(sheetShown) < 0) sheetShown = names[0] || null;
+    sheets.innerHTML = data.party.length ? '<div class="chips"></div>' + data.party.map(sheetHtml).join('') : '<p class="empty">No party sheet to show yet.</p>';
+    names.forEach(function (name) {
       var b = document.createElement('button');
-      b.textContent = t;
-      b.addEventListener('click', function () { sheetShown = t; pickSheet(); });
-      if (chips) chips.appendChild(b);
+      b.textContent = name;
+      b.addEventListener('click', function () { sheetShown = name; pickSheet(); });
+      sheets.querySelector('.chips').appendChild(b);
     });
     pickSheet();
     window.scrollTo(window.scrollX, keep);
@@ -648,7 +705,7 @@ public static class MapPage
   function pickSheet() {
     var sheets = el('sheets');
     sheets.querySelectorAll('section.sheet').forEach(function (s) {
-      s.className = s.querySelector('h1').textContent === sheetShown ? 'sheet on' : 'sheet';
+      s.classList.toggle('on', s.querySelector('h1').textContent === sheetShown);
     });
     sheets.querySelectorAll('.chips button').forEach(function (b) { b.className = b.textContent === sheetShown ? 'on' : ''; });
   }

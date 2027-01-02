@@ -124,9 +124,9 @@ public static class MapRedraw
         string folder = Path.GetDirectoryName(Path.GetFullPath(mapPath)) ?? "";
         string basePlace = MapChecker.BaseFile(mapPath) is { } b ? Path.GetRelativePath(folder, b).Replace('\\', '/') : "";
         MapPage.WriteText(Path.Combine(folder, SourceFile), Path.GetFileName(mapPath) + "\n" + basePlace + "\n");
-        MapPage.WriteText(Path.Combine(folder, DataFile), MapPage.Data(DateTime.Now, model, svg));
         string page = Path.Combine(folder, PageFile);
-        MapPage.WriteText(page, MapPage.Html);
+        MapPage.WriteText(page, MapPage.Html); // before the picture, whose version makes an open tab load this page again
+        MapPage.WriteText(Path.Combine(folder, DataFile), MapPage.Data(DateTime.Now, model, svg));
         string? picture = null;
         if (png)
         {

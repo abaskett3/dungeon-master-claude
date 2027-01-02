@@ -92,8 +92,11 @@ internal sealed record PersonRecord(string Campaign, string FileName, string Per
     /// <summary>The record's list entries: free text, one fact an entry (spec 036 FR-003).</summary>
     public IReadOnlyList<ListEntry> Lists { get; init; } = [];
 
-    /// <summary>Whether the record holds the rest of a sheet: any fact or list entry.</summary>
-    public bool HasSheetContent => Facts.Count > 0 || Lists.Count > 0;
+    /// <summary>A party member's combat numbers, each in a field of its own (plan 405); null when the record has no <c>combat</c>.</summary>
+    public Combat? Combat { get; init; }
+
+    /// <summary>Whether the record holds the rest of a sheet: a <c>combat</c>, or any fact or list entry.</summary>
+    public bool HasSheetContent => Combat is not null || Facts.Count > 0 || Lists.Count > 0;
 }
 
 /// <summary>

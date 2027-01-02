@@ -64,6 +64,8 @@ internal static partial class RecordRules
             }
             errors.AddRange(SheetErrors(scenes, record));
             notes.AddRange(DayNotes(record, scenes.Calendar));
+            notes.AddRange(Combat.Replaced(record).Select(label =>
+                $"{record.Label} still has \"{label}\" beside combat, which prints that line now: move what combat does not hold, then remove it."));
         }
         foreach (var group in records.Where(r => r.Sheet is not null).GroupBy(r => r.Sheet!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             errors.Add($"two records print the sheet {group.Key}: {string.Join(", ", group.Select(r => r.Label))}");
@@ -86,11 +88,13 @@ internal static partial class RecordRules
         if (record.Sheet is { } sheet && !SheetName().IsMatch(sheet))
             yield return $"{record.Label}: sheet \"{sheet}\" must be a sheet's file name, pc-<name>.md or npc-<name>.md";
         else if (record.Sheet is null && record.HasSheetContent)
-            yield return $"{record.Label}: a record with facts or lists names its sheet (\"sheet\": \"npc-{Path.GetFileNameWithoutExtension(record.FileName)}.md\")";
+            yield return $"{record.Label}: a record with combat, facts or lists names its sheet (\"sheet\": \"npc-{Path.GetFileNameWithoutExtension(record.FileName)}.md\")";
         if (record.Title is { } title && record.Sheet is null)
             yield return $"{record.Label}: a title is the title of the sheet the record prints: name the sheet (\"sheet\")";
         else if (record.Title is { } t && !string.Equals(RecordFiles.SheetPerson(t), record.Person, StringComparison.OrdinalIgnoreCase))
             yield return $"{record.Label}: title \"{t}\" must be the person's name, {record.Person}, with what the sheet's title adds after it in brackets";
+        foreach (string problem in record.Combat?.Problems ?? [])
+            yield return $"{record.Label} combat: {problem}";
         var keys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < record.Facts.Count; i++)
         {

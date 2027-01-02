@@ -55,6 +55,7 @@ internal static partial class MigrationChecks
         ["world-carried"] = WorldCarried,
         ["canon-stays-whole"] = CanonStaysWhole,
         ["dated-plan-guidance-current"] = DatedPlanGuidanceCurrent,
+        ["combat-in-place"] = CombatInPlace,
     };
 
     /// <summary>The heading of a sheet's wardrobe section, without the <c>## </c> (migration 009, spec 030).</summary>
@@ -648,6 +649,66 @@ internal static partial class MigrationChecks
             && Comment.Matches(options).Any(c => c.Value.Contains("Size quests and scenes to it", StringComparison.OrdinalIgnoreCase)))
             yield return $"{PlayerOptions}'s Story timeline comment still sizes quests and scenes to the timeline";
     }
+
+    /// <summary>A number of a sheet that a rewrite must not lose: dice (<c>2d8</c>), a range (<c>150/600</c>) or a whole number.</summary>
+    [GeneratedRegex(@"\d+(?:[d/]\d+)*", RegexOptions.CultureInvariant)]
+    private static partial Regex SheetNumber();
+
+    /// <summary>
+    /// <c>combat-in-place</c> (migration 023, plan 405): each member under Party status has a sheet printed by one record
+    /// whose <c>combat</c> reads with no problem; no fact or list it replaces is still beside it; each <c>uses</c> names a
+    /// part of the member's resources; and each number of a fact or entry the migration changed or removed is still
+    /// somewhere in the record or the member's block, since <c>dmc campaign verify</c> counts lines and would pass a line
+    /// reworded without one of its numbers. Session references are not numbers.
+    /// </summary>
+    /// <param name="input">The campaign before and after.</param>
+    static IEnumerable<string> CombatInPlace(CheckInput input)
+    {
+        if (!input.New.TryGetValue(GameState, out string? state))
+            yield break;
+        var records = new List<(string Path, PersonRecords.PersonRecord Record)>();
+        foreach (var (path, text) in input.New.Where(f => f.Key.StartsWith(RecordsFolder, StringComparison.Ordinal) && f.Key.EndsWith(".json", StringComparison.Ordinal)
+                     && !PersonRecords.RecordArchives.IsOther(f.Key[RecordsFolder.Length..])).OrderBy(f => f.Key, StringComparer.Ordinal))
+            if (PersonRecords.RecordFiles.Parse("", path[RecordsFolder.Length..], text, out var record) is { } bad)
+                yield return bad;
+            else if (record!.Sheet is not null)
+                records.Add((path, record));
+        foreach (var (name, lines) in Dmc.Sheets.SheetExport.PartyBlocks(Dmc.Sheets.SheetText.Sections(Dmc.Sheets.SheetText.LinesWithoutComments(state))))
+        {
+            var fields = Dmc.Sheets.SheetText.Fields(lines);
+            if (!Maps.PartyPage.IsMember(fields))
+                continue;
+            var named = records.Where(r => Dmc.Sheets.SheetExport.Names(r.Record.SheetTitle, r.Record.Sheet!, name)).ToList();
+            if (named.Count != 1)
+            {
+                yield return $"{name.Trim()}: {named.Count} records print a sheet with this name as its title: the member's block and one record must name each other";
+                continue;
+            }
+            var (path, record) = named[0];
+            if (record.Combat is not { } combat)
+            {
+                yield return $"{path} has no combat";
+                continue;
+            }
+            foreach (string problem in combat.Problems)
+                yield return $"{path} combat: {problem}";
+            foreach (string label in PersonRecords.Combat.Replaced(record))
+                yield return $"{path} still has \"{label}\" beside combat";
+            foreach (string uses in Maps.CombatSheet.UnnamedUses(combat, fields))
+                yield return $"{path} combat uses \"{uses}\", which {name.Trim()}'s Class resources and Spell slots left do not name";
+            if (!input.Old.TryGetValue(path, out string? before) || PersonRecords.RecordFiles.Parse("", path[RecordsFolder.Length..], before, out var old) is not null)
+                continue;
+            var kept = new HashSet<string>(Numbers(input.New[path]).Concat(Numbers(string.Join("\n", lines))), StringComparer.Ordinal);
+            var still = new HashSet<string>(record.Facts.Select(f => f.Value).Concat(record.Lists.Select(e => e.Text)).OfType<string>(), StringComparer.Ordinal);
+            foreach (var (label, text) in old!.Facts.Select(f => (f.Key, f.Value)).Concat(old.Lists.Select(e => (e.List, e.Text))))
+                if (text is not null && !still.Contains(text) && Numbers(text).Where(n => !kept.Contains(n)).Distinct().ToList() is { Count: > 0 } lost)
+                    yield return $"{path}: \"{label?.Trim()}\" had {string.Join(", ", lost)}, which the new record does not have: put it in combat, or with its words in Traits (Features and traits on a PC's)";
+        }
+    }
+
+    /// <summary>The numbers of a text, its session references left out.</summary>
+    /// <param name="text">The text.</param>
+    static IEnumerable<string> Numbers(string text) => SheetNumber().Matches(SessionReference.Replace(text, "")).Select(m => m.Value);
 
     /// <summary>The Character arcs line of the Arc plan template's comment before spec 055, which migration 014 replaces.</summary>
     const string OldCharacterArcsLine = "- Character arcs: for the PC and each companion, what they want or must face in this arc, how the main plot meets it, and a moment that tests it.";

@@ -46,7 +46,12 @@ internal static partial class RecordCheck
         findings.AddRange(OtherAndRecord(root, loaded));
         // Place records and canon's place lines (plan 182).
         findings.AddRange(Retrieval.PlaceRecords.Findings(root));
-        // The layout of the party's sheets, which the map page shows with a note until it is fixed (plan 404).
+        // What combat replaces and a record still has (plan 405): two homes for one number.
+        findings.AddRange(loaded.Records.SelectMany(r => Combat.Replaced(r).Select(label =>
+            $"combat-twice: {r.Label}: \"{label}\" is beside combat, which prints that line: move what combat does not hold, then remove it")));
+        // The party members the map page cannot draw in full, and each use that names no resource (plan 405).
+        findings.AddRange(Maps.PartyPage.Findings(dmcFolder, campaign));
+        // The layout of the party's sheets (plan 404).
         findings.AddRange(Sheets.SheetExport.PartyFindings(dmcFolder, campaign).Select(f => "sheet-layout: " + f));
         return findings;
     }

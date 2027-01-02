@@ -149,9 +149,33 @@ internal static class RecordSheet
     /// <param name="IsFact">True for a fact.</param>
     sealed record Item(string Name, string Text, string? Section, bool Card, string? Source, bool IsFact);
 
-    /// <summary>The record's facts, then its list entries, leaving out any with no name or no text (the check refuses them).</summary>
+    /// <summary>
+    /// The record's facts, then its list entries, leaving out any with no name or no text (the check refuses them). A
+    /// record with a <c>combat</c> (plan 405) prints that under the template's labels, in the template's order, in place
+    /// of the facts and lists it replaces.
+    /// </summary>
     /// <param name="record">The record.</param>
-    static List<Item> Items(PersonRecord record) =>
+    static List<Item> Items(PersonRecord record)
+    {
+        var own = OwnItems(record);
+        if (record.Combat is null)
+            return own;
+        own.RemoveAll(i => Combat.Replaces(record, i.Name, i.Section, i.Card));
+        own.AddRange(Combat.Printed(record).Select(l => new Item(l.Label, l.Text, l.Section, l.Card, null, l.IsFact)));
+        var labels = record.Sheet is { } sheet && IsPc(sheet) ? SheetLayouts.PcLabels : SheetLayouts.NpcLabels;
+        int Place(Item i)
+        {
+            string section = i.Card ? SheetLayouts.PlayCard : i.Section ?? MarkdownSheet.Top;
+            int at = labels.TryGetValue(section, out string[]? order) || SheetLayouts.PcLabels.TryGetValue(section, out order)
+                ? Array.FindIndex(order, l => l.Equals(i.Name, StringComparison.OrdinalIgnoreCase)) : -1;
+            return at < 0 ? int.MaxValue : at;
+        }
+        return [.. own.OrderBy(Place)]; // a stable sort: what the template has no place for keeps the record's order
+    }
+
+    /// <summary>The items of a record's facts and lists alone.</summary>
+    /// <param name="record">The record.</param>
+    static List<Item> OwnItems(PersonRecord record) =>
     [
         .. record.Facts.Where(f => !string.IsNullOrWhiteSpace(f.Key) && !string.IsNullOrWhiteSpace(f.Value))
             .Select(f => new Item(f.Key!.Trim(), f.Value!.Trim(), Blank(f.Section), f.Card || OnCard(f.Section), f.Source, true)),

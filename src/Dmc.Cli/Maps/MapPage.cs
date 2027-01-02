@@ -158,7 +158,10 @@ public static class MapPage
   .edge.right { text-align: left; }
   #map { grid-column: 2; min-width: 0; display: flex; justify-content: center; }
   #map svg { display: block; max-width: 100%; height: auto; }
-  #map svg.cropped { width: 100%; max-height: 74vh; background: @BG@; border-radius: 8px; }
+  /* The box keeps the grid's shape (--shape, width over height) at any height limit: in a wider box the browser would
+     paint the rest of the picture, its own key and list, beside the grid (plan 406). */
+  #map svg.cropped { --tall: 74vh; width: 100%; max-width: min(100%, calc(var(--tall) * var(--shape)));
+                     max-height: var(--tall); background: @BG@; border-radius: 8px; }
   #map g[data-token] { cursor: pointer; }
   #map g[data-token].sel > circle:first-of-type { stroke: #ffd65a; stroke-width: 4; }
   #foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; margin-top: 6px; }
@@ -308,7 +311,9 @@ public static class MapPage
     var m = data.map;
     document.body.classList.toggle('lists', !!m);
     if (svg && m && svg.getAttribute('data-grid')) { // crop the picture to its grid: the page lists the rest itself
-      svg.setAttribute('viewBox', svg.getAttribute('data-grid'));
+      var box = svg.getAttribute('data-grid');
+      svg.setAttribute('viewBox', box);
+      svg.style.setProperty('--shape', box.split(' ')[2] / box.split(' ')[3]);
       svg.removeAttribute('width');
       svg.removeAttribute('height');
       svg.classList.add('cropped');

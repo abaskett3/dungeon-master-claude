@@ -184,6 +184,18 @@ public sealed class CampaignCheckTests
         Assert.AreEqual((4, 1, 1), (log.Beats, log.Encounters, log.Slips));
     }
 
+    /// <summary>A line whose whole value is "none" is not counted, in any form; one that only starts with the word is (plan 409).</summary>
+    [TestMethod]
+    public void ALineThatSaysNoneIsNotCounted()
+    {
+        Write(_root, "adventures/c/story/sessions/session-001.md",
+            "# Session 1\n\n" + NewComment + "\n### Scene 1: a\n\n- Slip: none.\n- Slip: none\n- `Slip: None.`\n- **Slip:** none\n- **Slip**: *none*.\n"
+            + "- Beat: none\n- Encounter: None.\n- Slip: none of them knew her name (canon)\n");
+        var log = CampaignCheck.Logs(Path.Combine(_root, "adventures", "c")).Single();
+        Assert.AreEqual((0, 0, 1), (log.Beats, log.Encounters, log.Slips));
+        Assert.IsTrue(log.SlipsTracked, "a log that says none tracks slips");
+    }
+
     /// <summary>Logs from before the template's Slip line are left out of the earlier slip average.</summary>
     [TestMethod]
     public void LogsBeforeSlipLinesAreNotAveraged()

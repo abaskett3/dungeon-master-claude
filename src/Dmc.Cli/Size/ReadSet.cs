@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dmc.ContextCheck;
 
 namespace Dmc.Size;
 
@@ -403,14 +404,15 @@ internal static partial class ReadSet
     /// <summary>
     /// The text that names who is in the scene: the Scene block's Present line and the Combat tracker section, comments
     /// left out. The hook's sheet lines (<see cref="Retrieval.SheetReminder"/>, spec 016 FR-008) read who is present from
-    /// it; the resume read it too until it read every person (plan 381).
+    /// it; the resume read it too until it read every person (plan 381). The tracker's Objective line is left out: it may
+    /// name someone who is not there ("save Nib", plan 408).
     /// </summary>
     /// <param name="gameState">The lines of <c>game-state.md</c>.</param>
     internal static string PresentText(IReadOnlyList<Line> gameState)
     {
         var present = OutsideComments(Measurement.SectionLines(gameState, "Scene"))
             .Where(t => t.Contains("**Present**", StringComparison.Ordinal));
-        var tracker = OutsideComments(Measurement.SectionLines(gameState, "Combat tracker"));
+        var tracker = OutsideComments(Measurement.SectionLines(gameState, "Combat tracker")).Where(t => !CombatReminder.IsObjective(t));
         return string.Join("\n", present.Concat(tracker));
     }
 

@@ -1903,3 +1903,15 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
 - **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
 - **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.
+
+## The objective of a combat is in front of DMC while it runs (issue #420, plan 408)
+
+- **Date:** 2027-01-02
+- **Decision:** The Combat tracker has an `- **Objective**:` line. While a combat runs, `dmc context-check` prints it with "If it is already won or lost, say so and end the combat in this reply (no new enemies, no more orders), unless that opens a new objective: then write that one on the line." A tracker without the line gets one that asks for it.
+- **Reason:** `dmc-plan-encounter` already says that the encounter ends when its objective is won or lost. In play DMC had that rule and its own notes in context, and still played on for three rounds and through a resume. A rule that is there and not applied needs a mechanism.
+- **Decisions taken:** at each message, not once a round, since a round takes several; not for a message wholly out of character, where `OocReminder` says to change no file until the player agrees (an action with an aside in it still gets the line); not for a command other than the resume, or a resume that names another campaign, since the active one changes only after the hook ran; the Objective line does not count as naming who is present (`ReadSet.PresentText`), since it may name someone who is elsewhere.
+- **Limits:** whether the line changes what DMC does is unverified until play. That a hook's output reaches DMC with a typed `/dmc-resume-campaign` is unverified too; if not, the line comes with the next message.
+- **Rejected:** another sentence in the rules; a step in the resume alone (the fight ran on before the break too).
+- **Cost:** `kit/dm-rules.md` 0 bytes, `dmc-update-game-state` +15, the `game-state.md` template +45. The hook prints about 190 bytes and the objective at each message of a combat.
+- **Migration:** none. The tracker is written anew for each combat, and one already running is asked for its line.
+- **Source:** Issue #420; `specs/408-combat-objective/plan.md`; the feedback entry of 2027-01-01, private; the maintainer's approval in the project thread, 2027-01-02.

@@ -7,7 +7,7 @@ namespace Dmc.Campaign;
 /// <summary>
 /// <c>dmc campaign check [NAME]</c> (plan 063, issue #358): whether a campaign's story is moving, counted from its session
 /// logs alone, with no model call. For each of the last <see cref="Shown"/> logs it counts the scenes and the <c>Beat:</c>,
-/// <c>Encounter:</c> and <c>Slip:</c> lines outside comments, then gives one verdict, steady or drifting. Drifting means no
+/// <c>Encounter:</c> and <c>Slip:</c> lines outside comments, but not one that says only "none", then gives one verdict, steady or drifting. Drifting means no
 /// beat moved in the last <see cref="Window"/> finished sessions that played a scene, or slips of at least 1 a session there and at least twice the
 /// earlier average. Encounters are reported but are never a reason: the story leads, not a fight count. It prints no
 /// plan content, so the player may see every line.
@@ -41,6 +41,10 @@ internal static partial class CampaignCheck
     /// </summary>
     [GeneratedRegex(@"^\s*(?:[-*]\s+)?[`*_]*(beat|encounter|slip)[`*_]*(?:\s*\([^)]*\))?\s*[`*_]*:", RegexOptions.IgnoreCase)]
     private static partial Regex Marked();
+
+    /// <summary>What follows a marked line's colon when the line says there was none: <c>none</c> in any case, maybe with marks and a full stop (plan 409).</summary>
+    [GeneratedRegex(@"^[\s`*_]*none[\s`*_]*\.?[\s`*_]*$", RegexOptions.IgnoreCase)]
+    private static partial Regex SaysNone();
 
     /// <summary>What one session log holds.</summary>
     /// <param name="Number">The session's number.</param>
@@ -78,7 +82,7 @@ internal static partial class CampaignCheck
                 if (SceneHeading().IsMatch(text))
                     scenes++;
                 var marked = Marked().Match(text);
-                if (!marked.Success)
+                if (!marked.Success || SaysNone().IsMatch(text[marked.Length..]))
                     continue;
                 switch (marked.Groups[1].Value.ToLowerInvariant())
                 {

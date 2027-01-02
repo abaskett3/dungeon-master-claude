@@ -1903,3 +1903,12 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
 - **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
 - **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.
+
+## The campaign check does not count "none" (issue #421, plan 409)
+
+- **Date:** 2027-01-02
+- **Decision:** `dmc campaign check` skips a `Beat:`, `Encounter:` or `Slip:` line whose whole value is "none", in any case, with or without marks and a full stop. The log still counts as one that tracks slips.
+- **Reason:** DMC writes `- Slip: none.` for a clean scene, and each was counted as a slip, so the rate behind "drifting" was too high.
+- **Rejected:** telling DMC not to write the line: words in the template, and the logs already written stay miscounted.
+- **Cost:** no kit file changes. **Migration:** none.
+- **Source:** Issue #421; `specs/409-slip-none/plan.md`; the feedback entry of 2026-12-18, private; the maintainer's approval in the project thread, 2027-01-02.

@@ -29,8 +29,9 @@ yes closes it; anything else closes nothing.
 
 In the same message, unless `story/summary.md` already has § How it ended, list the small loose ends in canon's **Prices,
 debts and promises** and in `story/promises.json` (debts, bets, things borrowed, errands), each in a plain sentence for
-someone who has forgotten it, with how you would settle it, or that it stays open. Write their answers in the closing
-save; if they don't close, write none.
+someone who has forgotten it, with how you would settle it, or that it stays open. In the closing save, replace each
+settled line in canon, or delete its entry in `story/promises.json`, with one canon line of what happened; if they don't
+close, write none.
 
 ## 3. The closing save
 

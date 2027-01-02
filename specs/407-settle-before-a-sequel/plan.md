@@ -17,7 +17,7 @@ The issue's "Done when" list. In short: the player settles small loose ends once
 ## The changes
 
 1. **`dmc-close-campaign` § 2**, added to the one question it already asks:
-   > In the same message, unless the summary already has § How it ended, list the small loose ends in canon's Prices, debts and promises and `story/promises.json` (debts, bets, things borrowed, errands), each in a plain sentence for someone who has forgotten it, with how you would settle it, or that it stays open. Write their answers in the closing save; if they don't close, write none.
+   > In the same message, unless the summary already has § How it ended, list the small loose ends in canon's Prices, debts and promises and `story/promises.json` (debts, bets, things borrowed, errands), each in a plain sentence for someone who has forgotten it, with how you would settle it, or that it stays open. In the closing save, replace each settled line in canon, or delete its entry in `story/promises.json`, with one canon line of what happened; if they don't close, write none.
 
    Step 4's "Write each loose end" becomes "Write each loose end still open". Settled ones are written as what happened.
 2. **`dmc-close-campaign` § 3, step 5**, added:
@@ -29,8 +29,8 @@ The issue's "Done when" list. In short: the player settles small loose ends once
 4. **`dmc-check-campaign` step 3**, the sentence replaced:
    > For each loose end carried for many sessions, say in a plain sentence what it is and where it comes from, and propose an answer.
 5. **`dmc-campaign-full-save` step 5**, added:
-   > In `story/secrets.json`, delete an entry that is over (all it matters to know it, or play overtook it) once canon or a record holds the fact; then, in another edit, rewrite one no longer true.
-6. **`Secrets.CheckEdit`**: an edit that only deletes entries passes, if every entry left has its old text and no one dropped from it. An edit that leaves fewer entries and brings a new text is refused, and told to delete and rewrite in separate edits, since `dmc` can't tell which entry was reworded. With no fewer entries the check stays as it is, so dropping a person from a kept or reworded entry is still refused. `records-format.md` § Secrets gets: "Deleting a whole entry is allowed."
+   > In `story/secrets.json`, delete an entry that is over (nobody is left who could wrongly speak of it, or play overtook it) once canon or a record holds the fact; then, in another edit, rewrite one no longer true.
+6. **`Secrets.CheckEdit`**: an edit that only deletes entries passes, if every entry left has its old text and no one dropped from it. An edit that leaves fewer entries and brings a new text is refused, and told to put the file back, then delete and rewrite in separate edits, since `dmc` can't tell which entry was reworded. With no fewer entries the check stays as it is, so dropping a person from a kept or reworded entry is still refused. `records-format.md` § Secrets gets: "Deleting a whole entry is allowed."
 
 ## The simpler way considered
 

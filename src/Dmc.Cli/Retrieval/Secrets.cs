@@ -104,7 +104,7 @@ internal static class Secrets
             return null;
         bool fewer = now.Count < before.Count;
         if (fewer && now.Any(e => before.All(b => !string.Equals(b.Text, e.Text, StringComparison.Ordinal))))
-            return $"{Label}: this edit deletes a secret and rewords or adds another; delete in one edit, reword or add in a second";
+            return $"{Label}: this edit deletes a secret and rewords or adds another; put the file back first, then delete in one edit, reword or add in a second, with everyone who knew it still in knownBy";
         for (int i = 0; i < before.Count; i++)
         {
             var old = before[i];

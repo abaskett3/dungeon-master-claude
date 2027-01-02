@@ -1917,6 +1917,6 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **The maintainer's rulings:** the loose ends are part of this change (2027-01-02); the plan approved as posted, its added sentences in the skills included (2027-01-02).
 - **Rejected:** `--start` leaving secrets out (an entry has no outcome, and one would need a migration); asking only at the sequel (the player remembers small things best when the campaign closes).
 - **Limits:** an edit that deletes one entry and adds another, so that the count stays, can still be refused; two edits pass.
-- **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-close-campaign` +668, `dmc-new-campaign` +342, `dmc-campaign-full-save` +210, `dmc-check-campaign` +59, `records-format.md` +35.
+- **Cost:** `kit/dm-rules.md` 0 bytes; `dmc-close-campaign` +768, `dmc-new-campaign` +342, `dmc-campaign-full-save` +223, `dmc-check-campaign` +59, `records-format.md` +35.
 - **Migration:** none. No file changes shape; a campaign in play is cleared at its next full save.
 - **Source:** Issue #419; `specs/407-settle-before-a-sequel/plan.md`; the feedback entries of 2027-01-01, private; the maintainer's approval in the project thread, 2027-01-02.

@@ -18,7 +18,7 @@ namespace Dmc.Commands;
 /// part (<see cref="PlaceReminder"/>, plan 182). Then the sheet lines (spec 016 FR-008): what the sheets of the people present say of them now, again once 100,000
 /// tokens have passed, and none in a fresh log, before DMC's first reply after a <c>/clear</c> (<see cref="SheetReminder"/>,
 /// spec 019). Then, for a message that starts out of character, the rule for a correction in one line (spec 016
-/// FR-011, <see cref="OocReminder"/>). Last, for a message that names a sheet, how to show one in one line (spec 031
+/// FR-011, <see cref="OocReminder"/>), or, while a combat runs, its objective (<see cref="CombatReminder"/>, plan 408). Last, for a message that names a sheet, how to show one in one line (spec 031
 /// FR-019, <see cref="SheetRequestReminder"/>).
 /// <para>
 /// The whole output stays within <see cref="OutputCapBytes"/>: Claude Code (2.1.317) passes a longer hook output to the
@@ -44,7 +44,7 @@ public sealed class ContextCheckCommand : ICommand
     public string Name => "context-check";
 
     /// <inheritdoc />
-    public string Summary => "read the hook's JSON on stdin; print a line when the context is large, canon lines for people the message names, sheet lines for people present, and a line for an out-of-character message (never fails)";
+    public string Summary => "read the hook's JSON on stdin; print a line when the context is large, canon lines for people the message names, sheet lines for people present, a line for an out-of-character message, and a running combat's objective (never fails)";
 
     /// <summary>True: this runs in a hook, so it prints nothing and exits 0 on any failure.</summary>
     public bool NeverFails => true;
@@ -56,7 +56,7 @@ public sealed class ContextCheckCommand : ICommand
     /// canon reminder for the people the player's message names (<see cref="CanonReminder"/>, spec 013 FR-015); then the
     /// rows of who calls whom what (<see cref="RowsReminder"/>, spec 032 FR-005), except in a fresh log; then the
     /// places named (<see cref="PlaceReminder"/>, plan 182); then the sheet lines of the people present (<see cref="SheetReminder"/>, spec 016 FR-008); then the out-of-character line
-    /// (<see cref="OocReminder"/>, spec 016 FR-011); then the sheet-request line (<see cref="SheetRequestReminder"/>, spec
+    /// (<see cref="OocReminder"/>, spec 016 FR-011); then a running combat's objective (<see cref="CombatReminder"/>, plan 408); then the sheet-request line (<see cref="SheetRequestReminder"/>, spec
     /// 031 FR-019). Each part prints nothing when it has nothing.
     /// </summary>
     /// <param name="args">Ignored: the hook passes everything on standard input.</param>
@@ -84,9 +84,10 @@ public sealed class ContextCheckCommand : ICommand
         // A log whose latest thing is a compaction is not fresh: the sheet lines print there as before.
         bool fresh = reading.Size == 0 && TranscriptPath(input) is { } log && Quietly(() => TranscriptReader.IsFresh(log), false);
         string ooc = Quietly(() => OocReminder.For(input), "");
+        string combat = Quietly(() => CombatReminder.For(input, project), "");
         string sheetRequest = Quietly(() => SheetRequestReminder.For(input), "");
         // The output's cap (OutputCapBytes): the one-line parts and the rows first, then canon, the places, the sheet lines.
-        int left = OutputCapBytes - Bytes([line, ooc, sheetRequest]);
+        int left = OutputCapBytes - Bytes([line, ooc, combat, sheetRequest]);
         var rows = fresh ? [] : Quietly(() => RowsReminder.For(input, project, left), new List<string>());
         left -= Bytes(rows);
         var sheets = Quietly(() => SheetReminder.For(input, project, reading.Size, fresh), SheetReminder.Found.None);
@@ -109,6 +110,8 @@ public sealed class ContextCheckCommand : ICommand
             io.Out.WriteLine(text);
         if (ooc.Length > 0)
             io.Out.WriteLine(ooc);
+        if (combat.Length > 0)
+            io.Out.WriteLine(combat);
         if (sheetRequest.Length > 0)
             io.Out.WriteLine(sheetRequest);
         return 0;

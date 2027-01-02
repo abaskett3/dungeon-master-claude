@@ -45,6 +45,7 @@ The present moment only. History goes in `story/sessions/`. Resume reads this wh
 While combat is running, replace "No combat in progress." with this block. A Large or bigger creature's Combatant cell ends with its size: "Spear-carrier a (Large)". Whenever it changes, rewrite the whole block in one edit, together with the Plan section below it if that changed too:
 
 - **Round**: 1
+- **Objective**: what wins it; what loses it
 - **Current turn**: (name): movement 0 ft used, 30 ft left; action, bonus action, reaction and object interaction unused
 
 | Init | Combatant | AC | HP | Conditions | Position (map cell) | Acted this round | Readied (trigger → action) |

@@ -72,7 +72,7 @@ internal static partial class FightCheck
     internal static Tracker? Read(IReadOnlyList<Line> gameState)
     {
         var lines = ReadSet.OutsideComments(Measurement.SectionLines(gameState, "Combat tracker")).ToList();
-        if (!lines.Any(l => RoundLine().IsMatch(l)))
+        if (!IsRunning(lines))
             return null;
         string? current = lines.Select(l => CurrentLine().Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value.Trim();
         // The first table only: a second one (effects, concentration) has other columns.
@@ -107,6 +107,10 @@ internal static partial class FightCheck
         }
         return new Tracker(rows, current);
     }
+
+    /// <summary>True when a combat is running: the Combat tracker has a <c>**Round**</c> line.</summary>
+    /// <param name="tracker">The tracker section's lines, outside comments.</param>
+    internal static bool IsRunning(IEnumerable<string> tracker) => tracker.Any(l => RoundLine().IsMatch(l));
 
     /// <summary>A cell's text trimmed of spaces and of the bold and italic marks around it: <c>**Kibil**</c> is Kibil.</summary>
     /// <param name="text">The text.</param>

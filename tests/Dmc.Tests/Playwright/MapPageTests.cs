@@ -83,6 +83,37 @@ public sealed class MapPageTests : PageTest
         Assert.AreEqual(MapCases.SvgSizeOf(_folder), (width, height));
     }
 
+    /// <summary>
+    /// The picture's box has the grid's own shape on a wide, a square and a narrow window, so nothing outside the grid
+    /// (the picture's own key and list) has room to show, and it is as large as its column and 74% of the window's height
+    /// allow (plan 406).
+    /// </summary>
+    [TestMethod]
+    [DataRow(12, 30, DisplayName = "a tall grid")]
+    [DataRow(30, 12, DisplayName = "a wide grid")]
+    [DataRow(16, 16, DisplayName = "a square grid")]
+    public async Task ThePictureShowsTheGridAlone(int cols, int rows)
+    {
+        string wall = new('#', cols), floor = "#" + new string('.', cols - 2) + "#";
+        WriteFile(_folder, "goblin-hall.json", Obj(("title", "Goblin hall"),
+            ("grid", Arr([.. Enumerable.Range(0, rows).Select(r => (object?)(r == 0 || r == rows - 1 ? wall : floor))]))));
+        await Page.GotoAsync(Draw());
+        foreach (var (width, height) in new[] { (1900, 950), (1000, 1000), (420, 800) })
+        {
+            await Page.SetViewportSizeAsync(width, height);
+            await Expect(Page.Locator("#map svg.cropped")).ToBeVisibleAsync();
+            double[] m = await Page.EvaluateAsync<double[]>("""
+                () => {
+                  const svg = document.querySelector('#map svg'), box = svg.getBoundingClientRect(), grid = svg.viewBox.baseVal;
+                  return [box.width, box.height, grid.width / grid.height, document.getElementById('map').clientWidth];
+                }
+                """);
+            string at = $"{cols} x {rows} in {width} x {height}: {string.Join(", ", m)}";
+            Assert.AreEqual(1, m[0] / m[1] / m[2], 0.01, "the grid's shape, " + at);
+            Assert.AreEqual(Math.Min(m[3], 0.74 * height * m[2]), m[0], 1, "as large as it can be, " + at);
+        }
+    }
+
     /// <summary>A member of <c>live-party.js</c> as <c>dmc redraw</c> writes one (plan 396).</summary>
     static string Member(string name, int sheet = -1, bool failed = false, int hp = 3, int max = 12, int temp = 0) =>
         "{\"name\": \"" + name + "\", \"names\": [\"" + name + "\"], \"pc\": false, \"hp\": [" + hp + ", " + max + ", " + temp + "], "

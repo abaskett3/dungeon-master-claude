@@ -1903,3 +1903,13 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
 - **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
 - **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.
+
+## The map's box keeps the grid's shape (issue #418, plan 406)
+
+- **Date:** 2027-01-02
+- **Decision:** On the map page, the cropped picture is at most as wide as 74% of the window's height times the grid's width over its height (`--shape`, set by the page from `data-grid`). Its box then always has the grid's shape.
+- **Reason:** Plan 396 cropped with the `viewBox` alone. The height limit made the box wider than a tall or square grid, and the browser filled the space beside the grid with the rest of the picture: a second key and list. A player reported it four times.
+- **Rejected:** `overflow: hidden` (it clips at the box, and the extra parts are inside it); a picture without the key and list (the PNG of a remote player needs them, and a second drawing is more code); telling DMC to avoid tall maps.
+- **Cost:** no kit file changes.
+- **Migration:** none. `live.html` is written again with the next map drawn; an open page then needs a refresh.
+- **Source:** Issue #418; `specs/406-map-crop/plan.md`; the feedback entry of 2026-12-28, private; the maintainer's approval in the project thread, 2027-01-02.

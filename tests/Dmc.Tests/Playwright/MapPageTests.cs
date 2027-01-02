@@ -260,6 +260,8 @@ public sealed class MapPageTests : PageTest
             var first = sheet.Locator(".spells tr").Nth(1);
             await Expect(first.Locator(".pips i")).ToHaveCountAsync(4);
             await Expect(first.Locator(".pips i.u")).ToHaveCountAsync(1);
+            await Page.SetViewportSizeAsync(1100, 900);
+            Assert.IsLessThan(20, (await first.Locator(".pips").BoundingBoxAsync())!.Height, "a level's slots stay in one line");
 
             // no text smaller than 11 pixels, and no sideways scroll, for either member at either width
             foreach (int width in new[] { 1100, 390 })

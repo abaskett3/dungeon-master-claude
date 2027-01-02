@@ -1730,6 +1730,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## The map page gains Party and Sheets tabs, built by the Stop hook (issue #395, plan 394)
 
 - **Date:** 2026-12-17
+- **Partly superseded 2027-01-02** by "The map page's sheets are drawn from combat data, a field for each number" (issue #417, plan 405): the Sheets tab shows combat sheets, not the printed ones, and a missing one is reported to DMC.
 - **Decision:** `live.html` polls a second data file, `maps/live-party.js`, beside `live-data.js`, and shows a tab bar (Map, Party, Sheets) once it loads; the map stays the first tab. Only `dmc redraw` writes it (`Maps/PartyPage.cs`), while the page exists, when `game-state.md`, a sheet or a record is newer, and only when its content changed. The Party tab shows each Party status block's template fields (`SheetLayouts.PartyLabels`) with an HP bar; the Sheets tab shows each party member's sheet through `dmc sheet`'s reader and allow-list (`SheetExport.Party`, `SheetHtml.Sections`). Dark only, from the map's colours.
 - **The maintainer's rulings (2026-12-17, in the project thread):** dark only for now, light mode later; "With the party, not in it" stays off the Party tab; the page still opens only once a map has been shown, and opening it at resume is a follow-up.
 - **Reason:** The player wants HP, resources and sheets at a glance in play without asking DMC, which costs a reply and tokens. The data is already in the campaign files, and `dmc sheet` already keeps spoilers off a printed sheet by construction, so reusing it keeps the page as safe as an export.
@@ -1763,6 +1764,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## The map page lists the key and creatures beside a cropped map, with the party under it (issue #401, plan 396)
 
 - **Date:** 2026-12-19
+- **Partly superseded 2027-01-02** by "The map page's sheets are drawn from combat data, a field for each number" (issue #417, plan 405): the stat tiles read loosely from a sheet's text, the folded boxes and the cards' gold and consumables are gone, and the structured card rejected here is what replaced them.
 - **Decision:** `live.html` crops the picture to its grid, from a `data-grid="X Y W H"` on the root `<svg>`, and builds the key (left), the creatures with a detail card (right) and the edge captions, scale and compass from a new `map` entry in `live-data.js`. The party's cards move from the Party tab into a strip under the map that scrolls sideways, with the selected member's sheet under it; the Party tab goes, Sheets stays. Each creature on the grid carries `data-token`; a click on it, its row or anywhere on a card selects it in all three, and the strip scrolls by the gap between the card's and the strip's rectangles, only as far as shows the card whole, never with `scrollIntoView`, which can scroll the page. A PC or party token (never an enemy or a bystander) links to the one card whose block name, sheet title or sheet file name equals its name or holds it as whole words, quotes and case ignored; the PC's token falls back to the one PC's card.
 - **The maintainer's rulings (2026-12-18 and 19, in the project thread and on the issue):** the mockup approved, with the whole card clickable and the strip scrolling just enough to show the selected card; temporary HP as a blue segment of the bar; stat tiles read loosely with a fallback to the field's text (option A) rather than a structured NPC play card for now; the Sheets tab kept; on load the top row of the creature list is selected, in a fight the highest initiative.
 - **Reason:** The player watches one screen in play. The panel inside the picture shrank the map and could not link to the party, and the party and sheets sat on other tabs.
@@ -1891,6 +1893,7 @@ This log is for contributors who want to know why the toolkit is the way it is b
 ## A layout problem never hides a party member's sheet (issue #415, plan 404)
 
 - **Date:** 2026-12-29
+- **Partly superseded 2027-01-02** by "The map page's sheets are drawn from combat data, a field for each number" (issue #417, plan 405): the page no longer draws the printed sheet, so the note under its title is gone. `dmc records check`'s `sheet-layout` and the joined lines stand.
 - **Decision:** Where a record has a fact and a list with one label in one section, `RecordSheet` prints one line, the fact first; an NPC's six scores kept as a fact each print on the template's one line. The map page shows a party member's sheet that has findings of the sheet check, with a note that something may be missing, that nothing is lost from the files, and that DMC can fix it. `dmc records check` prints those findings as `sheet-layout`, at most 12 lines.
 - **Reason:** In play, the page hid the player character's sheet with "the sheet needs fixing first", and nothing had told DMC. In that campaign 21 findings then hid five more sheets. 17 of them were `dmc`'s own print: it wrote a fact and a list as two lines, and its check refused the second.
 - **What it takes back:** plan 394's "a sheet off its template is left off and named". Its aim, that one bad sheet never stops the rest, stays. Only a sheet that follows neither template, or a file with no section of one, is still left off.
@@ -1903,3 +1906,22 @@ This log is for contributors who want to know why the toolkit is the way it is b
 - **Cost:** no kit file changes. `dmc records check` prints up to 12 more lines while a party sheet has findings. The hook's sheet lines now hold the list text they missed, inside their cap.
 - **Migration:** none. No campaign file changes shape, and `live-party.js` is built again from the files.
 - **Source:** Issue #415; `specs/404-show-party-sheets/plan.md`; the feedback entry of 2026-12-28 and the records of the maintainer's campaign, private; the maintainer's approval in the project thread, 2026-12-29.
+
+## The map page's sheets are drawn from combat data, a field for each number (issue #417, plan 405)
+
+- **Date:** 2027-01-02
+- **Decision:** A party member's record holds `combat`: AC, HP maximum, saves, attacks, limited abilities, spells and combat items, each in a field of its own with a length it may not pass. It is the only home of those numbers and prints on the sheet under the template's labels. The map page draws one layout from it for everyone, with the counts of `game-state.md` beside what spends them, and shows nothing that is not combat. When a member's `combat` is missing or does not read, the Stop hook tells DMC once a turn, and DMC writes it without a word to the player.
+- **The maintainer's rulings (2027-01-02, in the project thread):** combat only; cantrips shown; the two pictures in `specs/405-combat-sheets/` approved; and "it needs to build every time", with no back and forth over a sheet.
+- **Reason:** The page printed the sheet's own sentences in boxes. However they were styled, a paragraph with an AC, a speed, six saves and three senses in it does not read at the table, and code that cut it up by its wording worked for one sheet and not the next.
+- **What it replaces:** parts of plans 394, 396 and 404: the printable sheet, the tiles and the "may be missing" note on the page; and, for this one gap, the rule that the party's part of the page never interrupts a reply. `dmc sheet`'s printable page is unchanged.
+- **Decisions taken:**
+  - `combat` has no `source`. It is the present numbers, and History says when they changed.
+  - Counts are never in `combat`; a `uses` names the resource in `game-state.md`, so there is one count to keep.
+  - The page names its version in both data files and reloads itself once for another one: an open tab would otherwise keep the old layout after an update. The address remembers the version tried, so it never reloads for ever.
+  - The hook reports a gap only from standard 23. Below it every sheet would be one, and the migration is the player's to accept.
+  - A token whose name ends in its HP ("Bram 30/30") links to its card: play writes them so.
+- **Rejected:** new styling alone (the text stays a paragraph); cutting the sentences up in code (right for one wording only); the sheet's page drawn by DMC each time (tokens, and a different result each time); `combat` beside the old lines (two homes of each number).
+- **Cost:** `kit/dm-rules.md` 0 bytes. `records-format.md` +2,611 bytes (about 1,000 tokens by `dmc size`'s estimate), read when a record is changed; the plan had guessed 1,500. On a copy of the maintainer's campaign with six members, a resume reads 168.4k tokens, from 167.8k.
+- **Migration:** 023 (standard 23, check `combat-in-place`).
+- **Limits:** a map page open since before this version needs one refresh. The check after the migration compares numbers, not words: the step that removes an old line has DMC read it against the new record first.
+- **Source:** Issue #417; `specs/405-combat-sheets/plan.md`; the maintainer's messages and screenshots in the project thread.

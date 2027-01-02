@@ -278,6 +278,7 @@ public static class MapPage
   .sheet .t { color: #c6ced6; }
   .sheet .spells .n, .sheet .rows .n, .sheet .rows .r { white-space: nowrap; }
   .sheet .spells .c { white-space: nowrap; }
+  .sheet .spells .c .pips { flex-wrap: nowrap; }
   .sheet .spells td:last-child, .sheet .rows td:last-child { width: 80%; }
   .sheet .rows td:last-child { width: 62%; }
   .sheet .cols { columns: 2; column-gap: 36px; }
@@ -300,6 +301,7 @@ public static class MapPage
     .sheet tr { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 8px 0; border-bottom: 1px solid #31383f; }
     .sheet tr:last-child { border-bottom: 0; }
     .sheet tr.head { display: none; }
+    .sheet .spells .c .pips { flex-wrap: wrap; }
     .sheet td, .sheet .rows td:last-child, .sheet .spells td:last-child { border: 0; padding: 0; width: auto; }
     .sheet td:empty { display: none; }
     .sheet .attacks .n, .sheet .attacks .t, .sheet .rows td:last-child, .sheet .spells td:last-child { flex-basis: 100%; }

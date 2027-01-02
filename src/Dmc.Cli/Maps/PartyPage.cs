@@ -78,7 +78,7 @@ internal static class PartyPage
     /// <summary>
     /// The data file's text: <c>dmcParty({"page", "stamp", "asOf", "party"});</c>. <c>page</c> is the version of the page
     /// the data is for; a page of another version reloads itself. <c>party</c> holds one entry per Party status block that
-    /// has a field of the template, a member of the party:
+    /// has an HP field, a member of the party:
     /// <list type="bullet">
     /// <item><c>name</c>, and <c>names</c>, the block's name, its sheet's title and file name, for linking a map token to the member;</item>
     /// <item><c>pc</c>, whether its sheet is a player character's;</item>
@@ -127,10 +127,10 @@ internal static class PartyPage
         return Opening + "\"stamp\": \"" + stamp + "\", " + body[1..] + ");\n";
     }
 
-    /// <summary>Whether a Party status block is a member's: it has a field of the template. One without (shared supplies) has nothing to show.</summary>
+    /// <summary>Whether a Party status block is a member's: it has an HP field. One without (shared supplies, with or without gold) has no sheet to show.</summary>
     /// <param name="fields">The block's fields.</param>
     public static bool IsMember(IReadOnlyList<SheetField> fields) =>
-        fields.Any(f => SheetLayouts.PartyLabels.Contains(f.Label, StringComparer.OrdinalIgnoreCase));
+        fields.Any(f => f.Label.Equals("HP", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// The spell slots and class resources for a card: an entry for each field that has any, with its <c>field</c> and its

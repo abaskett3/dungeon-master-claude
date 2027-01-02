@@ -29,8 +29,8 @@ internal sealed partial record Resource(string Field, string Name, string Text, 
     [GeneratedRegex(@"^(.*?)\s*(?<![\w/])(\d+)\s*/\s*(\d+)(?![\w/])(.*)$", RegexOptions.CultureInvariant)]
     private static partial Regex Count();
 
-    /// <summary>A part that reads "LABEL ready", "LABEL used" or "LABEL spent", with nothing or a bracket after it, and no digit in the label.</summary>
-    [GeneratedRegex(@"^([^\d(]*?[^\d\s(])\s+(not ready|ready|used|spent)\s*((?:\(.*)?)\.?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    /// <summary>A part that reads "LABEL ready", "LABEL used" or "LABEL spent", each with or without "not" or "not yet" before it, with nothing or a bracket after it, and no digit in the label.</summary>
+    [GeneratedRegex(@"^([^\d(]*?[^\d\s(])\s+(not\s+(?:yet\s+)?)?(ready|used|spent)\s*((?:\(.*)?)\.?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex Word();
 
     /// <summary>A spell level's ordinal at the start of a name: <c>1st</c>.</summary>
@@ -46,7 +46,7 @@ internal sealed partial record Resource(string Field, string Name, string Text, 
 
     /// <summary>
     /// A field's value cut at each <c>;</c> and <c>,</c> outside brackets, one resource a part. "N / M" is a count;
-    /// "ready" is 1 of 1, and "used", "spent" and "not ready" are 0 of 1. Any other part has no count. Nothing is dropped.
+    /// "ready", "not used" and "not spent" are 1 of 1, and "used", "spent" and "not ready" are 0 of 1. Any other part has no count. Nothing is dropped.
     /// </summary>
     /// <param name="field">The field's label.</param>
     /// <param name="value">Its value as written; <c>none</c> and <c>nothing</c> give no part.</param>
@@ -66,7 +66,7 @@ internal sealed partial record Resource(string Field, string Name, string Text, 
             else if (Word().Match(part) is { Success: true } w)
             {
                 string name = w.Groups[1].Value.Trim().TrimEnd(':').TrimEnd();
-                parts.Add(new Resource(field, name, (name + " " + w.Groups[3].Value).Trim(), w.Groups[2].Value.Equals("ready", StringComparison.OrdinalIgnoreCase) ? 1 : 0, 1));
+                parts.Add(new Resource(field, name, (name + " " + w.Groups[4].Value).Trim(), w.Groups[3].Value.Equals("ready", StringComparison.OrdinalIgnoreCase) != w.Groups[2].Success ? 1 : 0, 1));
             }
             else
             {
@@ -86,12 +86,13 @@ internal sealed partial record Resource(string Field, string Name, string Text, 
         return resources.FirstOrDefault(r => Plain(r.Name) == wanted) ?? resources.FirstOrDefault(r => Plain(Bracket().Replace(r.Name, "")) == wanted);
     }
 
-    /// <summary>The slots of a spell level: the part of Spell slots left that starts with the same ordinal (<c>1st</c>); null when the level has none.</summary>
+    /// <summary>The slots of a spell level: the part of Spell slots left that starts with the same ordinal (<c>1st</c>), or that has the level's own name when it has no ordinal (<c>Level 1</c>); null when the level has none.</summary>
     /// <param name="resources">A party member's resources.</param>
     /// <param name="level">The level as a sheet's row names it.</param>
     public static Resource? SlotsOf(IReadOnlyList<Resource> resources, string level) =>
         Ordinal().Match(level.Trim()) is { Success: true } o
-            ? resources.FirstOrDefault(r => r.Field == Slots && Ordinal().Match(r.Name).Value.Equals(o.Value, StringComparison.OrdinalIgnoreCase)) : null;
+            ? resources.FirstOrDefault(r => r.Field == Slots && Ordinal().Match(r.Name).Value.Equals(o.Value, StringComparison.OrdinalIgnoreCase))
+            : Named([.. resources.Where(r => r.Field == Slots)], level);
 
     /// <summary>The count as the page's data holds it: <c>[left, max]</c> for squares, <c>"40 / 50"</c> for a count too long for them, null for none.</summary>
     public object? Shown() =>

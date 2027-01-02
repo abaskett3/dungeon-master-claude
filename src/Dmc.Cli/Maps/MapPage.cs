@@ -346,11 +346,12 @@ public static class MapPage
   function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
 
   // Whether a data file is for another version of the page. It reloads the page then, once for each version: the address
-  // remembers which, so a page that could not be replaced never reloads for ever.
+  // remembers all it has tried (the two files may name different ones), so a page that could not be replaced never reloads for ever.
   function otherVersion(data) {
     if (data.page === PAGE) return false;
-    if (data.page && location.hash !== '#v' + data.page) {
-      location.hash = 'v' + data.page;
+    var tried = location.hash.slice(2).split(',').filter(Boolean);
+    if (data.page && tried.indexOf(data.page) < 0) {
+      location.hash = 'v' + tried.concat(data.page).join(',');
       location.reload();
     }
     return true;

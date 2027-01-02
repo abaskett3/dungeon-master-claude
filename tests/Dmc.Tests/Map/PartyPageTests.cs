@@ -154,6 +154,50 @@ public sealed class PartyPageTests
         Assert.IsEmpty(PartyPage.Gaps(_root, Name), "a campaign that has not been migrated has no gaps to report");
     }
 
+    /// <summary>A shared block with gold on it is no member: no card, and nothing for the hook to report (code review of plan 405).</summary>
+    [TestMethod]
+    public void ASharedBlockWithGoldIsNoMember()
+    {
+        Edit(_root, "game-state.md", "- **Rations**: 6 days", "- **Gold**: 120 gp\n- **Consumables**: rope");
+        File.WriteAllText(Path.Combine(Campaign, ".standard"), "23\n");
+        Assert.HasCount(2, Members(Build()));
+        Assert.IsEmpty(PartyPage.Gaps(_root, Name));
+    }
+
+    /// <summary>Two abilities of one name that spend nothing each stand alone, and never stop the page (code review of plan 405).</summary>
+    [TestMethod]
+    public void TwoAbilitiesOfOneNameStandAlone()
+    {
+        const string twice = "{ \"name\": \"Polearm Master\", \"when\": \"Reaction\", \"text\": \"One.\" }, { \"name\": \"Polearm Master\", \"when\": \"Reaction\", \"text\": \"Two.\" }, { \"name\": \"Polearm Master\", \"when\": \"Action\", \"text\": \"Three.\" }";
+        Put("bram.json", CombatFixtures.Bram("{ \"ac\": 19, \"maxHp\": 68, \"abilities\": [" + twice + "] }"));
+        var sections = List(Sheet(Members(Build())[1])["sections"]).Cast<PyDict>().ToList();
+        CollectionAssert.AreEqual(new[] { 1, 2 }, sections.Select(s => List(s["blocks"]).Count).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("Action Surge ready", 1L)]
+    [DataRow("Action Surge not used", 1L)]
+    [DataRow("Action Surge not yet spent", 1L)]
+    [DataRow("Action Surge used", 0L)]
+    [DataRow("Action Surge not ready", 0L)]
+    [DataRow("Action Surge not yet ready (dawn)", 0L)]
+    public void AWordForACountMeansWhatItSays(string part, long left)
+    {
+        var resource = Resource.Parse(Resource.Class, part).Single();
+        Assert.AreEqual("Action Surge", resource.Name);
+        Assert.AreEqual(left, resource.Left);
+        Assert.AreEqual(1L, resource.Max);
+    }
+
+    [TestMethod]
+    public void ALevelWithNoOrdinalFindsItsSlotsByName()
+    {
+        Edit(_root, "game-state.md", "1st 3 / 4, 2nd 0 / 3", "Level 1 3 / 4; Level 2 0 / 3");
+        Put("ana-reed.json", CombatFixtures.Ana().Replace("\"level\": \"1st\"", "\"level\": \"Level 1\"", StringComparison.Ordinal).Replace("\"level\": \"2nd\"", "\"level\": \"Level 2\"", StringComparison.Ordinal));
+        var ana = Sheet(Members(Build())[0]);
+        CollectionAssert.AreEqual(new[] { "[3, 4]", "[0, 3]" }, List(ana["spells"]).Skip(1).Take(2).Select(s => Json(List(s)[1])).ToArray());
+    }
+
     [TestMethod]
     public void AUseThatNamesNoResourceIsAFinding()
     {

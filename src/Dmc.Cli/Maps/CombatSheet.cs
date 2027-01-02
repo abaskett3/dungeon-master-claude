@@ -109,7 +109,8 @@ internal static partial class CombatSheet
     static List<object?> Sections(Combat c, Func<string?, object?> count, Func<string, string> text)
     {
         var sections = new List<object?>();
-        var groups = c.Abilities.GroupBy(a => a.Uses?.ToLowerInvariant() ?? "\0" + a.Name).ToList();
+        var groups = c.Abilities.Select((a, i) => (Ability: a, Key: a.Uses?.ToLowerInvariant() ?? "\0" + i)) // one that spends nothing stands alone, whatever its name
+            .GroupBy(a => a.Key, a => a.Ability).ToList();
         foreach (var g in groups.Where(g => g.Select(a => a.When).Distinct().Count() > 1))
             sections.Add(new PyDict
             {

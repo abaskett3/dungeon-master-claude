@@ -650,8 +650,8 @@ internal static partial class MigrationChecks
             yield return $"{PlayerOptions}'s Story timeline comment still sizes quests and scenes to the timeline";
     }
 
-    /// <summary>A number of a sheet that a rewrite must not lose: dice (<c>2d8</c>), a range (<c>150/600</c>) or a whole number.</summary>
-    [GeneratedRegex(@"\d+(?:[d/]\d+)*", RegexOptions.CultureInvariant)]
+    /// <summary>A number of a sheet that a rewrite must not lose: dice (<c>2d8</c>) or a whole number, each part of a range or a count (<c>150/600</c>) on its own, since a rewrite may part them.</summary>
+    [GeneratedRegex(@"\d+(?:d\d+)*", RegexOptions.CultureInvariant)]
     private static partial Regex SheetNumber();
 
     /// <summary>

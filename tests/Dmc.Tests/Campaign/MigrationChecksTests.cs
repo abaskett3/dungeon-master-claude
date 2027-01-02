@@ -830,6 +830,7 @@ public sealed class MigrationChecksTests
             "\"facts\": [ { \"key\": \"AC, max HP, speed, saves, senses\", \"value\": \"" + card + "\", \"card\": true, \"source\": \"s13.1\" },", StringComparison.Ordinal);
         string now = PersonRecords.CombatFixtures.Bram();
         Assert.IsEmpty(Run("combat-in-place", Party(Old("AC 19, HP 68, speed 30 ft (since s13.1)")), Party(now)), "a session is not a number of the sheet");
+        Assert.IsEmpty(Run("combat-in-place", Party(Old("AC 19; scores 18/10/14; Second Wind 2/3")), Party(now)), "numbers a rewrite parts are still there");
         Assert.AreEqual("combat-in-place: records/bram.json: \"AC, max HP, speed, saves, senses\" had 120, which the new record does not have: put it in combat, or with its words in Traits (Features and traits on a PC's)",
             Run("combat-in-place", Party(Old("AC 19, HP 68, darkvision 120 ft")), Party(now)).Single());
     }

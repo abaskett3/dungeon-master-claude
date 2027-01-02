@@ -311,6 +311,13 @@ public sealed class MapPageTests : PageTest
         await Expect(Page).ToHaveURLAsync(new Regex("#vnewer$"), new() { Timeout = 5000 });
         await Page.WaitForTimeoutAsync(4500); // two more polls
         Assert.AreEqual(2, loads, "the page loaded, and loaded itself again once");
+
+        // the two files naming two other versions, as after a failed write, cost one reload each, never a loop
+        string map = Path.Combine(_folder, "live-data.js");
+        File.WriteAllText(map, File.ReadAllText(map).Replace(MapPage.Version, "older", StringComparison.Ordinal).Replace("\"stamp\": \"", "\"stamp\": \"x", StringComparison.Ordinal));
+        await Expect(Page).ToHaveURLAsync(new Regex("#vnewer,older$"), new() { Timeout = 5000 });
+        await Page.WaitForTimeoutAsync(4500);
+        Assert.AreEqual(3, loads);
         await Expect(Page.Locator("#map svg")).ToBeVisibleAsync();
     }
 

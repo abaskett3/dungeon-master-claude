@@ -142,7 +142,7 @@ public sealed class RecordFactsTests
     [TestMethod]
     public void ARecordWithFactsNamesItsSheet()
     {
-        CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: a record with facts or lists names its sheet (\"sheet\": \"npc-hessa-kettering.md\")" },
+        CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: a record with combat, facts or lists names its sheet (\"sheet\": \"npc-hessa-kettering.md\")" },
             Errors(t => t.Replace("""  "sheet": "npc-hessa-kettering.md",""" + "\n", "")));
         CollectionAssert.AreEqual(new[] { "records/hessa-kettering.json: sheet \"hessa.md\" must be a sheet's file name, pc-<name>.md or npc-<name>.md" },
             Errors(t => t.Replace("npc-hessa-kettering.md", "hessa.md")));

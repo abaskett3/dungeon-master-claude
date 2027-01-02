@@ -135,7 +135,7 @@ public sealed class MigrationChecksTests
             });
         CollectionAssert.AreEqual(new[]
         {
-            "sheets-in-records: records/mara.json: a record with facts or lists names its sheet (\"sheet\": \"npc-mara.md\")",
+            "sheets-in-records: records/mara.json: a record with combat, facts or lists names its sheet (\"sheet\": \"npc-mara.md\")",
             "sheets-in-records: character-sheets/pc-wren.md is still a Markdown sheet: move its lines into its person's record",
             "sheets-in-records: character-sheets/npc-mara.md: no record prints it (\"sheet\": \"npc-mara.md\", with its facts and lists)",
             "sheets-in-records: character-sheets/pc-wren.md: no record prints it (\"sheet\": \"pc-wren.md\", with its facts and lists)",
@@ -796,5 +796,41 @@ public sealed class MigrationChecksTests
         Assert.IsEmpty(Canon($"# Canon\n\n## Rulings\n\n- {old}\n"));
         Assert.IsEmpty(Canon(File.ReadAllText(Path.Combine(Support.TestEnv.Root, "kit", "templates", "campaign", "story", "canon.md"))));
         Assert.IsEmpty(Run("canon-stays-whole"));
+    }
+
+    // ---------- combat-in-place ----------
+
+    /// <summary>The records and game state of the two members of <see cref="PersonRecords.CombatFixtures"/>, with Bram's record as given.</summary>
+    static Dictionary<string, string> Party(string bram, string? state = null) => new()
+    {
+        ["game-state.md"] = state ?? PersonRecords.CombatFixtures.GameState,
+        ["records/ana-reed.json"] = PersonRecords.CombatFixtures.Ana(),
+        ["records/bram.json"] = bram,
+    };
+
+    /// <summary>Migration 023's check: every member's combat reads, replaces what it should, names its resources, and loses no number.</summary>
+    [TestMethod]
+    public void CombatInPlaceReadsEachPartyMember()
+    {
+        string bram = PersonRecords.CombatFixtures.Bram();
+        Assert.IsEmpty(Run("combat-in-place", now: Party(bram)));
+        Assert.AreEqual("combat-in-place: records/bram.json has no combat", Run("combat-in-place", now: Party(PersonRecords.CombatFixtures.Bram(combat: null))).Single());
+        Assert.AreEqual("combat-in-place: records/bram.json still has \"AC\" beside combat",
+            Run("combat-in-place", now: Party(bram.Replace("\"facts\": [", "\"facts\": [ { \"key\": \"AC\", \"value\": \"19\", \"section\": \"Stat block\", \"source\": \"setup\" },", StringComparison.Ordinal))).Single());
+        StringAssert.Contains(Run("combat-in-place", now: Party(bram, PersonRecords.CombatFixtures.GameState.Replace("Second Wind 2 / 3", "Wind 2 / 3", StringComparison.Ordinal))).Single(), "uses \"Second Wind\"");
+        var gone = Party(bram);
+        gone.Remove("records/bram.json");
+        StringAssert.Contains(Run("combat-in-place", now: gone).Single(), "Bram: 0 records print a sheet with this name");
+    }
+
+    [TestMethod]
+    public void CombatInPlaceFailsOnANumberThatIsNowhere()
+    {
+        string Old(string card) => PersonRecords.CombatFixtures.Bram(combat: null).Replace("\"facts\": [",
+            "\"facts\": [ { \"key\": \"AC, max HP, speed, saves, senses\", \"value\": \"" + card + "\", \"card\": true, \"source\": \"s13.1\" },", StringComparison.Ordinal);
+        string now = PersonRecords.CombatFixtures.Bram();
+        Assert.IsEmpty(Run("combat-in-place", Party(Old("AC 19, HP 68, speed 30 ft (since s13.1)")), Party(now)), "a session is not a number of the sheet");
+        Assert.AreEqual("combat-in-place: records/bram.json: \"AC, max HP, speed, saves, senses\" had 120, which the new record does not have: put it in combat, or with its words in Traits (Features and traits on a PC's)",
+            Run("combat-in-place", Party(Old("AC 19, HP 68, darkvision 120 ft")), Party(now)).Single());
     }
 }

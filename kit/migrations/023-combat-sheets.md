@@ -20,9 +20,9 @@ Read `game-state.md` and the section "Combat: what the map page draws" of `recor
 1. **Write `combat`** in the member's record, after `limits`. Take every number from the sheet's own lines: the play card, the stat block, and on a player character's sheet Combat, Abilities, Spellcasting, Features and traits and Attacks. Never take one from the rulebook or from memory. What the sheet does not say is left out.
 2. **Split an NPC's scores.** A `Stat block` fact `STR / DEX / CON / INT / WIS / CHA` becomes six facts, `STR` to `CHA`, in `Stat block`, each a whole number, with the same source.
 3. **Move what `combat` has no place for**, in its own words: where an AC or an HP maximum comes from, how often something comes back, a rule in full, an item's story. It goes to `Traits` in `Stat block` (an item's to `Gear`); on a player character's sheet, or a companion's on that template, to `Features and traits`. Skills go to `Saves and skills`. What another line of the record already says is not written twice.
-4. **Remove the facts and lists `combat` replaces.** The edit's note names each one still there.
+4. **Remove the facts and lists `combat` replaces**, once every word of each that says something stands in the record: verify does not list the lines of a record, so this reading is the only check of its words. The edit's note names each one still there.
 5. **Name the resources.** In the member's block in `game-state.md`, each thing `combat` `uses` is one part of `Class resources` or `Spell slots left`, with the same name and its count (`Warding Flare 4 / 4`), the parts separated by `;`. Keep every count as it is.
-6. **Account.** Run the list form of verify, as the `dmc-migrate-campaign` skill says, and account for each line it lists: `reworded` with words of the new record it now stands in.
+6. **Account.** Run the list form of verify, as the `dmc-migrate-campaign` skill says, and account for each line of `game-state.md` it lists: `reworded`, with words of the line it is now.
 
 ## Judgments
 

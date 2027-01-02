@@ -1,5 +1,6 @@
 using Dmc.Commands;
 using Dmc.Maps;
+using Dmc.Tests.PersonRecords;
 using Dmc.Tests.Support;
 using static Dmc.Tests.Map.MapFixtures;
 
@@ -494,29 +495,52 @@ public sealed class RedrawTests
         WriteFile(_maps, "live.json", Scene());
         Draw("live.json");
         AssertSilent(because: "the tabs are built");
-        StringAssert.Contains(File.ReadAllText(party), "7 / 9");
+        StringAssert.Contains(File.ReadAllText(party), "[7, 9, 0]");
 
         File.SetLastWriteTimeUtc(party, DateTime.UtcNow.AddSeconds(-10));
         File.WriteAllText(Path.Combine(campaign, "game-state.md"), "# Game state\n\n## Party status\n\n### Pip\n\n- **HP**: 3 / 9 (temp 0)\n");
         AssertSilent("{\"stop_hook_active\": true}", "built in a continued turn too");
-        StringAssert.Contains(File.ReadAllText(party), "3 / 9");
+        StringAssert.Contains(File.ReadAllText(party), "[3, 9, 0]");
     }
 
-    /// <summary>A sheet that cannot be shown costs its tab, never the reply; a closed campaign gets no tabs.</summary>
+    /// <summary>
+    /// A member whose combat sheet the page cannot draw (plan 405): in a campaign at the standard that has it, one line and
+    /// exit 2 once a turn until it is written; nothing below that standard; and a closed campaign gets no tabs.
+    /// </summary>
     [TestMethod]
-    public void APartyProblemIsSilentAndAClosedCampaignGetsNoTabs()
+    public void AMissingCombatSheetIsReportedUntilItIsWritten()
     {
         string campaign = Path.Combine(_root, "adventures", "test");
-        Directory.CreateDirectory(Path.Combine(campaign, "character-sheets"));
-        File.WriteAllText(Path.Combine(campaign, "character-sheets", "pc-pip.md"), "# Pip\n\nnot a sheet at all\n");
-        File.WriteAllText(Path.Combine(campaign, "game-state.md"), "# Game state\n\n## Party status\n\n### Pip\n\n- **HP**: 7 / 9\n");
+        CombatFixtures.Write(campaign);
+        string bram = Path.Combine(campaign, "records", "bram.json");
+        File.WriteAllText(bram, CombatFixtures.Bram(combat: null));
         Draw("live.json");
-        AssertSilent(because: "a sheet off its template");
-        StringAssert.Contains(File.ReadAllText(InMaps(PartyPage.DataFile)), "\"notShown\": [\"Pip\"]");
+        File.WriteAllText(Path.Combine(campaign, ".standard"), "22\n");
+        AssertSilent(because: "the campaign's migration has not run");
+
+        File.WriteAllText(Path.Combine(campaign, ".standard"), "23\n");
+        var reported = Redraw();
+        Assert.AreEqual(2, reported.ExitCode, reported.ToString());
+        StringAssert.StartsWith(reported.StderrLines.Single(), "dmc redraw: the map page cannot show the combat sheet of Bram: records/bram.json has no combat. Write each record's combat now");
+        AssertSilent("{\"stop_hook_active\": true}", "the hook already continued this turn");
+
+        File.WriteAllText(bram, CombatFixtures.Bram());
+        AssertSilent(because: "it is written");
+        StringAssert.Contains(File.ReadAllText(InMaps(PartyPage.DataFile)), "Precision Attack");
 
         File.Delete(InMaps(PartyPage.DataFile));
         File.WriteAllText(Path.Combine(campaign, ".closed"), "closed\n");
         AssertSilent(because: "a closed campaign");
         Assert.IsFalse(File.Exists(InMaps(PartyPage.DataFile)));
+    }
+
+    /// <summary>A page an older <c>dmc</c> wrote is replaced when a reply ends, so an update reaches it without a redraw of the map (plan 405).</summary>
+    [TestMethod]
+    public void APageOfAnotherVersionIsReplaced()
+    {
+        Draw("live.json");
+        File.WriteAllText(InMaps("live.html"), "<p>an older page</p>");
+        AssertSilent(because: "the page is replaced without a word");
+        StringAssert.Contains(File.ReadAllText(InMaps("live.html")), MapPage.Version);
     }
 }

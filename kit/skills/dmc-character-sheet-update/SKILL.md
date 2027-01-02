@@ -13,15 +13,15 @@ A person whose record names a `"sheet"` has no Markdown sheet: their sheet is th
 
 ## Which kind of record
 
-- **PC or party member**: full sheet from `templates/pc-sheet.md`.
-- **An ally's or companion's sheet** starts with the template's `## Play card`: fill it from the rest of the sheet when the character joins the party. Anyone else's sheet leaves it out.
+- **PC or party member**: full sheet from `templates/pc-sheet.md`, with `combat` in their record (`records-format.md` § Combat).
+- **An ally's or companion's sheet** starts with the template's `## Play card`: fill it from the rest of the sheet when the character joins the party, and write their `combat` in the same edit. Anyone else's sheet leaves it out.
 - **Recurring NPC, antagonist, patron, rival, anyone with a stat block the party may face in combat or travel with**: sheet from `templates/npc-sheet.md`.
 - **Shopkeeper, guard, passer-by with a name**: one entry in `records/minor-npcs.json` (name, pronouns, role, place, one distinguishing trait, attitude to the PC, when first met, and a source). Promote to a full sheet on their second meaningful appearance.
 
 ## Updating
 
 1. Read the existing sheet first. Edit the lines that changed; do not rewrite the sheet.
-2. On a rules change, recompute everything that depends on it. A level-up touches HP, hit dice, proficiency bonus, features, spell slots, spells known, save DC and attack bonuses. An ability score change touches modifiers, saves, skills, AC, attacks and DCs. Follow the edition in `player-options.md`.
+2. On a rules change, recompute everything that depends on it. A level-up touches HP, hit dice, proficiency bonus, features, spell slots, spells known, save DC and attack bonuses. An ability score change touches modifiers, saves, skills, AC, attacks and DCs. A party member's are in `combat`; the map page shows them from there. Follow the edition in `player-options.md`.
 3. On a level-up, the player makes the choices (subclass, feats, spells, ability increases). Explain the options, then record what they pick. Roll or use fixed HP according to `player-options.md`.
 4. Keep the story sections current: what the character wants now, what they know, how they feel about the PC, what they have promised or been promised, what has happened to them. Add dated notes to the sheet's `## History` section, which is its last section, and delete none for its age: however old, an entry may be the only place a fact stands.
 5. For NPCs, allies and companions, keep the voice note (speech pattern, mannerism, a sample line, with whom it addresses: `"…" (to the innkeeper)`), the names they use for places and things, and the secrets section up to date. When someone learns a secret, add them to its `knownBy` (`records-format.md` § Secrets). Secrets are spoilers; do not show the player an NPC sheet without warning them.

@@ -658,8 +658,8 @@ internal static partial class MigrationChecks
     /// <c>combat-in-place</c> (migration 023, plan 405): each member under Party status has a sheet printed by one record
     /// whose <c>combat</c> reads with no problem; no fact or list it replaces is still beside it; each <c>uses</c> names a
     /// part of the member's resources; and each number of a fact or entry the migration changed or removed is still
-    /// somewhere in the record or the member's block, since <c>dmc campaign verify</c> counts lines and would pass a line
-    /// reworded without one of its numbers. Session references are not numbers.
+    /// somewhere in the record or the member's block, since <c>dmc campaign verify</c> sees a JSON file as one unit and would
+    /// pass a record that lost a line. Session references are not numbers.
     /// </summary>
     /// <param name="input">The campaign before and after.</param>
     static IEnumerable<string> CombatInPlace(CheckInput input)

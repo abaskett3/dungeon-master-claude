@@ -1,0 +1,3 @@
+# 023: made with dmc campaign verify --list of after/ against a backup of before/.
+# Only game-state.md is counted line by line: two resources joined by a full stop are parted by a semicolon.
+10f77770fdc6	reworded	Steady Aim ready; Stroke of Luck 1 / 1

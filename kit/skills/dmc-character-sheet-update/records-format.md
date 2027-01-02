@@ -65,7 +65,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 ```json
   "facts": [
     { "key": "Status", "value": "alive", "source": "s5.1" },
-    { "key": "AC, max HP, speed, saves, senses", "value": "AC 11; HP 9; speed 30 ft", "card": true, "source": "setup" },
+    { "key": "Names for places and things", "value": "the river is \"the old lady\"", "card": true, "source": "setup" },
     { "key": "STR", "value": "10", "section": "Stat block", "source": "setup" }
   ],
   "lists": [
@@ -74,7 +74,7 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
   ]
 ```
 
-- **A fact** is one key and its one value: a status, an AC, a score. A key is any words, the template's label where it
+- **A fact** is one key and its one value: a status, a size, a score. A key is any words, the template's label where it
   has one. `dmc` refuses a second fact with a key the record has: change that fact instead. When you add a key, `dmc`
   lists the record's keys: use the one that means the same ("Hair", not "Hair colour").
 - **A list entry** is one fact in free text: one thing they wear, one thing they know, one event of their history.
@@ -82,13 +82,55 @@ holds it as facts and lists, which `dmc records show <campaign> <name> --all` pr
 - **`section`** is the sheet heading it prints under (`What they know`, `Stat block`); none for the opening fields.
   **`"card": true`** prints it on the play card instead, once: never write a fact twice for the card.
 - **Numbers `dmc` computes with**: `STR` to `CHA` (a score from 1 to 30) and `STR save` to `CHA save` (signed) print as
-  the ability table in `Abilities`; `Proficiency bonus` and `Passive Perception`. Attacks of a PC are entries of the
-  list `Attacks` in `Combat`: `Boathook | +5 | 1d8+3 piercing | reach 10 ft`.
+  the ability table in `Abilities`; `Proficiency bonus` and `Passive Perception`. A party member's saves, attacks, AC
+  and HP maximum are in `combat` instead.
 - **A date** is a full in-world date: the day, its month of the campaign's calendar and its year (`the 14th of Eleasis,
   1493 DR`), never a day alone. `dmc` refuses a month date with no year ("the 14th of Eleasis"), and warns of "the"
   and a day with no month ("ready on the 14th"): give it its month and year, unless it is not a date. Words in quotation marks are left as they were said or written;
   give the full date outside them.
 - **Every fact and entry has a source**, as a row does.
+
+## Combat: what the map page draws
+
+Each player character, and each companion with a block of their own under Party status, has `combat` in their record,
+after `limits`. It is the only home of these numbers: it prints on the sheet under the template's labels, and the map
+page draws the same sheet for everyone from it.
+
+```json
+  "combat": {
+    "class": "Cleric 5, Life Domain", "ac": 18, "maxHp": 38, "initiative": "+0", "speed": "30 ft",
+    "senses": "Darkvision 60 ft", "resistances": "Resists poison",
+    "notes": ["Passive Perception 13", "AC 19 with Bram within 5 ft"],
+    "saves": { "WIS": "+6", "CHA": "+4" },
+    "stats": [["Spell save DC", "14"], ["Spell attack", "+6"]],
+    "attacks": [
+      { "name": "Mace", "roll": "+5 to hit", "damage": "1d6+2 bludgeoning", "range": "5 ft" },
+      { "name": "Sacred Flame", "roll": "DEX save 14", "damage": "2d8 radiant", "range": "60 ft", "note": "Ignores cover" }
+    ],
+    "abilities": [
+      { "name": "Turn Undead", "when": "Action", "text": "30 ft: WIS save 14, or it flees for 1 minute.", "uses": "Channel Divinity" }
+    ],
+    "spells": [
+      { "level": "Cantrips", "text": "Guidance, Light, Sacred Flame" },
+      { "level": "1st", "text": "Bless, Cure Wounds, Healing Word" }
+    ],
+    "items": ["Healer's kit"]
+  }
+```
+
+- **Only what a turn of combat needs**, in as few words as the player can act on. `ac` and `maxHp` are one whole number
+  each, and required; leave out any other key with nothing to say. A text is at most 60 characters, an ability's 160, a
+  row of spells' 300. Where a number comes from, a rule in full and an item's story go in `Features and traits`
+  (`Traits` in an NPC's `Stat block`); scores stay facts, `STR` to `CHA`.
+- **`saves`** holds the saves that differ from the modifier. **`notes`** hold what changes a number now and then.
+  The first two **`stats`** get a tile of their own.
+- **`attacks`**: everything that rolls to hit or forces a save for damage, damage cantrips included.
+- **`when`** is `Action`, `Bonus action`, `Reaction`, `Any time`, `On a hit` or `On a miss`.
+- **`spells`**: every cantrip in the row `Cantrips`, then a row a level, named as `Spell slots left` names it. A spell
+  that never matters in a fight goes in the row `Out of combat`, which the page leaves off.
+- **`uses`** names the resource an attack, an ability or a row of spells spends, word for word as `Class resources` in
+  `game-state.md` names it. Counts are never written here: the page reads them from `game-state.md`, where resources are
+  parted by `;`, each a name and its count (`Channel Divinity 2 / 2; Second Wind 1 / 2`) or `ready` or `spent`.
 
 ## Secrets
 
